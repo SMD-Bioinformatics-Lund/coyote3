@@ -4,8 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Use these references to look up a field, format or behavior. For the review process,
-start with [Review a sample and save a report](../user-guide/clinical-review-workflow.md).
+For a file entering Coyote4, look up its manifest key and input format. For a record already saved, look up the collection contract and its links. Reviewers can follow the [clinical review walkthrough](../user-guide/clinical-review-workflow.md) from the sample list to a saved report.
 
 ## Samples and input files
 

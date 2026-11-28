@@ -300,21 +300,14 @@ an existing index.
 - The collection already contains an index with the same name and different options, or the same key pattern under a different name.
 - This usually happens after a schema/index contract change against an existing database volume.
 
-**Diagnostic Commands:**
-
-Run the index contract inspector from the repository root. It reads the same
-MongoDB configuration as the API and does not modify the database.
+Use the same environment file and project as the installation. For example, inspect one native installation’s clinical samples collection with these read-only commands.
 
 ```bash
-PYTHONPATH=. python3 scripts/database/manage_mongo_indexes.py status
-PYTHONPATH=. python3 scripts/database/manage_mongo_indexes.py plan
+./install.sh indexes status --mode native --env-file "$COYOTE_ENV_FILE" --collection primary.samples
+./install.sh indexes plan --mode native --env-file "$COYOTE_ENV_FILE" --collection primary.samples
 ```
 
-`status` includes every managed repository, session, audit, and
-application-control index. `plan` returns only missing definitions and
-conflicts. A conflict means the name exists with a different key order or a
-behavior-changing option such as uniqueness, sparsity, TTL expiry, or a partial
-filter.
+The plan lists missing, building and conflicting definitions. A conflict identifies a key or option mismatch, such as uniqueness, sort order, expiry or a partial filter. If the state is `building`, allow the existing build to finish and inspect again. [All modes and scopes](../deployment/installation-operations.md#standalone-index-maintenance)
 
 **Resolution:**
 
@@ -330,10 +323,10 @@ filter.
      --confirm-index-name <stale_index_name>
    ```
 
-4. Apply missing contracts without dropping any other index:
+4. Set `COLLECTION` to the managed collection from the plan and apply its missing definitions.
 
    ```bash
-   PYTHONPATH=. python3 scripts/database/manage_mongo_indexes.py apply
+   ./install.sh indexes apply --mode native --env-file "$COYOTE_ENV_FILE" --collection "$COLLECTION"
    ```
 
 5. Run `status` again and confirm every required contract is `present`.

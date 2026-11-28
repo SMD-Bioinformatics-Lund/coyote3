@@ -192,8 +192,7 @@ replace this guard with non-transactional completion receipts.
 4. Use logical section keys in TOML collection files and Python integrations
    consuming `DB_COLLECTIONS_CONFIG`. `get_mongo_settings` returns settings per
    logical service.
-5. Apply indexes with maintenance credentials on all configured endpoints before
-   starting API/workers. Runtime startup inspects contracts; it does not create indexes.
+5. Prepare application indexes before starting the API and workers. Request creation with `deploy --ensure-indexes` or use [standalone index maintenance](../deployment/installation-operations.md#standalone-index-maintenance). Select the knowledgebase scope separately for reference collections.
 6. Restart API, workers, and beat together after endpoint changes.
 
 Authenticated URIs must identify the authentication database through their path or

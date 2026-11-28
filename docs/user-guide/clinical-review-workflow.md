@@ -56,14 +56,9 @@ selection and confirmation. Available actions depend on your permissions.
 
 ### How a tier is matched
 
-A tier must match the finding identity and the sample's group, assay, diagnosis
-and annotation namespace. A classification from another scope is context, not an
-automatic assignment. RNA fusion matching uses the selected caller's finding identity.
+For a small variant, an exact match uses the variant, transcript, assay group and diagnosis in the selected annotation namespace. Assays in the same group can share the classification. A partial match marked `?` needs a reviewer to classify the finding for the current scope. For RNA fusions, the selected caller’s breakpoints identify the finding.
 
-Deactivation preserves annotation history. Inactive annotations do not automatically
-tier new samples, but recorded assignments and report links can retain an earlier
-classification. See [annotation history](actions-and-record-changes.md#immutable-annotations-and-sample-history).
-Knowledgebase labels such as **CGC Tier 1** describe their source's evidence, not a Coyote tier.
+To change a classification or its wording, create a new annotation. A saved report retains the annotation references used when it was issued. Source labels such as **CGC Tier 1** describe external evidence. [Annotation history](actions-and-record-changes.md#immutable-annotations-and-sample-history)
 
 ### Search previous interpretations
 

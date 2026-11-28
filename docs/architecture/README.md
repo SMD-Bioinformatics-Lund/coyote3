@@ -4,9 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Coyote4 uses a React frontend, FastAPI host, core workflows, MongoDB repositories
-and background workers. Start with [application architecture](application-architecture.md)
-for their responsibilities.
+The browser and pipeline clients call the API. The server authenticates each request and passes its scope to Core. Core defines the clinical operation. MongoDB repositories commit data and audit receipts, and workers complete queued work. [Application architecture](application-architecture.md)
 
 | Subject | Guide |
 | --- | --- |

@@ -6,6 +6,8 @@
 
 Use these guides to change, test and maintain the application.
 
+Use the owning component for a change to a clinical rule, storage operation, HTTP route or browser interaction. Use repository-level checks when the change crosses those boundaries. [Package responsibilities](../core/README.md)
+
 ## Make your first change
 
 1. Set up the [local development environment](../getting-started/developer-environment.md).

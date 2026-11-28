@@ -11,6 +11,7 @@ and can each run natively or in Docker.
 | --- | --- |
 | New application running in Docker | [Docker installation](first-installation.md) |
 | Application running directly on Linux or WSL | [Native installation](installation-operations.md#native-application-on-wsl-or-linux) |
+| Inspect or build indexes on a prepared installation | [Index commands and collection selection](installation-operations.md#standalone-index-maintenance) |
 | Existing installation, new application release | [Upgrade](application-upgrades.md) |
 | Existing installation, same release | [Restart or redeploy](application-redeployment.md) |
 | Local evaluation with synthetic samples | [Isolated demo installation](demo-installation.md) |

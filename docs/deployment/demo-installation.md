@@ -150,11 +150,6 @@ stops, modifies or removes the operator-provided MongoDB or Redis services.
 
 ## Verification and limits
 
-Unit and integration tests exercise target rejection, privilege rejection,
-configuration isolation and package-owned synthetic workflows. Static tests also
-check the dedicated Compose network, volume and endpoint declarations. A container
-build and end-to-end installation are separate acceptance checks; preparation and
-static tests alone do not establish that a deployment is running successfully.
+Sign in with the demo account. Open a synthetic DNA or RNA sample, check the expected analysis sections, then preview a report. If the sample or its inputs are missing, inspect the demo bootstrap and ingestion results before trying the exercise again.
 
-The demonstration is for training and evaluation with synthetic data. It is not
-a clinical validation dataset or an acceptance result for a clinical deployment.
+Use the [deployment acceptance checklist](acceptance-checklist.md) for a center installation. The demo uses synthetic data for training and evaluation.

@@ -4,15 +4,9 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-## Set up a new assay
+For a new assay, install its group, diagnoses and gene lists before the assay and its configuration. Reporting rules have a separate review and publication step. [Install assay resources](install-assay-resources.md)
 
-[Install assay resources](install-assay-resources.md) in dependency order, then verify the scope with a validation sample.
-
-## Change an existing resource
-
-Use [planning configuration changes](planning-configuration-changes.md) before
-editing an active resource. It explains which changes affect current samples,
-new ingestion or publication history.
+For an existing assay, check which active configurations a change will revise. Existing samples retain their recorded settings until a permitted user reviews and applies an update. [Plan a configuration change](planning-configuration-changes.md)
 
 ## Choose the setting you need to change
 

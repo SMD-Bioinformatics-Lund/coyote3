@@ -21,6 +21,7 @@ This is the minimum baseline for a production-grade Coyote4 deployment.
   Unauthenticated connections generate an installer warning rather than a startup failure;
   application login and authorization still apply. Database-level audit protection
   requires authenticated, collection-scoped runtime permissions.
+- Verify the application index plan for the release. Schedule builds on large collections before cutover. [Index maintenance](installation-operations.md#standalone-index-maintenance)
 - Daily backup and restore rehearsal
 - Redis capacity and eviction policy sized for Celery queues, task results, rate limits, and caches
 - API sessions persisted in the identity MongoDB database; Redis is not the session store

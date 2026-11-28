@@ -11,8 +11,9 @@ its data. For a new deployment or upgrade, start with [Installation](../deployme
 
 | Task | Guide |
 | --- | --- |
+| Find a committed change and its audit trail | [Audit events and logs](audit-and-logging.md) |
 | Investigate a service failure | [Troubleshooting](troubleshooting.md) |
-| Trace a request or user action | [Audit events and logs](audit-and-logging.md) |
+| Check or repair a collection’s indexes | [Standalone index maintenance](../deployment/installation-operations.md#standalone-index-maintenance) |
 | Check service and data health | [Maintenance checks](maintenance-and-verification.md) |
 | Configure monitoring | [Monitoring and alerts](monitoring-and-alerts.md) |
 | Investigate a delayed or failed ingest | [Ingest job recovery](ingest-job-recovery.md) |

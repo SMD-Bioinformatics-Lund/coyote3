@@ -4,9 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Choose the reference for the item being edited. Installation and application
-procedures link here for definitions and accepted values; these pages do not
-replace the ordered procedures.
+Use the environment file for deployment settings, center files for supported presentation and vocabulary settings, and the application’s Admin pages for versioned clinical resources. Pipeline inputs belong to the sample manifest.
 
 [File-format conventions](../reference/file-format-conventions.md) explains syntax,
 required fields, defaults, nulls and examples across all supported boundaries.

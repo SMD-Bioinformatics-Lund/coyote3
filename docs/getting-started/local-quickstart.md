@@ -66,7 +66,7 @@ Development excludes the production Redis TLS overlay and needs no Redis certifi
 
 ## 3. Install and start
 
-Run from the checkout after those prerequisites are ready:
+Run these commands from the prepared checkout. The first deployment builds the required application indexes. For later starts on the same database, omit `--ensure-indexes`.
 
 ```bash
 # Start the independently provisioned Redis server first.

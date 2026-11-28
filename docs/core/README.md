@@ -4,9 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Use the HTTP API to connect another application. Use core operations only when
-building a trusted host that supplies authentication, authorization and storage.
-For a full Coyote installation, follow the [installation guide](../deployment/README.md).
+Pipeline hosts submit sample bundles with Relay. Other integrations can call the HTTP API directly or use pyClient. Application hosts use Core to run the same clinical workflows with their own authenticated context. Atlas supplies reference datasets. [Full installation](../deployment/README.md)
 
 ## Application packages
 

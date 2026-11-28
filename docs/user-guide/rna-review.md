@@ -67,9 +67,8 @@ preserves recorded historical links; caller names do not determine tiers.
 | Calls exist, none selected | **Select a fusion call**. Review the caller alternatives and use **Pick** to select one. The first caller is not used implicitly. |
 | No calls, or selected call lacks a breakpoint | **Missing fusion evidence**. Review the source evidence; detail-page tier controls are unavailable until a selected call supplies both breakpoints. |
 
-Inactive annotations do not automatically tier a new sample. Explicit sample/report
-links can preserve a historical tier. See
-[matching, deactivation and history](clinical-review-workflow.md#how-a-tier-is-matched).
+To revise a fusion tier, create a new classification for the selected finding. Saved reports retain their original references. [Tier matching and history](clinical-review-workflow.md#how-a-tier-is-matched)
+
 COSMIC **CGC Tier** badges describe gene-level knowledgebase evidence and are separate
 from this clinical classification.
 

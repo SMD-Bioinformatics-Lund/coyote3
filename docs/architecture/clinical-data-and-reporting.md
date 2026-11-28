@@ -206,14 +206,7 @@ Matching rows are ordered by `time_created`, with `_id` breaking timestamp ties.
 Within each identity/scope, a recorded assignment to the sample or a saved report
 reference takes precedence over reusable versions. The newest linked version is
 used when several exist; otherwise the newest matching version is considered.
-Inactive records cannot automatically tier another sample. A missing `is_active`
-field means active for existing records. An older active version is not resurrected
-when the newer version is inactive.
-
-Detail views request classification history separately from normal table enrichment.
-The current classification contains a `history` list of the other identity-matched,
-exact-scope class records, newest first, including inactive versions. This list is
-display information and does not assign a tier or qualify a finding for reporting.
+A reviewer changes a classification by creating a new immutable annotation. Finding details list earlier exact-scope classifications so the reviewer can inspect the author, date and tier. Saved report snapshots retain the references recorded when the report was issued.
 
 #### Authoritative runtime flow
 
@@ -231,15 +224,7 @@ The application has one annotation path:
 4. `AnnotationDoc` validates the nomenclature-specific shape, the required
    fields, and the exclusive `class`-or-`text` rule.
 5. The repository writes the validated flat document.
-6. Search, classification lookup, text lookup, and deletion query only the
-   canonical flat annotation fields shown in the table above.
-
-Runtime code does not query retired annotation aliases such as `var_p`,
-`var_c`, `var_g`, `cnv`, `fusion`, `translocation`, nested `variant_data`, or
-annotation-level `HGVSp`, `HGVSc`, and `simple_id`. Historical shapes are
-understood only by the one-time migration utility. A deployment must migrate
-old rows before running the current application; runtime fallback is not a
-substitute for migration.
+6. Search and lookup use the canonical flat fields. For small variants, the stored allele may also supply `simple_id` and `simple_id_hash`.
 
 MongoDB `_id` values are stored and queried as `ObjectId`, and `class` is
 stored and read as an integer. Runtime reads do not coerce historical string

@@ -4,8 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-The API provides access to permitted application resources and sample-ingestion
-workflows. Requests use the deployment's base path and the `/api/v1` prefix.
+Use the API to read authorized resources, record permitted changes or submit a sample. Build the URL from the installation’s base path and `/api/v1`. Use the installed explorer to check which routes and credentials the deployment accepts.
 
 ## Connect an integration
 

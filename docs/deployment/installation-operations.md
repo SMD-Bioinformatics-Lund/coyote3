@@ -309,7 +309,7 @@ collections are preserved. No application data is seeded by ordinary API startup
 Existing deployments skip the entire bootstrap operation, even when a selected
 module is missing. A partially recognized application/identity target is rejected.
 An initial data failure after account creation does not reopen unauthenticated
-seeding. Run the full index plan, prepare missing definitions and repeat deployment using the existing
+seeding. Check the index plan and prepare missing definitions before retrying with the existing
 data, then complete missing modules with the maintenance command.
 
 ### Stages and operational flags
@@ -358,7 +358,7 @@ when containers cannot reach Redis.
 
 ### Direct initial bootstrap
 
-The same freshness check applies when invoking Python directly through Compose:
+Prepare the application indexes first with `install.sh indexes apply`. Direct bootstrap checks the governance indexes and the freshness of the target before creating accounts.
 
 ```bash
 coyote_compose run --rm --no-deps -it api sh -c '
@@ -462,5 +462,7 @@ For a native staging installation, inspect and build indexes for the clinical sa
 Omit `--collection` to cover the entire scope. The default `application` scope covers primary, identity and configured BAM collections. Use `--scope knowledgebase` for reference datasets or `--scope all` for both. Supply the physical collection name from the installation's collection mapping. Qualify names shared by multiple databases, such as `primary.samples`. A knowledgebase maintenance credential can be supplied with `--knowledgebase-maintenance-uri-file`.
 
 On populated collections, schedule large builds before the release cutover and allow for disk and I/O load. Each collection receives one request for its missing definitions. A rerun reads index metadata and skips complete indexes. An active build appears as `building`. Check status again after it finishes. A conflict requires review of the named definition. See the [VEP uniqueness upgrade](application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
+
+Each build records its start and outcome in the identity audit outbox. MongoDB builds indexes outside the clinical data transaction. After an interruption, inspect the plan to see which definitions still need work. Protected audit and service-token indexes are provisioned by the database administrator. [Restricted identity-role upgrade](../operations/audit-and-logging.md#runtime-database-privileges)
 
 A normal start checks the **whole application**. A successful repair of one collection can still leave another collection to prepare. Use the full application plan to find it.

@@ -4,10 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Start with the [clinical review workflow](clinical-review-workflow.md).
-It covers finding a sample, checking its context, reviewing findings, saving
-comments and issuing a report. You need access to the sample and permission for
-each action.
+Open **Samples** and select a ready sample. Check the assay, diagnosis and configuration revision, then open the relevant analysis. Save the interpretation as a sample comment, preview the report and verify the saved version. [Clinical review walkthrough](clinical-review-workflow.md)
 
 ## When you need more detail
 
