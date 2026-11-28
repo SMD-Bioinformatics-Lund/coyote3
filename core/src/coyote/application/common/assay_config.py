@@ -16,6 +16,7 @@ from coyote.config.constants import (
 )
 from coyote.domain.common.errors import setup_error, validation_error
 from coyote.domain.common.sample_filters import normalize_sample_filters
+from coyote.domain.exceptions import AppError
 
 
 def get_formatted_assay_config(
@@ -99,7 +100,12 @@ def get_formatted_assay_config(
             hint="Create and activate the ASPC for this assay/diagnosis/environment combination or its base configuration.",
         )
     assay_panel = assay_resource(assay_config)
-    context = build_assay_context(sample, assay_panel, assay_config)
+    try:
+        context = build_assay_context(sample, assay_panel, assay_config)
+    except AppError:
+        if allow_missing_active and not use_sample_revision:
+            return {}
+        raise
     settings = deepcopy(assay_config)
     for key in ("query_policy_release", "clinical_rule_release", "clinical_rule_base"):
         settings.pop(key, None)

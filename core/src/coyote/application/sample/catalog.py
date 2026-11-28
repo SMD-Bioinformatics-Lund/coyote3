@@ -163,13 +163,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             )
             file_doc = sample_files.get(key)
             file_meta = file_doc if isinstance(file_doc, dict) else {}
-            path = (
-                file_meta.get("path")
-                if isinstance(file_meta, dict)
-                else file_doc
-                if isinstance(file_doc, str)
-                else None
-            )
+            path = file_doc if isinstance(file_doc, str) else file_meta.get("path")
             if not path:
                 path = sample.get(key)
             required = key in required_keys

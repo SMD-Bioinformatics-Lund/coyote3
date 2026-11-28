@@ -210,6 +210,32 @@ def test_assay_config_resolution_rejects_a_missing_sampled_aspc_revision() -> No
     assert exc.value.detail["error"] == "Stored ASPC revision is unavailable"
 
 
+def test_incompatible_successor_does_not_block_review_of_pinned_sample():
+    config = {
+        "asp_id": "hema_gmsv1",
+        "diagnosis_id": "hem",
+        "environment": "production",
+        "aspc_id": "hema_gmsv1::hem::production",
+        "reference_genome": "GRCh37",
+    }
+    panel, configurations = _repos(
+        asp={"asp_id": "hema_gmsv1"},
+        revision=config,
+        requested={**config, "reference_genome": "GRCh38", "version": 2},
+    )
+    sample = _sample(genome_build=37, current_aspc_id="original")
+    repos = {"assay_panel_repository": panel, "assay_configuration_repository": configurations}
+    assert get_formatted_assay_config(sample, **repos)["reference_genome"] == "GRCh37"
+    assert (
+        get_formatted_assay_config(
+            sample, **repos, use_sample_revision=False, allow_missing_active=True
+        )
+        == {}
+    )
+    with pytest.raises(AppError, match="assembly"):
+        get_formatted_assay_config(sample, **repos, use_sample_revision=False)
+
+
 def test_resource_receipt_preserves_family_and_group_after_definition_edit():
     """Current assay metadata cannot reinterpret an existing sample's receipt."""
     configuration = {

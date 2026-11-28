@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import re
-from copy import deepcopy
 from typing import Any
 
 from coyote.application.common.release_resources import (
@@ -30,6 +29,23 @@ from coyote.domain.common.sample_filters import (
 class SampleCatalogMutationsMixin:
     """Provide sample filter mutations, comments, and report context."""
 
+    @staticmethod
+    def _with_filter_defaults(sample: dict, configuration: dict) -> dict:
+        """Use the sample's enabled intents and its configuration for missing filter values."""
+        intents = (
+            sample.get("analysis_intents") or configuration.get("analysis_intents") or ["somatic"]
+        )
+        return {
+            **sample,
+            "analysis_intents": intents,
+            "filters": merge_filter_defaults(
+                sample.get("filters"),
+                configuration.get("filters"),
+                asp_category=str(sample.get("asp_category") or "dna"),
+                analysis_intents=intents,
+            ),
+        }
+
     def genelist_items_payload(self, *, sample: dict, target: str | None = None) -> dict[str, Any]:
         """Return selectable genelist items for a sample.
 
@@ -40,16 +56,14 @@ class SampleCatalogMutationsMixin:
             dict[str, Any]: Genelist item payload for the UI.
         """
         target = self._normalize_list_target(sample, target)
-        asp = assay_resource(self._get_formatted_assay_config(sample))
+        lists = gene_list_resources(self._get_formatted_assay_config(sample))
         if target == "all":
             items = []
             for scoped_target in ("snv", "cnv", "translocation", "fusion"):
-                items.extend(
-                    self._genelist_options_for_target(sample=sample, asp=asp, target=scoped_target)
-                )
+                items.extend(self._genelist_options_for_target(lists=lists, target=scoped_target))
             items = list({item["id"]: item for item in items}.values())
         else:
-            items = self._genelist_options_for_target(sample=sample, asp=asp, target=target)
+            items = self._genelist_options_for_target(lists=lists, target=target)
         return {"items": items}
 
     def effective_genes_payload(self, *, sample: dict, target: str | None = None) -> dict[str, Any]:
@@ -65,9 +79,12 @@ class SampleCatalogMutationsMixin:
         assay = sample.get("asp_id")
         if not assay:
             raise api_error(400, "Sample is missing the 'asp_id' field")
-        asp = assay_resource(self._get_formatted_assay_config(sample))
+        configuration = self._get_formatted_assay_config(sample)
         items, asp_covered_genes, _asp_group = self._effective_genes_for_target(
-            sample=sample, asp=asp, target=target
+            sample=self._with_filter_defaults(sample, configuration),
+            asp=assay_resource(configuration),
+            target=target,
+            released_lists=gene_list_resources(configuration),
         )
         return {
             "items": items,
@@ -87,33 +104,10 @@ class SampleCatalogMutationsMixin:
         assay = sample.get("asp_id")
         if not assay:
             raise api_error(400, "Sample is missing the 'asp_id' field")
-        asp = assay_resource(self._get_formatted_assay_config(sample))
-
-        if sample.get("filters") is None:
-            assay_config = self._get_formatted_assay_config(sample)
-            analysis_intents = list(assay_config.get("analysis_intents") or ["somatic"])
-            default_filters = sample_filters_from_aspc_filters(
-                assay_config.get("filters"),
-                str(sample.get("asp_category") or "dna"),
-                analysis_intents=analysis_intents,
-            )
-            sample = {**sample, "filters": default_filters, "analysis_intents": analysis_intents}
-
-        filters = self._sample_filters(sample)
-        adhoc_scopes = self._normalized_adhoc_genes(filters) or {}
-
-        sample = deepcopy(sample)
-        sample_filters = self._sample_filters(sample)
         assay_config = self._get_formatted_assay_config(sample)
-        sample_filters = merge_filter_defaults(
-            sample_filters,
-            assay_config.get("filters"),
-            asp_category=str(sample.get("asp_category") or "dna"),
-        )
-        for scope, entry in adhoc_scopes.items():
-            if scope in {"snv", "cnv", "fusion", "translocation"}:
-                sample_filters.setdefault(scope, {})["adhoc_genes"] = entry
-        sample["filters"] = sample_filters
+        asp = assay_resource(assay_config)
+        lists = gene_list_resources(assay_config)
+        sample = self._with_filter_defaults(sample, assay_config)
 
         variant_stats_raw = self.variant_repository.get_variant_stats(str(sample.get("_id")))
         analysis_counts_raw, analysis_counts_filtered, variant_stats_filtered = (
@@ -121,6 +115,7 @@ class SampleCatalogMutationsMixin:
                 sample=sample,
                 asp=asp,
                 variant_stats_raw=variant_stats_raw,
+                released_lists=lists,
             )
         )
         analysis_sections = list(assay_config.get("analysis_types") or [])
@@ -138,31 +133,25 @@ class SampleCatalogMutationsMixin:
                 self.sample_comment_repository.list_sample_comments(str(sample.get("_id"))) or []
             )
 
-        response_sample = deepcopy(sample)
-        response_sample["filters"] = self._sample_filters(sample)
         latest_assay_config = self._get_formatted_assay_config(
             sample, use_sample_revision=False, allow_missing_active=True
         )
         current_revision = str(sample.get("current_aspc_id") or "")
         latest_revision = str(latest_assay_config.get("_id") or "")
         return {
-            "sample": response_sample,
+            "sample": sample,
             "comments": sample_comments,
             "asp": asp,
             "sample_expected_files": self._file_rows_for_sample(sample, asp),
             "snv_flag_options": filter_flag_options("snv"),
-            "snv_genelist_options": self._genelist_options_for_target(
-                sample=sample, asp=asp, target="snv"
-            ),
-            "cnvlist_options": self._genelist_options_for_target(
-                sample=sample, asp=asp, target="cnv"
-            ),
-            "fusionlist_options": self._genelist_options_for_target(
-                sample=sample, asp=asp, target="fusion"
-            ),
+            "snv_genelist_options": self._genelist_options_for_target(lists=lists, target="snv"),
+            "cnvlist_options": self._genelist_options_for_target(lists=lists, target="cnv"),
+            "fusionlist_options": self._genelist_options_for_target(lists=lists, target="fusion"),
             "fusion_caller_options": list(CLINICAL_VOCABULARY.fusion_callers),
             "fusion_annotation_metadata": CLINICAL_VOCABULARY.fusion_annotation_metadata(),
-            "selected_gene_panels": self._selected_gene_panel_summary(sample=sample, asp=asp),
+            "selected_gene_panels": self._selected_gene_panel_summary(
+                sample=sample, asp=asp, released_lists=lists
+            ),
             "analysis_sections": analysis_sections,
             "snv_filter_intents": (
                 snv_filter_intents(sample, assay_config)
@@ -179,8 +168,8 @@ class SampleCatalogMutationsMixin:
             "biomarkers": biomarker_rows,
             "aspc_update": {
                 "available": bool(latest_revision and latest_revision != current_revision),
-                "current_aspc_id": assay_config.get("aspc_id"),
-                "current_version": assay_config.get("version"),
+                "current_aspc_id": assay_config.get("aspc_id") if current_revision else None,
+                "current_version": assay_config.get("version") if current_revision else None,
                 "latest_aspc_id": latest_assay_config.get("aspc_id"),
                 "latest_version": latest_assay_config.get("version"),
             },
@@ -202,17 +191,16 @@ class SampleCatalogMutationsMixin:
         requested_target = (
             target if isinstance(target, str) and target.strip() else payload.get("list_type")
         )
-        target = self._normalize_list_target(sample, requested_target)
-        target_filters = self._target_filters(sample, target)
+        target = self._list_mutation_target(sample, requested_target)
         genelist_ids = payload.get("isgl_ids", [])
         if not isinstance(genelist_ids, list):
             raise api_error(400, "Invalid isgl_ids payload")
-        if target == "all":
-            raise api_error(400, "Gene lists must be applied to one analysis type")
+        configuration = self._get_formatted_assay_config(sample)
         normalized_ids = self._validated_genelist_ids(
-            genelist_ids, target=target, configuration=self._get_formatted_assay_config(sample)
+            genelist_ids, target=target, released_lists=gene_list_resources(configuration)
         )
-        gene_list_resources(self._get_formatted_assay_config(sample), normalized_ids)
+        sample = self._with_filter_defaults(sample, configuration)
+        target_filters = self._target_filters(sample, target)
         target_filters[self._filter_key_for_target(target)] = normalized_ids
         filters = self._replace_target_filters(sample, target, target_filters)
         self.sample_repository.update_sample_filters(
@@ -240,13 +228,15 @@ class SampleCatalogMutationsMixin:
             dict[str, Any]: Mutation response payload.
         """
         genes_raw = payload.get("genes", "")
-        genes = [g.strip() for g in re.split(r"[ ,\n]+", genes_raw) if g.strip()]
-        genes.sort()
+        if not isinstance(genes_raw, str):
+            raise api_error(422, "Ad hoc genes must be supplied as text")
+        genes = sorted({gene for gene in re.split(r"[,\s]+", genes_raw) if gene})
         label = payload.get("label") or "adhoc"
         requested_target = (
             target if isinstance(target, str) and target.strip() else payload.get("list_type")
         )
-        target = self._normalize_list_target(sample, requested_target)
+        target = self._list_mutation_target(sample, requested_target)
+        sample = self._with_filter_defaults(sample, self._get_formatted_assay_config(sample))
         target_filters = self._target_filters(sample, target)
         target_filters["adhoc_genes"] = {
             "label": label,
@@ -278,11 +268,12 @@ class SampleCatalogMutationsMixin:
             dict[str, Any]: Mutation response payload.
         """
         requested_target = target if isinstance(target, str) and target.strip() else None
-        target = self._normalize_list_target(sample, requested_target)
+        target = self._list_mutation_target(sample, requested_target)
+        sample = self._with_filter_defaults(sample, self._get_formatted_assay_config(sample))
         target_filters = self._target_filters(sample, target)
         if not target_filters.get("adhoc_genes"):
             return {"status": "ok", "sample_id": sample_id, "action": "clear_adhoc_genes"}
-        target_filters.pop("adhoc_genes", None)
+        target_filters["adhoc_genes"] = {}
         filters = self._replace_target_filters(sample, target, target_filters)
         self.sample_repository.update_sample_filters(
             sample.get("_id"), filters, expected_version=sample["version"]
@@ -364,20 +355,16 @@ class SampleCatalogMutationsMixin:
 
     def replace_sample_filters(self, *, sample: dict, filters: dict[str, Any]) -> None:
         """Replace the stored filters for a sample."""
-        normalized = normalize_sample_filters(
-            filters,
-            asp_category=str(sample.get("asp_category") or "dna"),
-            analysis_intents=sample.get("analysis_intents"),
-            canonical=True,
-        )
         assay_config = self._get_formatted_assay_config(sample)
-        normalized = merge_filter_defaults(
-            normalized,
-            assay_config.get("filters"),
-            asp_category=str(sample.get("asp_category") or "dna"),
-            analysis_intents=sample.get("analysis_intents"),
+        try:
+            normalized = self._with_filter_defaults({**sample, "filters": filters}, assay_config)[
+                "filters"
+            ]
+        except ValueError as exc:
+            raise api_error(422, "Invalid sample filters", str(exc), category="validation") from exc
+        normalized = self._validate_filter_genelists(
+            normalized, released_lists=gene_list_resources(assay_config)
         )
-        normalized = self._validate_filter_genelists(normalized, configuration=assay_config)
         self.sample_repository.update_sample_filters(
             sample.get("_id"), normalized, expected_version=sample["version"]
         )
@@ -385,7 +372,7 @@ class SampleCatalogMutationsMixin:
     def preview_latest_aspc(self, *, sample: dict, retain_overrides: bool = True) -> dict[str, Any]:
         """Resolve a candidate configuration and its changes without modifying the sample."""
         assay_config = self._get_formatted_assay_config(sample, use_sample_revision=False)
-        previous = self._get_formatted_assay_config(sample)
+        previous = self._get_formatted_assay_config(sample) if sample.get("current_aspc_id") else {}
         analysis_intents = list(assay_config.get("analysis_intents") or ["somatic"])
         filters = sample_filters_from_aspc_filters(
             assay_config.get("filters"),
@@ -397,7 +384,9 @@ class SampleCatalogMutationsMixin:
             str(sample.get("asp_category") or "dna"),
             analysis_intents=sample.get("analysis_intents"),
         )
-        before = sample.get("filters") if sample.get("filters") is not None else old_defaults
+        before = sample.get("filters")
+        if before is None and previous:
+            before = old_defaults
         unavailable: list[str] = []
         new_lists = gene_list_resources(assay_config)
         if retain_overrides:
@@ -432,7 +421,7 @@ class SampleCatalogMutationsMixin:
             analysis_intents=analysis_intents,
             canonical=True,
         )
-        filters = self._validate_filter_genelists(filters, configuration=assay_config)
+        filters = self._validate_filter_genelists(filters, released_lists=new_lists)
 
         def selected_lists(tree: dict) -> set[str]:
             return {
@@ -443,7 +432,7 @@ class SampleCatalogMutationsMixin:
                 for identifier in (section or {}).get(field) or []
             }
 
-        old_selections = selected_lists(before)
+        old_selections = selected_lists(before or {})
         recorded_lists = (
             gene_list_resources(previous)
             if sample.get("current_aspc_id") and previous.get("gene_list_release") is not None
@@ -474,7 +463,8 @@ class SampleCatalogMutationsMixin:
                     "assay_resource_release",
                     "gene_list_release",
                 )
-                if (previous.get(name) or {}).get("content_hash")
+                if previous
+                and (previous.get(name) or {}).get("content_hash")
                 != (assay_config.get(name) or {}).get("content_hash")
             ],
         }
@@ -532,19 +522,16 @@ class SampleCatalogMutationsMixin:
             analysis_intents=sample.get("analysis_intents"),
         )
         default_filters = self._validate_filter_genelists(
-            default_filters, configuration=assay_config
+            default_filters, released_lists=gene_list_resources(assay_config)
         )
         self.sample_repository.reset_sample_settings(
             sample.get("_id"),
             default_filters,
-            aspc={
-                "_id": assay_config.get("_id"),
-                "aspc_id": assay_config.get("aspc_id"),
-                "display_name": assay_config.get("display_name"),
-                "aspc_resolution": assay_config.get("aspc_resolution"),
-                "version": assay_config.get("version"),
-            },
-            analysis_intents=list(assay_config.get("analysis_intents") or ["somatic"]),
+            analysis_intents=list(
+                sample.get("analysis_intents")
+                or assay_config.get("analysis_intents")
+                or ["somatic"]
+            ),
             expected_version=sample["version"],
         )
 

@@ -92,13 +92,18 @@ def gene_list_resources(
         raise setup_error("Configuration gene lists are missing or have an invalid hash")
     if selected_ids is None:
         return deepcopy(content)
+    return deepcopy(select_gene_lists(content, selected_ids))
+
+
+def select_gene_lists(content: dict[str, Any], selected_ids: list[str]) -> dict[str, Any]:
+    """Select identities from an already verified release, rejecting missing selections."""
     missing = set(selected_ids) - content.keys()
     if missing:
         raise setup_error(
             "Gene lists are not available in the applied configuration: "
             + ", ".join(sorted(missing))
         )
-    return {identity: deepcopy(content[identity]) for identity in selected_ids}
+    return {identity: content[identity] for identity in selected_ids}
 
 
 def gene_list_changes(before: dict, after: dict, identifiers: set[str]) -> list[dict]:

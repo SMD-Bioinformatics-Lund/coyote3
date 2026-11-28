@@ -413,7 +413,10 @@ def list_variants_payload(
     query_params = query.parameters
     intent = str(query_params.get("intent") or "somatic").strip().lower()
     analysis_intents = [
-        str(value).lower() for value in sample.get("analysis_intents") or ["somatic"]
+        str(value).lower()
+        for value in sample.get("analysis_intents")
+        or assay_config.get("analysis_intents")
+        or ["somatic"]
     ]
     active_snv_intents = snv_filter_intents(sample, assay_config)
     if intent not in active_snv_intents:
@@ -425,16 +428,13 @@ def list_variants_payload(
             ),
         )
 
-    raw_sample_filters = sample.get("filters")
-    sample_filters = deepcopy(
-        assay_config.get("filters", {}) if raw_sample_filters is None else raw_sample_filters
-    )
     sample_filters = merge_filter_defaults(
-        sample_filters,
+        sample.get("filters"),
         assay_config.get("filters"),
         asp_category=str(sample.get("asp_category") or "dna"),
         analysis_intents=analysis_intents,
     )
+    sample = {**sample, "analysis_intents": analysis_intents, "filters": sample_filters}
     snv_filters = merged_dna_variant_filters(
         sample_filters,
         intent=intent,
@@ -457,9 +457,7 @@ def list_variants_payload(
     )
     checked_cnvlists = cnv_filters.get("cnvlists", [])
     checked_cnvlists_genes_dict = gene_list_resources(assay_config, checked_cnvlists)
-    cnv_scope = CnvGeneScope.resolve(
-        {**sample, "filters": sample_filters}, assay_panel_doc, checked_cnvlists_genes_dict
-    )
+    cnv_scope = CnvGeneScope.resolve(sample, assay_panel_doc, checked_cnvlists_genes_dict)
     cnv_filter_genes = list(cnv_scope.genes)
     cnv_filters["restrict_to_genes"] = cnv_scope.restricted
     translocation_filters = merged_dna_translocation_filters(sample_filters)

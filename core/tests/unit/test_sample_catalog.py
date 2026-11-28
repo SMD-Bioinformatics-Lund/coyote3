@@ -48,6 +48,7 @@ def test_analysis_counts_apply_assay_eligibility_even_when_all_panel_genes_are_s
         sample={"_id": "sample", "asp_category": "dna", "filters": {}},
         asp={"asp_group": group, "covered_genes": ["TP53"]},
         variant_stats_raw={"variants": 2},
+        released_lists={},
     )
     assert raw["snv"] == 2
     assert filtered["snv"] == 1
@@ -85,6 +86,17 @@ def test_file_rows_read_current_sample_files_shape(tmp_path):
     assert by_key["vcf_files"]["checksum"] == "sha256:seed"
     assert by_key["cnv"]["analysis_type"] == "CNV"
     assert by_key["cnv"]["availability"] == "optional_missing"
+
+
+def test_file_rows_recognize_a_recorded_scalar_path(tmp_path):
+    path = tmp_path / "sample.vcf"
+    path.write_text("##fileformat=VCFv4.2\n")
+    rows = SampleCatalogService._file_rows_for_sample(
+        {"asp_category": "dna", "files": {"vcf_files": str(path)}},
+        {"expected_files": ["vcf_files"], "required_files": ["vcf_files"]},
+    )
+    assert rows[0]["path"] == str(path)
+    assert rows[0]["availability"] == "available"
 
 
 def test_shared_measurement_file_does_not_claim_a_single_analysis(tmp_path):

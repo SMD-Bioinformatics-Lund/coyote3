@@ -9,7 +9,7 @@ import re
 from copy import deepcopy
 from typing import Any
 
-from coyote.application.common.release_resources import gene_list_resources
+from coyote.application.common.release_resources import select_gene_lists
 from coyote.domain.common.assay_filters import get_sample_effective_genes
 from coyote.domain.common.biomarkers import biomarker_counts
 from coyote.domain.common.errors import api_error
@@ -31,6 +31,17 @@ class SampleCatalogFiltersMixin:
         if omics == "rna":
             return normalized if normalized in {"fusion", "all"} else "fusion"
         return normalized if normalized in {"snv", "cnv", "translocation", "all"} else "snv"
+
+    @classmethod
+    def _list_mutation_target(cls, sample: dict, requested: str | None) -> str:
+        """A gene selection can change only one analysis supported by the sample."""
+        target = cls._normalize_list_target(sample, requested)
+        if target == "all" or (
+            requested is not None
+            and (not isinstance(requested, str) or requested.strip().lower() not in {"", target})
+        ):
+            raise api_error(400, "Select one supported analysis for the gene list change")
+        return target
 
     @staticmethod
     def _filter_key_for_target(target: str) -> str:
@@ -57,12 +68,21 @@ class SampleCatalogFiltersMixin:
             canonical=True,
         )
 
+    @staticmethod
+    def _target_intent(sample: dict[str, Any], target: str) -> str:
+        """Use germline SNV selections when germline is the only sample intent."""
+        return (
+            "germline"
+            if target == "snv" and sample.get("analysis_intents") == ["germline"]
+            else "somatic"
+        )
+
     @classmethod
     def _target_filters(cls, sample: dict[str, Any], target: str) -> dict[str, Any]:
         """Return the mutable filter section for a target."""
         filters = cls._sample_filters(sample)
         section = cls._filter_section_for_target(target)
-        section_filters = (filters.get("somatic") or {}).get(section)
+        section_filters = (filters.get(cls._target_intent(sample, target)) or {}).get(section)
         return deepcopy(section_filters) if isinstance(section_filters, dict) else {}
 
     @classmethod
@@ -71,7 +91,10 @@ class SampleCatalogFiltersMixin:
     ) -> dict[str, Any]:
         """Return full sample filters with one target section replaced."""
         filters = cls._sample_filters(sample)
-        filters.setdefault("somatic", {})[cls._filter_section_for_target(target)] = deepcopy(
+        intent = cls._target_intent(sample, target)
+        if intent not in (sample.get("analysis_intents") or ["somatic"]):
+            raise api_error(422, "This analysis is unavailable for the sample's analysis intents")
+        filters.setdefault(intent, {})[cls._filter_section_for_target(target)] = deepcopy(
             target_filters
         )
         return filters
@@ -105,7 +128,7 @@ class SampleCatalogFiltersMixin:
         return normalized_target == "all" or normalized_target in supported_targets
 
     def _validated_genelist_ids(
-        self, values: Any, *, target: str, configuration: dict
+        self, values: Any, *, target: str, released_lists: dict
     ) -> list[str]:
         """Validate selected ISGL IDs against one analysis-specific list contract."""
         if not isinstance(values, list):
@@ -113,15 +136,14 @@ class SampleCatalogFiltersMixin:
         normalized_ids = list(
             dict.fromkeys(str(value).strip() for value in values if str(value).strip())
         )
-        selected_docs = gene_list_resources(configuration, normalized_ids)
-        missing_ids = [list_id for list_id in normalized_ids if list_id not in selected_docs]
-        incompatible_ids = [
-            list_id
-            for list_id, list_doc in selected_docs.items()
-            if not self._is_matching_target(list_doc, target)
-        ]
+        missing_ids = [list_id for list_id in normalized_ids if list_id not in released_lists]
         if missing_ids:
             raise api_error(400, f"Unknown or inactive gene list(s): {', '.join(missing_ids)}")
+        incompatible_ids = [
+            list_id
+            for list_id in normalized_ids
+            if not self._is_matching_target(released_lists[list_id], target)
+        ]
         if incompatible_ids:
             raise api_error(
                 400,
@@ -131,7 +153,7 @@ class SampleCatalogFiltersMixin:
         return normalized_ids
 
     def _validate_filter_genelists(
-        self, filters: dict[str, Any], *, configuration: dict
+        self, filters: dict[str, Any], *, released_lists: dict
     ) -> dict[str, Any]:
         """Validate every persisted analysis-specific ISGL selection."""
         validated = deepcopy(filters)
@@ -145,7 +167,7 @@ class SampleCatalogFiltersMixin:
             section = (validated.get(intent) or {}).get(target) or {}
             if key in section:
                 section[key] = self._validated_genelist_ids(
-                    section[key], target=target, configuration=configuration
+                    section[key], target=target, released_lists=released_lists
                 )
         return validated
 
@@ -186,14 +208,17 @@ class SampleCatalogFiltersMixin:
         }
 
     def _genelist_options_for_target(
-        self, *, sample: dict[str, Any], asp: dict[str, Any], target: str
+        self, *, lists: dict[str, Any], target: str
     ) -> list[dict[str, Any]]:
-        """Return selectable ISGL options scoped by assay or assay group."""
-        isgls = gene_list_resources(self._get_formatted_assay_config(sample)).values()
-        return [self._genelist_option(gl) for gl in isgls if self._is_matching_target(gl, target)]
+        """Return eligible ISGL options from the sample's verified release."""
+        return [
+            self._genelist_option(gl)
+            for gl in lists.values()
+            if self._is_matching_target(gl, target)
+        ]
 
     def _selected_gene_panel_summary(
-        self, *, sample: dict[str, Any], asp: dict[str, Any]
+        self, *, sample: dict[str, Any], asp: dict[str, Any], released_lists: dict[str, Any]
     ) -> dict[str, Any]:
         """Return selected ISGL/ad-hoc list summaries for the sample header card."""
         omics = str(sample.get("asp_category") or "dna").strip().lower()
@@ -202,11 +227,13 @@ class SampleCatalogFiltersMixin:
         for target in targets:
             target_filters = self._target_filters(sample, target)
             selected_ids = list(target_filters.get(self._filter_key_for_target(target), []) or [])
-            selected_docs = gene_list_resources(
-                self._get_formatted_assay_config(sample), selected_ids
-            )
+            selected_docs = select_gene_lists(released_lists, selected_ids)
             covered_map, effective_genes = get_sample_effective_genes(
-                sample, asp, selected_docs, target=target
+                sample,
+                asp,
+                selected_docs,
+                target=target,
+                intent=self._target_intent(sample, target),
             )
             lists: list[dict[str, Any]] = []
             for list_id, raw in covered_map.items():
@@ -235,76 +262,6 @@ class SampleCatalogFiltersMixin:
                 "effective_genes": effective_genes,
             }
         return summary
-
-    @classmethod
-    def _normalized_adhoc_genes(cls, filters: dict[str, Any]) -> dict[str, Any] | None:
-        """Normalize ad hoc gene filter shapes into a scope-keyed structure."""
-        raw = filters.get("adhoc_genes")
-        if not raw:
-            sectioned_raw: dict[str, Any] = {}
-            for scope in ("snv", "cnv", "fusion", "translocation"):
-                section = filters.get(scope)
-                if isinstance(section, dict) and section.get("adhoc_genes"):
-                    sectioned_raw[scope] = section.get("adhoc_genes")
-            raw = sectioned_raw or None
-        if not raw:
-            return None
-        if isinstance(raw, dict):
-            scoped_keys = {"snv", "cnv", "fusion", "translocation", "all"}
-            if scoped_keys & set(raw.keys()):
-                normalized_scopes: dict[str, Any] = {}
-                for scope in scoped_keys:
-                    entry = raw.get(scope)
-                    if not isinstance(entry, dict):
-                        continue
-                    genes = [str(g).strip() for g in entry.get("genes", []) if str(g).strip()]
-                    label = str(entry.get("label") or "adhoc").strip() or "adhoc"
-                    if genes:
-                        normalized_scopes[scope] = {"label": label, "genes": sorted(set(genes))}
-                return normalized_scopes or None
-
-            genes = [str(g).strip() for g in raw.get("genes", []) if str(g).strip()]
-            list_types = raw.get("list_types")
-            if isinstance(list_types, str):
-                normalized_types = [list_types.strip().lower()] if list_types.strip() else ["snv"]
-            elif isinstance(list_types, list):
-                normalized_types = [
-                    str(value).strip().lower() for value in list_types if str(value).strip()
-                ]
-            else:
-                normalized_types = ["snv"]
-            normalized_types = list(dict.fromkeys(normalized_types or ["snv"]))
-            normalized_scopes = {}
-            for scope in normalized_types:
-                if scope not in scoped_keys:
-                    continue
-                normalized_scopes[scope] = {
-                    "label": str(raw.get("label") or "adhoc").strip() or "adhoc",
-                    "genes": sorted(set(genes)),
-                }
-            return normalized_scopes or None
-        if isinstance(raw, list):
-            genes = [str(g).strip() for g in raw if str(g).strip()]
-            if genes:
-                return {"snv": {"label": "adhoc", "genes": sorted(set(genes))}}
-        return None
-
-    @classmethod
-    def _adhoc_genes_for_target(cls, filters: dict[str, Any], target: str) -> set[str]:
-        """Return ad hoc genes that apply to the requested scope."""
-        adhoc = cls._normalized_adhoc_genes(filters)
-        if not adhoc:
-            return set()
-        genes: set[str] = set()
-        if target == "all":
-            for entry in adhoc.values():
-                genes.update(entry.get("genes", []))
-            return genes
-        for scope in ("all", target):
-            entry = adhoc.get(scope)
-            if isinstance(entry, dict):
-                genes.update(entry.get("genes", []))
-        return genes
 
     @staticmethod
     def _count_items(rows: Any) -> int:
@@ -392,7 +349,7 @@ class SampleCatalogFiltersMixin:
         return total
 
     def _effective_genes_for_target(
-        self, *, sample: dict, asp: dict[str, Any], target: str
+        self, *, sample: dict, asp: dict[str, Any], target: str, released_lists: dict[str, Any]
     ) -> tuple[list[str], list[str], str]:
         """Resolve effective genes for a target scope plus panel metadata."""
         filters = self._sample_filters(sample)
@@ -404,33 +361,37 @@ class SampleCatalogFiltersMixin:
         asp_covered_genes = list(asp.get("covered_genes") or [])
         resolved_asp = {**asp, "covered_genes": asp_covered_genes}
         selected_list_ids = target_filters.get(self._filter_key_for_target(target), [])
-        selected_lists = gene_list_resources(
-            self._get_formatted_assay_config(sample), selected_list_ids
-        )
+        selected_lists = select_gene_lists(released_lists, selected_list_ids)
         _covered_map, effective_genes = get_sample_effective_genes(
             {**sample, "filters": filters},
             resolved_asp,
             selected_lists,
             target=target,
+            intent=self._target_intent(sample, target),
         )
         return effective_genes, asp_covered_genes, asp_group
 
     def _analysis_counts(
-        self, *, sample: dict, asp: dict[str, Any], variant_stats_raw: dict[str, Any]
+        self,
+        *,
+        sample: dict,
+        asp: dict[str, Any],
+        released_lists: dict[str, Any],
+        variant_stats_raw: dict[str, Any],
     ) -> tuple[dict[str, int], dict[str, int], dict[str, Any]]:
         """Return raw/filtered analysis-type counts plus SNV stats."""
         sample_id = str(sample.get("_id"))
         snv_genes, _asp_covered_genes, _asp_group = self._effective_genes_for_target(
-            sample=sample, asp=asp, target="snv"
+            sample=sample, asp=asp, released_lists=released_lists, target="snv"
         )
         cnv_genes, _cnv_covered_genes, _ = self._effective_genes_for_target(
-            sample=sample, asp=asp, target="cnv"
+            sample=sample, asp=asp, released_lists=released_lists, target="cnv"
         )
         fusion_genes, _fusion_covered_genes, _ = self._effective_genes_for_target(
-            sample=sample, asp=asp, target="fusion"
+            sample=sample, asp=asp, released_lists=released_lists, target="fusion"
         )
         translocation_genes, _translocation_covered_genes, _ = self._effective_genes_for_target(
-            sample=sample, asp=asp, target="translocation"
+            sample=sample, asp=asp, released_lists=released_lists, target="translocation"
         )
 
         variant_stats_filtered = deepcopy(variant_stats_raw or {})

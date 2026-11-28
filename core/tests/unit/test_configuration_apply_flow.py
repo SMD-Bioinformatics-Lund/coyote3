@@ -161,6 +161,82 @@ def test_unpinned_sample_does_not_infer_historical_genes_from_active_list(flow):
     assert preview["gene_list_changes"] == []
 
 
+def test_first_configuration_for_a_legacy_sample_has_no_invented_prior_defaults(flow):
+    service, sample, candidate = flow
+    candidate["analysis_intents"].append("germline")
+    candidate["filters"]["germline"] = {"snv": {"min_depth": 42}}
+    service._get_formatted_assay_config = lambda sample, **kwargs: candidate
+    sample["filters"] = None
+    preview = service.preview_latest_aspc(sample=sample)
+    assert preview["filters_before"] is None
+    assert preview["changed_components"] == []
+    assert preview["filters_after"]["germline"]["snv"]["min_depth"] == 42
+    sample["filters"] = {"somatic": {"snv": {"min_alt_reads": 0, "snvlists": []}}}
+    preview = service.preview_latest_aspc(sample=sample)
+    assert preview["filters_after"]["somatic"]["snv"]["min_alt_reads"] == 0
+    assert preview["filters_after"]["somatic"]["snv"]["snvlists"] == []
+
+
+def test_reset_filters_does_not_assign_a_configuration_to_an_unpinned_sample(flow):
+    service, sample, active = flow
+    service.sample_repository.reset_sample_settings = Mock()
+    service.reset_sample_filters(sample=sample, assay_config=active)
+    write = service.sample_repository.reset_sample_settings.call_args
+    assert write.args[1]["somatic"]["snv"]["min_depth"] == 50
+    assert write.kwargs.get("aspc") is None
+    assert write.kwargs["expected_version"] == sample["version"]
+
+
+def test_germline_workspace_uses_its_enabled_defaults_and_saves_lists_to_the_same_intent(flow):
+    service, sample, release = flow
+    release["analysis_intents"] = ["somatic", "germline"]
+    release["filters"]["germline"] = {"snv": {"min_alt_reads": 8, "snvlists": ["breast"]}}
+    sample.update(analysis_intents=["germline"], filters={"germline": {"snv": {"min_depth": 75}}})
+    service._get_formatted_assay_config = lambda sample, **kwargs: release
+    service.variant_repository = Mock(get_variant_stats=Mock(return_value={"variants": 0}))
+    service.copy_number_variant_repository = Mock(get_sample_cnvs=Mock(return_value=[]))
+    service.fusion_repository = Mock(get_sample_fusions=Mock(return_value=[]))
+    service.translocation_repository = Mock(get_sample_translocations=Mock(return_value=[]))
+    service.biomarker_repository = Mock(get_sample_biomarkers=Mock(return_value=[]))
+    service.sample_comment_repository = None
+    context = service.edit_context_payload(sample=sample)
+    filters = context["sample"]["filters"]
+    assert set(filters) == {"germline"}
+    assert filters["germline"]["snv"]["min_depth"] == 75
+    assert filters["germline"]["snv"]["min_alt_reads"] == 8
+    assert context["selected_gene_panels"]["snv"]["selected_ids"] == ["breast"]
+    assert context["aspc_update"]["current_version"] is None
+    service.apply_genelists(
+        sample=sample, sample_id="sample-1", target="snv", payload={"isgl_ids": ["breast"]}
+    )
+    stored = service.sample_repository.update_sample_filters.call_args.args[1]
+    assert set(stored) == {"germline"}
+    assert stored["germline"]["snv"]["snvlists"] == ["breast"]
+    assert stored["germline"]["snv"]["min_alt_reads"] == 8
+
+
+def test_clearing_an_inherited_adhoc_list_persists_an_explicit_empty_selection(flow):
+    service, sample, release = flow
+    release["filters"]["somatic"]["snv"]["adhoc_genes"] = {"label": "focus", "genes": ["TP53"]}
+    service._get_formatted_assay_config = lambda sample: release
+    sample["filters"] = None
+    service.clear_adhoc_genes(sample=sample, sample_id="sample-1", target="snv")
+    stored = service.sample_repository.update_sample_filters.call_args.args[1]["somatic"]["snv"]
+    assert stored["adhoc_genes"] == {}
+    assert stored["min_depth"] == release["filters"]["somatic"]["snv"]["min_depth"]
+
+
+@pytest.mark.parametrize("target", ["fusion", "all", "typo"])
+def test_an_invalid_dna_list_target_cannot_change_the_snv_selection(flow, target):
+    service, sample, _ = flow
+    with pytest.raises(AppError) as exc:
+        service.apply_genelists(
+            sample=sample, sample_id="sample-1", target=target, payload={"isgl_ids": []}
+        )
+    assert exc.value.status_code == 400
+    service.sample_repository.update_sample_filters.assert_not_called()
+
+
 def test_new_selection_does_not_report_unchanged_list_membership_as_a_gene_edit(flow):
     service, sample, _ = flow
     sample["current_aspc_id"] = "configuration-1"

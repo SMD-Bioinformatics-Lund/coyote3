@@ -339,8 +339,8 @@ class Sample:
         def read(actor: Any, record: dict[str, Any] | None) -> dict[str, Any]:
             """Resolve canonical case/control identifiers before calling the existing file query."""
             sample = _sample(record)
-            case_id = sample.get("case", {}).get("id") or sample.get("case_id")
-            control_id = sample.get("control", {}).get("id") or sample.get("control_id")
+            case_id = (sample.get("case") or {}).get("id") or sample.get("case_id")
+            control_id = (sample.get("control") or {}).get("id") or sample.get("control_id")
             ids = [text for value in (case_id, control_id) if (text := str(value or "").strip())]
             if not ids:
                 raise api_error(404, "No case or control sample IDs are available for this sample")
@@ -370,6 +370,8 @@ class Sample:
                 )
             ),
             sample_id=self.id,
+            edit_resource=("sample-filters", self.id),
+            editing_session_required=False,
         )
 
     def save_adhoc_genes(
@@ -385,6 +387,8 @@ class Sample:
                 )
             ),
             sample_id=self.id,
+            edit_resource=("sample-filters", self.id),
+            editing_session_required=False,
         )
 
     def clear_adhoc_genes(self, *, target: str | None = None) -> dict[str, Any]:
@@ -398,6 +402,8 @@ class Sample:
                 )
             ),
             sample_id=self.id,
+            edit_resource=("sample-filters", self.id),
+            editing_session_required=False,
         )
 
     def add_comment(self, form_data: dict[str, Any]) -> SampleMutation:
@@ -450,38 +456,30 @@ class Sample:
         Returns:
             The canonical sample identity affected by the existing filter mutation.
         """
-        from coyote.domain.common.sample_filters import normalize_sample_filters
-
         incoming = deepcopy(filters or {})
 
         def write(actor: Any, record: dict[str, Any] | None) -> SampleMutation:
             """Keep intent normalization and validation identical for every application caller."""
             sample = _sample(record)
-            intents = sample.get("analysis_intents") or ["somatic"]
-            existing = normalize_sample_filters(
-                sample.get("filters"),
-                asp_category=str(sample.get("asp_category") or "dna"),
-                analysis_intents=intents,
-                canonical=True,
-            )
-            if not any(key in incoming for key in ("somatic", "germline")):
+            if (
+                not incoming
+                or incoming.keys() - {"somatic", "germline"}
+                or any(
+                    profile is not None and not isinstance(profile, dict)
+                    for profile in incoming.values()
+                )
+            ):
                 raise api_error(
                     422,
                     "Filters must use the canonical intent profile structure",
                     "Submit filters.somatic.<analysis> and, where enabled, filters.germline.snv.",
                     category="validation",
                 )
-            merged = dict(existing)
+            merged = dict(sample.get("filters") or {})
             for intent, profile in incoming.items():
-                if intent in {"somatic", "germline"} and isinstance(profile, dict):
-                    merged[intent] = {**dict(existing.get(intent) or {}), **profile}
-            normalized = normalize_sample_filters(
-                merged,
-                asp_category=str(sample.get("asp_category") or "dna"),
-                analysis_intents=intents,
-                canonical=True,
-            )
-            self._services.catalog().replace_sample_filters(sample=sample, filters=normalized)
+                if profile is not None:
+                    merged[intent] = {**(merged.get(intent) or {}), **profile}
+            self._services.catalog().replace_sample_filters(sample=sample, filters=merged)
             return SampleMutation(resource_id=str(sample["_id"]))
 
         return self._runtime.execute(

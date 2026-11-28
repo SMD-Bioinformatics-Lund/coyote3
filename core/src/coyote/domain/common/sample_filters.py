@@ -28,19 +28,6 @@ from coyote.domain.filtering.capabilities import (
 )
 
 
-def _merge_missing_values(current: Any, defaults: Any) -> Any:
-    """Return current values completed with any missing nested defaults."""
-    if not isinstance(current, dict) or not isinstance(defaults, dict):
-        return deepcopy(current)
-    merged = deepcopy(current)
-    for key, default_value in defaults.items():
-        if key not in merged:
-            merged[key] = deepcopy(default_value)
-        elif isinstance(merged[key], dict) and isinstance(default_value, dict):
-            merged[key] = _merge_missing_values(merged[key], default_value)
-    return merged
-
-
 def normalize_analysis_intents(value: Any, *, asp_category: str) -> list[str]:
     """Normalize supported sample/ASPC analysis intents."""
     values = value if isinstance(value, list) else [value]
@@ -98,13 +85,16 @@ def sample_filters_from_aspc_filters(
     *,
     analysis_intents: Any = None,
 ) -> dict[str, Any]:
-    """Return the validated full filter snapshot copied from an ASPC."""
-    return normalize_sample_filters(
+    """Copy the ASPC defaults for the analysis intents enabled on this sample."""
+    profiles = normalize_sample_filters(
         filters,
         asp_category=asp_category,
-        analysis_intents=analysis_intents,
         canonical=True,
     )
+    if analysis_intents is None:
+        return profiles
+    intents = normalize_analysis_intents(analysis_intents, asp_category=asp_category)
+    return {intent: profiles[intent] for intent in intents if intent in profiles}
 
 
 def sample_filter_section(
@@ -143,24 +133,23 @@ def merge_filter_defaults(
     asp_category: str,
     analysis_intents: Any = None,
 ) -> dict[str, Any]:
-    """Merge only absent canonical groups from the selected ASPC defaults."""
+    """Fill missing sample settings from its ASPC before applying field-level defaults."""
     layer = str(asp_category or "dna").strip().lower()
     intents = normalize_analysis_intents(analysis_intents, asp_category=layer)
-    current = normalize_sample_filters(
-        filters, asp_category=layer, analysis_intents=intents, canonical=True
-    )
-    default_profiles = normalize_sample_filters(
-        defaults, asp_category=layer, analysis_intents=intents, canonical=True
-    )
-    for profile_intent in intents:
-        default_profile = default_profiles.get(profile_intent) or {}
-        if not default_profile:
-            continue
-        target_profile = current.setdefault(profile_intent, {})
+    current = deepcopy(filters or {})
+    default_profiles = sample_filters_from_aspc_filters(defaults, layer, analysis_intents=intents)
+    for profile_intent, default_profile in default_profiles.items():
+        if current.get(profile_intent) is None:
+            current[profile_intent] = {}
+        target_profile = current[profile_intent]
+        if not isinstance(target_profile, dict):
+            continue  # The contract validator below reports the invalid profile.
         for section, default_values in default_profile.items():
-            target_profile[section] = _merge_missing_values(
-                target_profile.get(section, {}), default_values
-            )
+            overrides = target_profile.get(section)
+            if overrides is None:
+                target_profile[section] = default_values
+            elif isinstance(overrides, dict):
+                target_profile[section] = {**default_values, **overrides}
     return normalize_sample_filters(
         current, asp_category=layer, analysis_intents=intents, canonical=True
     )
