@@ -11,7 +11,7 @@ import { summarizeKnowledgebaseFamilies } from "@/lib/knowledgebase-status"
 const releases = [
   { source: "cosmic_cancer_gene_census", release: "104", status: "active", records: 768 },
   { source: "cosmic_mutation_census", release: "104", status: "active", records: 2000 },
-  { source: "oncokb_public", release: "Remote service", status: "configured", records: 0 },
+  { source: "oncokb_public", release: "Remote service", status: "configured", records: null },
 ]
 
 describe("knowledgebase online summary", () => {
@@ -30,7 +30,7 @@ describe("knowledgebase online summary", () => {
         family: "OncoKB",
         releases: ["Remote service"],
         products: 1,
-        records: 0,
+        records: null,
         configured: true,
       },
     ])

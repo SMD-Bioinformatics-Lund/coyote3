@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { screen } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import { renderWithRouter } from "@/test/render"
 import { KnowledgebaseDetails } from "./KnowledgebaseDetails"
+import { KnowledgebaseStatus } from "@/components/knowledgebase/KnowledgebaseStatus"
 
 const statusPayload = {
   releases: [
@@ -20,6 +21,18 @@ const statusPayload = {
   ],
   summary: { available_products: 2, total_records: 1968 },
 }
+
+it("distinguishes missing release counts from measured zero in the inventory and total", () => {
+  const releases = [
+    { source: "civic", release: "1", status: "active", records: null },
+    { source: "hgnc", release: "2", status: "active", records: 0 },
+  ]
+  renderWithRouter(<KnowledgebaseStatus payload={{ releases }} />)
+  const [, unknown, empty] = screen.getAllByRole("row")
+  expect(within(unknown).getAllByRole("cell")[3]).toHaveTextContent("Count unavailable")
+  expect(within(empty).getAllByRole("cell")[3]).toHaveTextContent(/^0$/)
+  expect(screen.getAllByText("Count unavailable")).toHaveLength(2)
+})
 
 const censusPayload = {
   available: true,

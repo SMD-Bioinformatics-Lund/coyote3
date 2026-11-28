@@ -6,7 +6,7 @@ import { icon } from "@/lib/assets"
 import { TimeDisplay } from "@/components/ui/time-display"
 import { DatabaseBrand } from "@/components/knowledgebase/DatabaseBrand"
 import { shortCount } from "@/lib/detail-formatters"
-import { knowledgebaseSourceDetails, type KnowledgebaseStatusPayload } from "@/lib/knowledgebase-status"
+import { addRecordCounts, knowledgebaseSourceDetails, type KnowledgebaseStatusPayload } from "@/lib/knowledgebase-status"
 
 export type { KnowledgebaseStatusPayload } from "@/lib/knowledgebase-status"
 
@@ -18,8 +18,11 @@ export function KnowledgebaseStatus({
   compact?: boolean
 }) {
   const releases = payload?.releases || []
-  const totalRecords = payload?.summary?.total_records
-    ?? releases.reduce((total, release) => total + Number(release.records || 0), 0)
+  const reportedTotal = payload?.summary?.total_records
+  const totalRecords = reportedTotal === undefined
+    ? releases.filter((release) => release.status !== "configured")
+      .reduce<number | null>((total, release) => addRecordCounts(total, release.records), 0)
+    : reportedTotal
 
   if (!releases.length) {
     return (
@@ -39,8 +42,8 @@ export function KnowledgebaseStatus({
           <span className="type-meta text-muted-foreground">available products</span>
         </div>
         <div className="flex items-baseline gap-1.5">
-          <span className="type-card-title text-foreground">{shortCount(totalRecords)}</span>
-          <span className="type-meta text-muted-foreground">indexed records</span>
+          <span className="type-meta text-muted-foreground">Indexed records</span>
+          <span className="type-card-title text-foreground">{shortCount(totalRecords, "Count unavailable")}</span>
         </div>
       </div>
 
@@ -59,12 +62,12 @@ export function KnowledgebaseStatus({
             {releases.map((release) => {
               const details = knowledgebaseSourceDetails(release.source)
               return (
-                <TableRow key={release.source}>
+                <TableRow key={JSON.stringify([release.source, release.release])}>
                   <TableCell><DatabaseBrand source={release.source} label={details.family}
                     className="type-body-sm text-foreground" logoClassName="h-5 w-14" /></TableCell>
                   <TableCell className="capitalize text-muted-foreground">{details.product}</TableCell>
                   <TableCell className="font-medium">{release.release}</TableCell>
-                  <TableCell className="text-right tabular-nums">{shortCount(release.records)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{shortCount(release.records, "Count unavailable")}</TableCell>
                   <TableCell className="text-right tabular-nums">{release.collections?.length || 0}</TableCell>
                   {!compact && <TableCell className="text-muted-foreground">{release.published_at ? <TimeDisplay value={release.published_at} /> : "-"}</TableCell>}
                   <TableCell className="text-center">{release.status === "configured" ? <icon.cloud className="mx-auto size-4 text-info" aria-label="Configured remote service" /> : <icon.checkCircle2 className="mx-auto size-4 text-pass" aria-label="Installed" />}</TableCell>

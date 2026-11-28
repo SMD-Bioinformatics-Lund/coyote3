@@ -13,6 +13,7 @@ from coyote.application.public.published_catalog_views import (
     publication_context,
     publication_matrix,
 )
+from coyote.contracts.schemas.reference import total_record_count
 from coyote.domain.common.errors import api_error
 
 
@@ -126,7 +127,11 @@ class PublicCatalogService(PublicCatalogGeneViewsMixin):
             "releases": releases,
             "summary": {
                 "installed_products": len(releases),
-                "total_records": sum(int(item.get("records") or 0) for item in releases),
+                "total_records": (
+                    total_record_count(item.get("records") for item in releases)
+                    if self.knowledgebase_version_repository is not None
+                    else None
+                ),
             },
         }
 

@@ -6,8 +6,8 @@ export type KnowledgebaseRelease = {
   release: string
   status: string
   published_at?: string | null
-  records: number
-  collections?: Array<{ name: string; records: number }>
+  records: number | null
+  collections?: Array<{ name: string; records: number | null }>
 }
 
 export type KnowledgebaseStatusPayload = {
@@ -16,7 +16,7 @@ export type KnowledgebaseStatusPayload = {
     installed_products?: number
     configured_services?: number
     available_products?: number
-    total_records?: number
+    total_records?: number | null
   }
 }
 
@@ -48,8 +48,12 @@ export type KnowledgebaseFamilySummary = {
   family: string
   releases: string[]
   products: number
-  records: number
+  records: number | null
   configured: boolean
+}
+
+export function addRecordCounts(left: number | null, right: number | null): number | null {
+  return left == null || right == null ? null : left + right
 }
 
 export function summarizeKnowledgebaseFamilies(
@@ -69,7 +73,7 @@ export function summarizeKnowledgebaseFamilies(
     const version = String(release.release || "").trim()
     if (version && !current.releases.includes(version)) current.releases.push(version)
     current.products += 1
-    current.records += Number(release.records || 0)
+    current.records = addRecordCounts(current.records, release.records)
     current.configured ||= release.status === "configured"
     grouped.set(details.key, current)
   })

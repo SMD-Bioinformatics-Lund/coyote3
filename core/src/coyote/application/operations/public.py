@@ -113,7 +113,7 @@ class PublicApplication:
                             "source": source,
                             "release": "Remote service",
                             "status": "configured",
-                            "records": 0,
+                            "records": None,
                             "collections": [],
                         }
                     )
@@ -125,7 +125,7 @@ class PublicApplication:
             return dict(payload)
         except Exception as exc:
             self._logger.warning("Could not build knowledgebase status: %s", exc)
-            return {"releases": [], "summary": {"installed_products": 0, "total_records": 0}}
+            return {"releases": [], "summary": {"installed_products": 0, "total_records": None}}
 
     def software_versions(self) -> dict[str, Any]:
         """Return software versions observed in stored sample metadata."""

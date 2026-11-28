@@ -27,6 +27,12 @@ multi-collection reference release is not one MongoDB transaction.
 Source formats, licensing, backups, publication recovery and command options are
 maintained in the [Atlas documentation](https://github.com/SMD-Bioinformatics-Lund/coyote-atlas/blob/dev/docs/README.md).
 
+The installed-products view shows **Count unavailable** when a release manifest
+omits its collection counts. An explicitly recorded empty collection shows **0**.
+The indexed-record total covers installed releases and requires a count for every
+collection in every installed release. Configured remote services have no local inventory.
+New bundled installations and repairs record the measured collection size at publication.
+
 Application bootstrap still installs the reviewed bundled HGNC/VEP resources through
 the existing host workflow. Database relocation remains an application operation;
 see [knowledgebase database migration](migrations/knowledgebase-database-migration.md).

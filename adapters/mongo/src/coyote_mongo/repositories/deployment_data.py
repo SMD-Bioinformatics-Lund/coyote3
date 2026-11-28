@@ -162,6 +162,9 @@ class DeploymentDataRepository:
                         release="bundled",
                         session=session,
                         bundle=reference_metadata,
+                        collection_counts={
+                            collection: database[collection].count_documents({}, session=session)
+                        },
                     )
                 else:
                     enqueue_audit(

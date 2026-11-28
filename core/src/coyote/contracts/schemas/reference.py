@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any, Dict, Literal
 
@@ -453,6 +454,16 @@ class CosmicProductDoc(_CollectionDocBase):
 
     record_key: str
     source_row: int
+
+
+def total_record_count(counts: Iterable[int | None]) -> int | None:
+    """Sum recorded counts, keeping an incomplete inventory unknown."""
+    total = 0
+    for count in counts:
+        if count is None:
+            return None
+        total += count
+    return total
 
 
 class KnowledgebaseReleaseDoc(_CollectionDocBase):

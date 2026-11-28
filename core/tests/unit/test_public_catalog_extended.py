@@ -166,6 +166,21 @@ def test_knowledgebase_status_aggregates_active_release_counts():
     }
 
 
+@pytest.mark.parametrize(("counts", "expected"), [([12, None], None), ([0, 0], 0), ([], 0)])
+def test_status_totals_require_counts_from_every_installed_product(counts, expected):
+    service = _service()
+    service.knowledgebase_version_repository = SimpleNamespace(
+        list_active_releases=lambda: [
+            {"source": str(i), "records": count} for i, count in enumerate(counts)
+        ]
+    )
+    assert service.knowledgebase_status()["summary"]["total_records"] == expected
+
+
+def test_status_without_an_inventory_has_no_measured_count():
+    assert _service().knowledgebase_status()["summary"]["total_records"] is None
+
+
 def test_public_gene_markers_are_resolved_in_batches():
     service = _service()
     service.oncokb_public_cache_repository = SimpleNamespace(

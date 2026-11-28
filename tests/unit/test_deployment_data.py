@@ -479,6 +479,9 @@ def test_force_reference_preserves_external_releases_and_unrelated_genes():
     assert (
         client.knowledgebase.hgnc_genes.find_one({"hgnc_id": "center_only"})["gene_name"] == "Keep"
     )
+    assert client.knowledgebase.versions.find_one({"source": "hgnc_genes"})["collections"] == [
+        {"name": "hgnc_genes", "documents": 2}
+    ]
     record_reference_publication(
         client.knowledgebase, source="hgnc_genes", release="center_release", context=audit_context()
     )

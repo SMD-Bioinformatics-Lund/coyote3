@@ -19,6 +19,7 @@ def record_reference_publication(
     release: str,
     session: Any = None,
     bundle: dict[str, Any] | None = None,
+    collection_counts: dict[str, int] | None = None,
 ) -> None:
     """Record a successfully installed or replaced reference release for notification delivery.
 
@@ -29,6 +30,7 @@ def record_reference_publication(
         release: Producer release identifier, or bundled for the packaged baseline.
         session: Owning reference-write transaction when available; never another client's session.
         bundle: Validated reference-bundle provenance, or None for an external publication.
+        collection_counts: Measured document counts by collection for this publication.
 
     Notes:
         Replacing a release advances published_at, producing a distinct activity event.
@@ -46,6 +48,10 @@ def record_reference_publication(
                 "status": "active",
                 "published_at": datetime.now(timezone.utc),
                 "updated_by": "system",
+                "collections": [
+                    {"name": name, "documents": count}
+                    for name, count in (collection_counts or {}).items()
+                ],
                 **({"bundle": bundle} if bundle is not None else {}),
             },
             "$setOnInsert": {"created_by": "system"},

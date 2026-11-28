@@ -37,3 +37,31 @@ def test_lists_active_releases_without_source_file_metadata() -> None:
             "collections": [{"name": "cosmic_actionability", "records": 12}],
         }
     ]
+
+
+def test_missing_and_partial_manifests_keep_counts_unknown_and_measured_zero_is_preserved():
+    db = mongomock.MongoClient().knowledgebase
+    repository = KnowledgebaseVersionRepository(
+        SimpleNamespace(app=mongo_runtime(), knowledgebase_versions_collection=db.versions)
+    )
+    for source, fields in {
+        "unrecorded": {},
+        "empty_manifest": {"collections": []},
+        "measured": {"collections": [{"name": "measured", "documents": 0}]},
+        "partial": {
+            "collections": [
+                {"name": "genes", "documents": "12"},
+                {"name": "variants"},
+                {"name": "scores", "documents": None},
+            ]
+        },
+    }.items():
+        db.versions.insert_one({"source": source, "release": "1", "status": "active", **fields})
+    releases = {r["source"]: r for r in repository.list_active_releases()}
+    assert {s: r["records"] for s, r in releases.items()} == {
+        "unrecorded": None,
+        "empty_manifest": None,
+        "measured": 0,
+        "partial": None,
+    }
+    assert [item["records"] for item in releases["partial"]["collections"]] == [12, None, None]
