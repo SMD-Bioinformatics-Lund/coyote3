@@ -2,35 +2,48 @@
   <title id="figure-title">Configuration changes: what changes and what stays historical</title>
   <desc id="figure-description">Availability controls, revision changes, sample filter edits, and saved reports have different effects. Historical evidence is not recomputed from a later mutable view. Scope changes require their own validated workflows.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-layers" viewBox="0 0 24 24">
       <path d="m12 2 11 5-11 5L1 7ZM1 12l11 5 11-5M1 17l11 5 11-5" class="glyph" />
@@ -48,9 +61,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Configuration changes: what changes and what stays historical</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">Availability controls, revision changes, sample filter edits, and saved reports have different effects. Historical evidence is not recomputed from a later mutable view.</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">Scope changes require their own validated workflows.</text>
+  <rect width="1360" height="974" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Configuration changes: what changes and what stays historical</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">Availability controls, revision changes, sample filter edits, and saved reports have different effects. Historical evidence is not recomputed from a later mutable view.</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">Scope changes require their own validated workflows.</text>
   <g class="connections">
     <path d="M275 173 L408 173Q430 173 430 195 L430 426Q430 448 408 448 L249.5 448Q240 448 240 457.5 L240 467" data-source="0" data-target="3" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
     <path d="M715 173 L848 173Q870 173 870 195 L870 398Q870 420 848 420 L702 420Q680 420 680 442 L680 467" data-source="1" data-target="4" data-optional="false" marker-end="url(#arrow-teal)" class="connection teal" />
@@ -62,98 +77,113 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="310" class="entity purple">
     <title>Group availability change</title>
     <use href="#icon-pen" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Group availability change</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">Disable or reactivate parent group</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">Blocks new governed operations</text>
-    <text x="240" y="290" text-anchor="middle" class="entity-detail">Does not rewrite child statuses</text>
+    <rect x="60" y="200" width="360" height="108" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Group availability change</text>
+    <text x="240" y="253" text-anchor="middle" class="entity-detail" style="font-size: 19px">Disable or reactivate parent group</text>
+    <text x="240" y="276" text-anchor="middle" class="entity-detail" style="font-size: 19px">Blocks new governed operations</text>
+    <text x="240" y="299" text-anchor="middle" class="entity-detail" style="font-size: 19px">Does not rewrite child statuses</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="328" class="entity purple">
     <title>Diagnosis availability change</title>
     <use href="#icon-pen" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Diagnosis availability change</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">Shared definition has global</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">status</text>
-    <text x="680" y="290" text-anchor="middle" class="entity-detail">Each assay link has its own status</text>
-    <text x="680" y="308" text-anchor="middle" class="entity-detail">Both required for new selection</text>
+    <rect x="500" y="202" width="360" height="129" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 20px">Diagnosis availability change</text>
+    <text x="680" y="253" text-anchor="middle" class="entity-detail" style="font-size: 19px">Shared definition has global</text>
+    <text x="680" y="276" text-anchor="middle" class="entity-detail" style="font-size: 19px">status</text>
+    <text x="680" y="299" text-anchor="middle" class="entity-detail" style="font-size: 19px">Each assay link has its own status</text>
+    <text x="680" y="322" text-anchor="middle" class="entity-detail" style="font-size: 19px">Both required for new selection</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="328" class="entity blue">
     <title>Clinical resource revision</title>
     <use href="#icon-layers" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Clinical resource revision</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">ASP / ASPC / ISGL new revision</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">Validate cross-resource</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">references</text>
-    <text x="1120" y="308" text-anchor="middle" class="entity-detail">Record actor and version history</text>
+    <rect x="940" y="200" width="360" height="132" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Clinical resource revision</text>
+    <text x="1120" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">ASP / ASPC / ISGL new revision</text>
+    <text x="1120" y="277" text-anchor="middle" class="entity-detail" style="font-size: 20px">Validate cross-resource</text>
+    <text x="1120" y="300" text-anchor="middle" class="entity-detail" style="font-size: 20px">references</text>
+    <text x="1120" y="323" text-anchor="middle" class="entity-detail" style="font-size: 20px">Record actor and version history</text>
   </g>
   <g data-node="3" data-left="80" data-top="468" data-right="400" data-bottom="657" class="entity blue">
     <title>Existing clinical records</title>
     <use href="#icon-layers" x="211" y="473" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="558" text-anchor="middle" class="entity-title">Existing clinical records</text>
-    <text x="240" y="583" text-anchor="middle" class="entity-detail">Samples and reports remain</text>
-    <text x="240" y="601" text-anchor="middle" class="entity-detail">stored</text>
-    <text x="240" y="619" text-anchor="middle" class="entity-detail">Review uses existing access policy</text>
-    <text x="240" y="637" text-anchor="middle" class="entity-detail">No cascading clinical deletion</text>
+    <rect x="60" y="529" width="360" height="131" rx="7" class="panel" />
+    <text x="240" y="558" text-anchor="middle" class="entity-title" style="font-size: 22px">Existing clinical records</text>
+    <text x="240" y="582" text-anchor="middle" class="entity-detail" style="font-size: 19px">Samples and reports remain</text>
+    <text x="240" y="605" text-anchor="middle" class="entity-detail" style="font-size: 19px">stored</text>
+    <text x="240" y="628" text-anchor="middle" class="entity-detail" style="font-size: 19px">Review uses existing access policy</text>
+    <text x="240" y="651" text-anchor="middle" class="entity-detail" style="font-size: 19px">No cascading clinical deletion</text>
   </g>
   <g data-node="4" data-left="520" data-top="468" data-right="840" data-bottom="657" class="entity teal">
     <title>New scope resolution</title>
     <use href="#icon-scope" x="651" y="473" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="558" text-anchor="middle" class="entity-title">New scope resolution</text>
-    <text x="680" y="583" text-anchor="middle" class="entity-detail">Exclude inactive named</text>
-    <text x="680" y="601" text-anchor="middle" class="entity-detail">associations</text>
-    <text x="680" y="619" text-anchor="middle" class="entity-detail">Preserve historic scope identities</text>
-    <text x="680" y="637" text-anchor="middle" class="entity-detail">No implicit sibling reactivation</text>
+    <rect x="500" y="529" width="360" height="132" rx="7" class="panel" />
+    <text x="680" y="558" text-anchor="middle" class="entity-title" style="font-size: 22px">New scope resolution</text>
+    <text x="680" y="583" text-anchor="middle" class="entity-detail" style="font-size: 20px">Exclude inactive named</text>
+    <text x="680" y="606" text-anchor="middle" class="entity-detail" style="font-size: 20px">associations</text>
+    <text x="680" y="629" text-anchor="middle" class="entity-detail" style="font-size: 20px">Preserve historic scope identities</text>
+    <text x="680" y="652" text-anchor="middle" class="entity-detail" style="font-size: 20px">No implicit sibling reactivation</text>
   </g>
   <g data-node="5" data-left="960" data-top="468" data-right="1280" data-bottom="657" class="entity purple">
     <title>Sample configuration state</title>
     <use href="#icon-settings" x="1091" y="473" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="558" text-anchor="middle" class="entity-title">Sample configuration state</text>
-    <text x="1120" y="583" text-anchor="middle" class="entity-detail">Read recorded ASPC revision</text>
-    <text x="1120" y="601" text-anchor="middle" class="entity-detail">Persist sample filters separately</text>
-    <text x="1120" y="619" text-anchor="middle" class="entity-detail">Updates/reset are explicit</text>
-    <text x="1120" y="637" text-anchor="middle" class="entity-detail">operations</text>
+    <rect x="940" y="529" width="360" height="132" rx="7" class="panel" />
+    <text x="1120" y="558" text-anchor="middle" class="entity-title" style="font-size: 22px">Sample configuration state</text>
+    <text x="1120" y="583" text-anchor="middle" class="entity-detail" style="font-size: 20px">Read recorded ASPC revision</text>
+    <text x="1120" y="606" text-anchor="middle" class="entity-detail" style="font-size: 20px">Persist sample filters separately</text>
+    <text x="1120" y="629" text-anchor="middle" class="entity-detail" style="font-size: 20px">Updates/reset are explicit</text>
+    <text x="1120" y="652" text-anchor="middle" class="entity-detail" style="font-size: 20px">operations</text>
   </g>
   <g data-node="6" data-left="80" data-top="741" data-right="400" data-bottom="912" class="entity purple">
     <title>Published rule release</title>
     <use href="#icon-settings" x="211" y="746" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="831" text-anchor="middle" class="entity-title">Published rule release</text>
-    <text x="240" y="856" text-anchor="middle" class="entity-detail">Separate review and publication</text>
-    <text x="240" y="874" text-anchor="middle" class="entity-detail">Exact scope then permitted Base</text>
-    <text x="240" y="892" text-anchor="middle" class="entity-detail">Version + content hash recorded</text>
+    <rect x="60" y="802" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="831" text-anchor="middle" class="entity-title" style="font-size: 22px">Published rule release</text>
+    <text x="240" y="856" text-anchor="middle" class="entity-detail" style="font-size: 20px">Separate review and publication</text>
+    <text x="240" y="880" text-anchor="middle" class="entity-detail" style="font-size: 20px">Exact scope then permitted Base</text>
+    <text x="240" y="904" text-anchor="middle" class="entity-detail" style="font-size: 20px">Version + content hash recorded</text>
   </g>
   <g data-node="7" data-left="520" data-top="741" data-right="840" data-bottom="930" class="entity blue">
     <title>Live report preview</title>
     <use href="#icon-report" x="651" y="746" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="831" text-anchor="middle" class="entity-title">Live report preview</text>
-    <text x="680" y="856" text-anchor="middle" class="entity-detail">Prepared from current review</text>
-    <text x="680" y="874" text-anchor="middle" class="entity-detail">state</text>
-    <text x="680" y="892" text-anchor="middle" class="entity-detail">Effective configuration and rules</text>
-    <text x="680" y="910" text-anchor="middle" class="entity-detail">Temporary until confirmed</text>
+    <rect x="500" y="802" width="360" height="132" rx="7" class="panel" />
+    <text x="680" y="831" text-anchor="middle" class="entity-title" style="font-size: 22px">Live report preview</text>
+    <text x="680" y="856" text-anchor="middle" class="entity-detail" style="font-size: 20px">Prepared from current review</text>
+    <text x="680" y="879" text-anchor="middle" class="entity-detail" style="font-size: 20px">state</text>
+    <text x="680" y="902" text-anchor="middle" class="entity-detail" style="font-size: 20px">Effective configuration and rules</text>
+    <text x="680" y="925" text-anchor="middle" class="entity-detail" style="font-size: 20px">Temporary until confirmed</text>
   </g>
   <g data-node="8" data-left="960" data-top="741" data-right="1280" data-bottom="930" class="entity teal">
     <title>Saved report</title>
     <use href="#icon-report" x="1091" y="746" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="831" text-anchor="middle" class="entity-title">Saved report</text>
-    <text x="1120" y="856" text-anchor="middle" class="entity-detail">Preserved finding/config</text>
-    <text x="1120" y="874" text-anchor="middle" class="entity-detail">snapshots</text>
-    <text x="1120" y="892" text-anchor="middle" class="entity-detail">Rule identity and content hash</text>
-    <text x="1120" y="910" text-anchor="middle" class="entity-detail">Later changes do not rewrite it</text>
+    <rect x="940" y="802" width="360" height="132" rx="7" class="panel" />
+    <text x="1120" y="831" text-anchor="middle" class="entity-title" style="font-size: 22px">Saved report</text>
+    <text x="1120" y="856" text-anchor="middle" class="entity-detail" style="font-size: 20px">Preserved finding/config</text>
+    <text x="1120" y="879" text-anchor="middle" class="entity-detail" style="font-size: 20px">snapshots</text>
+    <text x="1120" y="902" text-anchor="middle" class="entity-detail" style="font-size: 20px">Rule identity and content hash</text>
+    <text x="1120" y="925" text-anchor="middle" class="entity-detail" style="font-size: 20px">Later changes do not rewrite it</text>
   </g>
   <g data-edge="0" class="relationship blue">
-    <text x="335" y="440" text-anchor="middle" class="edge-label">preserves</text>
+    <rect x="285.34" y="425" width="99.31" height="20" rx="3" class="paper" />
+    <text x="335" y="440" text-anchor="middle" class="edge-label" style="font-size: 16px;">preserves</text>
   </g>
   <g data-edge="1" class="relationship teal">
-    <text x="775" y="412" text-anchor="middle" class="edge-label">gates</text>
+    <rect x="744.85" y="397" width="60.3" height="20" rx="3" class="paper" />
+    <text x="775" y="412" text-anchor="middle" class="edge-label" style="font-size: 16px;">gates</text>
   </g>
   <g data-edge="2" class="relationship purple">
-    <text x="1215" y="384" text-anchor="middle" class="edge-label">versioned context</text>
+    <rect x="1128.57" y="369" width="172.86" height="20" rx="3" class="paper" />
+    <text x="1215" y="384" text-anchor="middle" class="edge-label" style="font-size: 16px;">versioned context</text>
   </g>
   <g data-edge="3" class="relationship blue">
-    <text x="995" y="713" text-anchor="middle" class="edge-label">prepare effective state</text>
+    <rect x="886.27" y="698" width="217.47" height="20" rx="3" class="paper" />
+    <text x="995" y="713" text-anchor="middle" class="edge-label" style="font-size: 16px;">prepare effective state</text>
   </g>
   <g data-edge="4" class="relationship blue">
-    <text x="460" y="758" text-anchor="middle" class="edge-label">evaluates</text>
+    <rect x="411.09" y="743" width="97.81" height="20" rx="3" class="paper" />
+    <text x="460" y="758" text-anchor="middle" class="edge-label" style="font-size: 16px;">evaluates</text>
   </g>
   <g data-edge="5" class="relationship teal">
-    <text x="900" y="758" text-anchor="middle" class="edge-label">confirm</text>
+    <rect x="860.85" y="743" width="78.3" height="20" rx="3" class="paper" />
+    <text x="900" y="758" text-anchor="middle" class="edge-label" style="font-size: 16px;">confirm</text>
   </g>
 </svg>

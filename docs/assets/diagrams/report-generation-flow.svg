@@ -2,35 +2,48 @@
   <title id="title">Reporting: prepared facts, preview and saved evidence</title>
   <desc id="description">Candidate selection, generated suggestions and saved report artifacts are separate operations.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-document" viewBox="0 0 24 24">
       <path d="M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8M8 16h8M8 19h5" class="glyph" />
@@ -45,47 +58,54 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="36" class="figure-title">Reporting: prepared facts, preview and saved evidence</text>
-  <text x="40" y="68" class="figure-subtitle">Candidate selection, generated suggestions and saved report artifacts are separate operations.</text>
+  <rect width="1360" height="850" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="36" class="figure-title" style="font-size: 28px">Reporting: prepared facts, preview and saved evidence</text>
+  <text x="40" y="68" class="figure-subtitle" style="font-size: 17px">Candidate selection, generated suggestions and saved report artifacts are separate operations.</text>
   <g class="entity blue" data-node="0" data-left="38.86" data-right="337.57" data-top="135.0" data-bottom="285.0">
     <title>Configuration</title>
     <use href="#icon-settings" x="167.21" y="138.0" width="42" height="42" aria-hidden="true" />
-    <text x="188.21" y="198.0" text-anchor="middle" class="entity-title">Configuration</text>
-    <text x="188.21" y="220.0" text-anchor="middle" class="entity-detail">Pinned ASP / ASPC,</text>
-    <text x="188.21" y="238.0" text-anchor="middle" class="entity-detail">gene scopes, sections</text>
-    <text x="188.21" y="256.0" text-anchor="middle" class="entity-detail">and reference versions.</text>
+    <rect x="42.86" y="169" width="290.71" height="111" rx="7" class="panel" />
+    <text x="188.21" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">Configuration</text>
+    <text x="188.21" y="223" text-anchor="middle" class="entity-detail" style="font-size: 20px">Pinned ASP / ASPC,</text>
+    <text x="188.21" y="247" text-anchor="middle" class="entity-detail" style="font-size: 20px">gene scopes, sections</text>
+    <text x="188.21" y="271" text-anchor="middle" class="entity-detail" style="font-size: 20px">and reference versions.</text>
   </g>
   <g class="entity blue" data-node="1" data-left="366.71" data-right="665.43" data-top="135.0" data-bottom="285.0">
     <title>Eligible findings</title>
     <use href="#icon-filter" x="495.07" y="138.0" width="42" height="42" aria-hidden="true" />
-    <text x="516.07" y="198.0" text-anchor="middle" class="entity-title">Eligible findings</text>
-    <text x="516.07" y="220.0" text-anchor="middle" class="entity-detail">Current filters and query</text>
-    <text x="516.07" y="238.0" text-anchor="middle" class="entity-detail">policies; effective tiers,</text>
-    <text x="516.07" y="256.0" text-anchor="middle" class="entity-detail">review and annotations.</text>
+    <rect x="370.71" y="169" width="290.72" height="111" rx="7" class="panel" />
+    <text x="516.07" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">Eligible findings</text>
+    <text x="516.07" y="223" text-anchor="middle" class="entity-detail" style="font-size: 20px">Current filters and query</text>
+    <text x="516.07" y="247" text-anchor="middle" class="entity-detail" style="font-size: 20px">policies; effective tiers,</text>
+    <text x="516.07" y="271" text-anchor="middle" class="entity-detail" style="font-size: 20px">review and annotations.</text>
   </g>
   <g class="entity amber" data-node="2" data-left="694.57" data-right="993.29" data-top="135.0" data-bottom="285.0">
     <title>Report rules</title>
     <use href="#icon-report" x="822.93" y="138.0" width="42" height="42" aria-hidden="true" />
-    <text x="843.93" y="198.0" text-anchor="middle" class="entity-title">Report rules</text>
-    <text x="843.93" y="220.0" text-anchor="middle" class="entity-detail">Wording and metadata.</text>
-    <text x="843.93" y="238.0" text-anchor="middle" class="entity-detail">Can generate a comment</text>
-    <text x="843.93" y="256.0" text-anchor="middle" class="entity-detail">suggestion for review.</text>
+    <rect x="698.57" y="169" width="290.72" height="111" rx="7" class="panel" />
+    <text x="843.93" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">Report rules</text>
+    <text x="843.93" y="223" text-anchor="middle" class="entity-detail" style="font-size: 20px">Wording and metadata.</text>
+    <text x="843.93" y="247" text-anchor="middle" class="entity-detail" style="font-size: 20px">Can generate a comment</text>
+    <text x="843.93" y="271" text-anchor="middle" class="entity-detail" style="font-size: 20px">suggestion for review.</text>
   </g>
   <g class="entity teal" data-node="3" data-left="1022.43" data-right="1321.14" data-top="135.0" data-bottom="285.0">
     <title>Sample comment</title>
     <use href="#icon-document" x="1150.79" y="138.0" width="42" height="42" aria-hidden="true" />
-    <text x="1171.79" y="198.0" text-anchor="middle" class="entity-title">Sample comment</text>
-    <text x="1171.79" y="220.0" text-anchor="middle" class="entity-detail">Latest visible comment</text>
-    <text x="1171.79" y="238.0" text-anchor="middle" class="entity-detail">supplies the conclusion.</text>
-    <text x="1171.79" y="256.0" text-anchor="middle" class="entity-detail">Empty if no comment.</text>
+    <rect x="1026.43" y="169" width="290.71" height="111" rx="7" class="panel" />
+    <text x="1171.79" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">Sample comment</text>
+    <text x="1171.79" y="223" text-anchor="middle" class="entity-detail" style="font-size: 20px">Latest visible comment</text>
+    <text x="1171.79" y="247" text-anchor="middle" class="entity-detail" style="font-size: 20px">supplies the conclusion.</text>
+    <text x="1171.79" y="271" text-anchor="middle" class="entity-detail" style="font-size: 20px">Empty if no comment.</text>
   </g>
   <g class="entity purple" data-node="4" data-left="194.29" data-right="1165.71" data-top="375.0" data-bottom="520.0">
     <title>Prepare a report context</title>
     <use href="#icon-report" x="659.0" y="378.0" width="42" height="42" aria-hidden="true" />
-    <text x="680.0" y="438.0" text-anchor="middle" class="entity-title">Prepare a report context</text>
-    <text x="680.0" y="460.0" text-anchor="middle" class="entity-detail">Resolve reportable rows and evaluated rule metadata without changing review decisions.</text>
-    <text x="680.0" y="478.0" text-anchor="middle" class="entity-detail">Use reviewed sample text; generating a suggestion does not save it.</text>
-    <text x="680.0" y="496.0" text-anchor="middle" class="entity-detail">Capture configuration, filters, query-policy lineage and reporting-rule provenance.</text>
+    <rect x="198.29" y="409" width="963.42" height="111" rx="7" class="panel" />
+    <text x="680.0" y="438" text-anchor="middle" class="entity-title" style="font-size: 22px">Prepare a report context</text>
+    <text x="680.0" y="463" text-anchor="middle" class="entity-detail" style="font-size: 20px">Resolve reportable rows and evaluated rule metadata without changing review decisions.</text>
+    <text x="680.0" y="487" text-anchor="middle" class="entity-detail" style="font-size: 20px">Use reviewed sample text; generating a suggestion does not save it.</text>
+    <text x="680.0" y="511" text-anchor="middle" class="entity-detail" style="font-size: 20px">Capture configuration, filters, query-policy lineage and reporting-rule provenance.</text>
   </g>
   <path class="connection blue" d="M155 285 V330 H560 V375" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
   <path class="connection blue" d="M425 285 V330" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
@@ -94,22 +114,24 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g class="entity blue" data-node="5" data-left="38.86" data-right="646.0" data-top="610.0" data-bottom="775.0">
     <title>Preview</title>
     <use href="#icon-report" x="321.43" y="613.0" width="42" height="42" aria-hidden="true" />
-    <text x="342.43" y="673.0" text-anchor="middle" class="entity-title">Preview</text>
-    <text x="342.43" y="695.0" text-anchor="middle" class="entity-detail">Render a temporary view from current state.</text>
-    <text x="342.43" y="713.0" text-anchor="middle" class="entity-detail">No report record is saved.</text>
-    <text x="342.43" y="731.0" text-anchor="middle" class="entity-detail">Review wording, findings and missing-rule warnings.</text>
-    <text x="342.43" y="749.0" text-anchor="middle" class="entity-detail">A changed sample/settings requires a fresh preview.</text>
+    <rect x="42.86" y="644" width="599.14" height="135" rx="7" class="panel" />
+    <text x="342.43" y="673" text-anchor="middle" class="entity-title" style="font-size: 22px">Preview</text>
+    <text x="342.43" y="698" text-anchor="middle" class="entity-detail" style="font-size: 20px">Render a temporary view from current state.</text>
+    <text x="342.43" y="722" text-anchor="middle" class="entity-detail" style="font-size: 20px">No report record is saved.</text>
+    <text x="342.43" y="746" text-anchor="middle" class="entity-detail" style="font-size: 20px">Review wording, findings and missing-rule warnings.</text>
+    <text x="342.43" y="770" text-anchor="middle" class="entity-detail" style="font-size: 20px">A changed sample/settings requires a fresh preview.</text>
   </g>
   <g class="entity teal" data-node="6" data-left="714.0" data-right="1321.14" data-top="610.0" data-bottom="775.0">
     <title>Confirmed save</title>
     <use href="#icon-document" x="996.57" y="613.0" width="42" height="42" aria-hidden="true" />
-    <text x="1017.57" y="673.0" text-anchor="middle" class="entity-title">Confirmed save</text>
-    <text x="1017.57" y="695.0" text-anchor="middle" class="entity-detail">Stage HTML/PDF files and checksums.</text>
-    <text x="1017.57" y="713.0" text-anchor="middle" class="entity-detail">Transaction: report, snapshots and reported state.</text>
-    <text x="1017.57" y="731.0" text-anchor="middle" class="entity-detail">Publish staged artifacts; pending publication is retried.</text>
-    <text x="1017.57" y="749.0" text-anchor="middle" class="entity-detail">Historical reports retain their saved evidence.</text>
+    <rect x="718" y="644" width="599.14" height="135" rx="7" class="panel" />
+    <text x="1017.57" y="673" text-anchor="middle" class="entity-title" style="font-size: 22px">Confirmed save</text>
+    <text x="1017.57" y="698" text-anchor="middle" class="entity-detail" style="font-size: 20px">Stage HTML/PDF files and checksums.</text>
+    <text x="1017.57" y="722" text-anchor="middle" class="entity-detail" style="font-size: 20px">Transaction: report, snapshots and reported state.</text>
+    <text x="1017.57" y="746" text-anchor="middle" class="entity-detail" style="font-size: 20px">Publish staged artifacts; pending publication is retried.</text>
+    <text x="1017.57" y="770" text-anchor="middle" class="entity-detail" style="font-size: 20px">Historical reports retain their saved evidence.</text>
   </g>
   <path class="connection blue" d="M560 520 V565 H282 V610" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
   <path class="connection blue" d="M560 565 H838 V610" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
-  <text x="38.86" y="817" class="figure-note">No reporting-rule publication is required to render a report. Missing automatic wording is shown as a warning.</text>
+  <text x="38.86" y="817" class="figure-note" style="font-size: 17px">No reporting-rule publication is required to render a report. Missing automatic wording is shown as a warning.</text>
 </svg>

@@ -2,35 +2,48 @@
   <title id="figure-title">Coyote4 request lifecycle</title>
   <desc id="figure-description">A supported request passes through proxy routing, frontend API helpers, FastAPI middleware, authentication, module and permission checks, typed routes and services, repositories, MongoDB, response validation, audit, and React Query rendering.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-branch" viewBox="0 0 24 24">
       <path d="M6 4v11a4 4 0 0 0 4 4h8M6 9h8a4 4 0 0 0 4-4V3M3 3h6M15 3h6M15 16l3 3-3 3" class="glyph" />
@@ -52,9 +65,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 22v-3c0-8 18-8 18 0v3" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Coyote4 request lifecycle</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">A supported request passes through proxy routing, frontend API helpers, FastAPI middleware, authentication, module and permission checks, typed routes and services,</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">repositories, MongoDB, response validation, audit, and React Query rendering.</text>
+  <rect width="1360" height="1322" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Coyote4 request lifecycle</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">A supported request passes through proxy routing, frontend API helpers, FastAPI middleware, authentication, module and permission checks, typed routes and services,</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">repositories, MongoDB, response validation, audit, and React Query rendering.</text>
   <g class="connections">
     <path d="M275 173H645" data-source="0" data-target="1" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
     <path d="M715 173H1085" data-source="1" data-target="2" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
@@ -75,121 +90,136 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="256" class="entity blue">
     <title>1 · User action</title>
     <use href="#icon-user" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="141.5" text-anchor="middle" class="step-number">1</text>
-    <text x="240" y="229" text-anchor="middle" class="entity-title">User action</text>
+    <circle cx="272.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="142.5" text-anchor="middle" class="step-number">1</text>
+    <rect x="60" y="200" width="360" height="38" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">User action</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="274" class="entity blue">
     <title>2 · React API helper</title>
     <use href="#icon-browser" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="141.5" text-anchor="middle" class="step-number">2</text>
-    <text x="680" y="229" text-anchor="middle" class="entity-title">React API helper</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">typed payload + query key</text>
+    <circle cx="712.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="142.5" text-anchor="middle" class="step-number">2</text>
+    <rect x="500" y="200" width="360" height="63" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">React API helper</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">typed payload + query key</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="274" class="entity blue">
     <title>3 · Reverse proxies</title>
     <use href="#icon-layers" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="141.5" text-anchor="middle" class="step-number">3</text>
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Reverse proxies</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">prefix + /api/v1 routing</text>
+    <circle cx="1152.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="142.5" text-anchor="middle" class="step-number">3</text>
+    <rect x="940" y="200" width="360" height="63" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Reverse proxies</text>
+    <text x="1120" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">prefix + /api/v1 routing</text>
   </g>
   <g data-node="3" data-left="80" data-top="358" data-right="400" data-bottom="511" class="entity blue">
     <title>4 · Middleware</title>
     <use href="#icon-layers" x="211" y="363" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="357" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="360.5" text-anchor="middle" class="step-number">4</text>
-    <text x="240" y="448" text-anchor="middle" class="entity-title">Middleware</text>
-    <text x="240" y="473" text-anchor="middle" class="entity-detail">request ID · CSRF</text>
-    <text x="240" y="491" text-anchor="middle" class="entity-detail">session/bearer principal</text>
+    <circle cx="272.0" cy="357" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="361.5" text-anchor="middle" class="step-number">4</text>
+    <rect x="60" y="419" width="360" height="87" rx="7" class="panel" />
+    <text x="240" y="448" text-anchor="middle" class="entity-title" style="font-size: 22px">Middleware</text>
+    <text x="240" y="473" text-anchor="middle" class="entity-detail" style="font-size: 20px">request ID · CSRF</text>
+    <text x="240" y="497" text-anchor="middle" class="entity-detail" style="font-size: 20px">session/bearer principal</text>
   </g>
   <g data-node="4" data-left="520" data-top="358" data-right="840" data-bottom="511" class="entity blue">
     <title>5 · Module gate</title>
     <use href="#icon-shield" x="651" y="363" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="357" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="360.5" text-anchor="middle" class="step-number">5</text>
-    <text x="680" y="448" text-anchor="middle" class="entity-title">Module gate</text>
-    <text x="680" y="473" text-anchor="middle" class="entity-detail">feature enabled?</text>
-    <text x="680" y="491" text-anchor="middle" class="entity-detail">disabled → 503</text>
+    <circle cx="712.0" cy="357" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="361.5" text-anchor="middle" class="step-number">5</text>
+    <rect x="500" y="419" width="360" height="87" rx="7" class="panel" />
+    <text x="680" y="448" text-anchor="middle" class="entity-title" style="font-size: 22px">Module gate</text>
+    <text x="680" y="473" text-anchor="middle" class="entity-detail" style="font-size: 20px">feature enabled?</text>
+    <text x="680" y="497" text-anchor="middle" class="entity-detail" style="font-size: 20px">disabled → 503</text>
   </g>
   <g data-node="5" data-left="960" data-top="358" data-right="1280" data-bottom="529" class="entity blue">
     <title>6 · Access policy</title>
     <use href="#icon-shield" x="1091" y="363" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="357" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="360.5" text-anchor="middle" class="step-number">6</text>
-    <text x="1120" y="448" text-anchor="middle" class="entity-title">Access policy</text>
-    <text x="1120" y="473" text-anchor="middle" class="entity-detail">active DB permission</text>
-    <text x="1120" y="491" text-anchor="middle" class="entity-detail">role assignment + scope</text>
-    <text x="1120" y="509" text-anchor="middle" class="entity-detail">assay · group · environment</text>
+    <circle cx="1152.0" cy="357" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="361.5" text-anchor="middle" class="step-number">6</text>
+    <rect x="940" y="419" width="360" height="111" rx="7" class="panel" />
+    <text x="1120" y="448" text-anchor="middle" class="entity-title" style="font-size: 22px">Access policy</text>
+    <text x="1120" y="473" text-anchor="middle" class="entity-detail" style="font-size: 20px">active DB permission</text>
+    <text x="1120" y="497" text-anchor="middle" class="entity-detail" style="font-size: 20px">role assignment + scope</text>
+    <text x="1120" y="521" text-anchor="middle" class="entity-detail" style="font-size: 20px">assay · group · environment</text>
   </g>
   <g data-node="6" data-left="80" data-top="669" data-right="400" data-bottom="840" class="entity blue">
     <title>7 · Typed route</title>
     <use href="#icon-layers" x="211" y="674" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="668" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="671.5" text-anchor="middle" class="step-number">7</text>
-    <text x="240" y="759" text-anchor="middle" class="entity-title">Typed route</text>
-    <text x="240" y="784" text-anchor="middle" class="entity-detail">path/query/body validation</text>
-    <text x="240" y="802" text-anchor="middle" class="entity-detail">dependency injection</text>
-    <text x="240" y="820" text-anchor="middle" class="entity-detail">application service call</text>
+    <circle cx="272.0" cy="668" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="672.5" text-anchor="middle" class="step-number">7</text>
+    <rect x="60" y="730" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="759" text-anchor="middle" class="entity-title" style="font-size: 22px">Typed route</text>
+    <text x="240" y="784" text-anchor="middle" class="entity-detail" style="font-size: 20px">path/query/body validation</text>
+    <text x="240" y="808" text-anchor="middle" class="entity-detail" style="font-size: 20px">dependency injection</text>
+    <text x="240" y="832" text-anchor="middle" class="entity-detail" style="font-size: 20px">application service call</text>
   </g>
   <g data-node="7" data-left="520" data-top="669" data-right="840" data-bottom="822" class="entity blue">
     <title>Denied</title>
     <use href="#icon-layers" x="651" y="674" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="759" text-anchor="middle" class="entity-title">Denied</text>
-    <text x="680" y="784" text-anchor="middle" class="entity-detail">401 · 403 · 404</text>
-    <text x="680" y="802" text-anchor="middle" class="entity-detail">422 · 503</text>
+    <rect x="500" y="730" width="360" height="87" rx="7" class="panel" />
+    <text x="680" y="759" text-anchor="middle" class="entity-title" style="font-size: 22px">Denied</text>
+    <text x="680" y="784" text-anchor="middle" class="entity-detail" style="font-size: 20px">401 · 403 · 404</text>
+    <text x="680" y="808" text-anchor="middle" class="entity-detail" style="font-size: 20px">422 · 503</text>
   </g>
   <g data-node="8" data-left="960" data-top="669" data-right="1280" data-bottom="804" class="entity blue">
     <title>8 · Domain workflow</title>
     <use href="#icon-layers" x="1091" y="674" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="668" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="671.5" text-anchor="middle" class="step-number">8</text>
-    <text x="1120" y="759" text-anchor="middle" class="entity-title">Domain workflow</text>
-    <text x="1120" y="784" text-anchor="middle" class="entity-detail">query, mutation, reporting</text>
+    <circle cx="1152.0" cy="668" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="672.5" text-anchor="middle" class="step-number">8</text>
+    <rect x="940" y="730" width="360" height="63" rx="7" class="panel" />
+    <text x="1120" y="759" text-anchor="middle" class="entity-title" style="font-size: 22px">Domain workflow</text>
+    <text x="1120" y="784" text-anchor="middle" class="entity-detail" style="font-size: 20px">query, mutation, reporting</text>
   </g>
   <g data-node="9" data-left="80" data-top="924" data-right="400" data-bottom="1059" class="entity blue">
     <title>9 · Repository</title>
     <use href="#icon-layers" x="211" y="929" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="923" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="926.5" text-anchor="middle" class="step-number">9</text>
-    <text x="240" y="1014" text-anchor="middle" class="entity-title">Repository</text>
-    <text x="240" y="1039" text-anchor="middle" class="entity-detail">collection-specific access</text>
+    <circle cx="272.0" cy="923" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="927.5" text-anchor="middle" class="step-number">9</text>
+    <rect x="60" y="985" width="360" height="63" rx="7" class="panel" />
+    <text x="240" y="1014" text-anchor="middle" class="entity-title" style="font-size: 22px">Repository</text>
+    <text x="240" y="1039" text-anchor="middle" class="entity-detail" style="font-size: 20px">collection-specific access</text>
   </g>
   <g data-node="10" data-left="520" data-top="924" data-right="840" data-bottom="1059" class="entity teal">
     <title>10 · MongoDB</title>
     <use href="#icon-database" x="651" y="929" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="923" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="926.5" text-anchor="middle" class="step-number">10</text>
-    <text x="680" y="1014" text-anchor="middle" class="entity-title">MongoDB</text>
-    <text x="680" y="1039" text-anchor="middle" class="entity-detail">validated documents</text>
+    <circle cx="712.0" cy="923" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="927.5" text-anchor="middle" class="step-number">10</text>
+    <rect x="500" y="985" width="360" height="63" rx="7" class="panel" />
+    <text x="680" y="1014" text-anchor="middle" class="entity-title" style="font-size: 22px">MongoDB</text>
+    <text x="680" y="1039" text-anchor="middle" class="entity-detail" style="font-size: 20px">validated documents</text>
   </g>
   <g data-node="11" data-left="960" data-top="924" data-right="1280" data-bottom="1059" class="entity blue">
     <title>Audit + cache effects</title>
     <use href="#icon-layers" x="1091" y="929" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="1014" text-anchor="middle" class="entity-title">Audit + cache effects</text>
-    <text x="1120" y="1039" text-anchor="middle" class="entity-detail">critical event · invalidation</text>
+    <rect x="940" y="985" width="360" height="63" rx="7" class="panel" />
+    <text x="1120" y="1014" text-anchor="middle" class="entity-title" style="font-size: 22px">Audit + cache effects</text>
+    <text x="1120" y="1039" text-anchor="middle" class="entity-detail" style="font-size: 20px">critical event · invalidation</text>
   </g>
   <g data-node="12" data-left="80" data-top="1143" data-right="400" data-bottom="1260" class="entity blue">
     <title>11 · Response-model serialization</title>
     <use href="#icon-layers" x="211" y="1148" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="1142" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="1145.5" text-anchor="middle" class="step-number">11</text>
-    <text x="240" y="1233" text-anchor="middle" class="entity-title">Response-model serialization</text>
+    <circle cx="272.0" cy="1142" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="1146.5" text-anchor="middle" class="step-number">11</text>
+    <rect x="60" y="1206" width="360" height="36" rx="7" class="panel" />
+    <text x="240" y="1233" text-anchor="middle" class="entity-title" style="font-size: 20px">Response-model serialization</text>
   </g>
   <g data-node="13" data-left="520" data-top="1143" data-right="840" data-bottom="1260" class="entity purple">
     <title>12 · React Query cache update</title>
     <use href="#icon-branch" x="651" y="1148" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="1142" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="1145.5" text-anchor="middle" class="step-number">12</text>
-    <text x="680" y="1233" text-anchor="middle" class="entity-title">React Query cache update</text>
+    <circle cx="712.0" cy="1142" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="1146.5" text-anchor="middle" class="step-number">12</text>
+    <rect x="500" y="1204" width="360" height="38" rx="7" class="panel" />
+    <text x="680" y="1233" text-anchor="middle" class="entity-title" style="font-size: 22px">React Query cache update</text>
   </g>
   <g data-node="14" data-left="960" data-top="1143" data-right="1280" data-bottom="1260" class="entity blue">
     <title>13 · UI renders state</title>
     <use href="#icon-layers" x="1091" y="1148" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="1142" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="1145.5" text-anchor="middle" class="step-number">13</text>
-    <text x="1120" y="1233" text-anchor="middle" class="entity-title">UI renders state</text>
+    <circle cx="1152.0" cy="1142" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="1146.5" text-anchor="middle" class="step-number">13</text>
+    <rect x="940" y="1204" width="360" height="38" rx="7" class="panel" />
+    <text x="1120" y="1233" text-anchor="middle" class="entity-title" style="font-size: 22px">UI renders state</text>
   </g>
-  <text x="40" y="1294" text-anchor="start" class="figure-note">Request boundaries: client and edge; FastAPI policy; application and data; response and interface update.</text>
+  <text x="40" y="1294" text-anchor="start" class="figure-note" style="font-size: 17px">Request boundaries: client and edge; FastAPI policy; application and data; response and interface update.</text>
 </svg>

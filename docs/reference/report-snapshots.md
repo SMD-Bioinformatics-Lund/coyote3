@@ -759,6 +759,8 @@ do not resubmit until saved-report metadata and artifact state have been checked
 Opening a historical report reads its saved artifacts and snapshots without
 evaluating current rules.
 
+![Report snapshots commit before staged files are published and verified by checksum.](../assets/diagrams/report-artifact-publication.svg)
+
 ## Operational behaviour
 
 - SNV, CNV, fusion, translocation, biomarker, and PGx findings share one typed,

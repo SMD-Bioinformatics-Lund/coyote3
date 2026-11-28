@@ -2,35 +2,48 @@
   <title id="figure-title">Test layers and quality gates</title>
   <desc id="figure-description">Each layer checks a different boundary; these are complementary checks, not execution stages. Use the test strategy guide for commands, scope selection, and release validation requirements.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-browser" viewBox="0 0 24 24">
       <path d="M2 3h20v17H2ZM2 8h20M5 5.5h.01M8 5.5h.01M6 12l-2 2 2 2M18 12l2 2-2 2M10 17l4-6" class="glyph" />
@@ -43,53 +56,61 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="m8 12 3 3 5-6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Test layers and quality gates</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">Each layer checks a different boundary; these are complementary checks, not execution stages. Use the test strategy guide for commands, scope selection, and release</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">validation requirements.</text>
+  <rect width="1360" height="581" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Test layers and quality gates</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">Each layer checks a different boundary; these are complementary checks, not execution stages. Use the test strategy guide for commands, scope selection, and release</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">validation requirements.</text>
   <g class="connections" />
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="292" class="entity blue">
     <title>Backend unit tests</title>
     <use href="#icon-layers" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Backend unit tests</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">Pure logic, contracts, and helpers</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">Focused clinical regression cases</text>
+    <rect x="60" y="200" width="360" height="87" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Backend unit tests</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Pure logic, contracts, and helpers</text>
+    <text x="240" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">Focused clinical regression cases</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="292" class="entity blue">
     <title>API router tests</title>
     <use href="#icon-browser" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="229" text-anchor="middle" class="entity-title">API router tests</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">Request validation and permissions</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">Response shape and error behavior</text>
+    <rect x="500" y="200" width="360" height="85" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">API router tests</text>
+    <text x="680" y="253" text-anchor="middle" class="entity-detail" style="font-size: 19px">Request validation and permissions</text>
+    <text x="680" y="276" text-anchor="middle" class="entity-detail" style="font-size: 19px">Response shape and error behavior</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="310" class="entity blue">
     <title>Integration tests</title>
     <use href="#icon-layers" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Integration tests</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">Selected multi-component seams</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">Architecture and persistence</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">contracts</text>
+    <rect x="940" y="200" width="360" height="111" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Integration tests</text>
+    <text x="1120" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Selected multi-component seams</text>
+    <text x="1120" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">Architecture and persistence</text>
+    <text x="1120" y="302" text-anchor="middle" class="entity-detail" style="font-size: 20px">contracts</text>
   </g>
   <g data-node="3" data-left="80" data-top="366" data-right="400" data-bottom="519" class="entity blue">
     <title>Repository quality gates</title>
     <use href="#icon-shield" x="211" y="371" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="456" text-anchor="middle" class="entity-title">Repository quality gates</text>
-    <text x="240" y="481" text-anchor="middle" class="entity-detail">Lint, typing, coverage, and builds</text>
-    <text x="240" y="499" text-anchor="middle" class="entity-detail">Documentation validation and links</text>
+    <rect x="60" y="427" width="360" height="85" rx="7" class="panel" />
+    <text x="240" y="456" text-anchor="middle" class="entity-title" style="font-size: 22px">Repository quality gates</text>
+    <text x="240" y="480" text-anchor="middle" class="entity-detail" style="font-size: 19px">Lint, typing, coverage, and builds</text>
+    <text x="240" y="503" text-anchor="middle" class="entity-detail" style="font-size: 19px">Documentation validation and links</text>
   </g>
   <g data-node="4" data-left="520" data-top="366" data-right="840" data-bottom="537" class="entity blue">
     <title>Browser tests</title>
     <use href="#icon-browser" x="651" y="371" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="456" text-anchor="middle" class="entity-title">Browser tests</text>
-    <text x="680" y="481" text-anchor="middle" class="entity-detail">Chromium route and workflow</text>
-    <text x="680" y="499" text-anchor="middle" class="entity-detail">checks</text>
-    <text x="680" y="517" text-anchor="middle" class="entity-detail">UI / API contract interactions</text>
+    <rect x="500" y="427" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="456" text-anchor="middle" class="entity-title" style="font-size: 22px">Browser tests</text>
+    <text x="680" y="481" text-anchor="middle" class="entity-detail" style="font-size: 20px">Chromium route and workflow</text>
+    <text x="680" y="505" text-anchor="middle" class="entity-detail" style="font-size: 20px">checks</text>
+    <text x="680" y="529" text-anchor="middle" class="entity-detail" style="font-size: 20px">UI / API contract interactions</text>
   </g>
   <g data-node="5" data-left="960" data-top="366" data-right="1280" data-bottom="537" class="entity blue">
     <title>Frontend unit tests</title>
     <use href="#icon-browser" x="1091" y="371" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="456" text-anchor="middle" class="entity-title">Frontend unit tests</text>
-    <text x="1120" y="481" text-anchor="middle" class="entity-detail">Components, formatting, and</text>
-    <text x="1120" y="499" text-anchor="middle" class="entity-detail">routing</text>
-    <text x="1120" y="517" text-anchor="middle" class="entity-detail">Client state and coverage output</text>
+    <rect x="940" y="427" width="360" height="111" rx="7" class="panel" />
+    <text x="1120" y="456" text-anchor="middle" class="entity-title" style="font-size: 22px">Frontend unit tests</text>
+    <text x="1120" y="481" text-anchor="middle" class="entity-detail" style="font-size: 20px">Components, formatting, and</text>
+    <text x="1120" y="505" text-anchor="middle" class="entity-detail" style="font-size: 20px">routing</text>
+    <text x="1120" y="529" text-anchor="middle" class="entity-detail" style="font-size: 20px">Client state and coverage output</text>
   </g>
 </svg>

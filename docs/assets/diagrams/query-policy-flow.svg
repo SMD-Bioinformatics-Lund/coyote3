@@ -2,35 +2,48 @@
   <title id="title">Query policy: provenance and the final selection</title>
   <desc id="description">Example of a somatic SNV policy. Source history and the applied predicate answer different questions.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-document" viewBox="0 0 24 24">
       <path d="M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8M8 16h8M8 19h5" class="glyph" />
@@ -45,71 +58,78 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="36" class="figure-title">Query policy: provenance and the final selection</text>
-  <text x="40" y="68" class="figure-subtitle">Example of a somatic SNV policy. Source history and the applied predicate answer different questions.</text>
+  <rect width="1360" height="850" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="36" class="figure-title" style="font-size: 28px">Query policy: provenance and the final selection</text>
+  <text x="40" y="68" class="figure-subtitle" style="font-size: 17px">Example of a somatic SNV policy. Source history and the applied predicate answer different questions.</text>
   <g class="entity purple" data-node="0" data-left="38.86" data-right="439.57" data-top="135.0" data-bottom="725.0">
     <title>Source precedence</title>
     <use href="#icon-settings" x="218.21" y="138.0" width="42" height="42" aria-hidden="true" />
-    <text x="239.21" y="198.0" text-anchor="middle" class="entity-title">Source precedence</text>
-    <text x="239.21" y="220.0" text-anchor="middle" class="entity-detail">Application defaults are present</text>
-    <text x="239.21" y="238.0" text-anchor="middle" class="entity-detail">without a UI-authored policy.</text>
+    <rect x="42.86" y="169" width="392.71" height="375" rx="7" class="panel" />
+    <text x="239.21" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">Source precedence</text>
+    <text x="239.21" y="223" text-anchor="middle" class="entity-detail" style="font-size: 20px">Application defaults are present</text>
+    <text x="239.21" y="247" text-anchor="middle" class="entity-detail" style="font-size: 20px">without a UI-authored policy.</text>
     <text x="239.21" y="256.0" text-anchor="middle" class="entity-detail">
 </text>
-    <text x="239.21" y="274.0" text-anchor="middle" class="entity-detail">Published layers are resolved</text>
-    <text x="239.21" y="292.0" text-anchor="middle" class="entity-detail">from broad to specific scope:</text>
-    <text x="239.21" y="310.0" text-anchor="middle" class="entity-detail">center, group, family, diagnosis,</text>
-    <text x="239.21" y="328.0" text-anchor="middle" class="entity-detail">diagnosis + family, assay,</text>
-    <text x="239.21" y="346.0" text-anchor="middle" class="entity-detail">diagnosis + assay.</text>
-    <text x="239.21" y="364.0" text-anchor="middle" class="entity-detail">Environment refines each level.</text>
+    <text x="239.21" y="271" text-anchor="middle" class="entity-detail" style="font-size: 20px">Published layers are resolved</text>
+    <text x="239.21" y="295" text-anchor="middle" class="entity-detail" style="font-size: 20px">from broad to specific scope:</text>
+    <text x="239.21" y="319" text-anchor="middle" class="entity-detail" style="font-size: 20px">center, group, family, diagnosis,</text>
+    <text x="239.21" y="343" text-anchor="middle" class="entity-detail" style="font-size: 20px">diagnosis + family, assay,</text>
+    <text x="239.21" y="367" text-anchor="middle" class="entity-detail" style="font-size: 20px">diagnosis + assay.</text>
+    <text x="239.21" y="391" text-anchor="middle" class="entity-detail" style="font-size: 20px">Environment refines each level.</text>
     <text x="239.21" y="382.0" text-anchor="middle" class="entity-detail">
 </text>
-    <text x="239.21" y="400.0" text-anchor="middle" class="entity-detail">Null values inherit the parent.</text>
-    <text x="239.21" y="418.0" text-anchor="middle" class="entity-detail">Extend keeps parent exceptions.</text>
-    <text x="239.21" y="436.0" text-anchor="middle" class="entity-detail">Replace supplies the complete list.</text>
-    <text x="239.21" y="454.0" text-anchor="middle" class="entity-detail">An empty replacement removes it.</text>
+    <text x="239.21" y="415" text-anchor="middle" class="entity-detail" style="font-size: 20px">Null values inherit the parent.</text>
+    <text x="239.21" y="439" text-anchor="middle" class="entity-detail" style="font-size: 20px">Extend keeps parent exceptions.</text>
+    <text x="239.21" y="463" text-anchor="middle" class="entity-detail" style="font-size: 20px">Replace supplies the complete list.</text>
+    <text x="239.21" y="487" text-anchor="middle" class="entity-detail" style="font-size: 20px">An empty replacement removes it.</text>
     <text x="239.21" y="472.0" text-anchor="middle" class="entity-detail">
 </text>
-    <text x="239.21" y="490.0" text-anchor="middle" class="entity-detail">Preview retains replaced content</text>
-    <text x="239.21" y="508.0" text-anchor="middle" class="entity-detail">for inspection; it is not applied.</text>
+    <text x="239.21" y="511" text-anchor="middle" class="entity-detail" style="font-size: 20px">Preview retains replaced content</text>
+    <text x="239.21" y="535" text-anchor="middle" class="entity-detail" style="font-size: 20px">for inspection; it is not applied.</text>
   </g>
   <g class="entity blue" data-node="1" data-left="497.86" data-right="1321.14" data-top="135.0" data-bottom="255.0">
     <title>AND - mandatory boundaries</title>
     <use href="#icon-processor" x="888.5" y="138.0" width="42" height="42" aria-hidden="true" />
-    <text x="909.5" y="198.0" text-anchor="middle" class="entity-title">AND - mandatory boundaries</text>
-    <text x="909.5" y="220.0" text-anchor="middle" class="entity-detail">Authorized sample identity and effective gene / position scope.</text>
-    <text x="909.5" y="238.0" text-anchor="middle" class="entity-detail">Admission exceptions cannot bypass these SNV boundaries.</text>
+    <rect x="501.86" y="169" width="815.28" height="87" rx="7" class="panel" />
+    <text x="909.5" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">AND - mandatory boundaries</text>
+    <text x="909.5" y="223" text-anchor="middle" class="entity-detail" style="font-size: 20px">Authorized sample identity and effective gene / position scope.</text>
+    <text x="909.5" y="247" text-anchor="middle" class="entity-detail" style="font-size: 20px">Admission exceptions cannot bypass these SNV boundaries.</text>
   </g>
   <g class="entity teal" data-node="2" data-left="497.86" data-right="886.43" data-top="295.0" data-bottom="560.0">
     <title>OR - ordinary evidence</title>
     <use href="#icon-document" x="671.14" y="298.0" width="42" height="42" aria-hidden="true" />
-    <text x="692.14" y="358.0" text-anchor="middle" class="entity-title">OR - ordinary evidence</text>
-    <text x="692.14" y="380.0" text-anchor="middle" class="entity-detail">Paired or case-only evidence:</text>
-    <text x="692.14" y="398.0" text-anchor="middle" class="entity-detail">case evidence, optional control,</text>
-    <text x="692.14" y="416.0" text-anchor="middle" class="entity-detail">population frequencies and</text>
-    <text x="692.14" y="434.0" text-anchor="middle" class="entity-detail">eligible consequences.</text>
-    <text x="692.14" y="452.0" text-anchor="middle" class="entity-detail">Consequence extensions are OR</text>
-    <text x="692.14" y="470.0" text-anchor="middle" class="entity-detail">alternatives to selected terms.</text>
+    <rect x="501.86" y="329" width="380.57" height="183" rx="7" class="panel" />
+    <text x="692.14" y="358" text-anchor="middle" class="entity-title" style="font-size: 22px">OR - ordinary evidence</text>
+    <text x="692.14" y="383" text-anchor="middle" class="entity-detail" style="font-size: 20px">Paired or case-only evidence:</text>
+    <text x="692.14" y="407" text-anchor="middle" class="entity-detail" style="font-size: 20px">case evidence, optional control,</text>
+    <text x="692.14" y="431" text-anchor="middle" class="entity-detail" style="font-size: 20px">population frequencies and</text>
+    <text x="692.14" y="455" text-anchor="middle" class="entity-detail" style="font-size: 20px">eligible consequences.</text>
+    <text x="692.14" y="479" text-anchor="middle" class="entity-detail" style="font-size: 20px">Consequence extensions are OR</text>
+    <text x="692.14" y="503" text-anchor="middle" class="entity-detail" style="font-size: 20px">alternatives to selected terms.</text>
   </g>
   <g class="entity amber" data-node="3" data-left="932.57" data-right="1321.14" data-top="295.0" data-bottom="560.0">
     <title>OR - admissions</title>
     <use href="#icon-filter" x="1105.86" y="298.0" width="42" height="42" aria-hidden="true" />
-    <text x="1126.86" y="358.0" text-anchor="middle" class="entity-title">OR - admissions</text>
-    <text x="1126.86" y="380.0" text-anchor="middle" class="entity-detail">Any matching admission rule.</text>
-    <text x="1126.86" y="398.0" text-anchor="middle" class="entity-detail">exception_only omits the</text>
-    <text x="1126.86" y="416.0" text-anchor="middle" class="entity-detail">ordinary evidence branch.</text>
-    <text x="1126.86" y="434.0" text-anchor="middle" class="entity-detail">No admission in that mode:</text>
-    <text x="1126.86" y="452.0" text-anchor="middle" class="entity-detail">no findings can pass.</text>
+    <rect x="936.57" y="329" width="380.57" height="159" rx="7" class="panel" />
+    <text x="1126.86" y="358" text-anchor="middle" class="entity-title" style="font-size: 22px">OR - admissions</text>
+    <text x="1126.86" y="383" text-anchor="middle" class="entity-detail" style="font-size: 20px">Any matching admission rule.</text>
+    <text x="1126.86" y="407" text-anchor="middle" class="entity-detail" style="font-size: 20px">exception_only omits the</text>
+    <text x="1126.86" y="431" text-anchor="middle" class="entity-detail" style="font-size: 20px">ordinary evidence branch.</text>
+    <text x="1126.86" y="455" text-anchor="middle" class="entity-detail" style="font-size: 20px">No admission in that mode:</text>
+    <text x="1126.86" y="479" text-anchor="middle" class="entity-detail" style="font-size: 20px">no findings can pass.</text>
   </g>
   <g class="entity blue" data-node="4" data-left="497.86" data-right="1321.14" data-top="605.0" data-bottom="730.0">
     <title>AND NOT - exclusions and excluded flags</title>
     <use href="#icon-filter" x="888.5" y="608.0" width="42" height="42" aria-hidden="true" />
-    <text x="909.5" y="668.0" text-anchor="middle" class="entity-title">AND NOT - exclusions and excluded flags</text>
-    <text x="909.5" y="690.0" text-anchor="middle" class="entity-detail">Exclusion rules reject matches after admission.</text>
-    <text x="909.5" y="708.0" text-anchor="middle" class="entity-detail">Selected FILTER exclusions apply to admitted SNVs as well.</text>
+    <rect x="501.86" y="639" width="815.28" height="87" rx="7" class="panel" />
+    <text x="909.5" y="668" text-anchor="middle" class="entity-title" style="font-size: 22px">AND NOT - exclusions and excluded flags</text>
+    <text x="909.5" y="693" text-anchor="middle" class="entity-detail" style="font-size: 20px">Exclusion rules reject matches after admission.</text>
+    <text x="909.5" y="717" text-anchor="middle" class="entity-detail" style="font-size: 20px">Selected FILTER exclusions apply to admitted SNVs as well.</text>
   </g>
   <path class="connection blue" d="M749 255 V275 H570 V295" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
   <path class="connection blue" d="M749 275 H928 V295" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
   <path class="connection blue" d="M570 560 V583 H749 V605" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
   <path class="connection blue" d="M928 560 V583 H749" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
-  <text x="38.86" y="801" class="figure-note">Scope-only preview shows symbolic sample-filter references. Test with an authorized sample for the exact MongoDB query.</text>
+  <text x="38.86" y="801" class="figure-note" style="font-size: 17px">Scope-only preview shows symbolic sample-filter references. Test with an authorized sample for the exact MongoDB query.</text>
 </svg>

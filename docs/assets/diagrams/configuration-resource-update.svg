@@ -2,35 +2,48 @@
   <title id="figure-title">ASP, ASPC, and ISGL update flow</title>
   <desc id="figure-description">An editor saves a revision on the assay, configuration or gene-list page. The revision and affected configurations are recorded together. Existing samples retain their applied configurations.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Z" class="glyph" />
@@ -52,9 +65,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 15v7h18v-7M12 17V2M6 8l6-6 6 6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">ASP, ASPC, and ISGL update flow</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">An editor saves a revision on the assay, configuration or gene-list page.</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">The revision and affected configurations are recorded together. Existing samples retain their applied configurations.</text>
+  <rect width="1360" height="1209" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">ASP, ASPC, and ISGL update flow</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 17px">An editor saves a revision on the assay, configuration or gene-list page.</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">The revision and affected configurations are recorded together. Existing samples retain their applied configurations.</text>
   <g class="connections">
     <path d="M275 173H645" data-source="0" data-target="1" data-optional="false" marker-end="url(#arrow-purple)" class="connection purple" />
     <path d="M715 173H1085" data-source="1" data-target="2" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
@@ -69,99 +84,109 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="292" class="entity blue">
     <title>1 · Open resource</title>
     <use href="#icon-layers" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="141.5" text-anchor="middle" class="step-number">1</text>
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Open resource</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">ASP · ASPC · ISGL</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">view or edit route</text>
+    <circle cx="272.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="142.5" text-anchor="middle" class="step-number">1</text>
+    <rect x="60" y="200" width="360" height="87" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Open resource</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">ASP · ASPC · ISGL</text>
+    <text x="240" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">view or edit route</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="292" class="entity purple">
     <title>2 · Permission check</title>
     <use href="#icon-key" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="141.5" text-anchor="middle" class="step-number">2</text>
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Permission check</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">resource-specific action</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">and assigned scope</text>
+    <circle cx="712.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="142.5" text-anchor="middle" class="step-number">2</text>
+    <rect x="500" y="200" width="360" height="87" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Permission check</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">resource-specific action</text>
+    <text x="680" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">and assigned scope</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="292" class="entity blue">
     <title>3 · Managed form context</title>
     <use href="#icon-layers" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="141.5" text-anchor="middle" class="step-number">3</text>
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Managed form context</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">schema + allowed options</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">current document values</text>
+    <circle cx="1152.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="142.5" text-anchor="middle" class="step-number">3</text>
+    <rect x="940" y="200" width="360" height="87" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Managed form context</text>
+    <text x="1120" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">schema + allowed options</text>
+    <text x="1120" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">current document values</text>
   </g>
   <g data-node="3" data-left="80" data-top="376" data-right="400" data-bottom="529" class="entity blue">
     <title>4 · Save change</title>
     <use href="#icon-upload" x="211" y="381" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="375" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="378.5" text-anchor="middle" class="step-number">4</text>
-    <text x="240" y="466" text-anchor="middle" class="entity-title">Save change</text>
-    <text x="240" y="491" text-anchor="middle" class="entity-detail">individual resource page</text>
-    <text x="240" y="509" text-anchor="middle" class="entity-detail">record the author</text>
+    <circle cx="272.0" cy="375" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="379.5" text-anchor="middle" class="step-number">4</text>
+    <rect x="60" y="437" width="360" height="87" rx="7" class="panel" />
+    <text x="240" y="466" text-anchor="middle" class="entity-title" style="font-size: 22px">Save change</text>
+    <text x="240" y="491" text-anchor="middle" class="entity-detail" style="font-size: 20px">individual resource page</text>
+    <text x="240" y="515" text-anchor="middle" class="entity-detail" style="font-size: 20px">record the author</text>
   </g>
   <g data-node="4" data-left="520" data-top="376" data-right="840" data-bottom="547" class="entity teal">
     <title>5 · Normalize and validate</title>
     <use href="#icon-check" x="651" y="381" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="375" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="378.5" text-anchor="middle" class="step-number">5</text>
-    <text x="680" y="466" text-anchor="middle" class="entity-title">Normalize and validate</text>
-    <text x="680" y="491" text-anchor="middle" class="entity-detail">canonical lowercase identifier</text>
-    <text x="680" y="509" text-anchor="middle" class="entity-detail">allowed characters and vocabulary</text>
-    <text x="680" y="527" text-anchor="middle" class="entity-detail">Pydantic collection contract</text>
+    <circle cx="712.0" cy="375" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="379.5" text-anchor="middle" class="step-number">5</text>
+    <rect x="500" y="437" width="360" height="108" rx="7" class="panel" />
+    <text x="680" y="466" text-anchor="middle" class="entity-title" style="font-size: 22px">Normalize and validate</text>
+    <text x="680" y="490" text-anchor="middle" class="entity-detail" style="font-size: 19px">canonical lowercase identifier</text>
+    <text x="680" y="513" text-anchor="middle" class="entity-detail" style="font-size: 19px">allowed characters and vocabulary</text>
+    <text x="680" y="536" text-anchor="middle" class="entity-detail" style="font-size: 19px">Pydantic collection contract</text>
   </g>
   <g data-node="5" data-left="960" data-top="376" data-right="1280" data-bottom="583" class="entity blue">
     <title>6 · Cross-resource checks</title>
     <use href="#icon-layers" x="1091" y="381" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="375" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="378.5" text-anchor="middle" class="step-number">6</text>
-    <text x="1120" y="466" text-anchor="middle" class="entity-title">Cross-resource checks</text>
-    <text x="1120" y="491" text-anchor="middle" class="entity-detail">ASPC references its assay</text>
-    <text x="1120" y="509" text-anchor="middle" class="entity-detail">ASP-derived</text>
-    <text x="1120" y="527" text-anchor="middle" class="entity-detail">group/category/platform</text>
-    <text x="1120" y="545" text-anchor="middle" class="entity-detail">analysis, filters, report sections</text>
-    <text x="1120" y="563" text-anchor="middle" class="entity-detail">ISGL associations remain valid</text>
+    <circle cx="1152.0" cy="375" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="379.5" text-anchor="middle" class="step-number">6</text>
+    <rect x="940" y="437" width="360" height="150" rx="7" class="panel" />
+    <text x="1120" y="466" text-anchor="middle" class="entity-title" style="font-size: 22px">Cross-resource checks</text>
+    <text x="1120" y="491" text-anchor="middle" class="entity-detail" style="font-size: 20px">ASPC references its assay</text>
+    <text x="1120" y="512.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">ASP-derived</text>
+    <text x="1120" y="534.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">group/category/platform</text>
+    <text x="1120" y="556.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">analysis, filters, report sections</text>
+    <text x="1120" y="578" text-anchor="middle" class="entity-detail" style="font-size: 20px">ISGL associations remain valid</text>
   </g>
   <g data-node="6" data-left="80" data-top="667" data-right="400" data-bottom="838" class="entity blue">
     <title>7 · Commit revisions</title>
     <use href="#icon-layers" x="211" y="672" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="666" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="669.5" text-anchor="middle" class="step-number">7</text>
-    <text x="240" y="757" text-anchor="middle" class="entity-title">Commit revisions</text>
-    <text x="240" y="782" text-anchor="middle" class="entity-detail">one active revision</text>
-    <text x="240" y="800" text-anchor="middle" class="entity-detail">publish affected revisions</text>
-    <text x="240" y="818" text-anchor="middle" class="entity-detail">retire previous revisions</text>
+    <circle cx="272.0" cy="666" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="670.5" text-anchor="middle" class="step-number">7</text>
+    <rect x="60" y="728" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="757" text-anchor="middle" class="entity-title" style="font-size: 22px">Commit revisions</text>
+    <text x="240" y="782" text-anchor="middle" class="entity-detail" style="font-size: 20px">one active revision</text>
+    <text x="240" y="806" text-anchor="middle" class="entity-detail" style="font-size: 20px">publish affected revisions</text>
+    <text x="240" y="830" text-anchor="middle" class="entity-detail" style="font-size: 20px">retire previous revisions</text>
   </g>
   <g data-node="7" data-left="520" data-top="667" data-right="840" data-bottom="838" class="entity blue">
     <title>8 · Record traceability event</title>
     <use href="#icon-layers" x="651" y="672" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="666" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="669.5" text-anchor="middle" class="step-number">8</text>
-    <text x="680" y="757" text-anchor="middle" class="entity-title">Record traceability event</text>
-    <text x="680" y="782" text-anchor="middle" class="entity-detail">actor and resource IDs</text>
-    <text x="680" y="800" text-anchor="middle" class="entity-detail">old and new revision IDs</text>
-    <text x="680" y="818" text-anchor="middle" class="entity-detail">timestamp and scope</text>
+    <circle cx="712.0" cy="666" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="670.5" text-anchor="middle" class="step-number">8</text>
+    <rect x="500" y="728" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="757" text-anchor="middle" class="entity-title" style="font-size: 22px">Record traceability event</text>
+    <text x="680" y="782" text-anchor="middle" class="entity-detail" style="font-size: 20px">actor and resource IDs</text>
+    <text x="680" y="806" text-anchor="middle" class="entity-detail" style="font-size: 20px">old and new revision IDs</text>
+    <text x="680" y="830" text-anchor="middle" class="entity-detail" style="font-size: 20px">timestamp and scope</text>
   </g>
   <g data-node="8" data-left="960" data-top="667" data-right="1280" data-bottom="892" class="entity blue">
     <title>Future sample resolution</title>
     <use href="#icon-sample" x="1091" y="672" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="757" text-anchor="middle" class="entity-title">Future sample resolution</text>
-    <text x="1120" y="782" text-anchor="middle" class="entity-detail">ASP + requested diagnosis +</text>
-    <text x="1120" y="800" text-anchor="middle" class="entity-detail">environment</text>
-    <text x="1120" y="818" text-anchor="middle" class="entity-detail">exact ASPC or explicit base</text>
-    <text x="1120" y="836" text-anchor="middle" class="entity-detail">fallback</text>
-    <text x="1120" y="854" text-anchor="middle" class="entity-detail">sample receives filters and</text>
-    <text x="1120" y="872" text-anchor="middle" class="entity-detail">analysis scope</text>
+    <rect x="940" y="728" width="360" height="168" rx="7" class="panel" />
+    <text x="1120" y="757" text-anchor="middle" class="entity-title" style="font-size: 22px">Future sample resolution</text>
+    <text x="1120" y="782" text-anchor="middle" class="entity-detail" style="font-size: 20px">ASP + requested diagnosis +</text>
+    <text x="1120" y="803" text-anchor="middle" class="entity-detail" style="font-size: 20px">environment</text>
+    <text x="1120" y="824" text-anchor="middle" class="entity-detail" style="font-size: 20px">exact ASPC or explicit base</text>
+    <text x="1120" y="845" text-anchor="middle" class="entity-detail" style="font-size: 20px">fallback</text>
+    <text x="1120" y="866" text-anchor="middle" class="entity-detail" style="font-size: 20px">sample receives filters and</text>
+    <text x="1120" y="887" text-anchor="middle" class="entity-detail" style="font-size: 20px">analysis scope</text>
   </g>
   <g data-node="9" data-left="80" data-top="976" data-right="400" data-bottom="1165" class="entity teal">
     <title>Saved reports unchanged</title>
     <use href="#icon-report" x="211" y="981" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="1066" text-anchor="middle" class="entity-title">Saved reports unchanged</text>
-    <text x="240" y="1091" text-anchor="middle" class="entity-detail">configuration/filter/finding</text>
-    <text x="240" y="1109" text-anchor="middle" class="entity-detail">snapshots</text>
-    <text x="240" y="1127" text-anchor="middle" class="entity-detail">plus clinical-rule identity and</text>
-    <text x="240" y="1145" text-anchor="middle" class="entity-detail">hash</text>
+    <rect x="60" y="1037" width="360" height="132" rx="7" class="panel" />
+    <text x="240" y="1066" text-anchor="middle" class="entity-title" style="font-size: 22px">Saved reports unchanged</text>
+    <text x="240" y="1091" text-anchor="middle" class="entity-detail" style="font-size: 20px">configuration/filter/finding</text>
+    <text x="240" y="1114" text-anchor="middle" class="entity-detail" style="font-size: 20px">snapshots</text>
+    <text x="240" y="1137" text-anchor="middle" class="entity-detail" style="font-size: 20px">plus clinical-rule identity and</text>
+    <text x="240" y="1160" text-anchor="middle" class="entity-detail" style="font-size: 20px">hash</text>
   </g>
 </svg>

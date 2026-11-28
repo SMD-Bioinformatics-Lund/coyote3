@@ -1,141 +1,265 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="2742" viewBox="0 0 1360 2742" role="img" aria-labelledby="title description">
-<title id="title">primary.edit_leases field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">primary.edit_leases</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">owner</text>
-</g>
-<g class="entity blue" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">ephemeral owner · many → one</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">_id (kind=sample-filters)</text>
-</g>
-<g class="entity blue" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">_id (kind=samples)</text>
-</g>
-<g class="entity blue" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">_id (kind=diagnoses)</text>
-</g>
-<g class="entity blue" data-namespace="primary.diagnoses"><title>primary.diagnoses</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.diagnoses</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">diagnosis_id</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">_id (kind=controls)</text>
-</g>
-<g class="entity blue" data-namespace="primary.app_controls"><title>primary.app_controls</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.app_controls</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">_id (kind=users)</text>
-</g>
-<g class="entity blue" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1192" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1238" width="58" height="58" aria-hidden="true"/><text x="300" y="1322" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1347" text-anchor="middle" class="entity-detail">_id (kind=roles)</text>
-</g>
-<g class="entity blue" data-namespace="identity.roles"><title>identity.roles</title><use href="#icon-database" x="1031" y="1238" width="58" height="58" aria-hidden="true"/><text x="1060" y="1322" text-anchor="middle" class="entity-title">identity.roles</text>
-<text x="1060" y="1347" text-anchor="middle" class="entity-detail">role_id</text>
-</g>
-<g class="purple"><path d="M600 1267H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1380" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1426" width="58" height="58" aria-hidden="true"/><text x="300" y="1510" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1535" text-anchor="middle" class="entity-detail">_id (kind=permissions)</text>
-</g>
-<g class="entity blue" data-namespace="identity.permissions"><title>identity.permissions</title><use href="#icon-database" x="1031" y="1426" width="58" height="58" aria-hidden="true"/><text x="1060" y="1510" text-anchor="middle" class="entity-title">identity.permissions</text>
-<text x="1060" y="1535" text-anchor="middle" class="entity-detail">permission_id</text>
-</g>
-<g class="purple"><path d="M600 1455H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1568" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1614" width="58" height="58" aria-hidden="true"/><text x="300" y="1698" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1723" text-anchor="middle" class="entity-detail">_id (kind=asp)</text>
-</g>
-<g class="entity blue" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="1614" width="58" height="58" aria-hidden="true"/><text x="1060" y="1698" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="1723" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 1643H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1756" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1802" width="58" height="58" aria-hidden="true"/><text x="300" y="1886" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1911" text-anchor="middle" class="entity-detail">_id (kind=aspc)</text>
-</g>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="1031" y="1802" width="58" height="58" aria-hidden="true"/><text x="1060" y="1886" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="1060" y="1911" text-anchor="middle" class="entity-detail">aspc_id</text>
-</g>
-<g class="purple"><path d="M600 1831H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1944" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1990" width="58" height="58" aria-hidden="true"/><text x="300" y="2074" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="2099" text-anchor="middle" class="entity-detail">_id (kind=genelists)</text>
-</g>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="1031" y="1990" width="58" height="58" aria-hidden="true"/><text x="1060" y="2074" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="1060" y="2099" text-anchor="middle" class="entity-detail">isgl_id</text>
-</g>
-<g class="purple"><path d="M600 2019H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2132" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="2178" width="58" height="58" aria-hidden="true"/><text x="300" y="2262" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="2287" text-anchor="middle" class="entity-detail">_id (kind=clinical-rules)</text>
-</g>
-<g class="entity blue" data-namespace="primary.clinical_rule_sets"><title>primary.clinical_rule_sets</title><use href="#icon-database" x="1031" y="2178" width="58" height="58" aria-hidden="true"/><text x="1060" y="2262" text-anchor="middle" class="entity-title">primary.clinical_rule_sets</text>
-<text x="1060" y="2287" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2207H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2320" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="2366" width="58" height="58" aria-hidden="true"/><text x="300" y="2450" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="2475" text-anchor="middle" class="entity-detail">_id (kind=query-rules)</text>
-</g>
-<g class="entity blue" data-namespace="primary.query_rule_sets"><title>primary.query_rule_sets</title><use href="#icon-database" x="1031" y="2366" width="58" height="58" aria-hidden="true"/><text x="1060" y="2450" text-anchor="middle" class="entity-title">primary.query_rule_sets</text>
-<text x="1060" y="2475" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2395H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2508" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-<g class="entity purple" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="2554" width="58" height="58" aria-hidden="true"/><text x="300" y="2638" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="2663" text-anchor="middle" class="entity-detail">_id (kind=assay-catalog)</text>
-</g>
-<g class="entity blue" data-namespace="primary.public_assay_catalog_versions"><title>primary.public_assay_catalog_versions</title><use href="#icon-database" x="1031" y="2554" width="58" height="58" aria-hidden="true"/><text x="1060" y="2638" text-anchor="middle" class="entity-title">primary.public_assay_catalog_versions</text>
-<text x="1060" y="2663" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2583H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2696" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="1690" viewBox="0 0 726 1690" role="img" aria-labelledby="title description">
+  <title id="title">primary.edit_leases field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="1690" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">primary.edit_leases</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.edit_leases: owner → identity.users: username">
+    <g data-namespace="primary.edit_leases" data-field="owner">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="113" class="namespace">primary.edit_leases</text>
+    <text x="22" y="130" class="field">owner</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="113" class="namespace">identity.users</text>
+    <text x="397" y="130" class="field">username</text>
+    </g>
+    <path d="M345 117h34" class="arrow"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">ephemeral owner · many → one</text>
+    <text x="15" y="174" class="context">Owner is authenticated on each operation. editor_id is a per-form UUID, not an api_sessions token.</text>
+    <path d="M12 183H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=sample-filters) → primary.samples: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=sample-filters)">
+      <rect x="12" y="193" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="212" class="namespace">primary.edit_leases</text>
+    <text x="22" y="229" class="field">_id (kind=sample-filters)</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="193" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="212" class="namespace">primary.samples</text>
+    <text x="397" y="229" class="field">_id</text>
+    </g>
+    <path d="M345 216h34" class="arrow"/><path d="m373 212 8 4-8 4z" class="tip"/>
+    <text x="15" y="257" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="273" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="289" class="context">document backfill is needed.</text>
+    <path d="M12 298H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=samples) → primary.samples: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=samples)">
+      <rect x="12" y="308" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="327" class="namespace">primary.edit_leases</text>
+    <text x="22" y="344" class="field">_id (kind=samples)</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="308" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="327" class="namespace">primary.samples</text>
+    <text x="397" y="344" class="field">_id</text>
+    </g>
+    <path d="M345 331h34" class="arrow"/><path d="m373 327 8 4-8 4z" class="tip"/>
+    <text x="15" y="372" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="388" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="404" class="context">document backfill is needed.</text>
+    <path d="M12 413H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=diagnoses) → primary.diagnoses: diagnosis_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=diagnoses)">
+      <rect x="12" y="423" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="442" class="namespace">primary.edit_leases</text>
+    <text x="22" y="459" class="field">_id (kind=diagnoses)</text>
+    </g>
+    <g data-namespace="primary.diagnoses" data-field="diagnosis_id">
+      <rect x="387" y="423" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="442" class="namespace">primary.diagnoses</text>
+    <text x="397" y="459" class="field">diagnosis_id</text>
+    </g>
+    <path d="M345 446h34" class="arrow"/><path d="m373 442 8 4-8 4z" class="tip"/>
+    <text x="15" y="487" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="503" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="519" class="context">document backfill is needed.</text>
+    <path d="M12 528H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=controls) → primary.app_controls: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=controls)">
+      <rect x="12" y="538" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="557" class="namespace">primary.edit_leases</text>
+    <text x="22" y="574" class="field">_id (kind=controls)</text>
+    </g>
+    <g data-namespace="primary.app_controls" data-field="_id">
+      <rect x="387" y="538" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="557" class="namespace">primary.app_controls</text>
+    <text x="397" y="574" class="field">_id</text>
+    </g>
+    <path d="M345 561h34" class="arrow"/><path d="m373 557 8 4-8 4z" class="tip"/>
+    <text x="15" y="602" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="618" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="634" class="context">document backfill is needed.</text>
+    <path d="M12 643H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=users) → identity.users: username">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=users)">
+      <rect x="12" y="653" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="672" class="namespace">primary.edit_leases</text>
+    <text x="22" y="689" class="field">_id (kind=users)</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="653" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="672" class="namespace">identity.users</text>
+    <text x="397" y="689" class="field">username</text>
+    </g>
+    <path d="M345 676h34" class="arrow"/><path d="m373 672 8 4-8 4z" class="tip"/>
+    <text x="15" y="717" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="733" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="749" class="context">document backfill is needed.</text>
+    <path d="M12 758H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=roles) → identity.roles: role_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=roles)">
+      <rect x="12" y="768" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="787" class="namespace">primary.edit_leases</text>
+    <text x="22" y="804" class="field">_id (kind=roles)</text>
+    </g>
+    <g data-namespace="identity.roles" data-field="role_id">
+      <rect x="387" y="768" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="787" class="namespace">identity.roles</text>
+    <text x="397" y="804" class="field">role_id</text>
+    </g>
+    <path d="M345 791h34" class="arrow"/><path d="m373 787 8 4-8 4z" class="tip"/>
+    <text x="15" y="832" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="848" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="864" class="context">document backfill is needed.</text>
+    <path d="M12 873H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=permissions) → identity.permissions: permission_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=permissions)">
+      <rect x="12" y="883" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="902" class="namespace">primary.edit_leases</text>
+    <text x="22" y="919" class="field">_id (kind=permissions)</text>
+    </g>
+    <g data-namespace="identity.permissions" data-field="permission_id">
+      <rect x="387" y="883" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="902" class="namespace">identity.permissions</text>
+    <text x="397" y="919" class="field">permission_id</text>
+    </g>
+    <path d="M345 906h34" class="arrow"/><path d="m373 902 8 4-8 4z" class="tip"/>
+    <text x="15" y="947" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="963" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="979" class="context">document backfill is needed.</text>
+    <path d="M12 988H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=asp) → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=asp)">
+      <rect x="12" y="998" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1017" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1034" class="field">_id (kind=asp)</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="998" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1017" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1034" class="field">asp_id</text>
+    </g>
+    <path d="M345 1021h34" class="arrow"/><path d="m373 1017 8 4-8 4z" class="tip"/>
+    <text x="15" y="1062" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1078" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1094" class="context">document backfill is needed.</text>
+    <path d="M12 1103H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=aspc) → primary.asp_configs: aspc_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=aspc)">
+      <rect x="12" y="1113" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1132" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1149" class="field">_id (kind=aspc)</text>
+    </g>
+    <g data-namespace="primary.asp_configs" data-field="aspc_id">
+      <rect x="387" y="1113" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1132" class="namespace">primary.asp_configs</text>
+    <text x="397" y="1149" class="field">aspc_id</text>
+    </g>
+    <path d="M345 1136h34" class="arrow"/><path d="m373 1132 8 4-8 4z" class="tip"/>
+    <text x="15" y="1177" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1193" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1209" class="context">document backfill is needed.</text>
+    <path d="M12 1218H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=genelists) → primary.insilico_genelists: isgl_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=genelists)">
+      <rect x="12" y="1228" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1247" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1264" class="field">_id (kind=genelists)</text>
+    </g>
+    <g data-namespace="primary.insilico_genelists" data-field="isgl_id">
+      <rect x="387" y="1228" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1247" class="namespace">primary.insilico_genelists</text>
+    <text x="397" y="1264" class="field">isgl_id</text>
+    </g>
+    <path d="M345 1251h34" class="arrow"/><path d="m373 1247 8 4-8 4z" class="tip"/>
+    <text x="15" y="1292" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1308" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1324" class="context">document backfill is needed.</text>
+    <path d="M12 1333H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=clinical-rules) → primary.clinical_rule_sets: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=clinical-rules)">
+      <rect x="12" y="1343" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1362" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1379" class="field">_id (kind=clinical-rules)</text>
+    </g>
+    <g data-namespace="primary.clinical_rule_sets" data-field="_id">
+      <rect x="387" y="1343" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1362" class="namespace">primary.clinical_rule_sets</text>
+    <text x="397" y="1379" class="field">_id</text>
+    </g>
+    <path d="M345 1366h34" class="arrow"/><path d="m373 1362 8 4-8 4z" class="tip"/>
+    <text x="15" y="1407" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1423" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1439" class="context">document backfill is needed.</text>
+    <path d="M12 1448H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=query-rules) → primary.query_rule_sets: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=query-rules)">
+      <rect x="12" y="1458" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1477" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1494" class="field">_id (kind=query-rules)</text>
+    </g>
+    <g data-namespace="primary.query_rule_sets" data-field="_id">
+      <rect x="387" y="1458" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1477" class="namespace">primary.query_rule_sets</text>
+    <text x="397" y="1494" class="field">_id</text>
+    </g>
+    <path d="M345 1481h34" class="arrow"/><path d="m373 1477 8 4-8 4z" class="tip"/>
+    <text x="15" y="1522" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1538" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1554" class="context">document backfill is needed.</text>
+    <path d="M12 1563H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=assay-catalog) → primary.public_assay_catalog_versions: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=assay-catalog)">
+      <rect x="12" y="1573" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1592" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1609" class="field">_id (kind=assay-catalog)</text>
+    </g>
+    <g data-namespace="primary.public_assay_catalog_versions" data-field="_id">
+      <rect x="387" y="1573" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1592" class="namespace">primary.public_assay_catalog_versions</text>
+    <text x="397" y="1609" class="field">_id</text>
+    </g>
+    <path d="M345 1596h34" class="arrow"/><path d="m373 1592 8 4-8 4z" class="tip"/>
+    <text x="15" y="1637" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1653" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1669" class="context">document backfill is needed. The resource registry calls this editor kind assay-catalog.</text>
+    <path d="M12 1678H714" class="line" fill="none"/>
+  </g>
 </svg>

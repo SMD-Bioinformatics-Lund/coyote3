@@ -2,35 +2,48 @@
   <title id="figure-title">Recovery coverage: database records are only one part</title>
   <desc id="figure-description">Plan a coordinated recovery set and validate it on a dedicated recovery target. MongoDB archives do not contain report files. Preserve broker/staging state; Redis volumes are not a disposable cache.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Z" class="glyph" />
@@ -46,9 +59,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Recovery coverage: database records are only one part</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">Plan a coordinated recovery set and validate it on a dedicated recovery target. MongoDB archives do not contain report files. Preserve broker/staging state; Redis volumes</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">are not a disposable cache.</text>
+  <rect width="1360" height="737" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Recovery coverage: database records are only one part</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">Plan a coordinated recovery set and validate it on a dedicated recovery target. MongoDB archives do not contain report files. Preserve broker/staging state; Redis volumes</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">are not a disposable cache.</text>
   <g class="connections">
     <path d="M275 173 L408 173Q430 173 430 195 L430 444Q430 466 408 466 L249.5 466Q240 466 240 475.5 L240 485" data-source="0" data-target="3" data-optional="false" marker-end="url(#arrow-teal)" class="connection teal" />
     <path d="M715 173 L848 173Q870 173 870 195 L870 416Q870 438 848 438 L702 438Q680 438 680 460 L680 485" data-source="1" data-target="4" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
@@ -57,67 +72,76 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="346" class="entity teal">
     <title>MongoDB services</title>
     <use href="#icon-database" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="229" text-anchor="middle" class="entity-title">MongoDB services</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">Primary clinical/configuration</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">data</text>
-    <text x="240" y="290" text-anchor="middle" class="entity-detail">Identity, sessions, roles, audit</text>
-    <text x="240" y="308" text-anchor="middle" class="entity-detail">Knowledgebase and BAM as</text>
-    <text x="240" y="326" text-anchor="middle" class="entity-detail">deployed</text>
+    <rect x="60" y="200" width="360" height="150" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">MongoDB services</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Primary clinical/configuration</text>
+    <text x="240" y="275.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">data</text>
+    <text x="240" y="297.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">Identity, sessions, roles, audit</text>
+    <text x="240" y="319.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">Knowledgebase and BAM as</text>
+    <text x="240" y="341" text-anchor="middle" class="entity-detail" style="font-size: 20px">deployed</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="328" class="entity blue">
     <title>Mounted files and staging</title>
     <use href="#icon-document" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Mounted files and staging</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">Saved report HTML and PDF</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">Pending/failed ingest source</text>
-    <text x="680" y="290" text-anchor="middle" class="entity-detail">inputs</text>
-    <text x="680" y="308" text-anchor="middle" class="entity-detail">Required registered analysis files</text>
+    <rect x="500" y="200" width="360" height="132" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Mounted files and staging</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Saved report HTML and PDF</text>
+    <text x="680" y="277" text-anchor="middle" class="entity-detail" style="font-size: 20px">Pending/failed ingest source</text>
+    <text x="680" y="300" text-anchor="middle" class="entity-detail" style="font-size: 20px">inputs</text>
+    <text x="680" y="323" text-anchor="middle" class="entity-detail" style="font-size: 20px">Required registered analysis files</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="346" class="entity purple">
     <title>Deployment configuration</title>
     <use href="#icon-settings" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Deployment configuration</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">Exact application release / images</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">Environment, secrets, mounts,</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">routing</text>
-    <text x="1120" y="308" text-anchor="middle" class="entity-detail">Center configuration and service</text>
-    <text x="1120" y="326" text-anchor="middle" class="entity-detail">URIs</text>
+    <rect x="940" y="200" width="360" height="150" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Deployment configuration</text>
+    <text x="1120" y="253" text-anchor="middle" class="entity-detail" style="font-size: 19px">Exact application release / images</text>
+    <text x="1120" y="275" text-anchor="middle" class="entity-detail" style="font-size: 19px">Environment, secrets, mounts,</text>
+    <text x="1120" y="297" text-anchor="middle" class="entity-detail" style="font-size: 19px">routing</text>
+    <text x="1120" y="319" text-anchor="middle" class="entity-detail" style="font-size: 19px">Center configuration and service</text>
+    <text x="1120" y="341" text-anchor="middle" class="entity-detail" style="font-size: 19px">URIs</text>
   </g>
   <g data-node="3" data-left="80" data-top="486" data-right="400" data-bottom="693" class="entity teal">
     <title>Validate restored records</title>
     <use href="#icon-check" x="211" y="491" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="576" text-anchor="middle" class="entity-title">Validate restored records</text>
-    <text x="240" y="601" text-anchor="middle" class="entity-detail">Clinical identities and report</text>
-    <text x="240" y="619" text-anchor="middle" class="entity-detail">metadata</text>
-    <text x="240" y="637" text-anchor="middle" class="entity-detail">Ingest receipts and reference</text>
-    <text x="240" y="655" text-anchor="middle" class="entity-detail">releases</text>
-    <text x="240" y="673" text-anchor="middle" class="entity-detail">Do not discard replay protection</text>
+    <rect x="60" y="547" width="360" height="150" rx="7" class="panel" />
+    <text x="240" y="576" text-anchor="middle" class="entity-title" style="font-size: 22px">Validate restored records</text>
+    <text x="240" y="601" text-anchor="middle" class="entity-detail" style="font-size: 20px">Clinical identities and report</text>
+    <text x="240" y="622.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">metadata</text>
+    <text x="240" y="644.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">Ingest receipts and reference</text>
+    <text x="240" y="666.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">releases</text>
+    <text x="240" y="688" text-anchor="middle" class="entity-detail" style="font-size: 20px">Do not discard replay protection</text>
   </g>
   <g data-node="4" data-left="520" data-top="486" data-right="840" data-bottom="693" class="entity blue">
     <title>Validate files against records</title>
     <use href="#icon-document" x="651" y="491" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="576" text-anchor="middle" class="entity-title">Validate files against records</text>
-    <text x="680" y="601" text-anchor="middle" class="entity-detail">Restore paths and subdirectories</text>
-    <text x="680" y="619" text-anchor="middle" class="entity-detail">Check referenced HTML/PDF</text>
-    <text x="680" y="637" text-anchor="middle" class="entity-detail">access</text>
-    <text x="680" y="655" text-anchor="middle" class="entity-detail">Inspect mismatches before</text>
-    <text x="680" y="673" text-anchor="middle" class="entity-detail">cleanup</text>
+    <rect x="500" y="549" width="360" height="148" rx="7" class="panel" />
+    <text x="680" y="576" text-anchor="middle" class="entity-title" style="font-size: 20px">Validate files against records</text>
+    <text x="680" y="601" text-anchor="middle" class="entity-detail" style="font-size: 20px">Restore paths and subdirectories</text>
+    <text x="680" y="622.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">Check referenced HTML/PDF</text>
+    <text x="680" y="644.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">access</text>
+    <text x="680" y="666.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">Inspect mismatches before</text>
+    <text x="680" y="688" text-anchor="middle" class="entity-detail" style="font-size: 20px">cleanup</text>
   </g>
   <g data-node="5" data-left="960" data-top="486" data-right="1280" data-bottom="657" class="entity teal">
     <title>Validate application behavior</title>
     <use href="#icon-check" x="1091" y="491" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="576" text-anchor="middle" class="entity-title">Validate application behavior</text>
-    <text x="1120" y="601" text-anchor="middle" class="entity-detail">Identity and intended access scope</text>
-    <text x="1120" y="619" text-anchor="middle" class="entity-detail">Review and saved report retrieval</text>
-    <text x="1120" y="637" text-anchor="middle" class="entity-detail">Worker, beat, broker, and routing</text>
+    <rect x="940" y="549" width="360" height="106" rx="7" class="panel" />
+    <text x="1120" y="576" text-anchor="middle" class="entity-title" style="font-size: 20px">Validate application behavior</text>
+    <text x="1120" y="600" text-anchor="middle" class="entity-detail" style="font-size: 19px">Identity and intended access scope</text>
+    <text x="1120" y="623" text-anchor="middle" class="entity-detail" style="font-size: 19px">Review and saved report retrieval</text>
+    <text x="1120" y="646" text-anchor="middle" class="entity-detail" style="font-size: 19px">Worker, beat, broker, and routing</text>
   </g>
   <g data-edge="0" class="relationship teal">
-    <text x="335" y="458" text-anchor="middle" class="edge-label">restore + check</text>
+    <rect x="258.95" y="443" width="152.11" height="20" rx="3" class="paper" />
+    <text x="335" y="458" text-anchor="middle" class="edge-label" style="font-size: 16px;">restore + check</text>
   </g>
   <g data-edge="1" class="relationship blue">
-    <text x="775" y="430" text-anchor="middle" class="edge-label">restore + reconcile</text>
+    <rect x="683.91" y="415" width="182.19" height="20" rx="3" class="paper" />
+    <text x="775" y="430" text-anchor="middle" class="edge-label" style="font-size: 16px;">restore + reconcile</text>
   </g>
   <g data-edge="2" class="relationship teal">
-    <text x="1215" y="402" text-anchor="middle" class="edge-label">configure + verify</text>
+    <rect x="1129.02" y="387" width="171.97" height="20" rx="3" class="paper" />
+    <text x="1215" y="402" text-anchor="middle" class="edge-label" style="font-size: 16px;">configure + verify</text>
   </g>
 </svg>

@@ -1,94 +1,163 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1632" viewBox="0 0 1360 1632" role="img" aria-labelledby="title description">
-<title id="title">identity.users field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">identity.users</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity blue" data-namespace="identity.service_tokens"><title>identity.service_tokens</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">identity.service_tokens</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">owner / created_by / revoked_by</text>
-</g>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">account ownership and historical attribution · many → current or historical account</text>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">roles[]</text>
-</g>
-<g class="entity blue" data-namespace="identity.roles"><title>identity.roles</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">identity.roles</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">role_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">business key · many ↔ many</text>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">assay_access[].asp_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">access scope · many ↔ many</text>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">asp_groups[]</text>
-</g>
-<g class="entity blue" data-namespace="primary.assay_groups"><title>primary.assay_groups</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.assay_groups</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">group_id</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">access scope · many ↔ many</text>
-<g class="entity blue" data-namespace="identity.api_sessions"><title>identity.api_sessions</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">identity.api_sessions</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">user_id</text>
-</g>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">business key · many → one</text>
-<g class="entity blue" data-namespace="primary.notifications"><title>primary.notifications</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">primary.notifications</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">recipients[] + read_by[] + dismissed_by[] +</text>
-<text x="300" y="1177" text-anchor="middle" class="entity-detail">email_deliveries[].username</text>
-</g>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1210" class="figure-note">recipient identity · many ↔ many</text>
-<g class="entity blue" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1256" width="58" height="58" aria-hidden="true"/><text x="300" y="1340" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1365" text-anchor="middle" class="entity-detail">owner</text>
-</g>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="1256" width="58" height="58" aria-hidden="true"/><text x="1060" y="1340" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="1365" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 1285H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1398" class="figure-note">ephemeral owner · many → one</text>
-<g class="entity blue" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="1444" width="58" height="58" aria-hidden="true"/><text x="300" y="1528" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="1553" text-anchor="middle" class="entity-detail">_id (kind=users)</text>
-</g>
-<g class="entity purple" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="1031" y="1444" width="58" height="58" aria-hidden="true"/><text x="1060" y="1528" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="1060" y="1553" text-anchor="middle" class="entity-detail">username</text>
-</g>
-<g class="purple"><path d="M600 1473H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1586" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="1002" viewBox="0 0 726 1002" role="img" aria-labelledby="title description">
+  <title id="title">identity.users field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="1002" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">identity.users</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="identity.service_tokens: owner / created_by / revoked_by → identity.users: username">
+    <g data-namespace="identity.service_tokens" data-field="owner / created_by / revoked_by">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="113" class="namespace">identity.service_tokens</text>
+    <text x="22" y="130" class="field">owner / created_by / revoked_by</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="113" class="namespace">identity.users</text>
+    <text x="397" y="130" class="field">username</text>
+    </g>
+    <path d="M345 117h34" class="arrow"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">account ownership and historical attribution · many → current or historical account</text>
+    <text x="15" y="174" class="context">Owner activation is rechecked during use. Personal grants also intersect current account access. Issuer/revoker</text>
+    <text x="15" y="190" class="context">are retained history; never export raw secrets or use the stored digest as a credential.</text>
+    <path d="M12 199H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="identity.users: roles[] → identity.roles: role_id">
+    <g data-namespace="identity.users" data-field="roles[]">
+      <rect x="12" y="209" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="228" class="namespace">identity.users</text>
+    <text x="22" y="245" class="field">roles[]</text>
+    </g>
+    <g data-namespace="identity.roles" data-field="role_id">
+      <rect x="387" y="209" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="228" class="namespace">identity.roles</text>
+    <text x="397" y="245" class="field">role_id</text>
+    </g>
+    <path d="M345 232h34" class="arrow"/><path d="m373 228 8 4-8 4z" class="tip"/>
+    <text x="15" y="273" class="relation">business key · many ↔ many</text>
+    <text x="15" y="289" class="context">Runtime resolves current role definitions; these are role IDs, not role ObjectIds.</text>
+    <path d="M12 298H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="identity.users: assay_access[].asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="identity.users" data-field="assay_access[].asp_id">
+      <rect x="12" y="308" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="327" class="namespace">identity.users</text>
+    <text x="22" y="344" class="field">assay_access[].asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="308" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="327" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="344" class="field">asp_id</text>
+    </g>
+    <path d="M345 331h34" class="arrow"/><path d="m373 327 8 4-8 4z" class="tip"/>
+    <text x="15" y="372" class="relation">access scope · many ↔ many</text>
+    <text x="15" y="388" class="context">Each assay has its own explicit environment list. Flat asp_ids/environments fields are compatibility projections and</text>
+    <text x="15" y="404" class="context">never supply fallback access.</text>
+    <path d="M12 413H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="identity.users: asp_groups[] → primary.assay_groups: group_id">
+    <g data-namespace="identity.users" data-field="asp_groups[]">
+      <rect x="12" y="423" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="442" class="namespace">identity.users</text>
+    <text x="22" y="459" class="field">asp_groups[]</text>
+    </g>
+    <g data-namespace="primary.assay_groups" data-field="group_id">
+      <rect x="387" y="423" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="442" class="namespace">primary.assay_groups</text>
+    <text x="397" y="459" class="field">group_id</text>
+    </g>
+    <path d="M345 446h34" class="arrow"/><path d="m373 442 8 4-8 4z" class="tip"/>
+    <text x="15" y="487" class="relation">access scope · many ↔ many</text>
+    <text x="15" y="503" class="context">Cross-database string scope assignments; wildcard semantics are authorization rules, not missing registry rows.</text>
+    <path d="M12 512H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="identity.api_sessions: user_id → identity.users: username">
+    <g data-namespace="identity.api_sessions" data-field="user_id">
+      <rect x="12" y="522" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="541" class="namespace">identity.api_sessions</text>
+    <text x="22" y="558" class="field">user_id</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="522" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="541" class="namespace">identity.users</text>
+    <text x="397" y="558" class="field">username</text>
+    </g>
+    <path d="M345 545h34" class="arrow"/><path d="m373 541 8 4-8 4z" class="tip"/>
+    <text x="15" y="586" class="relation">business key · many → one</text>
+    <text x="15" y="602" class="context">Despite the field name, this stores username, not users._id. Sessions are ephemeral; normally reauthenticate after</text>
+    <text x="15" y="618" class="context">migration.</text>
+    <path d="M12 627H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.notifications: recipients[] + read_by[] + dismissed_by[] + email_deliveries[].username → identity.users: username">
+    <g data-namespace="primary.notifications" data-field="recipients[] + read_by[] + dismissed_by[] + email_deliveries[].username">
+      <rect x="12" y="637" width="327" height="80" rx="4" class="peer"/>
+    <text x="22" y="656" class="namespace">primary.notifications</text>
+    <text x="22" y="673" class="field">recipients[] + read_by[] +</text>
+    <text x="22" y="690" class="field">dismissed_by[] +</text>
+    <text x="22" y="707" class="field">email_deliveries[].username</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="637" width="327" height="80" rx="4" class="scope"/>
+    <text x="397" y="656" class="namespace">identity.users</text>
+    <text x="397" y="673" class="field">username</text>
+    </g>
+    <path d="M345 677h34" class="arrow"/><path d="m373 673 8 4-8 4z" class="tip"/>
+    <text x="15" y="735" class="relation">recipient identity · many ↔ many</text>
+    <text x="15" y="751" class="context">Persist recipient-specific read/dismissal/delivery state. Do not recreate old notifications on redeploy or change</text>
+    <text x="15" y="767" class="context">recipients during migration.</text>
+    <path d="M12 776H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: owner → identity.users: username">
+    <g data-namespace="primary.edit_leases" data-field="owner">
+      <rect x="12" y="786" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="805" class="namespace">primary.edit_leases</text>
+    <text x="22" y="822" class="field">owner</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="786" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="805" class="namespace">identity.users</text>
+    <text x="397" y="822" class="field">username</text>
+    </g>
+    <path d="M345 809h34" class="arrow"/><path d="m373 805 8 4-8 4z" class="tip"/>
+    <text x="15" y="850" class="relation">ephemeral owner · many → one</text>
+    <text x="15" y="866" class="context">Owner is authenticated on each operation. editor_id is a per-form UUID, not an api_sessions token.</text>
+    <path d="M12 875H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=users) → identity.users: username">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=users)">
+      <rect x="12" y="885" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="904" class="namespace">primary.edit_leases</text>
+    <text x="22" y="921" class="field">_id (kind=users)</text>
+    </g>
+    <g data-namespace="identity.users" data-field="username">
+      <rect x="387" y="885" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="904" class="namespace">identity.users</text>
+    <text x="397" y="921" class="field">username</text>
+    </g>
+    <path d="M345 908h34" class="arrow"/><path d="m373 904 8 4-8 4z" class="tip"/>
+    <text x="15" y="949" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="965" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="981" class="context">document backfill is needed.</text>
+    <path d="M12 990H714" class="line" fill="none"/>
+  </g>
 </svg>

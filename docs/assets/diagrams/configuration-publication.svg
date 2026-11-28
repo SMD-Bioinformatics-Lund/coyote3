@@ -2,35 +2,48 @@
   <title id="title">Configuration compilation and reviewed environment promotion</title>
   <desc id="description">Published settings profiles and explicit configuration fields compile into an immutable release. Samples pin that release. A separate author and reviewer approve a hashed candidate for another environment without rebinding existing samples.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="layers" viewBox="0 0 24 24">
       <path class="glyph" d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5" />
@@ -48,54 +61,62 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path class="glyph" d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6ZM8 12l3 3 6-7" />
     </symbol>
   </defs>
-  <text x="40" y="36" class="figure-title">Define once · compile precisely · publish deliberately</text>
-  <text x="40" y="68" class="figure-subtitle">Resource keys resolve scope; immutable releases preserve the decisions used for analysis.</text>
+  <rect width="1360" height="835" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="36" class="figure-title" style="font-size: 28px">Define once · compile precisely · publish deliberately</text>
+  <text x="40" y="68" class="figure-subtitle" style="font-size: 17px">Resource keys resolve scope; immutable releases preserve the decisions used for analysis.</text>
   <g class="entity blue" data-node="0" data-left="30" data-right="430" data-top="135" data-bottom="285">
     <title>Published profiles</title>
     <use href="#layers" x="201" y="135" width="58" height="58" aria-hidden="true" />
-    <text x="230" y="219" text-anchor="middle" class="entity-title">Published profiles</text>
-    <text x="230" y="244" text-anchor="middle" class="entity-detail">Center → group → family → diagnosis → assay</text>
-    <text x="230" y="262" text-anchor="middle" class="entity-detail">Shared scope, then selected environment</text>
+    <rect x="34" y="190" width="392" height="80" rx="7" class="panel" />
+    <text x="230" y="219" text-anchor="middle" class="entity-title" style="font-size: 22px">Published profiles</text>
+    <text x="230" y="241" text-anchor="middle" class="entity-detail" style="font-size: 16px">Center → group → family → diagnosis → assay</text>
+    <text x="230" y="261" text-anchor="middle" class="entity-detail" style="font-size: 16px">Shared scope, then selected environment</text>
   </g>
   <g class="entity purple" data-node="1" data-left="30" data-right="430" data-top="370" data-bottom="520">
     <title>Explicit configuration fields</title>
     <use href="#document" x="201" y="370" width="58" height="58" aria-hidden="true" />
-    <text x="230" y="454" text-anchor="middle" class="entity-title">Explicit configuration fields</text>
-    <text x="230" y="479" text-anchor="middle" class="entity-detail">Filter defaults · reporting settings</text>
-    <text x="230" y="497" text-anchor="middle" class="entity-detail">Exact fields override inherited defaults</text>
+    <rect x="34" y="425" width="392" height="85" rx="7" class="panel" />
+    <text x="230" y="454" text-anchor="middle" class="entity-title" style="font-size: 22px">Explicit configuration fields</text>
+    <text x="230" y="478" text-anchor="middle" class="entity-detail" style="font-size: 19px">Filter defaults · reporting settings</text>
+    <text x="230" y="501" text-anchor="middle" class="entity-detail" style="font-size: 19px">Exact fields override inherited defaults</text>
   </g>
   <g class="entity teal" data-node="2" data-left="450" data-right="850" data-top="255" data-bottom="405">
     <title>Compiled release</title>
     <use href="#shield" x="621" y="255" width="58" height="58" aria-hidden="true" />
-    <text x="650" y="339" text-anchor="middle" class="entity-title">Compiled release</text>
-    <text x="650" y="364" text-anchor="middle" class="entity-detail">ObjectId · source versions · hashes</text>
-    <text x="650" y="382" text-anchor="middle" class="entity-detail">Captured lists, settings and templates</text>
+    <rect x="454" y="310" width="392" height="85" rx="7" class="panel" />
+    <text x="650" y="339" text-anchor="middle" class="entity-title" style="font-size: 22px">Compiled release</text>
+    <text x="650" y="363" text-anchor="middle" class="entity-detail" style="font-size: 19px">ObjectId · source versions · hashes</text>
+    <text x="650" y="386" text-anchor="middle" class="entity-detail" style="font-size: 19px">Captured lists, settings and templates</text>
   </g>
   <g class="entity blue" data-node="3" data-left="900" data-right="1300" data-top="135" data-bottom="285">
     <title>Existing sample</title>
     <use href="#pin" x="1071" y="135" width="58" height="58" aria-hidden="true" />
-    <text x="1100" y="219" text-anchor="middle" class="entity-title">Existing sample</text>
-    <text x="1100" y="244" text-anchor="middle" class="entity-detail">Pins its exact configuration ObjectId</text>
-    <text x="1100" y="262" text-anchor="middle" class="entity-detail">Reports retain their own evidence snapshot</text>
+    <rect x="904" y="190" width="392" height="81" rx="7" class="panel" />
+    <text x="1100" y="219" text-anchor="middle" class="entity-title" style="font-size: 22px">Existing sample</text>
+    <text x="1100" y="241" text-anchor="middle" class="entity-detail" style="font-size: 17px">Pins its exact configuration ObjectId</text>
+    <text x="1100" y="262" text-anchor="middle" class="entity-detail" style="font-size: 17px">Reports retain their own evidence snapshot</text>
   </g>
   <g class="entity amber" data-node="4" data-left="900" data-right="1300" data-top="355" data-bottom="505">
     <title>Promotion proposal</title>
     <use href="#document" x="1071" y="355" width="58" height="58" aria-hidden="true" />
-    <text x="1100" y="439" text-anchor="middle" class="entity-title">Promotion proposal</text>
-    <text x="1100" y="464" text-anchor="middle" class="entity-detail">Target environment · evidence · candidate hash</text>
+    <rect x="904" y="410" width="392" height="60" rx="7" class="panel" />
+    <text x="1100" y="439" text-anchor="middle" class="entity-title" style="font-size: 22px">Promotion proposal</text>
+    <text x="1100" y="461" text-anchor="middle" class="entity-detail" style="font-size: 15px">Target environment · evidence · candidate hash</text>
   </g>
   <g class="entity purple" data-node="5" data-left="900" data-right="1300" data-top="570" data-bottom="720">
     <title>Independent approval</title>
     <use href="#review" x="1071" y="570" width="58" height="58" aria-hidden="true" />
-    <text x="1100" y="654" text-anchor="middle" class="entity-title">Independent approval</text>
-    <text x="1100" y="679" text-anchor="middle" class="entity-detail">Recheck source and target, then publish atomically</text>
-    <text x="1100" y="697" text-anchor="middle" class="entity-detail">New target revision; existing sample pins unchanged</text>
+    <rect x="904" y="625" width="392" height="77" rx="7" class="panel" />
+    <text x="1100" y="654" text-anchor="middle" class="entity-title" style="font-size: 22px">Independent approval</text>
+    <text x="1100" y="676" text-anchor="middle" class="entity-detail" style="font-size: 13px">Recheck source and target, then publish atomically</text>
+    <text x="1100" y="693" text-anchor="middle" class="entity-detail" style="font-size: 13px">New target revision; existing sample pins unchanged</text>
   </g>
   <path d="M390 185H450V280H580" class="connection blue" marker-end="url(#arrow-blue)" />
   <path d="M390 420H450V310H580" class="connection purple" marker-end="url(#arrow-purple)" />
   <path d="M730 280H850V185H950" class="connection teal" marker-end="url(#arrow-teal)" />
   <path d="M730 300H850V400H950" class="connection amber" marker-end="url(#arrow-amber)" />
   <path d="M1100 495V565" class="connection purple" marker-end="url(#arrow-purple)" />
-  <text x="40" y="775" class="figure-note">Ambiguous bindings, changed review hashes and incompatible templates stop publication. Previous releases</text>
-  <text x="40" y="794" class="figure-note">remain available for traceability.</text>
+  <text x="40" y="775" class="figure-note" style="font-size: 17px">Ambiguous bindings, changed review hashes and incompatible templates stop publication. Previous releases</text>
+  <text x="40" y="794" class="figure-note" style="font-size: 17px">remain available for traceability.</text>
 </svg>

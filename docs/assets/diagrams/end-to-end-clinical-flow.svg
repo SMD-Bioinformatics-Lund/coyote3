@@ -2,35 +2,48 @@
   <title id="figure-title">End-to-end clinical workflow</title>
   <desc id="figure-description">Follow the numbered stages from clinical configuration to preserved reporting evidence. Audit records are produced at applicable operations throughout the workflow, not only at the final stage.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Z" class="glyph" />
@@ -52,9 +65,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">End-to-end clinical workflow</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">Follow the numbered stages from clinical configuration to preserved reporting evidence. Audit records are produced at applicable operations throughout the workflow, not</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">only at the final stage.</text>
+  <rect width="1360" height="954" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">End-to-end clinical workflow</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">Follow the numbered stages from clinical configuration to preserved reporting evidence. Audit records are produced at applicable operations throughout the workflow, not</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">only at the final stage.</text>
   <g class="connections">
     <path d="M275 173H645" data-source="0" data-target="1" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
     <path d="M715 173H1085" data-source="1" data-target="2" data-optional="false" marker-end="url(#arrow-teal)" class="connection teal" />
@@ -68,98 +83,107 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="328" class="entity purple">
     <title>1 · Configure the assay</title>
     <use href="#icon-settings" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="141.5" text-anchor="middle" class="step-number">1</text>
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Configure the assay</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">ASP physical design + ASPC</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">settings</text>
-    <text x="240" y="290" text-anchor="middle" class="entity-detail">Optional selected ISGL gene lists</text>
-    <text x="240" y="308" text-anchor="middle" class="entity-detail">Published rules and access policy</text>
+    <circle cx="272.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="142.5" text-anchor="middle" class="step-number">1</text>
+    <rect x="60" y="200" width="360" height="132" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Configure the assay</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">ASP physical design + ASPC</text>
+    <text x="240" y="277" text-anchor="middle" class="entity-detail" style="font-size: 20px">settings</text>
+    <text x="240" y="300" text-anchor="middle" class="entity-detail" style="font-size: 20px">Optional selected ISGL gene lists</text>
+    <text x="240" y="323" text-anchor="middle" class="entity-detail" style="font-size: 20px">Published rules and access policy</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="310" class="entity blue">
     <title>2 · Submit the sample bundle</title>
     <use href="#icon-sample" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="141.5" text-anchor="middle" class="step-number">2</text>
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Submit the sample bundle</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">Sample YAML manifest</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">Declared analysis files</text>
-    <text x="680" y="290" text-anchor="middle" class="entity-detail">Pipeline-produced metadata</text>
+    <circle cx="712.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="142.5" text-anchor="middle" class="step-number">2</text>
+    <rect x="500" y="200" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Submit the sample bundle</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Sample YAML manifest</text>
+    <text x="680" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">Declared analysis files</text>
+    <text x="680" y="302" text-anchor="middle" class="entity-detail" style="font-size: 20px">Pipeline-produced metadata</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="310" class="entity teal">
     <title>3 · Validate and ingest</title>
     <use href="#icon-check" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="141.5" text-anchor="middle" class="step-number">3</text>
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Validate and ingest</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">Resolve assay and configuration</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">Validate all required inputs</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">Commit clinical records atomically</text>
+    <circle cx="1152.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="142.5" text-anchor="middle" class="step-number">3</text>
+    <rect x="940" y="200" width="360" height="108" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Validate and ingest</text>
+    <text x="1120" y="253" text-anchor="middle" class="entity-detail" style="font-size: 19px">Resolve assay and configuration</text>
+    <text x="1120" y="276" text-anchor="middle" class="entity-detail" style="font-size: 19px">Validate all required inputs</text>
+    <text x="1120" y="299" text-anchor="middle" class="entity-detail" style="font-size: 19px">Commit clinical records atomically</text>
   </g>
   <g data-node="3" data-left="80" data-top="412" data-right="400" data-bottom="601" class="entity purple">
     <title>6 · Curate the evidence</title>
     <use href="#icon-microscope" x="211" y="417" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="411" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="414.5" text-anchor="middle" class="step-number">6</text>
-    <text x="240" y="502" text-anchor="middle" class="entity-title">Curate the evidence</text>
-    <text x="240" y="527" text-anchor="middle" class="entity-detail">Finding decisions and</text>
-    <text x="240" y="545" text-anchor="middle" class="entity-detail">classifications</text>
-    <text x="240" y="563" text-anchor="middle" class="entity-detail">Sample and finding comments</text>
-    <text x="240" y="581" text-anchor="middle" class="entity-detail">Shared review state</text>
+    <circle cx="272.0" cy="411" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="415.5" text-anchor="middle" class="step-number">6</text>
+    <rect x="60" y="473" width="360" height="132" rx="7" class="panel" />
+    <text x="240" y="502" text-anchor="middle" class="entity-title" style="font-size: 22px">Curate the evidence</text>
+    <text x="240" y="527" text-anchor="middle" class="entity-detail" style="font-size: 20px">Finding decisions and</text>
+    <text x="240" y="550" text-anchor="middle" class="entity-detail" style="font-size: 20px">classifications</text>
+    <text x="240" y="573" text-anchor="middle" class="entity-detail" style="font-size: 20px">Sample and finding comments</text>
+    <text x="240" y="596" text-anchor="middle" class="entity-detail" style="font-size: 20px">Shared review state</text>
   </g>
   <g data-node="4" data-left="520" data-top="412" data-right="840" data-bottom="583" class="entity purple">
     <title>5 · Filter and review</title>
     <use href="#icon-filter" x="651" y="417" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="411" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="414.5" text-anchor="middle" class="step-number">5</text>
-    <text x="680" y="502" text-anchor="middle" class="entity-title">Filter and review</text>
-    <text x="680" y="527" text-anchor="middle" class="entity-detail">Recorded ASPC + sample filters</text>
-    <text x="680" y="545" text-anchor="middle" class="entity-detail">Analysis-specific selected genes</text>
-    <text x="680" y="563" text-anchor="middle" class="entity-detail">Authorized DNA / RNA workflows</text>
+    <circle cx="712.0" cy="411" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="415.5" text-anchor="middle" class="step-number">5</text>
+    <rect x="500" y="473" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="502" text-anchor="middle" class="entity-title" style="font-size: 22px">Filter and review</text>
+    <text x="680" y="527" text-anchor="middle" class="entity-detail" style="font-size: 20px">Recorded ASPC + sample filters</text>
+    <text x="680" y="551" text-anchor="middle" class="entity-detail" style="font-size: 20px">Analysis-specific selected genes</text>
+    <text x="680" y="575" text-anchor="middle" class="entity-detail" style="font-size: 20px">Authorized DNA / RNA workflows</text>
   </g>
   <g data-node="5" data-left="960" data-top="412" data-right="1280" data-bottom="619" class="entity blue">
     <title>4 · Store sample and findings</title>
     <use href="#icon-sample" x="1091" y="417" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="411" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="414.5" text-anchor="middle" class="step-number">4</text>
-    <text x="1120" y="502" text-anchor="middle" class="entity-title">Store sample and findings</text>
-    <text x="1120" y="527" text-anchor="middle" class="entity-detail">Sample anchor + analysis</text>
-    <text x="1120" y="545" text-anchor="middle" class="entity-detail">collections</text>
-    <text x="1120" y="563" text-anchor="middle" class="entity-detail">Dependent findings linked by</text>
-    <text x="1120" y="581" text-anchor="middle" class="entity-detail">sample</text>
-    <text x="1120" y="599" text-anchor="middle" class="entity-detail">Record ingest source and actor</text>
+    <circle cx="1152.0" cy="411" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="415.5" text-anchor="middle" class="step-number">4</text>
+    <rect x="940" y="473" width="360" height="150" rx="7" class="panel" />
+    <text x="1120" y="502" text-anchor="middle" class="entity-title" style="font-size: 22px">Store sample and findings</text>
+    <text x="1120" y="527" text-anchor="middle" class="entity-detail" style="font-size: 20px">Sample anchor + analysis</text>
+    <text x="1120" y="548.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">collections</text>
+    <text x="1120" y="570.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">Dependent findings linked by</text>
+    <text x="1120" y="592.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">sample</text>
+    <text x="1120" y="614" text-anchor="middle" class="entity-detail" style="font-size: 20px">Record ingest source and actor</text>
   </g>
   <g data-node="6" data-left="80" data-top="703" data-right="400" data-bottom="910" class="entity blue">
     <title>7 · Preview the report</title>
     <use href="#icon-report" x="211" y="708" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="702" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="705.5" text-anchor="middle" class="step-number">7</text>
-    <text x="240" y="793" text-anchor="middle" class="entity-title">Preview the report</text>
-    <text x="240" y="818" text-anchor="middle" class="entity-detail">Prepare current reportable</text>
-    <text x="240" y="836" text-anchor="middle" class="entity-detail">findings</text>
-    <text x="240" y="854" text-anchor="middle" class="entity-detail">Evaluate published clinical rules</text>
-    <text x="240" y="872" text-anchor="middle" class="entity-detail">Inspect temporary rendered</text>
-    <text x="240" y="890" text-anchor="middle" class="entity-detail">report</text>
+    <circle cx="272.0" cy="702" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="706.5" text-anchor="middle" class="step-number">7</text>
+    <rect x="60" y="764" width="360" height="150" rx="7" class="panel" />
+    <text x="240" y="793" text-anchor="middle" class="entity-title" style="font-size: 22px">Preview the report</text>
+    <text x="240" y="818" text-anchor="middle" class="entity-detail" style="font-size: 20px">Prepare current reportable</text>
+    <text x="240" y="839.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">findings</text>
+    <text x="240" y="861.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">Evaluate published clinical rules</text>
+    <text x="240" y="883.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">Inspect temporary rendered</text>
+    <text x="240" y="905" text-anchor="middle" class="entity-detail" style="font-size: 20px">report</text>
   </g>
   <g data-node="7" data-left="520" data-top="703" data-right="840" data-bottom="892" class="entity teal">
     <title>8 · Confirm and save</title>
     <use href="#icon-report" x="651" y="708" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="702" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="705.5" text-anchor="middle" class="step-number">8</text>
-    <text x="680" y="793" text-anchor="middle" class="entity-title">Confirm and save</text>
-    <text x="680" y="818" text-anchor="middle" class="entity-detail">Report and finding snapshots</text>
-    <text x="680" y="836" text-anchor="middle" class="entity-detail">Configuration / rule provenance</text>
-    <text x="680" y="854" text-anchor="middle" class="entity-detail">Saved rendered content and</text>
-    <text x="680" y="872" text-anchor="middle" class="entity-detail">artifacts</text>
+    <circle cx="712.0" cy="702" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="706.5" text-anchor="middle" class="step-number">8</text>
+    <rect x="500" y="764" width="360" height="132" rx="7" class="panel" />
+    <text x="680" y="793" text-anchor="middle" class="entity-title" style="font-size: 22px">Confirm and save</text>
+    <text x="680" y="818" text-anchor="middle" class="entity-detail" style="font-size: 20px">Report and finding snapshots</text>
+    <text x="680" y="841" text-anchor="middle" class="entity-detail" style="font-size: 20px">Configuration / rule provenance</text>
+    <text x="680" y="864" text-anchor="middle" class="entity-detail" style="font-size: 20px">Saved rendered content and</text>
+    <text x="680" y="887" text-anchor="middle" class="entity-detail" style="font-size: 20px">artifacts</text>
   </g>
   <g data-node="8" data-left="960" data-top="703" data-right="1280" data-bottom="874" class="entity purple">
     <title>9 · Review history and cohorts</title>
     <use href="#icon-microscope" x="1091" y="708" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="702" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="705.5" text-anchor="middle" class="step-number">9</text>
-    <text x="1120" y="793" text-anchor="middle" class="entity-title">Review history and cohorts</text>
-    <text x="1120" y="818" text-anchor="middle" class="entity-detail">Retrieve saved reports</text>
-    <text x="1120" y="836" text-anchor="middle" class="entity-detail">Search reported findings</text>
-    <text x="1120" y="854" text-anchor="middle" class="entity-detail">Inspect applicable audit events</text>
+    <circle cx="1152.0" cy="702" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="706.5" text-anchor="middle" class="step-number">9</text>
+    <rect x="940" y="764" width="360" height="111" rx="7" class="panel" />
+    <text x="1120" y="793" text-anchor="middle" class="entity-title" style="font-size: 22px">Review history and cohorts</text>
+    <text x="1120" y="818" text-anchor="middle" class="entity-detail" style="font-size: 20px">Retrieve saved reports</text>
+    <text x="1120" y="842" text-anchor="middle" class="entity-detail" style="font-size: 20px">Search reported findings</text>
+    <text x="1120" y="866" text-anchor="middle" class="entity-detail" style="font-size: 20px">Inspect applicable audit events</text>
   </g>
 </svg>

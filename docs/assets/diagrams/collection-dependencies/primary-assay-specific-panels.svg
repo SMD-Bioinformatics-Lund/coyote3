@@ -1,164 +1,277 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="2930" viewBox="0 0 1360 2930" role="img" aria-labelledby="title description">
-<title id="title">primary.assay_specific_panels field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">primary.assay_specific_panels</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">asp_group</text>
-</g>
-<g class="entity blue" data-namespace="primary.assay_groups"><title>primary.assay_groups</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">primary.assay_groups</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">group_id</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">business key · many → one</text>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">business key · many → one</text>
-<g class="entity blue" data-namespace="primary.diagnosis_associations"><title>primary.diagnosis_associations</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">primary.diagnosis_associations</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">business key · many → one</text>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">supersedes_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">optional reference · many → one</text>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">asp_ids[]</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">business key · many ↔ many</text>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">covered_genes[] + germline_genes[]</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.hgnc_genes"><title>knowledgebase.hgnc_genes</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">knowledgebase.hgnc_genes</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">hgnc_symbol</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1192" class="figure-note">vocabulary lookup · many ↔ many</text>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="271" y="1238" width="58" height="58" aria-hidden="true"/><text x="300" y="1322" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="300" y="1347" text-anchor="middle" class="entity-detail">assay_resource_release.content</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="1238" width="58" height="58" aria-hidden="true"/><text x="1060" y="1322" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="1347" text-anchor="middle" class="entity-detail">_id + asp_id + version</text>
-</g>
-<g class="purple"><path d="M600 1267H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1380" class="figure-note">snapshot · many → one</text>
-<g class="entity blue" data-namespace="primary.blacklist"><title>primary.blacklist</title><use href="#icon-database" x="271" y="1426" width="58" height="58" aria-hidden="true"/><text x="300" y="1510" text-anchor="middle" class="entity-title">primary.blacklist</text>
-<text x="300" y="1535" text-anchor="middle" class="entity-detail">in_normal_perc.{asp_id}</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="1426" width="58" height="58" aria-hidden="true"/><text x="1060" y="1510" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="1535" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 1455H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1568" class="figure-note">business key · many → many</text>
-<g class="entity blue" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="1614" width="58" height="58" aria-hidden="true"/><text x="300" y="1698" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="1723" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="1614" width="58" height="58" aria-hidden="true"/><text x="1060" y="1698" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="1723" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 1643H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1756" class="figure-note">business key · many → one</text>
-
-<g transform="translate(0 -188)">
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.configuration_profiles"><title>primary.configuration_profiles</title><use href="#icon-database" x="271" y="1990" width="58" height="58" aria-hidden="true"/><text x="300" y="2074" text-anchor="middle" class="entity-title">primary.configuration_profiles</text>
-<text x="300" y="2099" text-anchor="middle" class="entity-detail">bindings[].asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="1990" width="58" height="58" aria-hidden="true"/><text x="1060" y="2074" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="2099" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 2019H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2132" class="figure-note">optional scope · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.clinical_rule_sets"><title>primary.clinical_rule_sets</title><use href="#icon-database" x="271" y="2178" width="58" height="58" aria-hidden="true"/><text x="300" y="2262" text-anchor="middle" class="entity-title">primary.clinical_rule_sets</text>
-<text x="300" y="2287" text-anchor="middle" class="entity-detail">scope.asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="2178" width="58" height="58" aria-hidden="true"/><text x="1060" y="2262" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="2287" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 2207H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2320" class="figure-note">scope lookup · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.query_rule_sets"><title>primary.query_rule_sets</title><use href="#icon-database" x="271" y="2366" width="58" height="58" aria-hidden="true"/><text x="300" y="2450" text-anchor="middle" class="entity-title">primary.query_rule_sets</text>
-<text x="300" y="2475" text-anchor="middle" class="entity-detail">scope.asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="2366" width="58" height="58" aria-hidden="true"/><text x="1060" y="2450" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="2475" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 2395H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2508" class="figure-note">scope lookup · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="2554" width="58" height="58" aria-hidden="true"/><text x="300" y="2638" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="2663" text-anchor="middle" class="entity-detail">modalities.{modality}.categories.{key}.asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="2554" width="58" height="58" aria-hidden="true"/><text x="1060" y="2638" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="2663" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 2583H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2696" class="figure-note">optional binding · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="identity.users"><title>identity.users</title><use href="#icon-database" x="271" y="2742" width="58" height="58" aria-hidden="true"/><text x="300" y="2826" text-anchor="middle" class="entity-title">identity.users</text>
-<text x="300" y="2851" text-anchor="middle" class="entity-detail">assay_access[].asp_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="2742" width="58" height="58" aria-hidden="true"/><text x="1060" y="2826" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="2851" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 2771H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2884" class="figure-note">access scope · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="2930" width="58" height="58" aria-hidden="true"/><text x="300" y="3014" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="3039" text-anchor="middle" class="entity-detail">_id (kind=asp)</text>
-</g>
-<g class="entity purple" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="2930" width="58" height="58" aria-hidden="true"/><text x="1060" y="3014" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="3039" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 2959H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3072" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="1726" viewBox="0 0 726 1726" role="img" aria-labelledby="title description">
+  <title id="title">primary.assay_specific_panels field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="1726" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">primary.assay_specific_panels</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.assay_specific_panels: asp_group → primary.assay_groups: group_id">
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_group">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="113" class="namespace">primary.assay_specific_panels</text>
+    <text x="22" y="130" class="field">asp_group</text>
+    </g>
+    <g data-namespace="primary.assay_groups" data-field="group_id">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="113" class="namespace">primary.assay_groups</text>
+    <text x="397" y="130" class="field">group_id</text>
+    </g>
+    <path d="M345 117h34" class="arrow"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">business key · many → one</text>
+    <text x="15" y="174" class="context">Resolve the registered biological group; this is not the sequencing family.</text>
+    <path d="M12 183H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.asp_configs: asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.asp_configs" data-field="asp_id">
+      <rect x="12" y="193" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="212" class="namespace">primary.asp_configs</text>
+    <text x="22" y="229" class="field">asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="193" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="212" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="229" class="field">asp_id</text>
+    </g>
+    <path d="M345 216h34" class="arrow"/><path d="m373 212 8 4-8 4z" class="tip"/>
+    <text x="15" y="257" class="relation">business key · many → one</text>
+    <text x="15" y="273" class="context">Resolve the assay identity; retained assay versions can share this business key.</text>
+    <path d="M12 282H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.diagnosis_associations: asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.diagnosis_associations" data-field="asp_id">
+      <rect x="12" y="292" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="311" class="namespace">primary.diagnosis_associations</text>
+    <text x="22" y="328" class="field">asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="292" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="311" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="328" class="field">asp_id</text>
+    </g>
+    <path d="M345 315h34" class="arrow"/><path d="m373 311 8 4-8 4z" class="tip"/>
+    <text x="15" y="356" class="relation">business key · many → one</text>
+    <text x="15" y="372" class="context">Resolve the assay identity; retained assay versions can share this business key.</text>
+    <path d="M12 381H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.assay_specific_panels: supersedes_id → primary.assay_specific_panels: _id">
+    <g data-namespace="primary.assay_specific_panels" data-field="supersedes_id">
+      <rect x="12" y="391" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="410" class="namespace">primary.assay_specific_panels</text>
+    <text x="22" y="427" class="field">supersedes_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="_id">
+      <rect x="387" y="391" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="410" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="427" class="field">_id</text>
+    </g>
+    <path d="M345 414h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 410 8 4-8 4z" class="tip"/>
+    <text x="15" y="455" class="relation">optional reference · many → one</text>
+    <text x="15" y="471" class="context">Previous retained document revision; preserve BSON identity rather than replacing it with the business identifier.</text>
+    <path d="M12 480H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.insilico_genelists: asp_ids[] → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.insilico_genelists" data-field="asp_ids[]">
+      <rect x="12" y="490" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="509" class="namespace">primary.insilico_genelists</text>
+    <text x="22" y="526" class="field">asp_ids[]</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="490" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="509" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="526" class="field">asp_id</text>
+    </g>
+    <path d="M345 513h34" class="arrow"/><path d="m373 509 8 4-8 4z" class="tip"/>
+    <text x="15" y="554" class="relation">business key · many ↔ many</text>
+    <text x="15" y="570" class="context">Zero or more assay associations. An unassociated list may be staged before the assay exists.</text>
+    <path d="M12 579H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.assay_specific_panels: covered_genes[] + germline_genes[] → knowledgebase.hgnc_genes: hgnc_symbol">
+    <g data-namespace="primary.assay_specific_panels" data-field="covered_genes[] + germline_genes[]">
+      <rect x="12" y="589" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="608" class="namespace">primary.assay_specific_panels</text>
+    <text x="22" y="625" class="field">covered_genes[] + germline_genes[]</text>
+    </g>
+    <g data-namespace="knowledgebase.hgnc_genes" data-field="hgnc_symbol">
+      <rect x="387" y="589" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="608" class="namespace">knowledgebase.hgnc_genes</text>
+    <text x="397" y="625" class="field">hgnc_symbol</text>
+    </g>
+    <path d="M345 612h34" class="arrow"/><path d="m373 608 8 4-8 4z" class="tip"/>
+    <text x="15" y="653" class="relation">vocabulary lookup · many ↔ many</text>
+    <text x="15" y="669" class="context">Gene symbols, not HGNC ObjectIds. Preserve release context; resolve aliases deliberately, not through blanket</text>
+    <text x="15" y="685" class="context">renaming.</text>
+    <path d="M12 694H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.asp_configs: assay_resource_release.content → primary.assay_specific_panels: _id + asp_id + version">
+    <g data-namespace="primary.asp_configs" data-field="assay_resource_release.content">
+      <rect x="12" y="704" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="723" class="namespace">primary.asp_configs</text>
+    <text x="22" y="740" class="field">assay_resource_release.content</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="_id + asp_id + version">
+      <rect x="387" y="704" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="723" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="740" class="field">_id + asp_id + version</text>
+    </g>
+    <path d="M345 727h34" class="arrow"/><path d="m373 723 8 4-8 4z" class="tip"/>
+    <text x="15" y="768" class="relation">snapshot · many → one</text>
+    <text x="15" y="784" class="context">Embedded exact assay content and content_hash; do not refresh this capture from today&#x27;s active assay.</text>
+    <path d="M12 793H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.blacklist: in_normal_perc.{asp_id} → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.blacklist" data-field="in_normal_perc.{asp_id}">
+      <rect x="12" y="803" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="822" class="namespace">primary.blacklist</text>
+    <text x="22" y="839" class="field">in_normal_perc.{asp_id}</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="803" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="822" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="839" class="field">asp_id</text>
+    </g>
+    <path d="M345 826h34" class="arrow"/><path d="m373 822 8 4-8 4z" class="tip"/>
+    <text x="15" y="867" class="relation">business key · many → many</text>
+    <text x="15" y="883" class="context">Dictionary keys identify the assay owning each normal-sample measurement. Values are retained without</text>
+    <text x="15" y="899" class="context">rescaling. Never substitute a different assay&#x27;s measurement.</text>
+    <path d="M12 908H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.samples" data-field="asp_id">
+      <rect x="12" y="918" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="937" class="namespace">primary.samples</text>
+    <text x="22" y="954" class="field">asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="918" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="937" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="954" class="field">asp_id</text>
+    </g>
+    <path d="M345 941h34" class="arrow"/><path d="m373 937 8 4-8 4z" class="tip"/>
+    <text x="15" y="982" class="relation">business key · many → one</text>
+    <text x="15" y="998" class="context">Sample assay context. Do not replace with display_name.</text>
+    <path d="M12 1007H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.configuration_profiles: bindings[].asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.configuration_profiles" data-field="bindings[].asp_id">
+      <rect x="12" y="1017" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1036" class="namespace">primary.configuration_profiles</text>
+    <text x="22" y="1053" class="field">bindings[].asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="1017" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1036" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1053" class="field">asp_id</text>
+    </g>
+    <path d="M345 1040h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1036 8 4-8 4z" class="tip"/>
+    <text x="15" y="1081" class="relation">optional scope · many ↔ many</text>
+    <text x="15" y="1097" class="context">Binding dimensions select applicability. Null means no restriction; base diagnosis is represented by no named</text>
+    <text x="15" y="1113" class="context">diagnosis binding.</text>
+    <path d="M12 1122H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.clinical_rule_sets: scope.asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.clinical_rule_sets" data-field="scope.asp_id">
+      <rect x="12" y="1132" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1151" class="namespace">primary.clinical_rule_sets</text>
+    <text x="22" y="1168" class="field">scope.asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="1132" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1151" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1168" class="field">asp_id</text>
+    </g>
+    <path d="M345 1155h34" class="arrow"/><path d="m373 1151 8 4-8 4z" class="tip"/>
+    <text x="15" y="1196" class="relation">scope lookup · many → one</text>
+    <text x="15" y="1212" class="context">Preserve all other scope dimensions and publication state. Named diagnosis references exclude implicit base;</text>
+    <text x="15" y="1228" class="context">query scopes may be broad/null.</text>
+    <path d="M12 1237H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.query_rule_sets: scope.asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.query_rule_sets" data-field="scope.asp_id">
+      <rect x="12" y="1247" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1266" class="namespace">primary.query_rule_sets</text>
+    <text x="22" y="1283" class="field">scope.asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="1247" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1266" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1283" class="field">asp_id</text>
+    </g>
+    <path d="M345 1270h34" class="arrow"/><path d="m373 1266 8 4-8 4z" class="tip"/>
+    <text x="15" y="1311" class="relation">scope lookup · many → one</text>
+    <text x="15" y="1327" class="context">Preserve all other scope dimensions and publication state. Named diagnosis references exclude implicit base;</text>
+    <text x="15" y="1343" class="context">query scopes may be broad/null.</text>
+    <path d="M12 1352H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: modalities.{modality}.categories.{key}.asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.public_assay_catalog" data-field="modalities.{modality}.categories.{key}.asp_id">
+      <rect x="12" y="1362" width="327" height="63" rx="4" class="peer"/>
+    <text x="22" y="1381" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="1398" class="field">modalities.{modality}.categories.{key}.</text>
+    <text x="22" y="1415" class="field">asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="1362" width="327" height="63" rx="4" class="scope"/>
+    <text x="397" y="1381" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1398" class="field">asp_id</text>
+    </g>
+    <path d="M345 1393h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1389 8 4-8 4z" class="tip"/>
+    <text x="15" y="1443" class="relation">optional binding · many ↔ many</text>
+    <text x="15" y="1459" class="context">Entry bindings, including inherited category values, resolve resources during publication; folder keys and</text>
+    <text x="15" y="1475" class="context">parent_key are within-document navigation, not collection references.</text>
+    <path d="M12 1484H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="identity.users: assay_access[].asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="identity.users" data-field="assay_access[].asp_id">
+      <rect x="12" y="1494" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1513" class="namespace">identity.users</text>
+    <text x="22" y="1530" class="field">assay_access[].asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="1494" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1513" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1530" class="field">asp_id</text>
+    </g>
+    <path d="M345 1517h34" class="arrow"/><path d="m373 1513 8 4-8 4z" class="tip"/>
+    <text x="15" y="1558" class="relation">access scope · many ↔ many</text>
+    <text x="15" y="1574" class="context">Each assay has its own explicit environment list. Flat asp_ids/environments fields are compatibility projections and</text>
+    <text x="15" y="1590" class="context">never supply fallback access.</text>
+    <path d="M12 1599H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=asp) → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=asp)">
+      <rect x="12" y="1609" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1628" class="namespace">primary.edit_leases</text>
+    <text x="22" y="1645" class="field">_id (kind=asp)</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="1609" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1628" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="1645" class="field">asp_id</text>
+    </g>
+    <path d="M345 1632h34" class="arrow"/><path d="m373 1628 8 4-8 4z" class="tip"/>
+    <text x="15" y="1673" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="1689" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="1705" class="context">document backfill is needed.</text>
+    <path d="M12 1714H714" class="line" fill="none"/>
+  </g>
 </svg>

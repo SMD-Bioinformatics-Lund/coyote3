@@ -25,6 +25,7 @@ are lookup aids; use the focused diagrams above while following a procedure.
 
 | Diagram | Explains | Detailed reference |
 | --- | --- | --- |
+| [Clinical service data flow](../assets/diagrams/clinical-service-data-flow.svg) | Entry points for clinical work, migration and reference publication, and the store each path reaches. | [Application architecture](application-architecture.md) |
 | [Clinical resources](../assets/diagrams/collection-relationships.svg) | ASP, ASPC, optional ISGLs, samples, findings, review state, and saved reports. | [Resource relationships](resource-relationships.md) |
 | [Assay configuration](../assets/diagrams/assay-configuration-relationships.svg) | Groups, shared diagnoses, assay associations, configuration revisions, and catalog publication. | [Install assay resources](../administration/install-assay-resources.md) |
 | [Identity and access](../assets/diagrams/identity-access-relationships.svg) | Users, roles, permissions, sessions, user scope, audit, and notifications. | [Security model](security-model.md) |

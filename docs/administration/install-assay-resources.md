@@ -22,3 +22,5 @@ Saving an edit creates a new document with the same business ID, a new database 
 New samples use the active configuration. An existing sample keeps its recorded configuration and gene lists. To move it, open **Sample settings** or the **Filters** sidebar, choose **Review configuration update**, inspect the preview, enter a reason and apply. The preview shows added or removed genes when the recorded membership differs. Saved reports keep their original evidence.
 
 See [bulk installation](bulk-installation.md) for file limits and per-record results, and [reporting rule authoring](report-rule-authoring.md) for the publication steps.
+
+![Existing samples keep their pinned configuration until a reviewer adopts the new revision.](../assets/diagrams/sample-configuration-revision-adoption.svg)

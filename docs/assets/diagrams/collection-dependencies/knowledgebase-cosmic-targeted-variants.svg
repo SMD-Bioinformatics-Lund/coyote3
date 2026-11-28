@@ -1,45 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="486" viewBox="0 0 1360 486" role="img" aria-labelledby="title description">
-<title id="title">knowledgebase.cosmic_targeted_variants field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">knowledgebase.cosmic_targeted_variants</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity blue" data-namespace="primary.variants"><title>primary.variants</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.variants</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">cosmic_ids[] + CHROM + POS + REF + ALT</text>
-</g>
-<g class="entity purple" data-namespace="knowledgebase.cosmic_targeted_variants"><title>knowledgebase.cosmic_targeted_variants</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">knowledgebase.cosmic_targeted_variants</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">id OR chr + start + ref + alt</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">evidence lookup · one → many</text>
-<g class="entity blue" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity purple" data-namespace="knowledgebase.cosmic_targeted_variants"><title>knowledgebase.cosmic_targeted_variants</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">knowledgebase.cosmic_targeted_variants</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">optional release manifest · one release → many products</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="360" viewBox="0 0 726 360" role="img" aria-labelledby="title description">
+  <title id="title">knowledgebase.cosmic_targeted_variants field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="360" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">knowledgebase.cosmic_targeted_variants</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.variants: cosmic_ids[] + CHROM + POS + REF + ALT → knowledgebase.cosmic_targeted_variants: id OR chr + start + ref + alt">
+    <g data-namespace="primary.variants" data-field="cosmic_ids[] + CHROM + POS + REF + ALT">
+      <rect x="12" y="94" width="327" height="63" rx="4" class="peer"/>
+    <text x="22" y="113" class="namespace">primary.variants</text>
+    <text x="22" y="130" class="field">cosmic_ids[] + CHROM + POS + REF + ALT</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_targeted_variants" data-field="id OR chr + start + ref + alt">
+      <rect x="387" y="94" width="327" height="63" rx="4" class="scope"/>
+    <text x="397" y="113" class="namespace">knowledgebase.cosmic_targeted_</text>
+    <text x="397" y="130" class="namespace">variants</text>
+    <text x="397" y="147" class="field">id OR chr + start + ref + alt</text>
+    </g>
+    <path d="M345 125h34" class="arrow"/><path d="m373 121 8 4-8 4z" class="tip"/>
+    <text x="15" y="175" class="relation">evidence lookup · one → many</text>
+    <text x="15" y="191" class="context">Use product/build availability checks and exact allele predicates. CosmicDoc&#x27;s minimal schema omits ref/alt used</text>
+    <text x="15" y="207" class="context">by the richer repository records; inspect imported product shape.</text>
+    <path d="M12 216H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_targeted_variants: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="226" width="327" height="63" rx="4" class="peer"/>
+    <text x="22" y="245" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="262" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_targeted_variants" data-field="collection namespace (not a row key)">
+      <rect x="387" y="226" width="327" height="63" rx="4" class="scope"/>
+    <text x="397" y="245" class="namespace">knowledgebase.cosmic_targeted_</text>
+    <text x="397" y="262" class="namespace">variants</text>
+    <text x="397" y="279" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 257h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 253 8 4-8 4z" class="tip"/>
+    <text x="15" y="307" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="323" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="339" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 348H714" class="line" fill="none"/>
+  </g>
 </svg>

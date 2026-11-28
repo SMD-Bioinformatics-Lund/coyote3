@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 192" role="img" aria-labelledby="title desc">
+  <title id="title">Configuration revisions used by existing and new samples</title>
+  <desc id="desc">A previously ingested sample stays attached to configuration revision one and gene-list revision one. New intake uses the active second revisions. A permitted user can explicitly adopt the new configuration for the existing sample.</desc>
+  <defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#5d5363"/></marker></defs>
+  <rect width="650" height="192" rx="7" fill="#f8f6fa"/>
+  <g fill="#5c5463" font-family="sans-serif" font-size="10.5" font-weight="bold" letter-spacing=".7"><text x="17" y="23">SAMPLE</text><text x="254" y="23">APPLIED CONFIGURATION</text><text x="496" y="23">GENE LIST</text></g>
+  <g fill="none" stroke="#5d5363" stroke-width="1.8" marker-end="url(#arrow)"><path d="M176 61h70"/><path d="M433 61h54"/><path d="M176 149h70"/><path d="M433 149h54"/><path d="M130 83v18q0 6 8 6h189q13 0 13 12v5" stroke-dasharray="4 3"/></g>
+  <g font-family="sans-serif">
+    <g fill="#fff" stroke="#c3b6cc"><rect x="15" y="39" width="161" height="44" rx="5"/><rect x="15" y="127" width="161" height="44" rx="5"/></g>
+    <g fill="#402e4e" font-size="14" font-weight="bold"><text x="28" y="66">Existing sample</text><text x="28" y="154">New sample</text></g>
+    <g fill="#ebe4ef" stroke="#a898b4"><rect x="252" y="39" width="181" height="44" rx="5"/><rect x="494" y="39" width="141" height="44" rx="5"/></g>
+    <g fill="#4b3559" font-size="14" font-weight="bold"><text x="265" y="66">Pinned ASPC v1</text><text x="506" y="66">List v1</text></g>
+    <g fill="#e7f1ee" stroke="#86aa9e"><rect x="252" y="127" width="181" height="44" rx="5"/><rect x="494" y="127" width="141" height="44" rx="5"/></g>
+    <g fill="#204e43" font-size="14" font-weight="bold"><text x="265" y="154">Active ASPC v2</text><text x="506" y="154">List v2</text></g>
+    <rect x="165" y="96" width="126" height="19" fill="#f8f6fa"/><text x="171" y="110" font-size="11.5" fill="#5b475d">Adopt with a reason</text>
+  </g>
+</svg>

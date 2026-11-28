@@ -2,35 +2,48 @@
   <title id="figure-title">Database-backed RBAC and scoped access decision</title>
   <desc id="figure-description">An authenticated principal is resolved against active database permissions and roles, then Casbin evaluates action permission and optional assay, assay-group, and environment scope before allowing or denying a request and recording an audit decision.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-key" viewBox="0 0 24 24">
       <path d="M13 8a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM12 12l10 10M17 17l3-3M20 20l3-3M6 6h.01" class="glyph" />
@@ -50,9 +63,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="m8 12 3 3 5-6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Database-backed RBAC and scoped access decision</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">An authenticated principal is resolved against active database permissions and roles, then Casbin evaluates action permission and optional assay, assay-group, and</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">environment scope before allowing or denying a request and recording an audit decision.</text>
+  <rect width="1360" height="982" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Database-backed RBAC and scoped access decision</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">An authenticated principal is resolved against active database permissions and roles, then Casbin evaluates action permission and optional assay, assay-group, and</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">environment scope before allowing or denying a request and recording an audit decision.</text>
   <g class="connections">
     <path d="M275 173H645" data-source="0" data-target="1" data-optional="false" marker-end="url(#arrow-purple)" class="connection purple" />
     <path d="M715 173H1085" data-source="1" data-target="2" data-optional="false" marker-end="url(#arrow-purple)" class="connection purple" />
@@ -66,81 +81,89 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="310" class="entity blue">
     <title>1 · Authenticated principal</title>
     <use href="#icon-key" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="141.5" text-anchor="middle" class="step-number">1</text>
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Authenticated principal</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">session cookie or bearer token</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">user ID + assigned role IDs</text>
-    <text x="240" y="290" text-anchor="middle" class="entity-detail">active account required</text>
+    <circle cx="272.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="142.5" text-anchor="middle" class="step-number">1</text>
+    <rect x="60" y="200" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Authenticated principal</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">session cookie or bearer token</text>
+    <text x="240" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">user ID + assigned role IDs</text>
+    <text x="240" y="302" text-anchor="middle" class="entity-detail" style="font-size: 20px">active account required</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="346" class="entity purple">
     <title>2 · Persisted role documents</title>
     <use href="#icon-key" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="141.5" text-anchor="middle" class="step-number">2</text>
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Persisted role documents</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">active role · permission IDs</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">role level · display metadata</text>
-    <text x="680" y="290" text-anchor="middle" class="entity-detail">scope comes from user account</text>
-    <text x="680" y="308" text-anchor="middle" class="entity-detail">system records protected from</text>
-    <text x="680" y="326" text-anchor="middle" class="entity-detail">deletion</text>
+    <circle cx="712.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="142.5" text-anchor="middle" class="step-number">2</text>
+    <rect x="500" y="200" width="360" height="150" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Persisted role documents</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">active role · permission IDs</text>
+    <text x="680" y="275.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">role level · display metadata</text>
+    <text x="680" y="297.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">scope comes from user account</text>
+    <text x="680" y="319.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">system records protected from</text>
+    <text x="680" y="341" text-anchor="middle" class="entity-detail" style="font-size: 20px">deletion</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="328" class="entity purple">
     <title>3 · Active permissions</title>
     <use href="#icon-key" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <circle cx="1152.0" cy="138" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="1152.0" y="141.5" text-anchor="middle" class="step-number">3</text>
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Active permissions</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">application bootstrap catalog</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">persisted in MongoDB</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">unknown/inactive permission</text>
-    <text x="1120" y="308" text-anchor="middle" class="entity-detail">denied</text>
+    <circle cx="1152.0" cy="138" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="1152.0" y="142.5" text-anchor="middle" class="step-number">3</text>
+    <rect x="940" y="200" width="360" height="132" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Active permissions</text>
+    <text x="1120" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">application bootstrap catalog</text>
+    <text x="1120" y="277" text-anchor="middle" class="entity-detail" style="font-size: 20px">persisted in MongoDB</text>
+    <text x="1120" y="300" text-anchor="middle" class="entity-detail" style="font-size: 20px">unknown/inactive permission</text>
+    <text x="1120" y="323" text-anchor="middle" class="entity-detail" style="font-size: 20px">denied</text>
   </g>
   <g data-node="3" data-left="80" data-top="430" data-right="400" data-bottom="637" class="entity blue">
     <title>4 · Route requirement</title>
     <use href="#icon-layers" x="211" y="435" width="58" height="58" aria-hidden="true" />
-    <circle cx="272.0" cy="429" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="272.0" y="432.5" text-anchor="middle" class="step-number">4</text>
-    <text x="240" y="520" text-anchor="middle" class="entity-title">Route requirement</text>
-    <text x="240" y="545" text-anchor="middle" class="entity-detail">for example assay.config:edit</text>
-    <text x="240" y="563" text-anchor="middle" class="entity-detail">or variant.classification:edit</text>
-    <text x="240" y="581" text-anchor="middle" class="entity-detail">resource context loaded where</text>
-    <text x="240" y="599" text-anchor="middle" class="entity-detail">needed</text>
-    <text x="240" y="617" text-anchor="middle" class="entity-detail">assay · group · environment</text>
+    <circle cx="272.0" cy="429" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="272.0" y="433.5" text-anchor="middle" class="step-number">4</text>
+    <rect x="60" y="491" width="360" height="150" rx="7" class="panel" />
+    <text x="240" y="520" text-anchor="middle" class="entity-title" style="font-size: 22px">Route requirement</text>
+    <text x="240" y="545" text-anchor="middle" class="entity-detail" style="font-size: 20px">for example assay.config:edit</text>
+    <text x="240" y="566.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">or variant.classification:edit</text>
+    <text x="240" y="588.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">resource context loaded where</text>
+    <text x="240" y="610.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">needed</text>
+    <text x="240" y="632" text-anchor="middle" class="entity-detail" style="font-size: 20px">assay · group · environment</text>
   </g>
   <g data-node="4" data-left="520" data-top="430" data-right="840" data-bottom="673" class="entity purple">
     <title>5 · Casbin policy decision</title>
     <use href="#icon-settings" x="651" y="435" width="58" height="58" aria-hidden="true" />
-    <circle cx="712.0" cy="429" r="8" fill="currentColor" aria-hidden="true" />
-    <text x="712.0" y="432.5" text-anchor="middle" class="step-number">5</text>
-    <text x="680" y="520" text-anchor="middle" class="entity-title">Casbin policy decision</text>
-    <text x="680" y="545" text-anchor="middle" class="entity-detail">is permission assigned through a</text>
-    <text x="680" y="563" text-anchor="middle" class="entity-detail">role?</text>
-    <text x="680" y="581" text-anchor="middle" class="entity-detail">is the permission active and</text>
-    <text x="680" y="599" text-anchor="middle" class="entity-detail">known?</text>
-    <text x="680" y="617" text-anchor="middle" class="entity-detail">does resource fit the user scope?</text>
-    <text x="680" y="635" text-anchor="middle" class="entity-detail">superuser bypass is explicit</text>
-    <text x="680" y="653" text-anchor="middle" class="entity-detail">default result is deny</text>
+    <circle cx="712.0" cy="429" r="11" fill="currentColor" aria-hidden="true" />
+    <text x="712.0" y="433.5" text-anchor="middle" class="step-number">5</text>
+    <rect x="500" y="491" width="360" height="186" rx="7" class="panel" />
+    <text x="680" y="520" text-anchor="middle" class="entity-title" style="font-size: 22px">Casbin policy decision</text>
+    <text x="680" y="545" text-anchor="middle" class="entity-detail" style="font-size: 20px">is permission assigned through a</text>
+    <text x="680" y="565.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">role?</text>
+    <text x="680" y="586" text-anchor="middle" class="entity-detail" style="font-size: 20px">is the permission active and</text>
+    <text x="680" y="606.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">known?</text>
+    <text x="680" y="627" text-anchor="middle" class="entity-detail" style="font-size: 20px">does resource fit the user scope?</text>
+    <text x="680" y="647.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">superuser bypass is explicit</text>
+    <text x="680" y="668" text-anchor="middle" class="entity-detail" style="font-size: 20px">default result is deny</text>
   </g>
   <g data-node="5" data-left="960" data-top="430" data-right="1280" data-bottom="583" class="entity blue">
     <title>6A · Allow</title>
     <use href="#icon-layers" x="1091" y="435" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="520" text-anchor="middle" class="entity-title">6A · Allow</text>
-    <text x="1120" y="545" text-anchor="middle" class="entity-detail">execute service and return typed</text>
-    <text x="1120" y="563" text-anchor="middle" class="entity-detail">response</text>
+    <rect x="940" y="491" width="360" height="87" rx="7" class="panel" />
+    <text x="1120" y="520" text-anchor="middle" class="entity-title" style="font-size: 22px">6A · Allow</text>
+    <text x="1120" y="545" text-anchor="middle" class="entity-detail" style="font-size: 20px">execute service and return typed</text>
+    <text x="1120" y="569" text-anchor="middle" class="entity-detail" style="font-size: 20px">response</text>
   </g>
   <g data-node="6" data-left="80" data-top="785" data-right="400" data-bottom="938" class="entity blue">
     <title>Access audit / metrics</title>
     <use href="#icon-shield" x="211" y="790" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="875" text-anchor="middle" class="entity-title">Access audit / metrics</text>
-    <text x="240" y="900" text-anchor="middle" class="entity-detail">principal · permission · scope ·</text>
-    <text x="240" y="918" text-anchor="middle" class="entity-detail">outcome</text>
+    <rect x="60" y="846" width="360" height="87" rx="7" class="panel" />
+    <text x="240" y="875" text-anchor="middle" class="entity-title" style="font-size: 22px">Access audit / metrics</text>
+    <text x="240" y="900" text-anchor="middle" class="entity-detail" style="font-size: 20px">principal · permission · scope ·</text>
+    <text x="240" y="924" text-anchor="middle" class="entity-detail" style="font-size: 20px">outcome</text>
   </g>
   <g data-node="7" data-left="520" data-top="785" data-right="840" data-bottom="938" class="entity rose">
     <title>6B · Deny</title>
     <use href="#icon-reject" x="651" y="790" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="875" text-anchor="middle" class="entity-title">6B · Deny</text>
-    <text x="680" y="900" text-anchor="middle" class="entity-detail">403 with structured user-facing</text>
-    <text x="680" y="918" text-anchor="middle" class="entity-detail">reason</text>
+    <rect x="500" y="846" width="360" height="87" rx="7" class="panel" />
+    <text x="680" y="875" text-anchor="middle" class="entity-title" style="font-size: 22px">6B · Deny</text>
+    <text x="680" y="900" text-anchor="middle" class="entity-detail" style="font-size: 20px">403 with structured user-facing</text>
+    <text x="680" y="924" text-anchor="middle" class="entity-detail" style="font-size: 20px">reason</text>
   </g>
 </svg>

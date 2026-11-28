@@ -1,85 +1,153 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1426" viewBox="0 0 1360 1426" role="img" aria-labelledby="title description">
-<title id="title">primary.public_assay_catalog field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">primary.public_assay_catalog</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity blue" data-namespace="primary.public_assay_catalog_versions"><title>primary.public_assay_catalog_versions</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.public_assay_catalog_versions</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">catalog</text>
-</g>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">catalog_id</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">publication snapshot · many → one</text>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">modalities.{modality}.categories.{key}.asp_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">optional binding · many ↔ many</text>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">modalities.{modality}.categories.{key}.aspc_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">aspc_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">optional binding · many ↔ many</text>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">modalities.{modality}.categories.{key}.aspc_ids.{environment}</text>
-</g>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">aspc_id</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">optional binding · many ↔ many</text>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">modalities.{modality}.categories.{key}.diagnosis_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.diagnoses"><title>primary.diagnoses</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.diagnoses</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">diagnosis_id</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">optional binding · many ↔ many</text>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">modalities.{modality}.categories.{key}.gene_lists[].isgl_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">isgl_id</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1192" class="figure-note">optional binding · many ↔ many</text>
-<g class="entity purple" data-namespace="primary.public_assay_catalog"><title>primary.public_assay_catalog</title><use href="#icon-database" x="271" y="1238" width="58" height="58" aria-hidden="true"/><text x="300" y="1322" text-anchor="middle" class="entity-title">primary.public_assay_catalog</text>
-<text x="300" y="1347" text-anchor="middle" class="entity-detail">resource_revisions.{offering_id}.configuration_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="1031" y="1238" width="58" height="58" aria-hidden="true"/><text x="1060" y="1322" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="1060" y="1347" text-anchor="middle" class="entity-detail">aspc_id + version</text>
-</g>
-<g class="purple"><path d="M600 1267H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1380" class="figure-note">snapshot provenance · one → many</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="1003" viewBox="0 0 726 1003" role="img" aria-labelledby="title description">
+  <title id="title">primary.public_assay_catalog field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="1003" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">primary.public_assay_catalog</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.public_assay_catalog_versions: catalog → primary.public_assay_catalog: catalog_id">
+    <g data-namespace="primary.public_assay_catalog_versions" data-field="catalog">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="113" class="namespace">primary.public_assay_catalog_versions</text>
+    <text x="22" y="130" class="field">catalog</text>
+    </g>
+    <g data-namespace="primary.public_assay_catalog" data-field="catalog_id">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="113" class="namespace">primary.public_assay_catalog</text>
+    <text x="397" y="130" class="field">catalog_id</text>
+    </g>
+    <path d="M345 117h34" class="arrow"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">publication snapshot · many → one</text>
+    <text x="15" y="174" class="context">Staged full catalog; publication installs the reviewed content as the current public projection. base_version is an</text>
+    <text x="15" y="190" class="context">optimistic concurrency precondition, not an ObjectId.</text>
+    <path d="M12 199H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: modalities.{modality}.categories.{key}.asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.public_assay_catalog" data-field="modalities.{modality}.categories.{key}.asp_id">
+      <rect x="12" y="209" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="228" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="245" class="field">modalities.{modality}.categories.{key}.</text>
+    <text x="22" y="262" class="field">asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="209" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="228" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="245" class="field">asp_id</text>
+    </g>
+    <path d="M345 240h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 236 8 4-8 4z" class="tip"/>
+    <text x="15" y="290" class="relation">optional binding · many ↔ many</text>
+    <text x="15" y="306" class="context">Entry bindings, including inherited category values, resolve resources during publication; folder keys and</text>
+    <text x="15" y="322" class="context">parent_key are within-document navigation, not collection references.</text>
+    <path d="M12 331H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: modalities.{modality}.categories.{key}.aspc_id → primary.asp_configs: aspc_id">
+    <g data-namespace="primary.public_assay_catalog" data-field="modalities.{modality}.categories.{key}.aspc_id">
+      <rect x="12" y="341" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="360" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="377" class="field">modalities.{modality}.categories.{key}.</text>
+    <text x="22" y="394" class="field">aspc_id</text>
+    </g>
+    <g data-namespace="primary.asp_configs" data-field="aspc_id">
+      <rect x="387" y="341" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="360" class="namespace">primary.asp_configs</text>
+    <text x="397" y="377" class="field">aspc_id</text>
+    </g>
+    <path d="M345 372h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 368 8 4-8 4z" class="tip"/>
+    <text x="15" y="422" class="relation">optional binding · many ↔ many</text>
+    <text x="15" y="438" class="context">Entry bindings, including inherited category values, resolve resources during publication; folder keys and</text>
+    <text x="15" y="454" class="context">parent_key are within-document navigation, not collection references.</text>
+    <path d="M12 463H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: modalities.{modality}.categories.{key}.aspc_ids.{environment} → primary.asp_configs: aspc_id">
+    <g data-namespace="primary.public_assay_catalog" data-field="modalities.{modality}.categories.{key}.aspc_ids.{environment}">
+      <rect x="12" y="473" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="492" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="509" class="field">modalities.{modality}.categories.{key}.</text>
+    <text x="22" y="526" class="field">aspc_ids.{environment}</text>
+    </g>
+    <g data-namespace="primary.asp_configs" data-field="aspc_id">
+      <rect x="387" y="473" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="492" class="namespace">primary.asp_configs</text>
+    <text x="397" y="509" class="field">aspc_id</text>
+    </g>
+    <path d="M345 504h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 500 8 4-8 4z" class="tip"/>
+    <text x="15" y="554" class="relation">optional binding · many ↔ many</text>
+    <text x="15" y="570" class="context">Entry bindings, including inherited category values, resolve resources during publication; folder keys and</text>
+    <text x="15" y="586" class="context">parent_key are within-document navigation, not collection references.</text>
+    <path d="M12 595H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: modalities.{modality}.categories.{key}.diagnosis_id → primary.diagnoses: diagnosis_id">
+    <g data-namespace="primary.public_assay_catalog" data-field="modalities.{modality}.categories.{key}.diagnosis_id">
+      <rect x="12" y="605" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="624" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="641" class="field">modalities.{modality}.categories.{key}.</text>
+    <text x="22" y="658" class="field">diagnosis_id</text>
+    </g>
+    <g data-namespace="primary.diagnoses" data-field="diagnosis_id">
+      <rect x="387" y="605" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="624" class="namespace">primary.diagnoses</text>
+    <text x="397" y="641" class="field">diagnosis_id</text>
+    </g>
+    <path d="M345 636h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 632 8 4-8 4z" class="tip"/>
+    <text x="15" y="686" class="relation">optional binding · many ↔ many</text>
+    <text x="15" y="702" class="context">Entry bindings, including inherited category values, resolve resources during publication; folder keys and</text>
+    <text x="15" y="718" class="context">parent_key are within-document navigation, not collection references.</text>
+    <path d="M12 727H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: modalities.{modality}.categories.{key}.gene_lists[].isgl_id → primary.insilico_genelists: isgl_id">
+    <g data-namespace="primary.public_assay_catalog" data-field="modalities.{modality}.categories.{key}.gene_lists[].isgl_id">
+      <rect x="12" y="737" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="756" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="773" class="field">modalities.{modality}.categories.{key}.</text>
+    <text x="22" y="790" class="field">gene_lists[].isgl_id</text>
+    </g>
+    <g data-namespace="primary.insilico_genelists" data-field="isgl_id">
+      <rect x="387" y="737" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="756" class="namespace">primary.insilico_genelists</text>
+    <text x="397" y="773" class="field">isgl_id</text>
+    </g>
+    <path d="M345 768h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 764 8 4-8 4z" class="tip"/>
+    <text x="15" y="818" class="relation">optional binding · many ↔ many</text>
+    <text x="15" y="834" class="context">Entry bindings, including inherited category values, resolve resources during publication; folder keys and</text>
+    <text x="15" y="850" class="context">parent_key are within-document navigation, not collection references.</text>
+    <path d="M12 859H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.public_assay_catalog: resource_revisions.{offering_id}.configuration_id → primary.asp_configs: aspc_id + version">
+    <g data-namespace="primary.public_assay_catalog" data-field="resource_revisions.{offering_id}.configuration_id">
+      <rect x="12" y="869" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="888" class="namespace">primary.public_assay_catalog</text>
+    <text x="22" y="905" class="field">resource_revisions.{offering_id}.</text>
+    <text x="22" y="922" class="field">configuration_id</text>
+    </g>
+    <g data-namespace="primary.asp_configs" data-field="aspc_id + version">
+      <rect x="387" y="869" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="888" class="namespace">primary.asp_configs</text>
+    <text x="397" y="905" class="field">aspc_id + version</text>
+    </g>
+    <path d="M345 900h34" class="arrow"/><path d="m373 896 8 4-8 4z" class="tip"/>
+    <text x="15" y="950" class="relation">snapshot provenance · one → many</text>
+    <text x="15" y="966" class="context">configuration_id is the aspc_id business key; configuration_revision supplies its version. This is not an ObjectId.</text>
+    <text x="15" y="982" class="context">Publication also captures assay_id/revision, group revision, diagnosis revision and gene-list versions.</text>
+    <path d="M12 991H714" class="line" fill="none"/>
+  </g>
 </svg>

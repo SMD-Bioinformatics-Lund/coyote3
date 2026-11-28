@@ -1,310 +1,498 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="5374" viewBox="0 0 1360 5374" role="img" aria-labelledby="title description">
-<title id="title">primary.samples field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">primary.samples</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.assay_specific_panels"><title>primary.assay_specific_panels</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">primary.assay_specific_panels</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">asp_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">business key · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">diagnosis_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.diagnoses"><title>primary.diagnoses</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">primary.diagnoses</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">diagnosis_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">conditional reference · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">current_aspc_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">exact revision · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">current_aspc_name</text>
-</g>
-<g class="entity blue" data-namespace="primary.asp_configs"><title>primary.asp_configs</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.asp_configs</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">display_name (or aspc_id)</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">display snapshot · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">latest_report_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.reports"><title>primary.reports</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">primary.reports</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1192" class="figure-note">optional reference · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.variants"><title>primary.variants</title><use href="#icon-database" x="271" y="1238" width="58" height="58" aria-hidden="true"/><text x="300" y="1322" text-anchor="middle" class="entity-title">primary.variants</text>
-<text x="300" y="1347" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="1238" width="58" height="58" aria-hidden="true"/><text x="1060" y="1322" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="1347" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1267H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1380" class="figure-note">string ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.cnvs"><title>primary.cnvs</title><use href="#icon-database" x="271" y="1426" width="58" height="58" aria-hidden="true"/><text x="300" y="1510" text-anchor="middle" class="entity-title">primary.cnvs</text>
-<text x="300" y="1535" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="1426" width="58" height="58" aria-hidden="true"/><text x="1060" y="1510" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="1535" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1455H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1568" class="figure-note">string ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.translocations"><title>primary.translocations</title><use href="#icon-database" x="271" y="1614" width="58" height="58" aria-hidden="true"/><text x="300" y="1698" text-anchor="middle" class="entity-title">primary.translocations</text>
-<text x="300" y="1723" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="1614" width="58" height="58" aria-hidden="true"/><text x="1060" y="1698" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="1723" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1643H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1756" class="figure-note">string ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.fusions"><title>primary.fusions</title><use href="#icon-database" x="271" y="1802" width="58" height="58" aria-hidden="true"/><text x="300" y="1886" text-anchor="middle" class="entity-title">primary.fusions</text>
-<text x="300" y="1911" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="1802" width="58" height="58" aria-hidden="true"/><text x="1060" y="1886" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="1911" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1831H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1944" class="figure-note">string ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.biomarkers"><title>primary.biomarkers</title><use href="#icon-database" x="271" y="1990" width="58" height="58" aria-hidden="true"/><text x="300" y="2074" text-anchor="middle" class="entity-title">primary.biomarkers</text>
-<text x="300" y="2099" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="1990" width="58" height="58" aria-hidden="true"/><text x="1060" y="2074" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="2099" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2019H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2132" class="figure-note">string ObjectId · 0..1 per ingest payload</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.pgx"><title>primary.pgx</title><use href="#icon-database" x="271" y="2178" width="58" height="58" aria-hidden="true"/><text x="300" y="2262" text-anchor="middle" class="entity-title">primary.pgx</text>
-<text x="300" y="2287" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="2178" width="58" height="58" aria-hidden="true"/><text x="1060" y="2262" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="2287" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2207H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2320" class="figure-note">string ObjectId · 0..1 per ingest payload</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.d4_coverage"><title>primary.d4_coverage</title><use href="#icon-database" x="271" y="2366" width="58" height="58" aria-hidden="true"/><text x="300" y="2450" text-anchor="middle" class="entity-title">primary.d4_coverage</text>
-<text x="300" y="2475" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="2366" width="58" height="58" aria-hidden="true"/><text x="1060" y="2450" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="2475" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2395H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2508" class="figure-note">string ObjectId · 0..1 per ingest payload</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.rna_expression"><title>primary.rna_expression</title><use href="#icon-database" x="271" y="2554" width="58" height="58" aria-hidden="true"/><text x="300" y="2638" text-anchor="middle" class="entity-title">primary.rna_expression</text>
-<text x="300" y="2663" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="2554" width="58" height="58" aria-hidden="true"/><text x="1060" y="2638" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="2663" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2583H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2696" class="figure-note">string ObjectId · 0..1 per ingest payload</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.rna_classification"><title>primary.rna_classification</title><use href="#icon-database" x="271" y="2742" width="58" height="58" aria-hidden="true"/><text x="300" y="2826" text-anchor="middle" class="entity-title">primary.rna_classification</text>
-<text x="300" y="2851" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="2742" width="58" height="58" aria-hidden="true"/><text x="1060" y="2826" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="2851" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2771H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2884" class="figure-note">string ObjectId · 0..1 per ingest payload</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.rna_qc"><title>primary.rna_qc</title><use href="#icon-database" x="271" y="2930" width="58" height="58" aria-hidden="true"/><text x="300" y="3014" text-anchor="middle" class="entity-title">primary.rna_qc</text>
-<text x="300" y="3039" text-anchor="middle" class="entity-detail">SAMPLE_ID</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="2930" width="58" height="58" aria-hidden="true"/><text x="1060" y="3014" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="3039" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 2959H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3072" class="figure-note">string ObjectId · 0..1 per ingest payload</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.sample_comments"><title>primary.sample_comments</title><use href="#icon-database" x="271" y="3118" width="58" height="58" aria-hidden="true"/><text x="300" y="3202" text-anchor="middle" class="entity-title">primary.sample_comments</text>
-<text x="300" y="3227" text-anchor="middle" class="entity-detail">sample_oid</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="3118" width="58" height="58" aria-hidden="true"/><text x="1060" y="3202" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="3227" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 3147H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3260" class="figure-note">BSON ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.finding_comments"><title>primary.finding_comments</title><use href="#icon-database" x="271" y="3306" width="58" height="58" aria-hidden="true"/><text x="300" y="3390" text-anchor="middle" class="entity-title">primary.finding_comments</text>
-<text x="300" y="3415" text-anchor="middle" class="entity-detail">sample_oid</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="3306" width="58" height="58" aria-hidden="true"/><text x="1060" y="3390" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="3415" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 3335H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3448" class="figure-note">BSON ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.reports"><title>primary.reports</title><use href="#icon-database" x="271" y="3494" width="58" height="58" aria-hidden="true"/><text x="300" y="3578" text-anchor="middle" class="entity-title">primary.reports</text>
-<text x="300" y="3603" text-anchor="middle" class="entity-detail">sample_oid</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="3494" width="58" height="58" aria-hidden="true"/><text x="1060" y="3578" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="3603" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 3523H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3636" class="figure-note">BSON ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="3682" width="58" height="58" aria-hidden="true"/><text x="300" y="3766" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="3791" text-anchor="middle" class="entity-detail">sample_oid</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="3682" width="58" height="58" aria-hidden="true"/><text x="1060" y="3766" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="3791" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 3711H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3824" class="figure-note">BSON ObjectId · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="3870" width="58" height="58" aria-hidden="true"/><text x="300" y="3954" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="3979" text-anchor="middle" class="entity-detail">filters.{intent}.snv.snvlists[]</text>
-</g>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="1031" y="3870" width="58" height="58" aria-hidden="true"/><text x="1060" y="3954" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="1060" y="3979" text-anchor="middle" class="entity-detail">isgl_id</text>
-</g>
-<g class="purple"><path d="M600 3899H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4012" class="figure-note">selection · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="4058" width="58" height="58" aria-hidden="true"/><text x="300" y="4142" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="4167" text-anchor="middle" class="entity-detail">filters.{intent}.cnv.cnvlists[]</text>
-</g>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="1031" y="4058" width="58" height="58" aria-hidden="true"/><text x="1060" y="4142" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="1060" y="4167" text-anchor="middle" class="entity-detail">isgl_id</text>
-</g>
-<g class="purple"><path d="M600 4087H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4200" class="figure-note">selection · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="4246" width="58" height="58" aria-hidden="true"/><text x="300" y="4330" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="4355" text-anchor="middle" class="entity-detail">filters.{intent}.fusion.fusionlists[]</text>
-</g>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="1031" y="4246" width="58" height="58" aria-hidden="true"/><text x="1060" y="4330" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="1060" y="4355" text-anchor="middle" class="entity-detail">isgl_id</text>
-</g>
-<g class="purple"><path d="M600 4275H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4388" class="figure-note">selection · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="4434" width="58" height="58" aria-hidden="true"/><text x="300" y="4518" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="4543" text-anchor="middle" class="entity-detail">filters.{intent}.translocation.fusionlists[]</text>
-</g>
-<g class="entity blue" data-namespace="primary.insilico_genelists"><title>primary.insilico_genelists</title><use href="#icon-database" x="1031" y="4434" width="58" height="58" aria-hidden="true"/><text x="1060" y="4518" text-anchor="middle" class="entity-title">primary.insilico_genelists</text>
-<text x="1060" y="4543" text-anchor="middle" class="entity-detail">isgl_id</text>
-</g>
-<g class="purple"><path d="M600 4463H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4576" class="figure-note">selection · many ↔ many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="4622" width="58" height="58" aria-hidden="true"/><text x="300" y="4706" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="4731" text-anchor="middle" class="entity-detail">database_versions.vep</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.vep_metadata"><title>knowledgebase.vep_metadata</title><use href="#icon-database" x="1031" y="4622" width="58" height="58" aria-hidden="true"/><text x="1060" y="4706" text-anchor="middle" class="entity-title">knowledgebase.vep_metadata</text>
-<text x="1060" y="4731" text-anchor="middle" class="entity-detail">vep_id</text>
-</g>
-<g class="purple"><path d="M600 4651H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4764" class="figure-note">release lookup · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.report_artifact_erasure"><title>primary.report_artifact_erasure</title><use href="#icon-database" x="271" y="4810" width="58" height="58" aria-hidden="true"/><text x="300" y="4894" text-anchor="middle" class="entity-title">primary.report_artifact_erasure</text>
-<text x="300" y="4919" text-anchor="middle" class="entity-detail">sample_id</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="4810" width="58" height="58" aria-hidden="true"/><text x="1060" y="4894" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="4919" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 4839H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4952" class="figure-note">historical string identity · many → one</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="271" y="4998" width="58" height="58" aria-hidden="true"/><text x="300" y="5082" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="300" y="5107" text-anchor="middle" class="entity-detail">case.id / case_id + control.id / control_id</text>
-</g>
-<g class="entity blue" data-namespace="bam.samples"><title>bam.samples</title><use href="#icon-database" x="1031" y="4998" width="58" height="58" aria-hidden="true"/><text x="1060" y="5082" text-anchor="middle" class="entity-title">bam.samples</text>
-<text x="1060" y="5107" text-anchor="middle" class="entity-detail">id</text>
-</g>
-<g class="purple"><path d="M600 5027H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5140" class="figure-note">optional external lookup · one → many</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="5186" width="58" height="58" aria-hidden="true"/><text x="300" y="5270" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="5295" text-anchor="middle" class="entity-detail">_id (kind=sample-filters)</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="5186" width="58" height="58" aria-hidden="true"/><text x="1060" y="5270" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="5295" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 5215H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5328" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-</g>
-<g transform="translate(0 -188)">
-<g class="entity blue" data-namespace="primary.edit_leases"><title>primary.edit_leases</title><use href="#icon-database" x="271" y="5374" width="58" height="58" aria-hidden="true"/><text x="300" y="5458" text-anchor="middle" class="entity-title">primary.edit_leases</text>
-<text x="300" y="5483" text-anchor="middle" class="entity-detail">_id (kind=samples)</text>
-</g>
-<g class="entity purple" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="5374" width="58" height="58" aria-hidden="true"/><text x="1060" y="5458" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="5483" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 5403H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5516" class="figure-note">encoded operational key · 0..1 per resource kind/key</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="3222" viewBox="0 0 726 3222" role="img" aria-labelledby="title description">
+  <title id="title">primary.samples field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="3222" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">primary.samples</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.samples: asp_id → primary.assay_specific_panels: asp_id">
+    <g data-namespace="primary.samples" data-field="asp_id">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="113" class="namespace">primary.samples</text>
+    <text x="22" y="130" class="field">asp_id</text>
+    </g>
+    <g data-namespace="primary.assay_specific_panels" data-field="asp_id">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="113" class="namespace">primary.assay_specific_panels</text>
+    <text x="397" y="130" class="field">asp_id</text>
+    </g>
+    <path d="M345 117h34" class="arrow"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">business key · many → one</text>
+    <text x="15" y="174" class="context">Sample assay context. Do not replace with display_name.</text>
+    <path d="M12 183H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: diagnosis_id → primary.diagnoses: diagnosis_id">
+    <g data-namespace="primary.samples" data-field="diagnosis_id">
+      <rect x="12" y="193" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="212" class="namespace">primary.samples</text>
+    <text x="22" y="229" class="field">diagnosis_id</text>
+    </g>
+    <g data-namespace="primary.diagnoses" data-field="diagnosis_id">
+      <rect x="387" y="193" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="212" class="namespace">primary.diagnoses</text>
+    <text x="397" y="229" class="field">diagnosis_id</text>
+    </g>
+    <path d="M345 216h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 212 8 4-8 4z" class="tip"/>
+    <text x="15" y="257" class="relation">conditional reference · many → one</text>
+    <text x="15" y="273" class="context">Named diagnosis only; base is an implicit scope. Preserve aspc_resolution.resolved_diagnosis_id separately when</text>
+    <text x="15" y="289" class="context">configuration falls back to base.</text>
+    <path d="M12 298H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: current_aspc_id → primary.asp_configs: _id">
+    <g data-namespace="primary.samples" data-field="current_aspc_id">
+      <rect x="12" y="308" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="327" class="namespace">primary.samples</text>
+    <text x="22" y="344" class="field">current_aspc_id</text>
+    </g>
+    <g data-namespace="primary.asp_configs" data-field="_id">
+      <rect x="387" y="308" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="327" class="namespace">primary.asp_configs</text>
+    <text x="397" y="344" class="field">_id</text>
+    </g>
+    <path d="M345 331h34" class="arrow"/><path d="m373 327 8 4-8 4z" class="tip"/>
+    <text x="15" y="372" class="relation">exact revision · many → one</text>
+    <text x="15" y="388" class="context">Applied configuration document identity. Do not replace with the newest revision or with aspc_id.</text>
+    <path d="M12 397H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: current_aspc_name → primary.asp_configs: display_name (or aspc_id)">
+    <g data-namespace="primary.samples" data-field="current_aspc_name">
+      <rect x="12" y="407" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="426" class="namespace">primary.samples</text>
+    <text x="22" y="443" class="field">current_aspc_name</text>
+    </g>
+    <g data-namespace="primary.asp_configs" data-field="display_name (or aspc_id)">
+      <rect x="387" y="407" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="426" class="namespace">primary.asp_configs</text>
+    <text x="397" y="443" class="field">display_name (or aspc_id)</text>
+    </g>
+    <path d="M345 430h34" class="arrow"/><path d="m373 426 8 4-8 4z" class="tip"/>
+    <text x="15" y="471" class="relation">display snapshot · many → one</text>
+    <text x="15" y="487" class="context">Not a join key: ingestion stores display_name, falling back to aspc_id. Use current_aspc_id for exact configuration</text>
+    <text x="15" y="503" class="context">resolution.</text>
+    <path d="M12 512H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: latest_report_id → primary.reports: _id">
+    <g data-namespace="primary.samples" data-field="latest_report_id">
+      <rect x="12" y="522" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="541" class="namespace">primary.samples</text>
+    <text x="22" y="558" class="field">latest_report_id</text>
+    </g>
+    <g data-namespace="primary.reports" data-field="_id">
+      <rect x="387" y="522" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="541" class="namespace">primary.reports</text>
+    <text x="397" y="558" class="field">_id</text>
+    </g>
+    <path d="M345 545h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 541 8 4-8 4z" class="tip"/>
+    <text x="15" y="586" class="relation">optional reference · many → one</text>
+    <text x="15" y="602" class="context">BSON ObjectId of latest saved report; absent before reporting. Backfill only after reports are restored.</text>
+    <path d="M12 611H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.variants: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.variants" data-field="SAMPLE_ID">
+      <rect x="12" y="621" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="640" class="namespace">primary.variants</text>
+    <text x="22" y="657" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="621" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="640" class="namespace">primary.samples</text>
+    <text x="397" y="657" class="field">_id</text>
+    </g>
+    <path d="M345 644h34" class="arrow"/><path d="m373 640 8 4-8 4z" class="tip"/>
+    <text x="15" y="685" class="relation">string ObjectId · many → one</text>
+    <text x="15" y="701" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="717" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 726H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.cnvs: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.cnvs" data-field="SAMPLE_ID">
+      <rect x="12" y="736" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="755" class="namespace">primary.cnvs</text>
+    <text x="22" y="772" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="736" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="755" class="namespace">primary.samples</text>
+    <text x="397" y="772" class="field">_id</text>
+    </g>
+    <path d="M345 759h34" class="arrow"/><path d="m373 755 8 4-8 4z" class="tip"/>
+    <text x="15" y="800" class="relation">string ObjectId · many → one</text>
+    <text x="15" y="816" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="832" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 841H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.translocations: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.translocations" data-field="SAMPLE_ID">
+      <rect x="12" y="851" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="870" class="namespace">primary.translocations</text>
+    <text x="22" y="887" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="851" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="870" class="namespace">primary.samples</text>
+    <text x="397" y="887" class="field">_id</text>
+    </g>
+    <path d="M345 874h34" class="arrow"/><path d="m373 870 8 4-8 4z" class="tip"/>
+    <text x="15" y="915" class="relation">string ObjectId · many → one</text>
+    <text x="15" y="931" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="947" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 956H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.fusions: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.fusions" data-field="SAMPLE_ID">
+      <rect x="12" y="966" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="985" class="namespace">primary.fusions</text>
+    <text x="22" y="1002" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="966" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="985" class="namespace">primary.samples</text>
+    <text x="397" y="1002" class="field">_id</text>
+    </g>
+    <path d="M345 989h34" class="arrow"/><path d="m373 985 8 4-8 4z" class="tip"/>
+    <text x="15" y="1030" class="relation">string ObjectId · many → one</text>
+    <text x="15" y="1046" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1062" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1071H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.biomarkers: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.biomarkers" data-field="SAMPLE_ID">
+      <rect x="12" y="1081" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1100" class="namespace">primary.biomarkers</text>
+    <text x="22" y="1117" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1081" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1100" class="namespace">primary.samples</text>
+    <text x="397" y="1117" class="field">_id</text>
+    </g>
+    <path d="M345 1104h34" class="arrow"/><path d="m373 1100 8 4-8 4z" class="tip"/>
+    <text x="15" y="1145" class="relation">string ObjectId · 0..1 per ingest payload</text>
+    <text x="15" y="1161" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1177" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1186H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.pgx: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.pgx" data-field="SAMPLE_ID">
+      <rect x="12" y="1196" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1215" class="namespace">primary.pgx</text>
+    <text x="22" y="1232" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1196" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1215" class="namespace">primary.samples</text>
+    <text x="397" y="1232" class="field">_id</text>
+    </g>
+    <path d="M345 1219h34" class="arrow"/><path d="m373 1215 8 4-8 4z" class="tip"/>
+    <text x="15" y="1260" class="relation">string ObjectId · 0..1 per ingest payload</text>
+    <text x="15" y="1276" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1292" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1301H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.d4_coverage: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.d4_coverage" data-field="SAMPLE_ID">
+      <rect x="12" y="1311" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1330" class="namespace">primary.d4_coverage</text>
+    <text x="22" y="1347" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1311" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1330" class="namespace">primary.samples</text>
+    <text x="397" y="1347" class="field">_id</text>
+    </g>
+    <path d="M345 1334h34" class="arrow"/><path d="m373 1330 8 4-8 4z" class="tip"/>
+    <text x="15" y="1375" class="relation">string ObjectId · 0..1 per ingest payload</text>
+    <text x="15" y="1391" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1407" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1416H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.rna_expression: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.rna_expression" data-field="SAMPLE_ID">
+      <rect x="12" y="1426" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1445" class="namespace">primary.rna_expression</text>
+    <text x="22" y="1462" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1426" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1445" class="namespace">primary.samples</text>
+    <text x="397" y="1462" class="field">_id</text>
+    </g>
+    <path d="M345 1449h34" class="arrow"/><path d="m373 1445 8 4-8 4z" class="tip"/>
+    <text x="15" y="1490" class="relation">string ObjectId · 0..1 per ingest payload</text>
+    <text x="15" y="1506" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1522" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1531H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.rna_classification: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.rna_classification" data-field="SAMPLE_ID">
+      <rect x="12" y="1541" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1560" class="namespace">primary.rna_classification</text>
+    <text x="22" y="1577" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1541" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1560" class="namespace">primary.samples</text>
+    <text x="397" y="1577" class="field">_id</text>
+    </g>
+    <path d="M345 1564h34" class="arrow"/><path d="m373 1560 8 4-8 4z" class="tip"/>
+    <text x="15" y="1605" class="relation">string ObjectId · 0..1 per ingest payload</text>
+    <text x="15" y="1621" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1637" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1646H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.rna_qc: SAMPLE_ID → primary.samples: _id">
+    <g data-namespace="primary.rna_qc" data-field="SAMPLE_ID">
+      <rect x="12" y="1656" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1675" class="namespace">primary.rna_qc</text>
+    <text x="22" y="1692" class="field">SAMPLE_ID</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1656" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1675" class="namespace">primary.samples</text>
+    <text x="397" y="1692" class="field">_id</text>
+    </g>
+    <path d="M345 1679h34" class="arrow"/><path d="m373 1675 8 4-8 4z" class="tip"/>
+    <text x="15" y="1720" class="relation">string ObjectId · 0..1 per ingest payload</text>
+    <text x="15" y="1736" class="context">SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the</text>
+    <text x="15" y="1752" class="context">original sample ObjectId and remap only with a complete identity map.</text>
+    <path d="M12 1761H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.sample_comments: sample_oid → primary.samples: _id">
+    <g data-namespace="primary.sample_comments" data-field="sample_oid">
+      <rect x="12" y="1771" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1790" class="namespace">primary.sample_comments</text>
+    <text x="22" y="1807" class="field">sample_oid</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1771" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1790" class="namespace">primary.samples</text>
+    <text x="397" y="1807" class="field">_id</text>
+    </g>
+    <path d="M345 1794h34" class="arrow"/><path d="m373 1790 8 4-8 4z" class="tip"/>
+    <text x="15" y="1835" class="relation">BSON ObjectId · many → one</text>
+    <text x="15" y="1851" class="context">Stored owner reference; sample_name is display/search provenance, not the identity join.</text>
+    <path d="M12 1860H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.finding_comments: sample_oid → primary.samples: _id">
+    <g data-namespace="primary.finding_comments" data-field="sample_oid">
+      <rect x="12" y="1870" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1889" class="namespace">primary.finding_comments</text>
+    <text x="22" y="1906" class="field">sample_oid</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1870" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1889" class="namespace">primary.samples</text>
+    <text x="397" y="1906" class="field">_id</text>
+    </g>
+    <path d="M345 1893h34" class="arrow"/><path d="m373 1889 8 4-8 4z" class="tip"/>
+    <text x="15" y="1934" class="relation">BSON ObjectId · many → one</text>
+    <text x="15" y="1950" class="context">Stored owner reference; sample_name is display/search provenance, not the identity join.</text>
+    <path d="M12 1959H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reports: sample_oid → primary.samples: _id">
+    <g data-namespace="primary.reports" data-field="sample_oid">
+      <rect x="12" y="1969" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="1988" class="namespace">primary.reports</text>
+    <text x="22" y="2005" class="field">sample_oid</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="1969" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="1988" class="namespace">primary.samples</text>
+    <text x="397" y="2005" class="field">_id</text>
+    </g>
+    <path d="M345 1992h34" class="arrow"/><path d="m373 1988 8 4-8 4z" class="tip"/>
+    <text x="15" y="2033" class="relation">BSON ObjectId · many → one</text>
+    <text x="15" y="2049" class="context">Stored owner reference; sample_name is display/search provenance, not the identity join.</text>
+    <path d="M12 2058H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: sample_oid → primary.samples: _id">
+    <g data-namespace="primary.reported_variants" data-field="sample_oid">
+      <rect x="12" y="2068" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="2087" class="namespace">primary.reported_variants</text>
+    <text x="22" y="2104" class="field">sample_oid</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="2068" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="2087" class="namespace">primary.samples</text>
+    <text x="397" y="2104" class="field">_id</text>
+    </g>
+    <path d="M345 2091h34" class="arrow"/><path d="m373 2087 8 4-8 4z" class="tip"/>
+    <text x="15" y="2132" class="relation">BSON ObjectId · many → one</text>
+    <text x="15" y="2148" class="context">Stored owner reference; sample_name is display/search provenance, not the identity join.</text>
+    <path d="M12 2157H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: filters.{intent}.snv.snvlists[] → primary.insilico_genelists: isgl_id">
+    <g data-namespace="primary.samples" data-field="filters.{intent}.snv.snvlists[]">
+      <rect x="12" y="2167" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2186" class="namespace">primary.samples</text>
+    <text x="22" y="2203" class="field">filters.{intent}.snv.snvlists[]</text>
+    </g>
+    <g data-namespace="primary.insilico_genelists" data-field="isgl_id">
+      <rect x="387" y="2167" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2186" class="namespace">primary.insilico_genelists</text>
+    <text x="397" y="2203" class="field">isgl_id</text>
+    </g>
+    <path d="M345 2190h34" class="arrow"/><path d="m373 2186 8 4-8 4z" class="tip"/>
+    <text x="15" y="2231" class="relation">selection · many ↔ many</text>
+    <text x="15" y="2247" class="context">Only supported analysis/intent sections apply. Runtime list content comes from the applied ASPC&#x27;s</text>
+    <text x="15" y="2263" class="context">gene_list_release; this is not permission to substitute the newest live list.</text>
+    <path d="M12 2272H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: filters.{intent}.cnv.cnvlists[] → primary.insilico_genelists: isgl_id">
+    <g data-namespace="primary.samples" data-field="filters.{intent}.cnv.cnvlists[]">
+      <rect x="12" y="2282" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2301" class="namespace">primary.samples</text>
+    <text x="22" y="2318" class="field">filters.{intent}.cnv.cnvlists[]</text>
+    </g>
+    <g data-namespace="primary.insilico_genelists" data-field="isgl_id">
+      <rect x="387" y="2282" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2301" class="namespace">primary.insilico_genelists</text>
+    <text x="397" y="2318" class="field">isgl_id</text>
+    </g>
+    <path d="M345 2305h34" class="arrow"/><path d="m373 2301 8 4-8 4z" class="tip"/>
+    <text x="15" y="2346" class="relation">selection · many ↔ many</text>
+    <text x="15" y="2362" class="context">Only supported analysis/intent sections apply. Runtime list content comes from the applied ASPC&#x27;s</text>
+    <text x="15" y="2378" class="context">gene_list_release; this is not permission to substitute the newest live list.</text>
+    <path d="M12 2387H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: filters.{intent}.fusion.fusionlists[] → primary.insilico_genelists: isgl_id">
+    <g data-namespace="primary.samples" data-field="filters.{intent}.fusion.fusionlists[]">
+      <rect x="12" y="2397" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2416" class="namespace">primary.samples</text>
+    <text x="22" y="2433" class="field">filters.{intent}.fusion.fusionlists[]</text>
+    </g>
+    <g data-namespace="primary.insilico_genelists" data-field="isgl_id">
+      <rect x="387" y="2397" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2416" class="namespace">primary.insilico_genelists</text>
+    <text x="397" y="2433" class="field">isgl_id</text>
+    </g>
+    <path d="M345 2420h34" class="arrow"/><path d="m373 2416 8 4-8 4z" class="tip"/>
+    <text x="15" y="2461" class="relation">selection · many ↔ many</text>
+    <text x="15" y="2477" class="context">Only supported analysis/intent sections apply. Runtime list content comes from the applied ASPC&#x27;s</text>
+    <text x="15" y="2493" class="context">gene_list_release; this is not permission to substitute the newest live list.</text>
+    <path d="M12 2502H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: filters.{intent}.translocation.fusionlists[] → primary.insilico_genelists: isgl_id">
+    <g data-namespace="primary.samples" data-field="filters.{intent}.translocation.fusionlists[]">
+      <rect x="12" y="2512" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="2531" class="namespace">primary.samples</text>
+    <text x="22" y="2548" class="field">filters.{intent}.translocation.</text>
+    <text x="22" y="2565" class="field">fusionlists[]</text>
+    </g>
+    <g data-namespace="primary.insilico_genelists" data-field="isgl_id">
+      <rect x="387" y="2512" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="2531" class="namespace">primary.insilico_genelists</text>
+    <text x="397" y="2548" class="field">isgl_id</text>
+    </g>
+    <path d="M345 2543h34" class="arrow"/><path d="m373 2539 8 4-8 4z" class="tip"/>
+    <text x="15" y="2593" class="relation">selection · many ↔ many</text>
+    <text x="15" y="2609" class="context">Only supported analysis/intent sections apply. Runtime list content comes from the applied ASPC&#x27;s</text>
+    <text x="15" y="2625" class="context">gene_list_release; this is not permission to substitute the newest live list.</text>
+    <path d="M12 2634H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: database_versions.vep → knowledgebase.vep_metadata: vep_id">
+    <g data-namespace="primary.samples" data-field="database_versions.vep">
+      <rect x="12" y="2644" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2663" class="namespace">primary.samples</text>
+    <text x="22" y="2680" class="field">database_versions.vep</text>
+    </g>
+    <g data-namespace="knowledgebase.vep_metadata" data-field="vep_id">
+      <rect x="387" y="2644" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2663" class="namespace">knowledgebase.vep_metadata</text>
+    <text x="397" y="2680" class="field">vep_id</text>
+    </g>
+    <path d="M345 2667h34" class="arrow"/><path d="m373 2663 8 4-8 4z" class="tip"/>
+    <text x="15" y="2708" class="relation">release lookup · many → one</text>
+    <text x="15" y="2724" class="context">Normalize equivalent numeric release labels with vep_metadata_release; preserve nonzero minor versions.</text>
+    <path d="M12 2733H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.report_artifact_erasure: sample_id → primary.samples: _id">
+    <g data-namespace="primary.report_artifact_erasure" data-field="sample_id">
+      <rect x="12" y="2743" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="2762" class="namespace">primary.report_artifact_erasure</text>
+    <text x="22" y="2779" class="field">sample_id</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="2743" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="2762" class="namespace">primary.samples</text>
+    <text x="397" y="2779" class="field">_id</text>
+    </g>
+    <path d="M345 2766h34" class="arrow"/><path d="m373 2762 8 4-8 4z" class="tip"/>
+    <text x="15" y="2807" class="relation">historical string identity · many → one</text>
+    <text x="15" y="2823" class="context">Work is intentionally processed after sample/report deletion, so the parent can be absent. Preserve pending</text>
+    <text x="15" y="2839" class="context">filesystem cleanup until reconciled.</text>
+    <path d="M12 2848H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.samples: case.id / case_id + control.id / control_id → bam.samples: id">
+    <g data-namespace="primary.samples" data-field="case.id / case_id + control.id / control_id">
+      <rect x="12" y="2858" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="2877" class="namespace">primary.samples</text>
+    <text x="22" y="2894" class="field">case.id / case_id + control.id /</text>
+    <text x="22" y="2911" class="field">control_id</text>
+    </g>
+    <g data-namespace="bam.samples" data-field="id">
+      <rect x="387" y="2858" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="2877" class="namespace">bam.samples</text>
+    <text x="397" y="2894" class="field">id</text>
+    </g>
+    <path d="M345 2889h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2885 8 4-8 4z" class="tip"/>
+    <text x="15" y="2939" class="relation">optional external lookup · one → many</text>
+    <text x="15" y="2955" class="context">Use authorized case/control identifiers, never the primary sample ObjectId. Returns BAM paths; configured ASP</text>
+    <text x="15" y="2971" class="context">folders can supply alignments without BAM service.</text>
+    <path d="M12 2980H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=sample-filters) → primary.samples: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=sample-filters)">
+      <rect x="12" y="2990" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="3009" class="namespace">primary.edit_leases</text>
+    <text x="22" y="3026" class="field">_id (kind=sample-filters)</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="2990" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="3009" class="namespace">primary.samples</text>
+    <text x="397" y="3026" class="field">_id</text>
+    </g>
+    <path d="M345 3013h34" class="arrow"/><path d="m373 3009 8 4-8 4z" class="tip"/>
+    <text x="15" y="3054" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="3070" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="3086" class="context">document backfill is needed.</text>
+    <path d="M12 3095H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.edit_leases: _id (kind=samples) → primary.samples: _id">
+    <g data-namespace="primary.edit_leases" data-field="_id (kind=samples)">
+      <rect x="12" y="3105" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="3124" class="namespace">primary.edit_leases</text>
+    <text x="22" y="3141" class="field">_id (kind=samples)</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="3105" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="3124" class="namespace">primary.samples</text>
+    <text x="397" y="3141" class="field">_id</text>
+    </g>
+    <path d="M345 3128h34" class="arrow"/><path d="m373 3124 8 4-8 4z" class="tip"/>
+    <text x="15" y="3169" class="relation">encoded operational key · 0..1 per resource kind/key</text>
+    <text x="15" y="3185" class="context">Length-prefixed encoded identity; not a plain target ObjectId. Expiry/release makes the target editable again; no</text>
+    <text x="15" y="3201" class="context">document backfill is needed.</text>
+    <path d="M12 3210H714" class="line" fill="none"/>
+  </g>
 </svg>

@@ -2,35 +2,48 @@
   <title id="figure-title">Clinical resources and saved evidence</title>
   <desc id="figure-description">Arrows identify a dependency or data contribution; dashed arrows identify optional gene-list selection. Logical relationships, not SQL foreign keys. All analysis domains are gated by assay configuration.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-dna" viewBox="0 0 24 24">
       <path d="M6 2c0 10 12 10 12 20M18 2C18 12 6 12 6 22M7 4h10M8 8h8M8 16h8M7 20h10" class="glyph" />
@@ -51,9 +64,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Clinical resources and saved evidence</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">Arrows identify a dependency or data contribution; dashed arrows identify optional gene-list selection. Logical relationships, not SQL foreign keys. All analysis domains</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">are gated by assay configuration.</text>
+  <rect width="1360" height="948" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Clinical resources and saved evidence</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 15px">Arrows identify a dependency or data contribution; dashed arrows identify optional gene-list selection. Logical relationships, not SQL foreign keys. All analysis domains</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">are gated by assay configuration.</text>
   <g class="connections">
     <path d="M275 173H645" data-source="0" data-target="1" data-optional="false" marker-end="url(#arrow-purple)" class="connection purple" />
     <path d="M715 173H1085" data-source="1" data-target="2" data-optional="false" marker-end="url(#arrow-purple)" class="connection purple" />
@@ -70,107 +85,128 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="310" class="entity blue">
     <title>Assay · ASP</title>
     <use href="#icon-sample" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Assay · ASP</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">Physical design and file policy</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">assay_specific_panels</text>
-    <text x="240" y="290" text-anchor="middle" class="entity-detail">Stable identity: asp_id</text>
+    <rect x="60" y="200" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Assay · ASP</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Physical design and file policy</text>
+    <text x="240" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">assay_specific_panels</text>
+    <text x="240" y="302" text-anchor="middle" class="entity-detail" style="font-size: 20px">Stable identity: asp_id</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="310" class="entity purple">
     <title>Configuration · ASPC</title>
     <use href="#icon-settings" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Configuration · ASPC</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">Assay + diagnosis + environment</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">asp_configs</text>
-    <text x="680" y="290" text-anchor="middle" class="entity-detail">Analyses, filters, report sections</text>
+    <rect x="500" y="200" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Configuration · ASPC</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Assay + diagnosis + environment</text>
+    <text x="680" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">asp_configs</text>
+    <text x="680" y="302" text-anchor="middle" class="entity-detail" style="font-size: 20px">Analyses, filters, report sections</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="310" class="entity purple">
     <title>Published clinical rules</title>
     <use href="#icon-settings" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">Published clinical rules</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">Assay + diagnosis + language</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">clinical_rule_sets / revisions</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">Exact scope, then assay Base</text>
+    <rect x="940" y="200" width="360" height="111" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Published clinical rules</text>
+    <text x="1120" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Assay + diagnosis + language</text>
+    <text x="1120" y="278" text-anchor="middle" class="entity-detail" style="font-size: 20px">clinical_rule_sets / revisions</text>
+    <text x="1120" y="302" text-anchor="middle" class="entity-detail" style="font-size: 20px">Exact scope, then assay Base</text>
   </g>
   <g data-node="3" data-left="80" data-top="422" data-right="400" data-bottom="593" class="entity blue">
     <title>Gene lists · ISGL</title>
     <use href="#icon-dna" x="211" y="427" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="512" text-anchor="middle" class="entity-title">Gene lists · ISGL</text>
-    <text x="240" y="537" text-anchor="middle" class="entity-detail">Assay / group eligibility</text>
-    <text x="240" y="555" text-anchor="middle" class="entity-detail">insilico_genelists</text>
-    <text x="240" y="573" text-anchor="middle" class="entity-detail">Only selected lists affect filters</text>
+    <rect x="60" y="483" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="512" text-anchor="middle" class="entity-title" style="font-size: 22px">Gene lists · ISGL</text>
+    <text x="240" y="537" text-anchor="middle" class="entity-detail" style="font-size: 20px">Assay / group eligibility</text>
+    <text x="240" y="561" text-anchor="middle" class="entity-detail" style="font-size: 20px">insilico_genelists</text>
+    <text x="240" y="585" text-anchor="middle" class="entity-detail" style="font-size: 20px">Only selected lists affect filters</text>
   </g>
   <g data-node="4" data-left="520" data-top="422" data-right="840" data-bottom="593" class="entity blue">
     <title>Sample</title>
     <use href="#icon-sample" x="651" y="427" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="512" text-anchor="middle" class="entity-title">Sample</text>
-    <text x="680" y="537" text-anchor="middle" class="entity-detail">samples · stable sample anchor</text>
-    <text x="680" y="555" text-anchor="middle" class="entity-detail">Recorded ASPC revision + filters</text>
-    <text x="680" y="573" text-anchor="middle" class="entity-detail">Ingestion source and actor</text>
+    <rect x="500" y="483" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="512" text-anchor="middle" class="entity-title" style="font-size: 22px">Sample</text>
+    <text x="680" y="537" text-anchor="middle" class="entity-detail" style="font-size: 20px">samples · stable sample anchor</text>
+    <text x="680" y="561" text-anchor="middle" class="entity-detail" style="font-size: 20px">Recorded ASPC revision + filters</text>
+    <text x="680" y="585" text-anchor="middle" class="entity-detail" style="font-size: 20px">Ingestion source and actor</text>
   </g>
   <g data-node="5" data-left="960" data-top="422" data-right="1280" data-bottom="593" class="entity teal">
     <title>Analysis evidence</title>
     <use href="#icon-search" x="1091" y="427" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="512" text-anchor="middle" class="entity-title">Analysis evidence</text>
-    <text x="1120" y="537" text-anchor="middle" class="entity-detail">SNV, CNV, fusion, translocation</text>
-    <text x="1120" y="555" text-anchor="middle" class="entity-detail">Coverage, biomarkers, PGx</text>
-    <text x="1120" y="573" text-anchor="middle" class="entity-detail">RNA expression, QC, classification</text>
+    <rect x="940" y="483" width="360" height="108" rx="7" class="panel" />
+    <text x="1120" y="512" text-anchor="middle" class="entity-title" style="font-size: 22px">Analysis evidence</text>
+    <text x="1120" y="536" text-anchor="middle" class="entity-detail" style="font-size: 19px">SNV, CNV, fusion, translocation</text>
+    <text x="1120" y="559" text-anchor="middle" class="entity-detail" style="font-size: 19px">Coverage, biomarkers, PGx</text>
+    <text x="1120" y="582" text-anchor="middle" class="entity-detail" style="font-size: 19px">RNA expression, QC, classification</text>
   </g>
   <g data-node="6" data-left="80" data-top="733" data-right="400" data-bottom="904" class="entity purple">
     <title>Review state</title>
     <use href="#icon-microscope" x="211" y="738" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="823" text-anchor="middle" class="entity-title">Review state</text>
-    <text x="240" y="848" text-anchor="middle" class="entity-detail">Annotations and classifications</text>
-    <text x="240" y="866" text-anchor="middle" class="entity-detail">Sample / finding comments</text>
-    <text x="240" y="884" text-anchor="middle" class="entity-detail">Blacklist and finding actions</text>
+    <rect x="60" y="794" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="823" text-anchor="middle" class="entity-title" style="font-size: 22px">Review state</text>
+    <text x="240" y="848" text-anchor="middle" class="entity-detail" style="font-size: 20px">Annotations and classifications</text>
+    <text x="240" y="872" text-anchor="middle" class="entity-detail" style="font-size: 20px">Sample / finding comments</text>
+    <text x="240" y="896" text-anchor="middle" class="entity-detail" style="font-size: 20px">Blacklist and finding actions</text>
   </g>
   <g data-node="7" data-left="520" data-top="733" data-right="840" data-bottom="904" class="entity teal">
     <title>Saved report</title>
     <use href="#icon-report" x="651" y="738" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="823" text-anchor="middle" class="entity-title">Saved report</text>
-    <text x="680" y="848" text-anchor="middle" class="entity-detail">reports · confirmed review state</text>
-    <text x="680" y="866" text-anchor="middle" class="entity-detail">Configuration + rule provenance</text>
-    <text x="680" y="884" text-anchor="middle" class="entity-detail">Rendered content and artifacts</text>
+    <rect x="500" y="794" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="823" text-anchor="middle" class="entity-title" style="font-size: 22px">Saved report</text>
+    <text x="680" y="848" text-anchor="middle" class="entity-detail" style="font-size: 20px">reports · confirmed review state</text>
+    <text x="680" y="872" text-anchor="middle" class="entity-detail" style="font-size: 20px">Configuration + rule provenance</text>
+    <text x="680" y="896" text-anchor="middle" class="entity-detail" style="font-size: 20px">Rendered content and artifacts</text>
   </g>
   <g data-node="8" data-left="960" data-top="733" data-right="1280" data-bottom="904" class="entity blue">
     <title>Finding snapshots</title>
     <use href="#icon-report" x="1091" y="738" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="823" text-anchor="middle" class="entity-title">Finding snapshots</text>
-    <text x="1120" y="848" text-anchor="middle" class="entity-detail">reported_variants</text>
-    <text x="1120" y="866" text-anchor="middle" class="entity-detail">Selected finding evidence</text>
-    <text x="1120" y="884" text-anchor="middle" class="entity-detail">Reported-search / cohort views</text>
+    <rect x="940" y="794" width="360" height="111" rx="7" class="panel" />
+    <text x="1120" y="823" text-anchor="middle" class="entity-title" style="font-size: 22px">Finding snapshots</text>
+    <text x="1120" y="848" text-anchor="middle" class="entity-detail" style="font-size: 20px">reported_variants</text>
+    <text x="1120" y="872" text-anchor="middle" class="entity-detail" style="font-size: 20px">Selected finding evidence</text>
+    <text x="1120" y="896" text-anchor="middle" class="entity-detail" style="font-size: 20px">Reported-search / cohort views</text>
   </g>
   <g data-edge="0" class="relationship purple">
-    <text x="460" y="156" text-anchor="middle" class="edge-label">configures</text>
+    <rect x="407.57" y="141" width="104.86" height="20" rx="3" class="paper" />
+    <text x="460" y="156" text-anchor="middle" class="edge-label" style="font-size: 16px;">configures</text>
   </g>
   <g data-edge="1" class="relationship purple">
-    <text x="900" y="156" text-anchor="middle" class="edge-label">resolves</text>
+    <rect x="857.2" y="141" width="85.59" height="20" rx="3" class="paper" />
+    <text x="900" y="156" text-anchor="middle" class="edge-label" style="font-size: 16px;">resolves</text>
   </g>
   <g data-edge="2" class="relationship blue">
-    <text x="335" y="394" text-anchor="middle" class="edge-label">eligible lists</text>
+    <rect x="275.09" y="379" width="119.83" height="20" rx="3" class="paper" />
+    <text x="335" y="394" text-anchor="middle" class="edge-label" style="font-size: 16px;">eligible lists</text>
   </g>
   <g data-edge="3" class="relationship blue">
-    <text x="775" y="366" text-anchor="middle" class="edge-label">recorded revision</text>
+    <rect x="690.73" y="351" width="168.55" height="20" rx="3" class="paper" />
+    <text x="775" y="366" text-anchor="middle" class="edge-label" style="font-size: 16px;">recorded revision</text>
   </g>
   <g data-edge="4" class="relationship blue">
-    <text x="460" y="439" text-anchor="middle" class="edge-label">selects</text>
+    <rect x="423.3" y="424" width="73.41" height="20" rx="3" class="paper" />
+    <text x="460" y="439" text-anchor="middle" class="edge-label" style="font-size: 16px;">selects</text>
   </g>
   <g data-edge="5" class="relationship teal">
-    <text x="900" y="439" text-anchor="middle" class="edge-label">SAMPLE_ID</text>
+    <rect x="845.02" y="424" width="109.95" height="20" rx="3" class="paper" />
+    <text x="900" y="439" text-anchor="middle" class="edge-label" style="font-size: 16px;">SAMPLE_ID</text>
   </g>
   <g data-edge="6" class="relationship teal">
-    <text x="775" y="705" text-anchor="middle" class="edge-label">save review + evidence</text>
+    <rect x="663.55" y="690" width="222.91" height="20" rx="3" class="paper" />
+    <text x="775" y="705" text-anchor="middle" class="edge-label" style="font-size: 16px;">save review + evidence</text>
   </g>
   <g data-edge="7" class="relationship teal">
-    <text x="460" y="750" text-anchor="middle" class="edge-label">curation</text>
+    <rect x="417.45" y="735" width="85.09" height="20" rx="3" class="paper" />
+    <text x="460" y="750" text-anchor="middle" class="edge-label" style="font-size: 16px;">curation</text>
   </g>
   <g data-edge="8" class="relationship blue">
-    <text x="900" y="750" text-anchor="middle" class="edge-label">preserves</text>
+    <rect x="850.34" y="735" width="99.31" height="20" rx="3" class="paper" />
+    <text x="900" y="750" text-anchor="middle" class="edge-label" style="font-size: 16px;">preserves</text>
   </g>
   <g data-edge="9" class="relationship blue">
-    <text x="1215" y="677" text-anchor="middle" class="edge-label">snapshotted evidence</text>
+    <rect x="1110.44" y="662" width="209.12" height="20" rx="3" class="paper" />
+    <text x="1215" y="677" text-anchor="middle" class="edge-label" style="font-size: 16px;">snapshotted evidence</text>
   </g>
   <g data-edge="10" class="relationship teal">
-    <text x="1001.5" y="635" text-anchor="middle" class="edge-label">approved narrative + rule</text>
-    <text x="1001.5" y="649" text-anchor="middle" class="edge-label">provenance</text>
+    <rect x="879.34" y="620" width="244.31" height="20" rx="3" class="paper" />
+    <text x="1001.5" y="635" text-anchor="middle" class="edge-label" style="font-size: 16px;">approved narrative + rule</text>
+    <rect x="943.72" y="634" width="115.56" height="20" rx="3" class="paper" />
+    <text x="1001.5" y="649" text-anchor="middle" class="edge-label" style="font-size: 16px;">provenance</text>
   </g>
 </svg>

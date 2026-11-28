@@ -1,341 +1,700 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="7442" viewBox="0 0 1360 7442" role="img" aria-labelledby="title description">
-<title id="title">knowledgebase.versions field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">knowledgebase.versions</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity blue" data-namespace="primary.notifications"><title>primary.notifications</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.notifications</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">resource.id</text>
-</g>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">conditional provenance · many → one</text>
-<g class="entity blue" data-namespace="primary.notification_activity_progress"><title>primary.notification_activity_progress</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.notification_activity_progress</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">{source/lane}.id</text>
-</g>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">delivery cursor · many → one</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.hgnc_genes"><title>knowledgebase.hgnc_genes</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">knowledgebase.hgnc_genes</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.vep_metadata"><title>knowledgebase.vep_metadata</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">knowledgebase.vep_metadata</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.vep_diagrams"><title>knowledgebase.vep_diagrams</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">knowledgebase.vep_diagrams</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.civic_variants"><title>knowledgebase.civic_variants</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">knowledgebase.civic_variants</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1192" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="1238" width="58" height="58" aria-hidden="true"/><text x="300" y="1322" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="1347" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.civic_genes"><title>knowledgebase.civic_genes</title><use href="#icon-database" x="1031" y="1238" width="58" height="58" aria-hidden="true"/><text x="1060" y="1322" text-anchor="middle" class="entity-title">knowledgebase.civic_genes</text>
-<text x="1060" y="1347" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 1267H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1380" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="1426" width="58" height="58" aria-hidden="true"/><text x="300" y="1510" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="1535" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.onkokb"><title>knowledgebase.onkokb</title><use href="#icon-database" x="1031" y="1426" width="58" height="58" aria-hidden="true"/><text x="1060" y="1510" text-anchor="middle" class="entity-title">knowledgebase.onkokb</text>
-<text x="1060" y="1535" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 1455H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1568" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="1614" width="58" height="58" aria-hidden="true"/><text x="300" y="1698" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="1723" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.oncokb_actionable"><title>knowledgebase.oncokb_actionable</title><use href="#icon-database" x="1031" y="1614" width="58" height="58" aria-hidden="true"/><text x="1060" y="1698" text-anchor="middle" class="entity-title">knowledgebase.oncokb_actionable</text>
-<text x="1060" y="1723" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 1643H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1756" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="1802" width="58" height="58" aria-hidden="true"/><text x="300" y="1886" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="1911" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.oncokb_genes"><title>knowledgebase.oncokb_genes</title><use href="#icon-database" x="1031" y="1802" width="58" height="58" aria-hidden="true"/><text x="1060" y="1886" text-anchor="middle" class="entity-title">knowledgebase.oncokb_genes</text>
-<text x="1060" y="1911" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 1831H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1944" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="1990" width="58" height="58" aria-hidden="true"/><text x="300" y="2074" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="2099" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.oncokb_public"><title>knowledgebase.oncokb_public</title><use href="#icon-database" x="1031" y="1990" width="58" height="58" aria-hidden="true"/><text x="1060" y="2074" text-anchor="middle" class="entity-title">knowledgebase.oncokb_public</text>
-<text x="1060" y="2099" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 2019H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2132" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="2178" width="58" height="58" aria-hidden="true"/><text x="300" y="2262" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="2287" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.oncokb_genes_public"><title>knowledgebase.oncokb_genes_public</title><use href="#icon-database" x="1031" y="2178" width="58" height="58" aria-hidden="true"/><text x="1060" y="2262" text-anchor="middle" class="entity-title">knowledgebase.oncokb_genes_public</text>
-<text x="1060" y="2287" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 2207H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2320" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="2366" width="58" height="58" aria-hidden="true"/><text x="300" y="2450" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="2475" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.oncokb_cancer_genes_public"><title>knowledgebase.oncokb_cancer_genes_public</title><use href="#icon-database" x="1031" y="2366" width="58" height="58" aria-hidden="true"/><text x="1060" y="2450" text-anchor="middle" class="entity-title">knowledgebase.oncokb_cancer_genes_public</text>
-<text x="1060" y="2475" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 2395H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2508" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="2554" width="58" height="58" aria-hidden="true"/><text x="300" y="2638" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="2663" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.clinpgx_genes_public"><title>knowledgebase.clinpgx_genes_public</title><use href="#icon-database" x="1031" y="2554" width="58" height="58" aria-hidden="true"/><text x="1060" y="2638" text-anchor="middle" class="entity-title">knowledgebase.clinpgx_genes_public</text>
-<text x="1060" y="2663" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 2583H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2696" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="2742" width="58" height="58" aria-hidden="true"/><text x="300" y="2826" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="2851" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.brcaexchange"><title>knowledgebase.brcaexchange</title><use href="#icon-database" x="1031" y="2742" width="58" height="58" aria-hidden="true"/><text x="1060" y="2826" text-anchor="middle" class="entity-title">knowledgebase.brcaexchange</text>
-<text x="1060" y="2851" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 2771H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="2884" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="2930" width="58" height="58" aria-hidden="true"/><text x="300" y="3014" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="3039" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.iarc_tp53"><title>knowledgebase.iarc_tp53</title><use href="#icon-database" x="1031" y="2930" width="58" height="58" aria-hidden="true"/><text x="1060" y="3014" text-anchor="middle" class="entity-title">knowledgebase.iarc_tp53</text>
-<text x="1060" y="3039" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 2959H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3072" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="3118" width="58" height="58" aria-hidden="true"/><text x="300" y="3202" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="3227" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic"><title>knowledgebase.cosmic</title><use href="#icon-database" x="1031" y="3118" width="58" height="58" aria-hidden="true"/><text x="1060" y="3202" text-anchor="middle" class="entity-title">knowledgebase.cosmic</text>
-<text x="1060" y="3227" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 3147H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3260" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="3306" width="58" height="58" aria-hidden="true"/><text x="300" y="3390" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="3415" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_noncoding_variants"><title>knowledgebase.cosmic_noncoding_variants</title><use href="#icon-database" x="1031" y="3306" width="58" height="58" aria-hidden="true"/><text x="1060" y="3390" text-anchor="middle" class="entity-title">knowledgebase.cosmic_noncoding_variants</text>
-<text x="1060" y="3415" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 3335H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3448" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="3494" width="58" height="58" aria-hidden="true"/><text x="300" y="3578" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="3603" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_targeted_variants"><title>knowledgebase.cosmic_targeted_variants</title><use href="#icon-database" x="1031" y="3494" width="58" height="58" aria-hidden="true"/><text x="1060" y="3578" text-anchor="middle" class="entity-title">knowledgebase.cosmic_targeted_variants</text>
-<text x="1060" y="3603" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 3523H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3636" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="3682" width="58" height="58" aria-hidden="true"/><text x="300" y="3766" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="3791" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_breakpoints"><title>knowledgebase.cosmic_breakpoints</title><use href="#icon-database" x="1031" y="3682" width="58" height="58" aria-hidden="true"/><text x="1060" y="3766" text-anchor="middle" class="entity-title">knowledgebase.cosmic_breakpoints</text>
-<text x="1060" y="3791" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 3711H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="3824" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="3870" width="58" height="58" aria-hidden="true"/><text x="300" y="3954" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="3979" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_structural_variants"><title>knowledgebase.cosmic_structural_variants</title><use href="#icon-database" x="1031" y="3870" width="58" height="58" aria-hidden="true"/><text x="1060" y="3954" text-anchor="middle" class="entity-title">knowledgebase.cosmic_structural_variants</text>
-<text x="1060" y="3979" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 3899H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4012" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="4058" width="58" height="58" aria-hidden="true"/><text x="300" y="4142" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="4167" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_copy_number"><title>knowledgebase.cosmic_copy_number</title><use href="#icon-database" x="1031" y="4058" width="58" height="58" aria-hidden="true"/><text x="1060" y="4142" text-anchor="middle" class="entity-title">knowledgebase.cosmic_copy_number</text>
-<text x="1060" y="4167" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 4087H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4200" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="4246" width="58" height="58" aria-hidden="true"/><text x="300" y="4330" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="4355" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_fusions"><title>knowledgebase.cosmic_fusions</title><use href="#icon-database" x="1031" y="4246" width="58" height="58" aria-hidden="true"/><text x="1060" y="4330" text-anchor="middle" class="entity-title">knowledgebase.cosmic_fusions</text>
-<text x="1060" y="4355" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 4275H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4388" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="4434" width="58" height="58" aria-hidden="true"/><text x="300" y="4518" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="4543" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_gene_expression"><title>knowledgebase.cosmic_gene_expression</title><use href="#icon-database" x="1031" y="4434" width="58" height="58" aria-hidden="true"/><text x="1060" y="4518" text-anchor="middle" class="entity-title">knowledgebase.cosmic_gene_expression</text>
-<text x="1060" y="4543" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 4463H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4576" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="4622" width="58" height="58" aria-hidden="true"/><text x="300" y="4706" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="4731" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_methylation"><title>knowledgebase.cosmic_methylation</title><use href="#icon-database" x="1031" y="4622" width="58" height="58" aria-hidden="true"/><text x="1060" y="4706" text-anchor="middle" class="entity-title">knowledgebase.cosmic_methylation</text>
-<text x="1060" y="4731" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 4651H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4764" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="4810" width="58" height="58" aria-hidden="true"/><text x="300" y="4894" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="4919" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_classifications"><title>knowledgebase.cosmic_classifications</title><use href="#icon-database" x="1031" y="4810" width="58" height="58" aria-hidden="true"/><text x="1060" y="4894" text-anchor="middle" class="entity-title">knowledgebase.cosmic_classifications</text>
-<text x="1060" y="4919" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 4839H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="4952" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="4998" width="58" height="58" aria-hidden="true"/><text x="300" y="5082" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="5107" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_classification_papers"><title>knowledgebase.cosmic_classification_papers</title><use href="#icon-database" x="1031" y="4998" width="58" height="58" aria-hidden="true"/><text x="1060" y="5082" text-anchor="middle" class="entity-title">knowledgebase.cosmic_classification_papers</text>
-<text x="1060" y="5107" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 5027H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5140" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="5186" width="58" height="58" aria-hidden="true"/><text x="300" y="5270" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="5295" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_cancer_gene_census"><title>knowledgebase.cosmic_cancer_gene_census</title><use href="#icon-database" x="1031" y="5186" width="58" height="58" aria-hidden="true"/><text x="1060" y="5270" text-anchor="middle" class="entity-title">knowledgebase.cosmic_cancer_gene_census</text>
-<text x="1060" y="5295" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 5215H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5328" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="5374" width="58" height="58" aria-hidden="true"/><text x="300" y="5458" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="5483" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_cgc_hallmarks"><title>knowledgebase.cosmic_cgc_hallmarks</title><use href="#icon-database" x="1031" y="5374" width="58" height="58" aria-hidden="true"/><text x="1060" y="5458" text-anchor="middle" class="entity-title">knowledgebase.cosmic_cgc_hallmarks</text>
-<text x="1060" y="5483" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 5403H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5516" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="5562" width="58" height="58" aria-hidden="true"/><text x="300" y="5646" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="5671" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_genes"><title>knowledgebase.cosmic_genes</title><use href="#icon-database" x="1031" y="5562" width="58" height="58" aria-hidden="true"/><text x="1060" y="5646" text-anchor="middle" class="entity-title">knowledgebase.cosmic_genes</text>
-<text x="1060" y="5671" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 5591H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5704" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="5750" width="58" height="58" aria-hidden="true"/><text x="300" y="5834" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="5859" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_transcripts"><title>knowledgebase.cosmic_transcripts</title><use href="#icon-database" x="1031" y="5750" width="58" height="58" aria-hidden="true"/><text x="1060" y="5834" text-anchor="middle" class="entity-title">knowledgebase.cosmic_transcripts</text>
-<text x="1060" y="5859" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 5779H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="5892" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="5938" width="58" height="58" aria-hidden="true"/><text x="300" y="6022" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="6047" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_census_gene_mutations"><title>knowledgebase.cosmic_census_gene_mutations</title><use href="#icon-database" x="1031" y="5938" width="58" height="58" aria-hidden="true"/><text x="1060" y="6022" text-anchor="middle" class="entity-title">knowledgebase.cosmic_census_gene_mutations</text>
-<text x="1060" y="6047" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 5967H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="6080" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="6126" width="58" height="58" aria-hidden="true"/><text x="300" y="6210" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="6235" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_resistance_mutations"><title>knowledgebase.cosmic_resistance_mutations</title><use href="#icon-database" x="1031" y="6126" width="58" height="58" aria-hidden="true"/><text x="1060" y="6210" text-anchor="middle" class="entity-title">knowledgebase.cosmic_resistance_mutations</text>
-<text x="1060" y="6235" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 6155H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="6268" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="6314" width="58" height="58" aria-hidden="true"/><text x="300" y="6398" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="6423" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_mutation_census"><title>knowledgebase.cosmic_mutation_census</title><use href="#icon-database" x="1031" y="6314" width="58" height="58" aria-hidden="true"/><text x="1060" y="6398" text-anchor="middle" class="entity-title">knowledgebase.cosmic_mutation_census</text>
-<text x="1060" y="6423" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 6343H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="6456" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="6502" width="58" height="58" aria-hidden="true"/><text x="300" y="6586" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="6611" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_signature_sbs"><title>knowledgebase.cosmic_signature_sbs</title><use href="#icon-database" x="1031" y="6502" width="58" height="58" aria-hidden="true"/><text x="1060" y="6586" text-anchor="middle" class="entity-title">knowledgebase.cosmic_signature_sbs</text>
-<text x="1060" y="6611" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 6531H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="6644" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="6690" width="58" height="58" aria-hidden="true"/><text x="300" y="6774" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="6799" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_signature_dbs"><title>knowledgebase.cosmic_signature_dbs</title><use href="#icon-database" x="1031" y="6690" width="58" height="58" aria-hidden="true"/><text x="1060" y="6774" text-anchor="middle" class="entity-title">knowledgebase.cosmic_signature_dbs</text>
-<text x="1060" y="6799" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 6719H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="6832" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="6878" width="58" height="58" aria-hidden="true"/><text x="300" y="6962" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="6987" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_signature_sv"><title>knowledgebase.cosmic_signature_sv</title><use href="#icon-database" x="1031" y="6878" width="58" height="58" aria-hidden="true"/><text x="1060" y="6962" text-anchor="middle" class="entity-title">knowledgebase.cosmic_signature_sv</text>
-<text x="1060" y="6987" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 6907H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="7020" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="7066" width="58" height="58" aria-hidden="true"/><text x="300" y="7150" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="7175" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.cosmic_actionability"><title>knowledgebase.cosmic_actionability</title><use href="#icon-database" x="1031" y="7066" width="58" height="58" aria-hidden="true"/><text x="1060" y="7150" text-anchor="middle" class="entity-title">knowledgebase.cosmic_actionability</text>
-<text x="1060" y="7175" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 7095H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="7208" class="figure-note">optional release manifest · one release → many products</text>
-<g class="entity purple" data-namespace="knowledgebase.versions"><title>knowledgebase.versions</title><use href="#icon-database" x="271" y="7254" width="58" height="58" aria-hidden="true"/><text x="300" y="7338" text-anchor="middle" class="entity-title">knowledgebase.versions</text>
-<text x="300" y="7363" text-anchor="middle" class="entity-detail">collections[].name</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.hpaexpr"><title>knowledgebase.hpaexpr</title><use href="#icon-database" x="1031" y="7254" width="58" height="58" aria-hidden="true"/><text x="1060" y="7338" text-anchor="middle" class="entity-title">knowledgebase.hpaexpr</text>
-<text x="1060" y="7363" text-anchor="middle" class="entity-detail">collection namespace (not a row key)</text>
-</g>
-<g class="purple"><path d="M600 7283H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="7396" class="figure-note">optional release manifest · one release → many products</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="4735" viewBox="0 0 726 4735" role="img" aria-labelledby="title description">
+  <title id="title">knowledgebase.versions field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="4735" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">knowledgebase.versions</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.notifications: resource.id → knowledgebase.versions: _id">
+    <g data-namespace="primary.notifications" data-field="resource.id">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="113" class="namespace">primary.notifications</text>
+    <text x="22" y="130" class="field">resource.id</text>
+    </g>
+    <g data-namespace="knowledgebase.versions" data-field="_id">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="113" class="namespace">knowledgebase.versions</text>
+    <text x="397" y="130" class="field">_id</text>
+    </g>
+    <path d="M345 117h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">conditional provenance · many → one</text>
+    <text x="15" y="174" class="context">Only knowledgebase update notifications; the notification&#x27;s own _id is derived, not a direct release ObjectId.</text>
+    <path d="M12 183H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.notification_activity_progress: {source/lane}.id → knowledgebase.versions: _id">
+    <g data-namespace="primary.notification_activity_progress" data-field="{source/lane}.id">
+      <rect x="12" y="193" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="212" class="namespace">primary.notification_activity_progress</text>
+    <text x="22" y="229" class="field">{source/lane}.id</text>
+    </g>
+    <g data-namespace="knowledgebase.versions" data-field="_id">
+      <rect x="387" y="193" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="212" class="namespace">knowledgebase.versions</text>
+    <text x="397" y="229" class="field">_id</text>
+    </g>
+    <path d="M345 216h34" class="arrow"/><path d="m373 212 8 4-8 4z" class="tip"/>
+    <text x="15" y="257" class="relation">delivery cursor · many → one</text>
+    <text x="15" y="273" class="context">Dynamic cursor lane also stores timestamp. Preserve or intentionally reset with notification deduplication state;</text>
+    <text x="15" y="289" class="context">this is not a business document reference.</text>
+    <path d="M12 298H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.hgnc_genes: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="308" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="327" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="344" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.hgnc_genes" data-field="collection namespace (not a row key)">
+      <rect x="387" y="308" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="327" class="namespace">knowledgebase.hgnc_genes</text>
+    <text x="397" y="344" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 331h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 327 8 4-8 4z" class="tip"/>
+    <text x="15" y="372" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="388" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="404" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 413H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.vep_metadata: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="423" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="442" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="459" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.vep_metadata" data-field="collection namespace (not a row key)">
+      <rect x="387" y="423" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="442" class="namespace">knowledgebase.vep_metadata</text>
+    <text x="397" y="459" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 446h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 442 8 4-8 4z" class="tip"/>
+    <text x="15" y="487" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="503" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="519" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 528H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.vep_diagrams: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="538" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="557" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="574" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.vep_diagrams" data-field="collection namespace (not a row key)">
+      <rect x="387" y="538" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="557" class="namespace">knowledgebase.vep_diagrams</text>
+    <text x="397" y="574" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 561h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 557 8 4-8 4z" class="tip"/>
+    <text x="15" y="602" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="618" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="634" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 643H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.civic_variants: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="653" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="672" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="689" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.civic_variants" data-field="collection namespace (not a row key)">
+      <rect x="387" y="653" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="672" class="namespace">knowledgebase.civic_variants</text>
+    <text x="397" y="689" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 676h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 672 8 4-8 4z" class="tip"/>
+    <text x="15" y="717" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="733" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="749" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 758H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.civic_genes: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="768" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="787" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="804" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.civic_genes" data-field="collection namespace (not a row key)">
+      <rect x="387" y="768" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="787" class="namespace">knowledgebase.civic_genes</text>
+    <text x="397" y="804" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 791h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 787 8 4-8 4z" class="tip"/>
+    <text x="15" y="832" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="848" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="864" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 873H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.onkokb: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="883" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="902" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="919" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.onkokb" data-field="collection namespace (not a row key)">
+      <rect x="387" y="883" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="902" class="namespace">knowledgebase.onkokb</text>
+    <text x="397" y="919" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 906h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 902 8 4-8 4z" class="tip"/>
+    <text x="15" y="947" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="963" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="979" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 988H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.oncokb_actionable: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="998" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1017" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1034" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.oncokb_actionable" data-field="collection namespace (not a row key)">
+      <rect x="387" y="998" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1017" class="namespace">knowledgebase.oncokb_actionable</text>
+    <text x="397" y="1034" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1021h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1017 8 4-8 4z" class="tip"/>
+    <text x="15" y="1062" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1078" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1094" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1103H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.oncokb_genes: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1113" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1132" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1149" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.oncokb_genes" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1113" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1132" class="namespace">knowledgebase.oncokb_genes</text>
+    <text x="397" y="1149" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1136h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1132 8 4-8 4z" class="tip"/>
+    <text x="15" y="1177" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1193" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1209" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1218H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.oncokb_public: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1228" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1247" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1264" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.oncokb_public" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1228" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1247" class="namespace">knowledgebase.oncokb_public</text>
+    <text x="397" y="1264" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1251h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1247 8 4-8 4z" class="tip"/>
+    <text x="15" y="1292" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1308" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1324" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1333H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.oncokb_genes_public: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1343" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1362" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1379" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.oncokb_genes_public" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1343" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1362" class="namespace">knowledgebase.oncokb_genes_public</text>
+    <text x="397" y="1379" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1366h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1362 8 4-8 4z" class="tip"/>
+    <text x="15" y="1407" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1423" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1439" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1448H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.oncokb_cancer_genes_public: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1458" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="1477" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1494" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.oncokb_cancer_genes_public" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1458" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="1477" class="namespace">knowledgebase.oncokb_cancer_genes_</text>
+    <text x="397" y="1494" class="namespace">public</text>
+    <text x="397" y="1511" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1489h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1485 8 4-8 4z" class="tip"/>
+    <text x="15" y="1539" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1555" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1571" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1580H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.clinpgx_genes_public: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1590" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1609" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1626" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.clinpgx_genes_public" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1590" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1609" class="namespace">knowledgebase.clinpgx_genes_public</text>
+    <text x="397" y="1626" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1613h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1609 8 4-8 4z" class="tip"/>
+    <text x="15" y="1654" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1670" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1686" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1695H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.brcaexchange: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1705" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1724" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1741" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.brcaexchange" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1705" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1724" class="namespace">knowledgebase.brcaexchange</text>
+    <text x="397" y="1741" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1728h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1724 8 4-8 4z" class="tip"/>
+    <text x="15" y="1769" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1785" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1801" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1810H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.iarc_tp53: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1820" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1839" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1856" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.iarc_tp53" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1820" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1839" class="namespace">knowledgebase.iarc_tp53</text>
+    <text x="397" y="1856" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1843h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1839 8 4-8 4z" class="tip"/>
+    <text x="15" y="1884" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="1900" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="1916" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 1925H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="1935" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1954" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="1971" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic" data-field="collection namespace (not a row key)">
+      <rect x="387" y="1935" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1954" class="namespace">knowledgebase.cosmic</text>
+    <text x="397" y="1971" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 1958h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1954 8 4-8 4z" class="tip"/>
+    <text x="15" y="1999" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2015" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2031" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2040H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_noncoding_variants: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2050" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="2069" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2086" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_noncoding_variants" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2050" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="2069" class="namespace">knowledgebase.cosmic_noncoding_</text>
+    <text x="397" y="2086" class="namespace">variants</text>
+    <text x="397" y="2103" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2081h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2077 8 4-8 4z" class="tip"/>
+    <text x="15" y="2131" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2147" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2163" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2172H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_targeted_variants: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2182" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="2201" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2218" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_targeted_variants" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2182" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="2201" class="namespace">knowledgebase.cosmic_targeted_</text>
+    <text x="397" y="2218" class="namespace">variants</text>
+    <text x="397" y="2235" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2213h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2209 8 4-8 4z" class="tip"/>
+    <text x="15" y="2263" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2279" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2295" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2304H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_breakpoints: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2314" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2333" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2350" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_breakpoints" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2314" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2333" class="namespace">knowledgebase.cosmic_breakpoints</text>
+    <text x="397" y="2350" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2337h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2333 8 4-8 4z" class="tip"/>
+    <text x="15" y="2378" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2394" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2410" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2419H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_structural_variants: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2429" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="2448" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2465" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_structural_variants" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2429" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="2448" class="namespace">knowledgebase.cosmic_structural_</text>
+    <text x="397" y="2465" class="namespace">variants</text>
+    <text x="397" y="2482" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2460h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2456 8 4-8 4z" class="tip"/>
+    <text x="15" y="2510" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2526" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2542" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2551H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_copy_number: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2561" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2580" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2597" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_copy_number" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2561" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2580" class="namespace">knowledgebase.cosmic_copy_number</text>
+    <text x="397" y="2597" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2584h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2580 8 4-8 4z" class="tip"/>
+    <text x="15" y="2625" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2641" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2657" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2666H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_fusions: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2676" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2695" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2712" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_fusions" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2676" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2695" class="namespace">knowledgebase.cosmic_fusions</text>
+    <text x="397" y="2712" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2699h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2695 8 4-8 4z" class="tip"/>
+    <text x="15" y="2740" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2756" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2772" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2781H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_gene_expression: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2791" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="2810" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2827" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_gene_expression" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2791" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="2810" class="namespace">knowledgebase.cosmic_gene_</text>
+    <text x="397" y="2827" class="namespace">expression</text>
+    <text x="397" y="2844" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2822h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2818 8 4-8 4z" class="tip"/>
+    <text x="15" y="2872" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="2888" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="2904" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 2913H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_methylation: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="2923" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="2942" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="2959" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_methylation" data-field="collection namespace (not a row key)">
+      <rect x="387" y="2923" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="2942" class="namespace">knowledgebase.cosmic_methylation</text>
+    <text x="397" y="2959" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 2946h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 2942 8 4-8 4z" class="tip"/>
+    <text x="15" y="2987" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3003" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3019" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3028H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_classifications: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3038" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="3057" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3074" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_classifications" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3038" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="3057" class="namespace">knowledgebase.cosmic_classifications</text>
+    <text x="397" y="3074" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3061h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3057 8 4-8 4z" class="tip"/>
+    <text x="15" y="3102" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3118" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3134" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3143H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_classification_papers: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3153" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="3172" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3189" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_classification_papers" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3153" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="3172" class="namespace">knowledgebase.cosmic_classification_</text>
+    <text x="397" y="3189" class="namespace">papers</text>
+    <text x="397" y="3206" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3184h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3180 8 4-8 4z" class="tip"/>
+    <text x="15" y="3234" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3250" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3266" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3275H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_cancer_gene_census: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3285" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="3304" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3321" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_cancer_gene_census" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3285" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="3304" class="namespace">knowledgebase.cosmic_cancer_gene_</text>
+    <text x="397" y="3321" class="namespace">census</text>
+    <text x="397" y="3338" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3316h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3312 8 4-8 4z" class="tip"/>
+    <text x="15" y="3366" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3382" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3398" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3407H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_cgc_hallmarks: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3417" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="3436" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3453" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_cgc_hallmarks" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3417" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="3436" class="namespace">knowledgebase.cosmic_cgc_hallmarks</text>
+    <text x="397" y="3453" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3440h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3436 8 4-8 4z" class="tip"/>
+    <text x="15" y="3481" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3497" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3513" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3522H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_genes: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3532" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="3551" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3568" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_genes" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3532" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="3551" class="namespace">knowledgebase.cosmic_genes</text>
+    <text x="397" y="3568" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3555h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3551 8 4-8 4z" class="tip"/>
+    <text x="15" y="3596" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3612" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3628" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3637H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_transcripts: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3647" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="3666" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3683" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_transcripts" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3647" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="3666" class="namespace">knowledgebase.cosmic_transcripts</text>
+    <text x="397" y="3683" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3670h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3666 8 4-8 4z" class="tip"/>
+    <text x="15" y="3711" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3727" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3743" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3752H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_census_gene_mutations: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3762" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="3781" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3798" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_census_gene_mutations" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3762" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="3781" class="namespace">knowledgebase.cosmic_census_gene_</text>
+    <text x="397" y="3798" class="namespace">mutations</text>
+    <text x="397" y="3815" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3793h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3789 8 4-8 4z" class="tip"/>
+    <text x="15" y="3843" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3859" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="3875" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 3884H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_resistance_mutations: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="3894" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="3913" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="3930" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_resistance_mutations" data-field="collection namespace (not a row key)">
+      <rect x="387" y="3894" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="3913" class="namespace">knowledgebase.cosmic_resistance_</text>
+    <text x="397" y="3930" class="namespace">mutations</text>
+    <text x="397" y="3947" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 3925h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 3921 8 4-8 4z" class="tip"/>
+    <text x="15" y="3975" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="3991" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4007" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4016H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_mutation_census: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="4026" width="327" height="63" rx="4" class="scope"/>
+    <text x="22" y="4045" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="4062" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_mutation_census" data-field="collection namespace (not a row key)">
+      <rect x="387" y="4026" width="327" height="63" rx="4" class="peer"/>
+    <text x="397" y="4045" class="namespace">knowledgebase.cosmic_mutation_</text>
+    <text x="397" y="4062" class="namespace">census</text>
+    <text x="397" y="4079" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 4057h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 4053 8 4-8 4z" class="tip"/>
+    <text x="15" y="4107" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="4123" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4139" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4148H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_signature_sbs: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="4158" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="4177" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="4194" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_signature_sbs" data-field="collection namespace (not a row key)">
+      <rect x="387" y="4158" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="4177" class="namespace">knowledgebase.cosmic_signature_sbs</text>
+    <text x="397" y="4194" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 4181h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 4177 8 4-8 4z" class="tip"/>
+    <text x="15" y="4222" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="4238" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4254" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4263H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_signature_dbs: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="4273" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="4292" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="4309" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_signature_dbs" data-field="collection namespace (not a row key)">
+      <rect x="387" y="4273" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="4292" class="namespace">knowledgebase.cosmic_signature_dbs</text>
+    <text x="397" y="4309" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 4296h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 4292 8 4-8 4z" class="tip"/>
+    <text x="15" y="4337" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="4353" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4369" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4378H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_signature_sv: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="4388" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="4407" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="4424" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_signature_sv" data-field="collection namespace (not a row key)">
+      <rect x="387" y="4388" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="4407" class="namespace">knowledgebase.cosmic_signature_sv</text>
+    <text x="397" y="4424" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 4411h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 4407 8 4-8 4z" class="tip"/>
+    <text x="15" y="4452" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="4468" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4484" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4493H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.cosmic_actionability: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="4503" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="4522" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="4539" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.cosmic_actionability" data-field="collection namespace (not a row key)">
+      <rect x="387" y="4503" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="4522" class="namespace">knowledgebase.cosmic_actionability</text>
+    <text x="397" y="4539" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 4526h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 4522 8 4-8 4z" class="tip"/>
+    <text x="15" y="4567" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="4583" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4599" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4608H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.versions: collections[].name → knowledgebase.hpaexpr: collection namespace (not a row key)">
+    <g data-namespace="knowledgebase.versions" data-field="collections[].name">
+      <rect x="12" y="4618" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="4637" class="namespace">knowledgebase.versions</text>
+    <text x="22" y="4654" class="field">collections[].name</text>
+    </g>
+    <g data-namespace="knowledgebase.hpaexpr" data-field="collection namespace (not a row key)">
+      <rect x="387" y="4618" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="4637" class="namespace">knowledgebase.hpaexpr</text>
+    <text x="397" y="4654" class="field">collection namespace (not a row key)</text>
+    </g>
+    <path d="M345 4641h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 4637 8 4-8 4z" class="tip"/>
+    <text x="15" y="4682" class="relation">optional release manifest · one release → many products</text>
+    <text x="15" y="4698" class="context">Applies only when this collection is named in a release manifest. The manifest does not establish a foreign key</text>
+    <text x="15" y="4714" class="context">from each provider row to versions._id. Keep source, release, build and import counts/checksums together.</text>
+    <path d="M12 4723H714" class="line" fill="none"/>
+  </g>
 </svg>

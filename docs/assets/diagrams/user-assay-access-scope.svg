@@ -2,35 +2,48 @@
   <title id="figure-title">Who can access a sample: permissions and clinical scope</title>
   <desc id="figure-description">Roles answer which actions are allowed. User scope constrains the assays and environments those actions reach. Disabling an assay group blocks new setup/ingest/assignments; existing clinical records retain their access checks.</desc>
   <defs>
-    <style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
+    <style>
+text {font-family: "DejaVu Sans", sans-serif; fill: #392f40;}
+.paper {fill: #faf8fa;} .header-bar {fill: #533b5d;}
+.figure-title {font-size: 28px; font-weight: bold; fill: #432d4d;}
+.figure-subtitle, .figure-note {fill: #514856; font-size: 17px;}
+.entity-title {font-size: 20px; font-weight: bold;} .entity-detail {font-size: 18px; fill: #443f48;}
+.edge-label {font-size: 17px; font-weight: bold; fill: currentColor;}
+.glyph {fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;}
+.connection {fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;}
+.network, .conditional {stroke-dasharray: 7 5;}
+.step-number {font-size: 13px; font-weight: bold; fill: white;}
+.panel {stroke: currentColor; stroke-width: 1; stroke-opacity: .42;}
+.blue {color: #385977;} .blue &gt; .panel {fill: #e8eef3;}
+.purple {color: #654675;} .purple &gt; .panel {fill: #f0eaf3;}
+.teal {color: #236256;} .teal &gt; .panel {fill: #e6f1ed;}
+.amber {color: #815027;} .amber &gt; .panel {fill: #f8eedf;}
+.rose {color: #854551;} .rose &gt; .panel {fill: #f6e8eb;}
+@media screen and (prefers-color-scheme: dark) {
+.paper {fill: #28252d;} .header-bar {fill: #ba95c5;}
+text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note, .figure-subtitle {fill: #e8dfe9;}
+.step-number {fill: #26232b;}
+.blue {color: #abcce7;} .blue &gt; .panel {fill: #344450;} #arrow-blue path {fill: #abcce7;}
+.purple {color: #d5b9e0;} .purple &gt; .panel {fill: #493950;} #arrow-purple path {fill: #d5b9e0;}
+.teal {color: #a3d6c4;} .teal &gt; .panel {fill: #304941;} #arrow-teal path {fill: #a3d6c4;}
+.amber {color: #edc498;} .amber &gt; .panel {fill: #4e4033;} #arrow-amber path {fill: #edc498;}
+.rose {color: #e9b6c0;} .rose &gt; .panel {fill: #503b40;} #arrow-rose path {fill: #e9b6c0;}
+}
+</style>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#385977" />
     </marker>
     <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#236256" />
     </marker>
     <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#654675" />
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#815027" />
     </marker>
     <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)" />
+      <path d="M1 1 9 5 1 9 3 5Z" fill="#854551" />
     </marker>
     <symbol id="icon-key" viewBox="0 0 24 24">
       <path d="M13 8a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM12 12l10 10M17 17l3-3M20 20l3-3M6 6h.01" class="glyph" />
@@ -52,9 +65,11 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
       <path d="M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 22v-3c0-8 18-8 18 0v3" class="glyph" />
     </symbol>
   </defs>
-  <text x="40" y="34" text-anchor="start" class="figure-title">Who can access a sample: permissions and clinical scope</text>
-  <text x="40" y="68" text-anchor="start" class="figure-subtitle">Roles answer which actions are allowed. User scope constrains the assays and environments those actions reach. Disabling an assay group blocks new</text>
-  <text x="40" y="87" text-anchor="start" class="figure-subtitle">setup/ingest/assignments; existing clinical records retain their access checks.</text>
+  <rect width="1360" height="936" rx="8" class="paper" />
+  <rect x="18" y="13" width="6" height="24" rx="2" class="header-bar" />
+  <text x="40" y="34" text-anchor="start" class="figure-title" style="font-size: 28px">Who can access a sample: permissions and clinical scope</text>
+  <text x="40" y="68" text-anchor="start" class="figure-subtitle" style="font-size: 17px">Roles answer which actions are allowed. User scope constrains the assays and environments those actions reach. Disabling an assay group blocks new</text>
+  <text x="40" y="87" text-anchor="start" class="figure-subtitle" style="font-size: 17px">setup/ingest/assignments; existing clinical records retain their access checks.</text>
   <g class="connections">
     <path d="M275 173H645" data-source="0" data-target="1" data-optional="false" marker-end="url(#arrow-purple)" class="connection purple" />
     <path d="M715 173H1085" data-source="1" data-target="2" data-optional="false" marker-end="url(#arrow-blue)" class="connection blue" />
@@ -68,105 +83,123 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
   <g data-node="0" data-left="80" data-top="139" data-right="400" data-bottom="346" class="entity purple">
     <title>Permission catalog</title>
     <use href="#icon-key" x="211" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="229" text-anchor="middle" class="entity-title">Permission catalog</text>
-    <text x="240" y="254" text-anchor="middle" class="entity-detail">Active application permission IDs</text>
-    <text x="240" y="272" text-anchor="middle" class="entity-detail">Defines supported resource</text>
-    <text x="240" y="290" text-anchor="middle" class="entity-detail">actions</text>
-    <text x="240" y="308" text-anchor="middle" class="entity-detail">Managed through bootstrap</text>
-    <text x="240" y="326" text-anchor="middle" class="entity-detail">catalog</text>
+    <rect x="60" y="200" width="360" height="150" rx="7" class="panel" />
+    <text x="240" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Permission catalog</text>
+    <text x="240" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">Active application permission IDs</text>
+    <text x="240" y="275.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">Defines supported resource</text>
+    <text x="240" y="297.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">actions</text>
+    <text x="240" y="319.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">Managed through bootstrap</text>
+    <text x="240" y="341" text-anchor="middle" class="entity-detail" style="font-size: 20px">catalog</text>
   </g>
   <g data-node="1" data-left="520" data-top="139" data-right="840" data-bottom="364" class="entity purple">
     <title>Roles</title>
     <use href="#icon-key" x="651" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="229" text-anchor="middle" class="entity-title">Roles</text>
-    <text x="680" y="254" text-anchor="middle" class="entity-detail">permissions[] reference catalog</text>
-    <text x="680" y="272" text-anchor="middle" class="entity-detail">IDs</text>
-    <text x="680" y="290" text-anchor="middle" class="entity-detail">Active role identities assigned to</text>
-    <text x="680" y="308" text-anchor="middle" class="entity-detail">user</text>
-    <text x="680" y="326" text-anchor="middle" class="entity-detail">Role color is display metadata</text>
-    <text x="680" y="344" text-anchor="middle" class="entity-detail">only</text>
+    <rect x="500" y="200" width="360" height="168" rx="7" class="panel" />
+    <text x="680" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">Roles</text>
+    <text x="680" y="254" text-anchor="middle" class="entity-detail" style="font-size: 20px">permissions[] reference catalog</text>
+    <text x="680" y="275" text-anchor="middle" class="entity-detail" style="font-size: 20px">IDs</text>
+    <text x="680" y="296" text-anchor="middle" class="entity-detail" style="font-size: 20px">Active role identities assigned to</text>
+    <text x="680" y="317" text-anchor="middle" class="entity-detail" style="font-size: 20px">user</text>
+    <text x="680" y="338" text-anchor="middle" class="entity-detail" style="font-size: 20px">Role color is display metadata</text>
+    <text x="680" y="359" text-anchor="middle" class="entity-detail" style="font-size: 20px">only</text>
   </g>
   <g data-node="2" data-left="960" data-top="139" data-right="1280" data-bottom="310" class="entity blue">
     <title>User account</title>
     <use href="#icon-user" x="1091" y="144" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="229" text-anchor="middle" class="entity-title">User account</text>
-    <text x="1120" y="254" text-anchor="middle" class="entity-detail">roles[] + active account</text>
-    <text x="1120" y="272" text-anchor="middle" class="entity-detail">assay_access[]: assay + environments</text>
-    <text x="1120" y="290" text-anchor="middle" class="entity-detail">asp_groups[]: additional restriction</text>
+    <rect x="940" y="200" width="360" height="102" rx="7" class="panel" />
+    <text x="1120" y="229" text-anchor="middle" class="entity-title" style="font-size: 22px">User account</text>
+    <text x="1120" y="251" text-anchor="middle" class="entity-detail" style="font-size: 17px">roles[] + active account</text>
+    <text x="1120" y="272" text-anchor="middle" class="entity-detail" style="font-size: 17px">assay_access[]: assay + environments</text>
+    <text x="1120" y="293" text-anchor="middle" class="entity-detail" style="font-size: 17px">asp_groups[]: additional restriction</text>
   </g>
   <g data-node="3" data-left="80" data-top="448" data-right="400" data-bottom="637" class="entity blue">
     <title>Assay group registry</title>
     <use href="#icon-sample" x="211" y="453" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="538" text-anchor="middle" class="entity-title">Assay group registry</text>
-    <text x="240" y="563" text-anchor="middle" class="entity-detail">Stable group identity</text>
-    <text x="240" y="581" text-anchor="middle" class="entity-detail">New assignments require active</text>
-    <text x="240" y="599" text-anchor="middle" class="entity-detail">group</text>
-    <text x="240" y="617" text-anchor="middle" class="entity-detail">Group is not a permission grant</text>
+    <rect x="60" y="509" width="360" height="132" rx="7" class="panel" />
+    <text x="240" y="538" text-anchor="middle" class="entity-title" style="font-size: 22px">Assay group registry</text>
+    <text x="240" y="563" text-anchor="middle" class="entity-detail" style="font-size: 20px">Stable group identity</text>
+    <text x="240" y="586" text-anchor="middle" class="entity-detail" style="font-size: 20px">New assignments require active</text>
+    <text x="240" y="609" text-anchor="middle" class="entity-detail" style="font-size: 20px">group</text>
+    <text x="240" y="632" text-anchor="middle" class="entity-detail" style="font-size: 20px">Group is not a permission grant</text>
   </g>
   <g data-node="4" data-left="520" data-top="448" data-right="840" data-bottom="619" class="entity blue">
     <title>Assay · ASP</title>
     <use href="#icon-sample" x="651" y="453" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="538" text-anchor="middle" class="entity-title">Assay · ASP</text>
-    <text x="680" y="563" text-anchor="middle" class="entity-detail">Assay ID and registered group</text>
-    <text x="680" y="581" text-anchor="middle" class="entity-detail">Clinical resource context</text>
-    <text x="680" y="599" text-anchor="middle" class="entity-detail">Sample belongs to its assay</text>
+    <rect x="500" y="509" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="538" text-anchor="middle" class="entity-title" style="font-size: 22px">Assay · ASP</text>
+    <text x="680" y="563" text-anchor="middle" class="entity-detail" style="font-size: 20px">Assay ID and registered group</text>
+    <text x="680" y="587" text-anchor="middle" class="entity-detail" style="font-size: 20px">Clinical resource context</text>
+    <text x="680" y="611" text-anchor="middle" class="entity-detail" style="font-size: 20px">Sample belongs to its assay</text>
   </g>
   <g data-node="5" data-left="960" data-top="448" data-right="1280" data-bottom="637" class="entity purple">
     <title>Sample / configuration</title>
     <use href="#icon-settings" x="1091" y="453" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="538" text-anchor="middle" class="entity-title">Sample / configuration</text>
-    <text x="1120" y="563" text-anchor="middle" class="entity-detail">Requested action and environment</text>
-    <text x="1120" y="581" text-anchor="middle" class="entity-detail">Assay ID and group context</text>
-    <text x="1120" y="599" text-anchor="middle" class="entity-detail">Server resolves protected</text>
-    <text x="1120" y="617" text-anchor="middle" class="entity-detail">resource</text>
+    <rect x="940" y="509" width="360" height="131" rx="7" class="panel" />
+    <text x="1120" y="538" text-anchor="middle" class="entity-title" style="font-size: 22px">Sample / configuration</text>
+    <text x="1120" y="562" text-anchor="middle" class="entity-detail" style="font-size: 19px">Requested action and environment</text>
+    <text x="1120" y="585" text-anchor="middle" class="entity-detail" style="font-size: 19px">Assay ID and group context</text>
+    <text x="1120" y="608" text-anchor="middle" class="entity-detail" style="font-size: 19px">Server resolves protected</text>
+    <text x="1120" y="631" text-anchor="middle" class="entity-detail" style="font-size: 19px">resource</text>
   </g>
   <g data-node="6" data-left="80" data-top="721" data-right="400" data-bottom="892" class="entity purple">
     <title>Explicit policy conditions</title>
     <use href="#icon-settings" x="211" y="726" width="58" height="58" aria-hidden="true" />
-    <text x="240" y="811" text-anchor="middle" class="entity-title">Explicit policy conditions</text>
-    <text x="240" y="836" text-anchor="middle" class="entity-detail">Known permission and active role</text>
-    <text x="240" y="854" text-anchor="middle" class="entity-detail">User scope checked by API policy</text>
-    <text x="240" y="872" text-anchor="middle" class="entity-detail">Explicit superuser handling</text>
+    <rect x="60" y="782" width="360" height="111" rx="7" class="panel" />
+    <text x="240" y="811" text-anchor="middle" class="entity-title" style="font-size: 22px">Explicit policy conditions</text>
+    <text x="240" y="836" text-anchor="middle" class="entity-detail" style="font-size: 20px">Known permission and active role</text>
+    <text x="240" y="860" text-anchor="middle" class="entity-detail" style="font-size: 20px">User scope checked by API policy</text>
+    <text x="240" y="884" text-anchor="middle" class="entity-detail" style="font-size: 20px">Explicit superuser handling</text>
   </g>
   <g data-node="7" data-left="520" data-top="721" data-right="840" data-bottom="892" class="entity blue">
     <title>Authorization decision</title>
     <use href="#icon-shield" x="651" y="726" width="58" height="58" aria-hidden="true" />
-    <text x="680" y="811" text-anchor="middle" class="entity-title">Authorization decision</text>
-    <text x="680" y="836" text-anchor="middle" class="entity-detail">Permission + resource scope</text>
-    <text x="680" y="854" text-anchor="middle" class="entity-detail">Allow → execute typed operation</text>
-    <text x="680" y="872" text-anchor="middle" class="entity-detail">Deny → structured API response</text>
+    <rect x="500" y="782" width="360" height="111" rx="7" class="panel" />
+    <text x="680" y="811" text-anchor="middle" class="entity-title" style="font-size: 22px">Authorization decision</text>
+    <text x="680" y="836" text-anchor="middle" class="entity-detail" style="font-size: 20px">Permission + resource scope</text>
+    <text x="680" y="860" text-anchor="middle" class="entity-detail" style="font-size: 20px">Allow → execute typed operation</text>
+    <text x="680" y="884" text-anchor="middle" class="entity-detail" style="font-size: 20px">Deny → structured API response</text>
   </g>
   <g data-node="8" data-left="960" data-top="721" data-right="1280" data-bottom="892" class="entity blue">
     <title>UI and traceability</title>
     <use href="#icon-layers" x="1091" y="726" width="58" height="58" aria-hidden="true" />
-    <text x="1120" y="811" text-anchor="middle" class="entity-title">UI and traceability</text>
-    <text x="1120" y="836" text-anchor="middle" class="entity-detail">UI hides unavailable actions</text>
-    <text x="1120" y="854" text-anchor="middle" class="entity-detail">API remains the security boundary</text>
-    <text x="1120" y="872" text-anchor="middle" class="entity-detail">Record applicable audit events</text>
+    <rect x="940" y="782" width="360" height="108" rx="7" class="panel" />
+    <text x="1120" y="811" text-anchor="middle" class="entity-title" style="font-size: 22px">UI and traceability</text>
+    <text x="1120" y="835" text-anchor="middle" class="entity-detail" style="font-size: 19px">UI hides unavailable actions</text>
+    <text x="1120" y="858" text-anchor="middle" class="entity-detail" style="font-size: 19px">API remains the security boundary</text>
+    <text x="1120" y="881" text-anchor="middle" class="entity-detail" style="font-size: 19px">Record applicable audit events</text>
   </g>
   <g data-edge="0" class="relationship purple">
-    <text x="460" y="156" text-anchor="middle" class="edge-label">grants</text>
+    <rect x="425.64" y="141" width="68.72" height="20" rx="3" class="paper" />
+    <text x="460" y="156" text-anchor="middle" class="edge-label" style="font-size: 16px;">grants</text>
   </g>
   <g data-edge="1" class="relationship blue">
-    <text x="900" y="156" text-anchor="middle" class="edge-label">assigned</text>
+    <rect x="854.75" y="141" width="90.5" height="20" rx="3" class="paper" />
+    <text x="900" y="156" text-anchor="middle" class="edge-label" style="font-size: 16px;">assigned</text>
   </g>
   <g data-edge="2" class="relationship purple">
-    <text x="1215" y="420" text-anchor="middle" class="edge-label">scope check</text>
+    <rect x="1155.12" y="405" width="119.77" height="20" rx="3" class="paper" />
+    <text x="1215" y="420" text-anchor="middle" class="edge-label" style="font-size: 16px;">scope check</text>
   </g>
   <g data-edge="3" class="relationship blue">
-    <text x="460" y="465" text-anchor="middle" class="edge-label">groups</text>
+    <rect x="423.64" y="450" width="72.72" height="20" rx="3" class="paper" />
+    <text x="460" y="465" text-anchor="middle" class="edge-label" style="font-size: 16px;">groups</text>
   </g>
   <g data-edge="4" class="relationship purple">
-    <text x="900" y="465" text-anchor="middle" class="edge-label">context</text>
+    <rect x="860.81" y="450" width="78.38" height="20" rx="3" class="paper" />
+    <text x="900" y="465" text-anchor="middle" class="edge-label" style="font-size: 16px;">context</text>
   </g>
   <g data-edge="5" class="relationship blue">
-    <text x="995" y="679" text-anchor="middle" class="edge-label">evaluate action against</text>
-    <text x="995" y="693" text-anchor="middle" class="edge-label">principal</text>
+    <rect x="883.82" y="664" width="222.36" height="20" rx="3" class="paper" />
+    <text x="995" y="679" text-anchor="middle" class="edge-label" style="font-size: 16px;">evaluate action against</text>
+    <rect x="950.54" y="678" width="88.92" height="20" rx="3" class="paper" />
+    <text x="995" y="693" text-anchor="middle" class="edge-label" style="font-size: 16px;">principal</text>
   </g>
   <g data-edge="6" class="relationship blue">
-    <text x="460" y="738" text-anchor="middle" class="edge-label">enforces</text>
+    <rect x="416.01" y="723" width="87.98" height="20" rx="3" class="paper" />
+    <text x="460" y="738" text-anchor="middle" class="edge-label" style="font-size: 16px;">enforces</text>
   </g>
   <g data-edge="7" class="relationship blue">
-    <text x="900" y="738" text-anchor="middle" class="edge-label">result</text>
+    <rect x="868.59" y="723" width="62.81" height="20" rx="3" class="paper" />
+    <text x="900" y="738" text-anchor="middle" class="edge-label" style="font-size: 16px;">result</text>
   </g>
 </svg>

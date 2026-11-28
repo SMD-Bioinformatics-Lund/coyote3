@@ -91,11 +91,11 @@ Screenshots must show the current interface and synthetic data.
 
 ### Relational diagrams
 
-Maintain reviewed SVGs in `docs/assets/diagrams/`. Use a diagram only when it explains
-a relationship or workflow more clearly than text. Keep labels readable at page
-width, distinguish optional paths, and explain the key point beside it. The site
-provides **Expand diagram** for detail. Do not introduce artwork generators or
-cosmetic tests.
+Keep reviewed SVGs in `docs/assets/diagrams/` and name each file for the operation or relationship it explains. Start with the decision the reader needs to make. Show the responsible service, the input or identity it uses, the result it produces and any failure or optional path that changes the outcome.
+
+Label connectors with their direction and meaning. In collection diagrams, give both namespaces, the exact field on each side, the reference type and its cardinality. Distinguish optional paths with a label or line pattern as well as colour. A caption should explain how to read the result.
+
+Use selectable text, vector strokes, a descriptive SVG title and an accessible description. Inspect the figure at guide width and at its intended print size. Keep identifiers legible, leave room around labels and verify the arrowheads and contrast in light, dark and monochrome views. The site's **Expand diagram** control supports inspecting larger inventories. Maintain the reviewed SVG directly.
 
 ### Schema and permission catalogs
 

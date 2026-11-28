@@ -1,78 +1,131 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1256" viewBox="0 0 1360 1256" role="img" aria-labelledby="title description">
-<title id="title">primary.anno_vep field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">primary.anno_vep</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity blue" data-namespace="primary.variants"><title>primary.variants</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.variants</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">sample build + allele hash + sample VEP release</text>
-</g>
-<g class="entity purple" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">genome_build + simple_id_hash + vep_version</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">composite lookup · many → one</text>
-<g class="entity purple" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">vep_version</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.vep_metadata"><title>knowledgebase.vep_metadata</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">knowledgebase.vep_metadata</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">vep_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">release lookup · many → one</text>
-<g class="entity purple" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">CSQ[].HGNC_ID</text>
-</g>
-<g class="entity blue" data-namespace="knowledgebase.hgnc_genes"><title>knowledgebase.hgnc_genes</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">knowledgebase.hgnc_genes</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">hgnc_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">vocabulary lookup · many ↔ many</text>
-<g class="entity blue" data-namespace="primary.variants"><title>primary.variants</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">primary.variants</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">selected_csq_feature</text>
-</g>
-<g class="entity purple" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">CSQ[].Feature</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">conditional lookup · many → one</text>
-<g class="entity blue" data-namespace="primary.annotation"><title>primary.annotation</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.annotation</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">transcript</text>
-</g>
-<g class="entity purple" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">CSQ[].Feature</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">enrichment lookup · many ↔ many</text>
-<g class="entity blue" data-namespace="knowledgebase.hgnc_genes"><title>knowledgebase.hgnc_genes</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">knowledgebase.hgnc_genes</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">ensembl_mane_select + refseq_mane_select +</text>
-<text x="300" y="1177" text-anchor="middle" class="entity-detail">ensembl_mane_plus_clinical + refseq_mane_plus_clinical</text>
-</g>
-<g class="entity purple" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">CSQ[].Feature</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1210" class="figure-note">transcript vocabulary · many ↔ many</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="790" viewBox="0 0 726 790" role="img" aria-labelledby="title description">
+  <title id="title">primary.anno_vep field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="790" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">primary.anno_vep</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.variants: sample genome_build + simple_id_hash + sample database_versions.vep → primary.anno_vep: genome_build + simple_id_hash + vep_version">
+    <g data-namespace="primary.variants" data-field="sample genome_build + simple_id_hash + sample database_versions.vep">
+      <rect x="12" y="94" width="327" height="63" rx="4" class="peer"/>
+    <text x="22" y="113" class="namespace">primary.variants</text>
+    <text x="22" y="130" class="field">sample genome_build + simple_id_hash +</text>
+    <text x="22" y="147" class="field">sample database_versions.vep</text>
+    </g>
+    <g data-namespace="primary.anno_vep" data-field="genome_build + simple_id_hash + vep_version">
+      <rect x="387" y="94" width="327" height="63" rx="4" class="scope"/>
+    <text x="397" y="113" class="namespace">primary.anno_vep</text>
+    <text x="397" y="130" class="field">genome_build + simple_id_hash +</text>
+    <text x="397" y="147" class="field">vep_version</text>
+    </g>
+    <path d="M345 125h34" class="arrow"/><path d="m373 121 8 4-8 4z" class="tip"/>
+    <text x="15" y="175" class="relation">composite lookup · many → one</text>
+    <text x="15" y="191" class="context">Use the owning sample’s verified build and VEP release. Validate simple_id as well.</text>
+    <path d="M12 200H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.anno_vep: vep_version → knowledgebase.vep_metadata: vep_id">
+    <g data-namespace="primary.anno_vep" data-field="vep_version">
+      <rect x="12" y="210" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="229" class="namespace">primary.anno_vep</text>
+    <text x="22" y="246" class="field">vep_version</text>
+    </g>
+    <g data-namespace="knowledgebase.vep_metadata" data-field="vep_id">
+      <rect x="387" y="210" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="229" class="namespace">knowledgebase.vep_metadata</text>
+    <text x="397" y="246" class="field">vep_id</text>
+    </g>
+    <path d="M345 233h34" class="arrow"/><path d="m373 229 8 4-8 4z" class="tip"/>
+    <text x="15" y="274" class="relation">release lookup · many → one</text>
+    <text x="15" y="290" class="context">Canonical VEP version used to interpret consequence codes and transcript provenance.</text>
+    <path d="M12 299H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.anno_vep: CSQ[].HGNC_ID → knowledgebase.hgnc_genes: hgnc_id">
+    <g data-namespace="primary.anno_vep" data-field="CSQ[].HGNC_ID">
+      <rect x="12" y="309" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="328" class="namespace">primary.anno_vep</text>
+    <text x="22" y="345" class="field">CSQ[].HGNC_ID</text>
+    </g>
+    <g data-namespace="knowledgebase.hgnc_genes" data-field="hgnc_id">
+      <rect x="387" y="309" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="328" class="namespace">knowledgebase.hgnc_genes</text>
+    <text x="397" y="345" class="field">hgnc_id</text>
+    </g>
+    <path d="M345 332h34" class="arrow"/><path d="m373 328 8 4-8 4z" class="tip"/>
+    <text x="15" y="373" class="relation">vocabulary lookup · many ↔ many</text>
+    <text x="15" y="389" class="context">Optional transcript-level HGNC identity. SYMBOL is a display/matching symbol, not an ObjectId.</text>
+    <path d="M12 398H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.variants: selected_csq_feature → primary.anno_vep: CSQ[].Feature">
+    <g data-namespace="primary.variants" data-field="selected_csq_feature">
+      <rect x="12" y="408" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="427" class="namespace">primary.variants</text>
+    <text x="22" y="444" class="field">selected_csq_feature</text>
+    </g>
+    <g data-namespace="primary.anno_vep" data-field="CSQ[].Feature">
+      <rect x="387" y="408" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="427" class="namespace">primary.anno_vep</text>
+    <text x="397" y="444" class="field">CSQ[].Feature</text>
+    </g>
+    <path d="M345 431h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 427 8 4-8 4z" class="tip"/>
+    <text x="15" y="472" class="relation">conditional lookup · many → one</text>
+    <text x="15" y="488" class="context">Select within the already resolved variant/version vault record; a transcript name alone is not a unique vault key.</text>
+    <path d="M12 497H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.annotation: transcript → primary.anno_vep: CSQ[].Feature">
+    <g data-namespace="primary.annotation" data-field="transcript">
+      <rect x="12" y="507" width="327" height="46" rx="4" class="peer"/>
+    <text x="22" y="526" class="namespace">primary.annotation</text>
+    <text x="22" y="543" class="field">transcript</text>
+    </g>
+    <g data-namespace="primary.anno_vep" data-field="CSQ[].Feature">
+      <rect x="387" y="507" width="327" height="46" rx="4" class="scope"/>
+    <text x="397" y="526" class="namespace">primary.anno_vep</text>
+    <text x="397" y="543" class="field">CSQ[].Feature</text>
+    </g>
+    <path d="M345 530h34" class="arrow"/><path d="m373 526 8 4-8 4z" class="tip"/>
+    <text x="15" y="571" class="relation">enrichment lookup · many ↔ many</text>
+    <text x="15" y="587" class="context">Resolve the correct genome build, genomic identity and VEP release first, then the matching transcript.</text>
+    <text x="15" y="603" class="context">Annotation does not store anno_vep._id.</text>
+    <path d="M12 612H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="knowledgebase.hgnc_genes: ensembl_mane_select + refseq_mane_select + ensembl_mane_plus_clinical + refseq_mane_plus_clinical → primary.anno_vep: CSQ[].Feature">
+    <g data-namespace="knowledgebase.hgnc_genes" data-field="ensembl_mane_select + refseq_mane_select + ensembl_mane_plus_clinical + refseq_mane_plus_clinical">
+      <rect x="12" y="622" width="327" height="97" rx="4" class="peer"/>
+    <text x="22" y="641" class="namespace">knowledgebase.hgnc_genes</text>
+    <text x="22" y="658" class="field">ensembl_mane_select +</text>
+    <text x="22" y="675" class="field">refseq_mane_select +</text>
+    <text x="22" y="692" class="field">ensembl_mane_plus_clinical +</text>
+    <text x="22" y="709" class="field">refseq_mane_plus_clinical</text>
+    </g>
+    <g data-namespace="primary.anno_vep" data-field="CSQ[].Feature">
+      <rect x="387" y="622" width="327" height="97" rx="4" class="scope"/>
+    <text x="397" y="641" class="namespace">primary.anno_vep</text>
+    <text x="397" y="658" class="field">CSQ[].Feature</text>
+    </g>
+    <path d="M345 670h34" class="arrow"/><path d="m373 666 8 4-8 4z" class="tip"/>
+    <text x="15" y="737" class="relation">transcript vocabulary · many ↔ many</text>
+    <text x="15" y="753" class="context">Transcript accessions guide selection/enrichment. Matching depends on accession versions and the selected VEP</text>
+    <text x="15" y="769" class="context">record, not a global transcript ObjectId.</text>
+    <path d="M12 778H714" class="line" fill="none"/>
+  </g>
 </svg>

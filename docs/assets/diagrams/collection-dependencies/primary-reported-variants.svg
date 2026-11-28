@@ -1,109 +1,193 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1990" viewBox="0 0 1360 1990" role="img" aria-labelledby="title description">
-<title id="title">primary.reported_variants field dependencies</title>
-<desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
-<defs>
-<style>:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}
-text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink);text-rendering:optimizeLegibility}
-.figure-title{font-size:23px;font-weight:650;letter-spacing:-.45px}
-.figure-subtitle{font-size:13px;fill:var(--muted)}
-.entity-title{font-size:14px;font-weight:650}
-.entity-detail{font-size:12.5px;fill:var(--muted)}
-.edge-label{font-size:11.5px;font-weight:550;fill:currentColor}
-.figure-note{font-size:12px;fill:var(--muted)}
-.blue{color:var(--blue)}.teal{color:var(--teal)}.purple{color:var(--purple)}.amber{color:var(--amber)}.rose{color:var(--rose)}
-.glyph{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.connection{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.network,.conditional{stroke-dasharray:5 5}
-.step-number{font-size:10px;font-weight:700;fill:var(--badge-ink)}
-@media(prefers-color-scheme:dark){:root{--ink:#e2ecf8;--muted:#afc2d9;--blue:#77b7f0;--teal:#63cdae;--purple:#baa3ed;--amber:#edb46b;--rose:#f390a7;--badge-ink:#112235}}
-@media print{:root{--ink:#213951;--muted:#49617a;--blue:#2875b8;--teal:#17846b;--purple:#7960b2;--amber:#9d5b12;--rose:#c04a65;--badge-ink:#fff}}</style>
-<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--blue)"/></marker>
-<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--teal)"/></marker>
-<marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--purple)"/></marker>
-<marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--amber)"/></marker>
-<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9 3 5Z" fill="var(--rose)"/></marker>
-<symbol id="icon-database" viewBox="0 0 24 24"><path class="glyph" d="M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
-</defs>
-<text x="40" y="36" class="figure-title">primary.reported_variants</text>
-<text x="40" y="68" class="figure-subtitle">Source field → target key · See the relationship table for conditions and migration rules.</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="110" width="58" height="58" aria-hidden="true"/><text x="300" y="194" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="219" text-anchor="middle" class="entity-detail">sample_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.samples"><title>primary.samples</title><use href="#icon-database" x="1031" y="110" width="58" height="58" aria-hidden="true"/><text x="1060" y="194" text-anchor="middle" class="entity-title">primary.samples</text>
-<text x="1060" y="219" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 139H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="252" class="figure-note">BSON ObjectId · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="298" width="58" height="58" aria-hidden="true"/><text x="300" y="382" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="407" text-anchor="middle" class="entity-detail">report_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.reports"><title>primary.reports</title><use href="#icon-database" x="1031" y="298" width="58" height="58" aria-hidden="true"/><text x="1060" y="382" text-anchor="middle" class="entity-title">primary.reports</text>
-<text x="1060" y="407" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 327H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="440" class="figure-note">BSON ObjectId · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="486" width="58" height="58" aria-hidden="true"/><text x="300" y="570" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="595" text-anchor="middle" class="entity-detail">report_id</text>
-</g>
-<g class="entity blue" data-namespace="primary.reports"><title>primary.reports</title><use href="#icon-database" x="1031" y="486" width="58" height="58" aria-hidden="true"/><text x="1060" y="570" text-anchor="middle" class="entity-title">primary.reports</text>
-<text x="1060" y="595" text-anchor="middle" class="entity-detail">report_id</text>
-</g>
-<g class="purple"><path d="M600 515H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="628" class="figure-note">business key · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="674" width="58" height="58" aria-hidden="true"/><text x="300" y="758" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="783" text-anchor="middle" class="entity-detail">var_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.variants"><title>primary.variants</title><use href="#icon-database" x="1031" y="674" width="58" height="58" aria-hidden="true"/><text x="1060" y="758" text-anchor="middle" class="entity-title">primary.variants</text>
-<text x="1060" y="783" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 703H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="816" class="figure-note">optional polymorphic reference · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">var_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.cnvs"><title>primary.cnvs</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.cnvs</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1004" class="figure-note">optional polymorphic reference · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="1050" width="58" height="58" aria-hidden="true"/><text x="300" y="1134" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="1159" text-anchor="middle" class="entity-detail">var_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.translocations"><title>primary.translocations</title><use href="#icon-database" x="1031" y="1050" width="58" height="58" aria-hidden="true"/><text x="1060" y="1134" text-anchor="middle" class="entity-title">primary.translocations</text>
-<text x="1060" y="1159" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1079H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1192" class="figure-note">optional polymorphic reference · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="1238" width="58" height="58" aria-hidden="true"/><text x="300" y="1322" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="1347" text-anchor="middle" class="entity-detail">var_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.fusions"><title>primary.fusions</title><use href="#icon-database" x="1031" y="1238" width="58" height="58" aria-hidden="true"/><text x="1060" y="1322" text-anchor="middle" class="entity-title">primary.fusions</text>
-<text x="1060" y="1347" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1267H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1380" class="figure-note">optional polymorphic reference · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="1426" width="58" height="58" aria-hidden="true"/><text x="300" y="1510" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="1535" text-anchor="middle" class="entity-detail">annotation_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.annotation"><title>primary.annotation</title><use href="#icon-database" x="1031" y="1426" width="58" height="58" aria-hidden="true"/><text x="1060" y="1510" text-anchor="middle" class="entity-title">primary.annotation</text>
-<text x="1060" y="1535" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1455H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1568" class="figure-note">optional provenance · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="1614" width="58" height="58" aria-hidden="true"/><text x="300" y="1698" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="1723" text-anchor="middle" class="entity-detail">annotation_text_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.annotation"><title>primary.annotation</title><use href="#icon-database" x="1031" y="1614" width="58" height="58" aria-hidden="true"/><text x="1060" y="1698" text-anchor="middle" class="entity-title">primary.annotation</text>
-<text x="1060" y="1723" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1643H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1756" class="figure-note">optional provenance · many → one</text>
-<g class="entity purple" data-namespace="primary.reported_variants"><title>primary.reported_variants</title><use href="#icon-database" x="271" y="1802" width="58" height="58" aria-hidden="true"/><text x="300" y="1886" text-anchor="middle" class="entity-title">primary.reported_variants</text>
-<text x="300" y="1911" text-anchor="middle" class="entity-detail">sample_comment_oid</text>
-</g>
-<g class="entity blue" data-namespace="primary.sample_comments"><title>primary.sample_comments</title><use href="#icon-database" x="1031" y="1802" width="58" height="58" aria-hidden="true"/><text x="1060" y="1886" text-anchor="middle" class="entity-title">primary.sample_comments</text>
-<text x="1060" y="1911" text-anchor="middle" class="entity-detail">_id</text>
-</g>
-<g class="purple"><path d="M600 1831H760" class="connection" marker-end="url(#arrow-purple)"/></g>
-<text x="40" y="1944" class="figure-note">optional provenance · many → one</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="726" height="1166" viewBox="0 0 726 1166" role="img" aria-labelledby="title description">
+  <title id="title">primary.reported_variants field dependencies</title>
+  <desc id="description">Each arrow goes from the stored source field to its referenced key or lookup target. Arrows are not MongoDB foreign-key constraints.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #3b3240; }
+    .paper { fill: #faf8fa; } .line { stroke: #c7beca; }
+    .heading { font-size: 20px; font-weight: bold; fill: #432f4e; }
+    .guide, .context { font-size: 12px; fill: #504953; }
+    .column { font-size: 12px; fill: #fff; font-weight: bold; }
+    .scope { fill: #ebe4ee; } .peer { fill: #e7efec; }
+    .namespace { font-size: 14px; font-weight: bold; }
+    .field { font: 13px "DejaVu Sans Mono", monospace; }
+    .relation { font-size: 12px; font-weight: bold; fill: #494055; }
+    .arrow { stroke: #63526b; stroke-width: 1.7; fill: none; }
+    .tip { fill: #63526b; }
+    @media screen and (prefers-color-scheme: dark) {
+      .paper { fill: #27242c; } .scope { fill: #42354c; } .peer { fill: #2c4541; }
+      text, .heading, .relation { fill: #f5eff7; } .guide, .context { fill: #e1dce4; }
+      .line { stroke: #605667; } .arrow { stroke: #dbccdf; } .tip { fill: #dbccdf; }
+    }
+  </style>
+  <rect width="726" height="1166" rx="7" class="paper"/>
+    <text x="14" y="28" class="heading">primary.reported_variants</text>
+    <text x="14" y="49" class="guide">Arrows point from a stored field to its referenced key or lookup target.</text>
+  <rect x="12" y="61" width="702" height="26" rx="3" fill="#513d5c"/>
+    <text x="22" y="79" class="column">Source collection and field</text>
+    <text x="397" y="79" class="column">Target collection and key</text>
+  <g aria-label="primary.reported_variants: sample_oid → primary.samples: _id">
+    <g data-namespace="primary.reported_variants" data-field="sample_oid">
+      <rect x="12" y="94" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="113" class="namespace">primary.reported_variants</text>
+    <text x="22" y="130" class="field">sample_oid</text>
+    </g>
+    <g data-namespace="primary.samples" data-field="_id">
+      <rect x="387" y="94" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="113" class="namespace">primary.samples</text>
+    <text x="397" y="130" class="field">_id</text>
+    </g>
+    <path d="M345 117h34" class="arrow"/><path d="m373 113 8 4-8 4z" class="tip"/>
+    <text x="15" y="158" class="relation">BSON ObjectId · many → one</text>
+    <text x="15" y="174" class="context">Stored owner reference; sample_name is display/search provenance, not the identity join.</text>
+    <path d="M12 183H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: report_oid → primary.reports: _id">
+    <g data-namespace="primary.reported_variants" data-field="report_oid">
+      <rect x="12" y="193" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="212" class="namespace">primary.reported_variants</text>
+    <text x="22" y="229" class="field">report_oid</text>
+    </g>
+    <g data-namespace="primary.reports" data-field="_id">
+      <rect x="387" y="193" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="212" class="namespace">primary.reports</text>
+    <text x="397" y="229" class="field">_id</text>
+    </g>
+    <path d="M345 216h34" class="arrow"/><path d="m373 212 8 4-8 4z" class="tip"/>
+    <text x="15" y="257" class="relation">BSON ObjectId · many → one</text>
+    <text x="15" y="273" class="context">Exact report owner, accompanied by report_id and report_num. Never rebuild saved findings by querying current</text>
+    <text x="15" y="289" class="context">annotations.</text>
+    <path d="M12 298H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: report_id → primary.reports: report_id">
+    <g data-namespace="primary.reported_variants" data-field="report_id">
+      <rect x="12" y="308" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="327" class="namespace">primary.reported_variants</text>
+    <text x="22" y="344" class="field">report_id</text>
+    </g>
+    <g data-namespace="primary.reports" data-field="report_id">
+      <rect x="387" y="308" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="327" class="namespace">primary.reports</text>
+    <text x="397" y="344" class="field">report_id</text>
+    </g>
+    <path d="M345 331h34" class="arrow"/><path d="m373 327 8 4-8 4z" class="tip"/>
+    <text x="15" y="372" class="relation">business key · many → one</text>
+    <text x="15" y="388" class="context">Human/report export identity; retain together with report_oid and sample_oid.</text>
+    <path d="M12 397H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: var_oid → primary.variants: _id">
+    <g data-namespace="primary.reported_variants" data-field="var_oid">
+      <rect x="12" y="407" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="426" class="namespace">primary.reported_variants</text>
+    <text x="22" y="443" class="field">var_oid</text>
+    </g>
+    <g data-namespace="primary.variants" data-field="_id">
+      <rect x="387" y="407" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="426" class="namespace">primary.variants</text>
+    <text x="397" y="443" class="field">_id</text>
+    </g>
+    <path d="M345 430h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 426 8 4-8 4z" class="tip"/>
+    <text x="15" y="471" class="relation">optional polymorphic reference · many → one</text>
+    <text x="15" y="487" class="context">Target depends on analysis_type/finding_type. Snapshot-only measurements can have no var_oid; preserve the</text>
+    <text x="15" y="503" class="context">captured result.</text>
+    <path d="M12 512H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: var_oid → primary.cnvs: _id">
+    <g data-namespace="primary.reported_variants" data-field="var_oid">
+      <rect x="12" y="522" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="541" class="namespace">primary.reported_variants</text>
+    <text x="22" y="558" class="field">var_oid</text>
+    </g>
+    <g data-namespace="primary.cnvs" data-field="_id">
+      <rect x="387" y="522" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="541" class="namespace">primary.cnvs</text>
+    <text x="397" y="558" class="field">_id</text>
+    </g>
+    <path d="M345 545h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 541 8 4-8 4z" class="tip"/>
+    <text x="15" y="586" class="relation">optional polymorphic reference · many → one</text>
+    <text x="15" y="602" class="context">Target depends on analysis_type/finding_type. Snapshot-only measurements can have no var_oid; preserve the</text>
+    <text x="15" y="618" class="context">captured result.</text>
+    <path d="M12 627H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: var_oid → primary.translocations: _id">
+    <g data-namespace="primary.reported_variants" data-field="var_oid">
+      <rect x="12" y="637" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="656" class="namespace">primary.reported_variants</text>
+    <text x="22" y="673" class="field">var_oid</text>
+    </g>
+    <g data-namespace="primary.translocations" data-field="_id">
+      <rect x="387" y="637" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="656" class="namespace">primary.translocations</text>
+    <text x="397" y="673" class="field">_id</text>
+    </g>
+    <path d="M345 660h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 656 8 4-8 4z" class="tip"/>
+    <text x="15" y="701" class="relation">optional polymorphic reference · many → one</text>
+    <text x="15" y="717" class="context">Target depends on analysis_type/finding_type. Snapshot-only measurements can have no var_oid; preserve the</text>
+    <text x="15" y="733" class="context">captured result.</text>
+    <path d="M12 742H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: var_oid → primary.fusions: _id">
+    <g data-namespace="primary.reported_variants" data-field="var_oid">
+      <rect x="12" y="752" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="771" class="namespace">primary.reported_variants</text>
+    <text x="22" y="788" class="field">var_oid</text>
+    </g>
+    <g data-namespace="primary.fusions" data-field="_id">
+      <rect x="387" y="752" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="771" class="namespace">primary.fusions</text>
+    <text x="397" y="788" class="field">_id</text>
+    </g>
+    <path d="M345 775h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 771 8 4-8 4z" class="tip"/>
+    <text x="15" y="816" class="relation">optional polymorphic reference · many → one</text>
+    <text x="15" y="832" class="context">Target depends on analysis_type/finding_type. Snapshot-only measurements can have no var_oid; preserve the</text>
+    <text x="15" y="848" class="context">captured result.</text>
+    <path d="M12 857H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: annotation_oid → primary.annotation: _id">
+    <g data-namespace="primary.reported_variants" data-field="annotation_oid">
+      <rect x="12" y="867" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="886" class="namespace">primary.reported_variants</text>
+    <text x="22" y="903" class="field">annotation_oid</text>
+    </g>
+    <g data-namespace="primary.annotation" data-field="_id">
+      <rect x="387" y="867" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="886" class="namespace">primary.annotation</text>
+    <text x="397" y="903" class="field">_id</text>
+    </g>
+    <path d="M345 890h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 886 8 4-8 4z" class="tip"/>
+    <text x="15" y="931" class="relation">optional provenance · many → one</text>
+    <text x="15" y="947" class="context">Selected classification or annotation text source. Retain the saved wording/tier even when a source changes.</text>
+    <path d="M12 956H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: annotation_text_oid → primary.annotation: _id">
+    <g data-namespace="primary.reported_variants" data-field="annotation_text_oid">
+      <rect x="12" y="966" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="985" class="namespace">primary.reported_variants</text>
+    <text x="22" y="1002" class="field">annotation_text_oid</text>
+    </g>
+    <g data-namespace="primary.annotation" data-field="_id">
+      <rect x="387" y="966" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="985" class="namespace">primary.annotation</text>
+    <text x="397" y="1002" class="field">_id</text>
+    </g>
+    <path d="M345 989h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 985 8 4-8 4z" class="tip"/>
+    <text x="15" y="1030" class="relation">optional provenance · many → one</text>
+    <text x="15" y="1046" class="context">Selected classification or annotation text source. Retain the saved wording/tier even when a source changes.</text>
+    <path d="M12 1055H714" class="line" fill="none"/>
+  </g>
+  <g aria-label="primary.reported_variants: sample_comment_oid → primary.sample_comments: _id">
+    <g data-namespace="primary.reported_variants" data-field="sample_comment_oid">
+      <rect x="12" y="1065" width="327" height="46" rx="4" class="scope"/>
+    <text x="22" y="1084" class="namespace">primary.reported_variants</text>
+    <text x="22" y="1101" class="field">sample_comment_oid</text>
+    </g>
+    <g data-namespace="primary.sample_comments" data-field="_id">
+      <rect x="387" y="1065" width="327" height="46" rx="4" class="peer"/>
+    <text x="397" y="1084" class="namespace">primary.sample_comments</text>
+    <text x="397" y="1101" class="field">_id</text>
+    </g>
+    <path d="M345 1088h34" class="arrow" stroke-dasharray="5 3"/><path d="m373 1084 8 4-8 4z" class="tip"/>
+    <text x="15" y="1129" class="relation">optional provenance · many → one</text>
+    <text x="15" y="1145" class="context">Source sample comment for this saved report item.</text>
+    <path d="M12 1154H714" class="line" fill="none"/>
+  </g>
 </svg>

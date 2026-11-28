@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 169" role="img" aria-labelledby="title desc">
+  <title id="title">Migration transaction and subsequent audit delivery</title>
+  <desc id="desc">One destination transaction contains the migrated records and an audit outbox receipt. After commit the maintenance worker delivers the event to central audit. A failed transaction publishes none of its writes.</desc>
+  <defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="m0 0 8 4-8 4z" fill="#5c5263"/></marker></defs>
+  <rect width="650" height="169" rx="7" fill="#f8f6fa"/>
+  <g font-family="sans-serif">
+    <rect x="15" y="18" width="288" height="131" rx="7" fill="#ede7f1" stroke="#9a86a5"/>
+    <text x="28" y="41" fill="#513c60" font-size="11" font-weight="bold" letter-spacing=".6">ONE DESTINATION TRANSACTION</text>
+    <g font-size="14" fill="#382a40"><text x="44" y="80">Migrated documents</text><text x="44" y="117">Audit outbox receipt</text></g>
+    <g fill="#755388"><circle cx="31" cy="75" r="3"/><circle cx="31" cy="112" r="3"/></g>
+    <path d="M303 85h45" fill="none" stroke="#5c5263" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <text x="312" y="72" fill="#5c5263" font-size="10">commit</text>
+    <rect x="355" y="57" width="126" height="56" rx="5" fill="#faefdf" stroke="#c7a16d"/>
+    <g fill="#66481d" font-size="13.5" font-weight="bold"><text x="368" y="80">Maintenance</text><text x="368" y="99">worker</text></g>
+    <path d="M481 85h31" fill="none" stroke="#5c5263" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+    <rect x="519" y="57" width="116" height="56" rx="5" fill="#e6f2ed" stroke="#86a99b"/>
+    <g fill="#224e42" font-size="13.5" font-weight="bold"><text x="532" y="80">Central audit</text><text x="532" y="99">event</text></g>
+    <text x="355" y="137" fill="#5d5762" font-size="11.5">Delivery can resume from the committed receipt.</text>
+  </g>
+</svg>
