@@ -2,43 +2,22 @@
 
 ## v4.0.0
 
-- Retired the standalone v2/v3 clinical data converters. Use [Coyote HOP](docs/operations/migrations/clinical-data.md) for legacy exports, transactional sample migration and v3 group-level D4 coverage exclusions.
-- VEP transcript evidence is isolated by genome build, allele and VEP release.
-  On existing installations, `install.sh indexes retire` checks that the replacement
-  unique index is ready before removing the obsolete one. Follow the
-  [VEP index upgrade](docs/deployment/application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
-- Knowledgebase status distinguishes a missing record count from a measured zero.
-- Deployment verifies required indexes. Use `deploy --ensure-indexes` to build missing definitions or `install.sh indexes` to plan, apply and inspect a single collection ahead of cutover.
-- Rebuilt application with FastAPI, React and Coyote4 branding, consistent shared UI
-  components and light/dark themes. Reusable core is independent of the API and database adapter.
-- Unified DNA, RNA and WGS review, including SNVs, CNVs, translocations, RNA fusions,
-  coverage and biomarkers, with combined or separate somatic/germline workflows.
-- Versioned assay, gene-list and environment configuration; configurable analysis
-  order and query/reporting rules with drafts, review, publication and provenance.
-- ASP, ASPC and gene-list imports activate individual revisions. An assay or shared gene-list edit advances affected active configurations in the same transaction. Existing samples can preview and apply a newer revision from settings or filters.
-- HTML/PDF reporting through `smd-reports`, with reviewed previews, immutable
-  finding snapshots and traceable saved reports.
-- Assay/environment access control, scoped API credentials, session administration
-  local and administrator-assisted LDAP account recovery, and durable audit records.
-- Live in-app notifications and a five-message header preview. Existing installations
-  using the restricted identity role need its updated read-only change-stream grants
-  for immediate audit-derived notices.
-- Coyote Relay ingestion and recovery in the application workspace; independently
-  maintained Atlas reference bundles, isolated Demo installations and a Python
-  client for external integrations.
-- One installer for native and Docker deployments, with independent MongoDB, Redis
-  and application lifecycles, explicit connection URLs and editable uv development;
-  release-candidate validation covers recovery, installed artifacts and browser workflows.
-- GNU GPL v3 only licensing, with separate copyright and contributor notices.
-
-**Analysis behavior:** CNVs use gene-list/panel fallback and configurable normal-call
-rules; size limits also apply when `ratio > 3`. DNA translocation MANE selection
-requires both gene partners to match.
-
-**Upgrade requirements:** Review changed configuration, data contracts and report-profile
-identifiers before upgrading. Changing database names does not migrate data. Follow the
-[upgrade procedure](docs/deployment/application-upgrades.md), including preservation of
-existing Redis storage when separating infrastructure. Package changelogs contain component details.
+- DNA, RNA and whole-genome findings share one workspace for somatic and germline review.
+  Ratio-based CNVs follow configured size limits even when `ratio > 3`. MANE transcript
+  selection for DNA translocations checks both gene partners. [Clinical changes](core/CHANGELOG.md)
+- Assays, configurations and shared gene lists have version histories. Updating a shared
+  list advances affected active configurations. Reviewers choose when an existing sample adopts a new revision.
+- Saved HTML and PDF reports retain the findings, filters and clinical rules used to produce them.
+  Reapprove existing template profiles for their `dna` or `rna` report identity.
+  [Report snapshots](docs/reference/report-snapshots.md)
+- Permissions govern access by assay and environment. Clinical writes commit with their audit receipts.
+- Relay ingests new samples. For supported v2 and v3 assays, HOP migrates a sample and its
+  linked findings in one audited transaction. `make wheels` builds Core and server for standalone HOP.
+  [Migration guide](docs/operations/migrations/clinical-data.md)
+- Native and Docker deployments use `install.sh`. On existing v4 installations, verify the replacement VEP
+  index before retiring the old one, update restricted identity grants for live notifications
+  and preserve Redis storage when separating services. [Upgrade guide](docs/deployment/application-upgrades.md)
+- Coyote4 code and documentation are licensed under `GPL-3.0-only`. [License terms](LICENSING.md)
 
 ## v3.4.3
 
