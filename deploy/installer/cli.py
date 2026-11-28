@@ -271,10 +271,10 @@ def _application(argv: list[str]) -> int:
 def _index_command(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="install.sh indexes",
-        description="Inspect or build indexes using a prepared application environment.",
+        description="Inspect, build or explicitly retire indexes in a prepared application environment.",
     )
     _profile_arguments(parser)
-    parser.add_argument("action", choices=("plan", "status", "apply"))
+    parser.add_argument("action", choices=("plan", "status", "apply", "retire"))
     parser.add_argument(
         "--scope", choices=("application", "knowledgebase", "all"), default="application"
     )
@@ -284,15 +284,32 @@ def _index_command(argv: list[str]) -> int:
         help="Collection name, optionally qualified by primary, identity, bam or knowledgebase",
     )
     parser.add_argument("--knowledgebase-maintenance-uri-file", type=Path)
+    parser.add_argument("--index", help="Exact MongoDB index name for retirement")
+    parser.add_argument("--confirm-index-name", help="Repeat the index name to confirm retirement")
     args = parser.parse_args(argv)
+    if args.action == "retire":
+        if not args.collection or not args.index or args.confirm_index_name != args.index:
+            parser.error(
+                "retire requires --collection, --index and a matching --confirm-index-name"
+            )
+    elif args.index is not None or args.confirm_index_name is not None:
+        parser.error("--index and --confirm-index-name apply only to indexes retire")
     if args.knowledgebase_maintenance_uri_file and args.scope == "application":
         parser.error("--knowledgebase-maintenance-uri-file requires --scope knowledgebase or all")
     profile = _profile(args)
     native = profile.mode == "native"
     installer = (NativeInstaller if native else Installer)(profile, Options())
-    with operation_lock(profile.directory) if native and args.action == "apply" else nullcontext():
+    with (
+        operation_lock(profile.directory)
+        if native and args.action in {"apply", "retire"}
+        else nullcontext()
+    ):
         installer.manage_indexes(
-            args.action, args.scope, args.collection, args.knowledgebase_maintenance_uri_file
+            args.action,
+            args.scope,
+            args.collection,
+            args.knowledgebase_maintenance_uri_file,
+            retire_index=args.index,
         )
     return 0
 
@@ -351,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
             "mongo": "Manage an independently provisioned native or Docker MongoDB service",
             "redis": "Manage an independently provisioned native or Docker Redis service",
             "app": "Start, stop or inspect only the application",
-            "indexes": "Plan, inspect or build MongoDB indexes without deploying the application",
+            "indexes": "Plan, inspect, build or retire MongoDB indexes independently",
             "compose": "Run versioned Compose lifecycle commands",
             "check": "Check environment secrets locally",
             "watch": "Reload an editable backend service during local development",

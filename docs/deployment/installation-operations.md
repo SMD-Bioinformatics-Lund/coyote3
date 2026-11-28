@@ -450,6 +450,7 @@ Use the environment file, project and release that own the target. Docker needs 
 | `indexes plan` | Lists missing, building and conflicting definitions. |
 | `indexes status` | Lists the state of every selected definition. |
 | `indexes apply` | Builds missing compatible definitions, waits for completion and verifies the result. Returns a failure if a selected definition is still incomplete. |
+| `indexes retire` | Retires one index in a selected collection during an upgrade. Pass its exact name to both `--index` and `--confirm-index-name`. The VEP upgrade verifies the replacement before retirement. |
 
 For a native staging installation, inspect and build indexes for the clinical samples collection with the following commands. Set `COYOTE_ENV_FILE` to the application's environment file. For Docker, use `--mode docker` and the deployment's project and Compose selections.
 

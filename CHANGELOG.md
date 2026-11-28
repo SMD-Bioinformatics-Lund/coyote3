@@ -4,7 +4,9 @@
 
 - Retired the standalone v2/v3 clinical data converters. Use [Coyote HOP](docs/operations/migrations/clinical-data.md) for legacy exports and transactional sample migration.
 - VEP transcript evidence is isolated by genome build, allele and VEP release.
-  Existing installations need the [VEP index upgrade](docs/deployment/application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
+  On existing installations, `install.sh indexes retire` checks that the replacement
+  unique index is ready before removing the obsolete one. Follow the
+  [VEP index upgrade](docs/deployment/application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
 - Knowledgebase status distinguishes a missing record count from a measured zero.
 - Deployment verifies required indexes. Use `deploy --ensure-indexes` to build missing definitions or `install.sh indexes` to plan, apply and inspect a single collection ahead of cutover.
 - Rebuilt application with FastAPI, React and Coyote4 branding, consistent shared UI

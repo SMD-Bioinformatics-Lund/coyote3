@@ -344,11 +344,20 @@ do not start old or new services against a partially migrated database.
 Transcript evidence is now keyed by `(genome_build, simple_id_hash, vep_version)`.
 Fresh installations create this index during normal index setup. For an existing
 installation, pause writers and take the backup in step 5. In the target release
-environment, create the new index and inspect both index names:
+environment, select the same environment file used for deployment. Native staging
+runs index maintenance with its installed server wheel. When upgrading from a
+release without guarded index retirement, first install the target release into
+that environment. The build step completes without starting the application.
 
 ```bash
-.venv/bin/python scripts/database/manage_mongo_indexes.py apply
-.venv/bin/python scripts/database/manage_mongo_indexes.py status
+./install.sh deploy --mode native --environment stage --env-file "$COYOTE_ENV_FILE" --steps build
+```
+
+Build and inspect the indexes of the VEP collection:
+
+```bash
+./install.sh indexes apply --mode native --environment stage --env-file "$COYOTE_ENV_FILE" --collection primary.anno_vep
+./install.sh indexes status --mode native --environment stage --env-file "$COYOTE_ENV_FILE" --collection primary.anno_vep
 ```
 
 The index stage builds the replacement and reports a conflict while the old
@@ -357,12 +366,17 @@ unique index still covers only the allele and VEP version. After verifying that
 old index using its exact name from the output. For the standard name:
 
 ```bash
-.venv/bin/python scripts/database/manage_mongo_indexes.py retire \
-  --collection anno_vep --repository anno_vep \
+./install.sh indexes retire --mode native --environment stage --env-file "$COYOTE_ENV_FILE" \
+  --collection primary.anno_vep \
   --index simple_id_hash_1_vep_version_1 --confirm-index-name simple_id_hash_1_vep_version_1
+./install.sh indexes plan --mode native --environment stage --env-file "$COYOTE_ENV_FILE" --collection primary.anno_vep
 ```
 
-Rerun deployment to verify readiness before starting writers.
+Retirement checks the replacement's keys, uniqueness and build completion on
+the selected collection. It records intent and outcome in the maintenance audit
+and preserves the annotation documents. With Docker, supply the deployment's
+Docker mode, project and Compose selections instead. When the plan reports
+an empty `indexes` list, rerun deployment to verify startup readiness.
 
 In the primary database, `db.anno_vep.countDocuments({genome_build: {$nin: [37, 38]}})`
 counts rows requiring provenance review. Old rows lack a sample owner, so coordinates

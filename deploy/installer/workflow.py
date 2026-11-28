@@ -417,6 +417,8 @@ class Installer:
         scope: str,
         collection: str | None,
         credential_file: Path | None,
+        *,
+        retire_index: str | None = None,
     ) -> None:
         """Run index maintenance in the prepared release without deploying application services."""
         self.profile.validate()
@@ -428,7 +430,9 @@ class Installer:
         uri = private_uri(credential_file) if credential_file else ""
         if uri:
             self._check_index_credential(uri)
-        self._indexes(uri, scope, collection=collection, operation=operation)
+        self._indexes(
+            uri, scope, collection=collection, operation=operation, retire_index=retire_index
+        )
 
     def _indexes(
         self,
@@ -437,12 +441,15 @@ class Installer:
         *,
         collection: str | None = None,
         operation: str = "apply",
+        retire_index: str | None = None,
     ) -> None:
         arguments = ["--scope", scope] if scope else []
         if collection is not None:
             arguments.extend(["--collection", collection])
         if operation == "apply":
             arguments.append("--summary")
+        if operation == "retire" and retire_index is not None:
+            arguments.extend(["--index", retire_index, "--confirm-index-name", retire_index])
         self.console.log(
             f"MongoDB indexes: {operation} {scope or 'application'}"
             + (f" / {collection}" if collection else ""),

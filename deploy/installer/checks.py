@@ -19,6 +19,10 @@ from pymongo import MongoClient
 _MIN_REDIS_BROKER_VERSION = (6, 2, 0)  # Kombu binding expiry uses ZADD GT.
 
 
+class IndexReadinessError(ValueError):
+    """The index inventory was read successfully and contains an unavailable definition."""
+
+
 def has_documents(database, *, allow_index_receipts: bool = False) -> bool:
     """Return whether a selected database contains any non-system documents.
 
@@ -177,12 +181,13 @@ def check_indexes(*, require_present: bool = False, scope: str = "application") 
     Raises:
         ValueError: Indexes conflict, a build is underway, or required indexes remain missing.
     """
-    from coyote_mongo.index_management import INDEX_STATES, build_index_plan
-
     from scripts.database.manage_mongo_indexes import _adapter
 
     adapter = _adapter(scope)
     try:
+        # The host must select the center before repository imports bind Core's vocabulary.
+        from coyote_mongo.index_management import INDEX_STATES, build_index_plan
+
         plan = build_index_plan(adapter, include_security=scope != "knowledgebase")
     finally:
         adapter.close()
@@ -200,10 +205,19 @@ def check_indexes(*, require_present: bool = False, scope: str = "application") 
             f"collection={item['collection']} index={item['name']} {item.get('reason', '')}".rstrip()
         )
     if failures:
-        raise ValueError(
-            "Required indexes are not ready; application startup refused. "
-            "Use install.sh indexes plan, then deploy with --ensure-indexes or run install.sh indexes apply."
-        )
+        states = {item["state"] for item in failures}
+        actions = []
+        if "conflict" in states:
+            actions.append(
+                "Inspect the conflicting definitions with install.sh indexes status and resolve the listed conflicts."
+            )
+        if "building" in states:
+            actions.append("Wait for the current builds to finish, then recheck status.")
+        if "missing" in states:
+            actions.append(
+                "Build the missing definitions with install.sh indexes apply or deploy --ensure-indexes."
+            )
+        raise IndexReadinessError("Required indexes are not ready. " + " ".join(actions))
 
 
 def check_redis() -> None:
@@ -305,9 +319,17 @@ def main() -> int:
             check_redis()
         else:
             check_indexes(require_present=args.operation == "indexes-ready", scope=args.scope)
+    except IndexReadinessError as error:
+        print(str(error))
+        return 1
     except Exception as error:
         # Driver errors may contain credentials or operational addresses.
         print(f"Installation {args.operation} check failed ({type(error).__name__}).")
+        if args.operation in {"indexes", "indexes-ready"} and not isinstance(error, ValueError):
+            print(
+                f"Index inspection did not finish. Run install.sh indexes plan --scope {args.scope} "
+                "with the same mode and environment file for diagnostics."
+            )
         if args.operation == "configuration":
             if isinstance(error, ValidationError):
                 for issue in error.errors(include_input=False, include_url=False):

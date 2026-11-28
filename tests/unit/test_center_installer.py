@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from textwrap import dedent
 from unittest.mock import MagicMock, Mock
 
 import mongomock
@@ -853,6 +854,71 @@ def test_index_gate_summarizes_and_closes_connections(
     adapter.close.assert_called_once()
 
 
+def test_index_readiness_checks_the_inventory_with_the_selected_center(tmp_path):
+    """A fresh installer process must reach index inspection using the center's contracts."""
+    center = tmp_path / "center"
+    shutil.copytree(ROOT / "api/src/coyote_api/config/examples/center", center)
+    script = dedent(
+        """\
+        import os
+        from contextlib import nullcontext
+        from pathlib import Path
+        from unittest.mock import patch
+
+        import mongomock
+
+        def list_indexes(db, command):
+            return nullcontext(db[command["listIndexes"]].list_indexes())
+
+        with patch("pymongo.MongoClient", mongomock.MongoClient), patch.object(
+            mongomock.Database, "cursor_command", list_indexes, create=True
+        ):
+            from deploy.installer.checks import main
+            result = main()
+
+        from coyote.config.selection import center_policy_path
+        assert center_policy_path("clinical_vocabulary.toml", Path("unused")) == (
+            Path(os.environ["COYOTE4_CENTER_CONFIG_DIR"]) / "clinical_vocabulary.toml"
+        )
+        assert result == 1, "An empty index catalog must block startup"
+        """
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, "indexes-ready"],
+        cwd=ROOT,
+        env={
+            "PATH": os.environ["PATH"],
+            "ENV_NAME": "stage",
+            "COYOTE4_RUNTIME_ROOT": str(tmp_path),
+            "COYOTE4_CENTER_CONFIG_DIR": str(center),
+            "COYOTE4_MONGO_URI": "mongodb://synthetic.invalid",
+            "COYOTE4_DB": "synthetic_app",
+            "IDENTITY_DB": "synthetic_identity",
+            "KNOWLEDGEBASE_DB": "synthetic_kb",
+            "BAM_DB": "synthetic_bam",
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "[missing] repository=anno_vep collection=anno_vep" in result.stdout
+    assert "Required indexes are not ready" in result.stdout
+
+
+def test_index_inspection_error_points_to_the_selected_scope_without_driver_details(
+    monkeypatch, capsys
+):
+    from deploy.installer import checks
+
+    monkeypatch.setattr(sys, "argv", ["checks", "indexes-ready", "--scope", "knowledgebase"])
+    monkeypatch.setattr(checks, "check_indexes", Mock(side_effect=RuntimeError("private-detail")))
+    assert checks.main() == 1
+    output = capsys.readouterr().out
+    assert "indexes plan --scope knowledgebase" in output
+    assert "private-detail" not in output
+
+
 @pytest.mark.parametrize("state", ["fresh", "existing"])
 def test_default_deploy_requires_complete_indexes_before_initialization_or_start(
     fake_installation, state
@@ -901,6 +967,34 @@ def test_standalone_indexes_only_runs_selected_maintenance(fake_installation, ac
     assert "bootstrap_database.py" not in calls
     assert "up -d" not in calls
     assert "checks state" not in calls
+
+
+def test_index_retirement_requires_confirmation_before_using_the_selected_profile(
+    fake_installation,
+):
+    command, env, log = fake_installation
+    name = "simple_id_hash_1_vep_version_1"
+    retire = [
+        *command[:2],
+        "indexes",
+        "retire",
+        *command[3 : command.index("--system-admin-username")],
+        "--collection",
+        "primary.anno_vep",
+        "--index",
+        name,
+        "--confirm-index-name",
+    ]
+    denied = subprocess.run([*retire, "another_index"], env=env, capture_output=True, text=True)
+    assert denied.returncode != 0
+    assert "matching --confirm-index-name" in denied.stderr
+    assert not log.exists() or "manage_mongo_indexes" not in log.read_text()
+    confirmed = subprocess.run([*retire, name], env=env, capture_output=True, text=True)
+    assert confirmed.returncode == 0, confirmed.stderr
+    assert (
+        f"retire --scope application --collection primary.anno_vep --index {name} --confirm-index-name {name}"
+        in log.read_text()
+    )
 
 
 def test_prebuilding_indexes_allows_first_install_and_preserves_unrelated_audit_data():

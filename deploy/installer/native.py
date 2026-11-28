@@ -251,7 +251,11 @@ class NativeInstaller(Installer):
             extra["KNOWLEDGEBASE_MONGO_URI"] = maintenance
         return self.runner.run(
             [self.python, *arguments],
-            label="Native application installation check",
+            label=(
+                "Native MongoDB index maintenance"
+                if arguments[:1] == ["scripts/database/manage_mongo_indexes.py"]
+                else "Native application installation check"
+            ),
             capture=capture,
             extra_env=extra,
         )
