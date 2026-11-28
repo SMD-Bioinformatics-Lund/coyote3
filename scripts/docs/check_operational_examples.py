@@ -49,9 +49,14 @@ def main() -> int:
         Zero when all shell examples parse and literal script references exist.
         This does not establish command semantics, deployment success or readiness.
     """
+    docs = ROOT / "docs"
     documents = [
         ROOT / "README.md",
-        *sorted((ROOT / "docs").rglob("*.md")),
+        *sorted(
+            path
+            for path in docs.rglob("*.md")
+            if "fineprint" not in path.relative_to(docs).parts[:-1]
+        ),
     ]
     errors = [error for path in documents for error in check_document(path, root=ROOT)]
     for error in errors:

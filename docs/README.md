@@ -4,8 +4,6 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-[Read the service handbook](handbook.md) for the complete workflow from installation to a saved report. For a specific job, go directly to its guide.
-
 ## Find a guide {#start-with-a-task}
 
 | I need to | Start here |

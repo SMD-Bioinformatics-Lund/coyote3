@@ -5,6 +5,7 @@ site_dir: site
 exclude_docs: |
   /overrides/
   /hooks/
+  **/fineprint/
 repo_name: coyote3
 hooks:
   - docs/hooks/packages.py
@@ -37,7 +38,6 @@ validation:
 
 nav:
 - Home: README.md
-- Service handbook: handbook.md
 - User guide:
   - Overview: user-guide/README.md
   - Sign in and navigate: user-guide/application-guide.md

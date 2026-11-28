@@ -108,18 +108,6 @@ cosmetic tests.
 Change the source or generator and regenerate. Keep detailed generated catalogs as
 lookup references; do not copy their contents into task guides.
 
-## Print the service handbook
-
-The [service handbook](../handbook.md) defines the reading order. Each chapter has an introduction and links to the maintained guides. A link to a heading prints just that section. Edit clinical and operational instructions in those guides so the web and print editions use the same text.
-
-From the repository root, use the development environment with Markdown and the server’s WeasyPrint reporting dependency installed.
-
-```bash
-.venv/bin/python scripts/docs/build_handbook.py
-```
-
-The combined book is written to `.design/fineprint/coyote4-handbook.pdf`. The `services` directory beside it contains a booklet for each chapter. Both editions have a linked contents page and PDF bookmarks.
-
 ## Validate documentation
 
 ### Cross-check behavior against its owner

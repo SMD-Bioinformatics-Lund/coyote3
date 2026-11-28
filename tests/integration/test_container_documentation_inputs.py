@@ -34,11 +34,26 @@ def test_documentation_image_inputs_build_a_complete_site(tmp_path: Path, docker
             source = ROOT / source_name
             assert source.exists(), f"Missing COPY input: {source_name}"
             if source.is_dir():
-                shutil.copytree(source, destination, dirs_exist_ok=True)
+                shutil.copytree(
+                    source,
+                    destination,
+                    dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("fineprint"),
+                )
             else:
                 target = destination / source.name if arguments[-1].endswith("/") else destination
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
+
+    # Both MkDocs and the package hook discover pages. A private page or figure
+    # in either source tree must stay out of the published site and search.
+    marker = "Unpublished proof of the documentation boundary"
+    for directory in (tmp_path / "docs", tmp_path / "core" / "docs"):
+        private = directory / "fineprint"
+        private.mkdir(parents=True, exist_ok=True)
+        (private / "example.md").write_text(f"# Example\n\n{marker}\n")
+        (private / "example.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        (directory / "proof-alias.svg").symlink_to("fineprint/example.svg")
 
     environment = {
         key: value
@@ -55,5 +70,9 @@ def test_documentation_image_inputs_build_a_complete_site(tmp_path: Path, docker
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    _, errors = check_site(tmp_path / "site")
+    site = tmp_path / "site"
+    assert not list(site.rglob("fineprint"))
+    assert not list(site.rglob("proof-alias.svg"))
+    assert marker not in (site / "search" / "search_index.json").read_text()
+    _, errors = check_site(site)
     assert not errors, "\n".join(errors)

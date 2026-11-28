@@ -193,6 +193,8 @@ MIGRATION_PLAN_DNA_RNA_SHARED_SERVICE.md
 # Coverage HTML artifact folder used by local scripts
 .coverage_html/
 .design/
+# Private publication sources, proofs and exports.
+fineprint/
 .claude
 .agents
 .smd_configs

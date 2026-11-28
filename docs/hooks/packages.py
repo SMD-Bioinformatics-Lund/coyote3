@@ -25,6 +25,12 @@ _REFERENCE_LINK = re.compile(r"(?m)^(\[[^\]\n]+\]:\s*)(\S+)")
 _HTML_ASSET = re.compile(r"""(<(?:img|source)\b[^>]*\bsrc=["'])([^"']+)(["'])""", re.I)
 
 
+def _is_fineprint(source: Path) -> bool:
+    """Identify private publication files even when a guide links them by a symlink."""
+    resolved = source.resolve()
+    return resolved.is_relative_to(ROOT) and "fineprint" in resolved.relative_to(ROOT).parts[:-1]
+
+
 def on_files(files, config):
     """Expose reviewed package guides and public metadata under package-specific URLs.
 
@@ -36,8 +42,12 @@ def on_files(files, config):
         Files including package guides backed by their authoritative source files.
     """
     _published.clear()
-    for file in files:
-        if file.abs_src_path:
+    for file in list(files):
+        if "fineprint" in Path(file.src_uri).parts[:-1] or (
+            file.abs_src_path and _is_fineprint(Path(file.abs_src_path))
+        ):
+            files.remove(file)
+        elif file.abs_src_path:
             _published[Path(file.abs_src_path).resolve()] = file.src_uri
     for filename in ("LICENSE.txt", "COPYRIGHT.txt", "NOTICE.txt"):
         source = ROOT / filename
@@ -52,7 +62,11 @@ def on_files(files, config):
         _published[server_metadata.resolve()] = logical
     for name, directory in PROJECTS.items():
         project = ROOT / directory
-        for source in sorted((project / "docs").rglob("*")):
+        docs = project / "docs"
+        for source in sorted(docs.rglob("*")):
+            location = source.relative_to(docs)
+            if "fineprint" in location.parts[:-1] or _is_fineprint(source):
+                continue
             if not source.is_file() or source.suffix not in {
                 ".md",
                 ".svg",
@@ -61,7 +75,7 @@ def on_files(files, config):
                 ".webp",
             }:
                 continue
-            logical = f"packages/{name}/{source.relative_to(project / 'docs').as_posix()}"
+            logical = f"packages/{name}/{location.as_posix()}"
             files.append(File.generated(config, logical, abs_src_path=str(source)))
             _published[source.resolve()] = logical
         if name == "api":
