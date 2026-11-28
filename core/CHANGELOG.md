@@ -2,6 +2,10 @@
 
 ## v4.0.0
 
+- Keep historical sample settings readable when a newer ASPC is incompatible,
+  and preserve germline selections and assay-specific defaults during review.
+- Recheck assay eligibility and the selected ASPC inside the ingestion transaction.
+  Read VEP database versions from plain and gzip-compressed VCF headers.
 - Use patient-table clinical questions with a diagnosis placeholder in DNA headings,
   retain sample IDs separately from DNA/RNA titles, and clarify the SNV/indel heading.
 - Upgrade smd-reports to v0.7.0 for improved finding-grid spans, comment shading and table alignment.

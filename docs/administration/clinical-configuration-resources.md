@@ -113,11 +113,18 @@ relevant action grant and access to the assay/group/environment. Registering an
 assay or group does not grant access to every user. Independent review requirements
 also apply even when a user has broad administrative permissions.
 
-New samples receive the resolved ASPC revision and initial filter state. Existing
-samples continue to use their recorded revision rather than silently adopting new
-ASPC defaults. Saved reports retain their historical evidence; changing a definition
-does not regenerate them. Apply configuration changes to existing samples only
-through the supported explicit workflow and review the resulting impact.
+New samples receive the active ASPC revision and its initial filters. If that
+revision or its eligibility changes while files are being parsed, ingestion stops
+before saving the bundle. Retry after checking the active configuration.
+
+An existing sample opens with its recorded revision, including when a newer
+revision uses a different reference assembly. Review and apply a compatible
+revision from Sample Settings or the filters sidebar. For a migrated sample
+without a recorded revision, the first preview shows the filters saved on the
+sample. Saved reports retain the evidence captured when they were created.
+
+Gene-list and ad hoc gene edits use the same editing lock as the sample filters.
+If another reviewer is editing those filters, retry after they close the editor.
 
 ## Missing prerequisites and their effects
 
