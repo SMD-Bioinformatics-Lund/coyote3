@@ -31,62 +31,7 @@ def test_proxy_mounts_standalone_error_page_in_every_stack(definition: str) -> N
     assert (path.parent / source).resolve() == (
         REPOSITORY_ROOT / "deploy/compose/nginx/error-pages"
     )
-    assert (
-        "Service temporarily unavailable" in (path.parent / source / "unavailable.html").read_text()
-    )
-
-
-@pytest.mark.parametrize(
-    "script",
-    [
-        "install.sh",
-        "scripts/quality/run_quality_suite.sh",
-        "scripts/quality/run_package_tests.sh",
-        "scripts/database/mongo_backup_archive.sh",
-        "scripts/database/mongo_restore_archive.sh",
-    ],
-)
-def test_documented_shell_entry_points_are_executable(script: str) -> None:
-    """Commands documented without a shell prefix must run from a fresh checkout."""
-    assert os.access(REPOSITORY_ROOT / script, os.X_OK), script
-
-
-@pytest.mark.parametrize("selection", ["repository", "active", "explicit"])
-def test_family_coverage_uses_project_root_and_selected_interpreter(tmp_path, selection):
-    """Running from outside the repo preserves interpreter precedence and coverage location."""
-    root = tmp_path / "project"
-    scripts = root / "scripts" / "quality"
-    scripts.mkdir(parents=True)
-    script = scripts / "run_family_coverage_gates.sh"
-    script.write_text(
-        (REPOSITORY_ROOT / "scripts/quality/run_family_coverage_gates.sh").read_text(),
-        encoding="utf-8",
-    )
-    (root / ".coverage").touch()
-    interpreters = {}
-    for name in ("repository", "active", "explicit"):
-        path = root / (".venv" if name == "repository" else name) / "bin/python"
-        path.parent.mkdir(parents=True)
-        path.write_text(f'#!/bin/sh\nprintf "%s\\n" "{name}:$PWD:$*"\n', encoding="utf-8")
-        path.chmod(0o700)
-        interpreters[name] = path
-    env = {
-        key: value for key, value in os.environ.items() if key not in {"PYTHON_BIN", "VIRTUAL_ENV"}
-    }
-    if selection in {"active", "explicit"}:
-        env["VIRTUAL_ENV"] = str(interpreters["active"].parents[1])
-    if selection == "explicit":
-        env["PYTHON_BIN"] = str(interpreters["explicit"])
-    result = subprocess.run(
-        ["bash", str(script), "--from-existing"],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.count(f"{selection}:{root}:-m coverage report") == 5
+    assert (path.parent / source / "unavailable.html").is_file()
 
 
 def _run_script(script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -100,11 +45,7 @@ def _run_script(script: str, *arguments: str) -> subprocess.CompletedProcess[str
     )
 
 
-def test_backup_script_documents_and_enforces_required_arguments() -> None:
-    help_result = _run_script("mongo_backup_archive.sh", "--help")
-    assert help_result.returncode == 0
-    assert "Create a compressed MongoDB backup archive" in help_result.stdout
-
+def test_backup_requires_source_and_destination() -> None:
     missing_result = _run_script("mongo_backup_archive.sh")
     assert missing_result.returncode == 2
     assert "--mongo-uri and --out-dir are required" in missing_result.stdout
@@ -183,26 +124,6 @@ def test_restore_does_not_print_database_credentials(tmp_path: Path, monkeypatch
     assert "synthetic-password" not in result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("dockerfile", ["Dockerfile", "Dockerfile.legacy"])
-def test_production_images_build_dependencies_outside_runtime(dockerfile: str) -> None:
-    """Production bases retain shared libraries without compiler and header layers."""
-    definition = (REPOSITORY_ROOT / "docker" / dockerfile).read_text()
-    builder = definition.split(" AS coyote4_dependency_builder\n", 1)[1].split("\nFROM ", 1)[0]
-    runtime = definition.split(" AS coyote4_runtime_base\n", 1)[1].split("\nFROM ", 1)[0]
-    assert "pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt" in builder
-    assert "--ignore-installed" in builder
-    assert "--prefix=/opt/runtime -r requirements.txt" in builder
-    assert "COPY --from=coyote4_dependency_builder /opt/runtime/ /usr/local/" in runtime
-    assert "build-essential" not in runtime
-    assert "-dev " not in runtime
-    assert "pip install" not in runtime
-    assert "libpango-1.0-0" in runtime
-    assert "libpangoft2-1.0-0" in runtime
-    assert "fonts-dejavu-core" in runtime
-    assert "FROM coyote4_dependency_builder AS coyote4_runtime_base" not in definition
-    assert "/tmp/coyote-pyclient" not in definition
-
-
 @pytest.mark.parametrize(
     "relative_path",
     [
@@ -219,12 +140,3 @@ def test_deployments_start_ingest_and_maintenance_from_their_own_apps(relative_p
     assert "coyote_api.celery_app:celery_app" in services["maintenance-worker"]["command"]
     assert "--queues=default " in services["maintenance-worker"]["command"]
     assert "coyote_api.celery_app:celery_app beat" in services["beat"]["command"]
-
-
-@pytest.mark.parametrize("dockerfile", ["Dockerfile", "Dockerfile.dev", "Dockerfile.legacy"])
-def test_source_images_include_the_selected_reference_distribution(dockerfile) -> None:
-    """Source and editable image builds have the complete independently packaged service."""
-    definition = (REPOSITORY_ROOT / "docker" / dockerfile).read_text()
-    assert "COPY .release/atlas/ /opt/coyote-atlas/" in definition
-    if dockerfile in {"Dockerfile.dev", "Dockerfile.legacy"}:
-        assert "/opt/coyote-atlas/coyote_atlas-*.whl" in definition

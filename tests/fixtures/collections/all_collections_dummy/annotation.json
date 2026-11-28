@@ -8,7 +8,6 @@
     "gene": "EGFR",
     "asp_group": "hematology",
     "diagnosis_id": "core",
-    "asp_id": "demo-hematology_gmsv1",
     "namespace": "clinical",
     "author": "demo.user",
     "nomenclature": "p",

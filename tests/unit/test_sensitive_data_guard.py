@@ -20,3 +20,9 @@ def test_literal_yaml_identifier_still_requires_a_synthetic_marker(value):
         "non-synthetic sample metadata" in violation
         for violation in _find_violations("tests/fixtures/synthetic.yaml", content)
     )
+
+
+def test_private_design_exports_are_blocked_even_when_binary_assets_are_allowed():
+    asset = b"%PDF-1.7"
+    assert _find_violations(".design/export.pdf", asset)
+    assert _find_violations("docs/assets/guide.pdf", asset) == []

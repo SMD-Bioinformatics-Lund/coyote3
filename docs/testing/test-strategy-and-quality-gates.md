@@ -11,6 +11,20 @@ not the behavior being verified. Avoid duplicate cases that exercise the same
 failure mode. Test counts and coverage percentages help locate gaps; they do not
 establish correctness or clinical readiness.
 
+## Choose a regression to protect
+
+Start with a failure someone could observe. Define the expected result from the public contract, a reviewed clinical fixture or the recovery procedure. Put the check with the component that owns the result.
+
+| Change | Evidence to keep |
+| --- | --- |
+| Clinical filtering or reporting | A synthetic input and the expected finding, classification or saved report content. Include missing and zero values where they have different meanings. |
+| Permissions or scope | An allowed request and a denied request. Verify the denied request produces no clinical change. |
+| Database writes or worker recovery | A failure partway through the operation, a retry, and the final records and audit receipts. Use a disposable replica set for transaction guarantees. |
+| Browser interaction | What a person can select, read, save or recover after a failure. Exercise keyboard access when it affects the action. |
+| Installation or release | An executable command or installed artifact that exposes the failure. Use a synthetic profile for installer decisions and an isolated stack for service integration. |
+
+Keep one case per distinct failure. Check links, shell examples and generated references in the documentation build. Review wording and visual styling directly.
+
 ## Test boundaries
 
 ![Test layers and quality gates](../assets/diagrams/test-coverage-map.svg)

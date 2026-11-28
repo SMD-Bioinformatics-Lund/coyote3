@@ -1,0 +1,10 @@
+[
+  {
+    "SAMPLE_ID": "SYNTHETIC_SAMPLE",
+    "chr": "7",
+    "start": 55019017,
+    "end": 55019100,
+    "avg_cov": 0.0,
+    "amplicon": null
+  }
+]

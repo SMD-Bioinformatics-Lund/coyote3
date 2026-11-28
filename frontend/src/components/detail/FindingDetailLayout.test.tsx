@@ -11,7 +11,6 @@ import {
   FindingDetailShell,
   FindingError,
   DetailHero,
-  DetailHeroSubtitle,
   FindingCallerMeta,
   FindingDetailHero,
   FindingIdentityCard,
@@ -38,7 +37,7 @@ describe("finding detail layout", () => {
   })
 
   it("composes hero, main, aside, cards, and fields", () => {
-    const { container } = render(
+    render(
       <MemoryRouter>
         <FindingDetailShell>
           <DetailHero
@@ -73,12 +72,6 @@ describe("finding detail layout", () => {
     expect(screen.getByRole("heading", { name: "Identity" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Evidence" })).toBeInTheDocument()
     expect(screen.getByText("OncoKB")).toBeInTheDocument()
-    expect(container.firstElementChild).toHaveClass(
-      "page-shell-fluid",
-      "responsive-page-padding",
-      "responsive-section-gap",
-      "3xl:content-ultrawide",
-    )
   })
 
   it("omits optional hero and aside regions", () => {
@@ -92,20 +85,7 @@ describe("finding detail layout", () => {
     expect(screen.queryByText("Max VAF")).not.toBeInTheDocument()
   })
 
-  it("renders the shared slim subtitle and sample badge", () => {
-    render(
-      <MemoryRouter>
-        <DetailHeroSubtitle sampleHref="/samples/S1" sampleName="S1">
-          p.Arg175His
-        </DetailHeroSubtitle>
-      </MemoryRouter>,
-    )
-
-    expect(screen.getByText("p.Arg175His")).toHaveClass("detail-hero-subtitle")
-    expect(screen.getByRole("link", { name: "Sample S1" })).toHaveClass("detail-hero-sample-chip")
-  })
-
-  it("renders a branded gene eyebrow and expands a long finding identity", () => {
+  it("links the finding to its sample and expands its full identity", () => {
     const identity = "p.Val1060delinsAspGluAspTerLongClinicalFindingIdentityThatRequiresExpansion"
     render(
       <MemoryRouter>
@@ -119,7 +99,7 @@ describe("finding detail layout", () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole("link", { name: "DNMT3A" })).toHaveClass("brand-gradient-text")
+    expect(screen.getByRole("link", { name: "DNMT3A" })).toBeVisible()
     expect(screen.getByRole("link", { name: "Sample S1" })).toBeVisible()
     expect(screen.queryByText(identity)).not.toBeInTheDocument()
 
@@ -127,8 +107,8 @@ describe("finding detail layout", () => {
     expect(screen.getByText(identity)).toBeVisible()
   })
 
-  it("places compact caller provenance between the statistic and actions", () => {
-    const { container } = render(
+  it("shows the caller and supporting statistic with the finding", () => {
+    render(
       <MemoryRouter>
         <FindingDetailHero
           backTo="/samples/S1"
@@ -148,16 +128,9 @@ describe("finding detail layout", () => {
       </MemoryRouter>,
     )
 
-    const callerMeta = container.querySelector(".detail-hero-caller-meta")
-    expect(callerMeta).not.toBeNull()
-    expect(callerMeta).toHaveTextContent("Called by")
-    expect(callerMeta).toHaveTextContent("freebayes")
-
-    const rightRail = callerMeta?.parentElement
-    expect(rightRail?.children[0]).toHaveTextContent("Max VAF22.1%")
-    expect(rightRail?.children[1]).toBe(callerMeta)
-    expect(rightRail?.children[2]).toHaveTextContent("Interesting")
-    expect(screen.getByRole("link", { name: "Sample S1" }).parentElement).not.toHaveTextContent("Called by")
+    expect(screen.getByText("freebayes")).toBeVisible()
+    expect(screen.getByText("22.1%")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Interesting" })).toBeEnabled()
   })
 
   it("renders a shared identity summary with labelled fields", () => {

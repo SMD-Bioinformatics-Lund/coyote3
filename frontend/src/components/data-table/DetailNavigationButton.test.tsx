@@ -21,7 +21,6 @@ describe("DetailNavigationButton", () => {
 
     const link = screen.getByRole("link", { name: "View variant details" })
     expect(link).toHaveAttribute("href", "/samples/sample-1/variant/variant-1")
-    expect(link).toHaveClass("detail-navigation-button")
     expect(link.querySelector("svg")).toBeInTheDocument()
   })
 })

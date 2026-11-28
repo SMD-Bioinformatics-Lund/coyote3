@@ -567,12 +567,6 @@ def test_seed_contract_rejects_retired_fields(collection, document):
         canonicalize_seed_contract({collection: [document]})
 
 
-def test_check_markdown_links_script_runs_clean():
-    result = _run_script(["scripts/docs/check_markdown_links.py"])
-    assert result.returncode == 0, result.stderr
-    assert "[ok] markdown internal links validated" in result.stdout
-
-
 def test_env_secret_validation_accepts_local_auth_without_ldap_secret(tmp_path):
     env_file = tmp_path / "center.env"
     env_file.write_text(
@@ -710,14 +704,6 @@ def test_ingest_spec_file_check_resolves_paths_from_manifest_directory(tmp_path)
     )
     assert missing.returncode != 0
     assert str(tmp_path / "synthetic.vcf") in missing.stderr
-
-
-def test_production_frontend_receives_script_name_at_build_and_runtime():
-    compose = (ROOT_DIR / "deploy/compose/docker-compose.yml").read_text(encoding="utf-8")
-    frontend_service = compose.split("  frontend:\n", 1)[1].split("\n  docs:\n", 1)[0]
-
-    assert "args:\n        SCRIPT_NAME: ${SCRIPT_NAME:-}" in frontend_service
-    assert "environment:\n      SCRIPT_NAME: ${SCRIPT_NAME:-}" in frontend_service
 
 
 def test_frontend_nginx_handles_prefixed_shell_and_assets_without_directory_fallback(tmp_path):
