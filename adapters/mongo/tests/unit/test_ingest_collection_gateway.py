@@ -2,8 +2,11 @@
 
 from types import SimpleNamespace
 
+import mongomock
+import pytest
+from coyote.application.ingest.collection_writes import upsert_collection_document
 from coyote_mongo.repositories.ingest_gateway import IngestCollectionGateway
-from mongo_test_support.settings import mongo_runtime
+from mongo_test_support.settings import audit_context, mongo_runtime
 
 
 class _Repository:
@@ -102,3 +105,41 @@ def test_from_store_uses_repository_database_bindings() -> None:
         "roles",
         "permissions",
     }.intersection(primary.requested)
+
+
+def test_collection_import_preserves_existing_vep_evidence_across_builds(monkeypatch):
+    collection = mongomock.MongoClient().synthetic.anno_vep
+    gateway = IngestCollectionGateway(collections={"anno_vep": collection}, context=audit_context())
+    identity = {"simple_id_hash": "synthetic", "vep_version": "103"}
+    collection.insert_one({**identity, "CSQ": [{"Feature": "legacy"}]})
+
+    def write(target, method, *args, session, context, **kwargs):
+        return getattr(target, method)(*args, **kwargs)
+
+    monkeypatch.setattr("coyote_mongo.repositories.ingest_gateway.write_with_audit", write)
+
+    def upload(build, feature, match):
+        return upsert_collection_document(
+            SimpleNamespace(collection_gateway=gateway),
+            collection="anno_vep",
+            match=match,
+            document={
+                **identity,
+                "simple_id": "7_101_A_T",
+                "genome_build": build,
+                "CSQ": [{"Feature": feature}],
+            },
+            upsert=True,
+        )
+
+    assert upload(37, "transcript37", identity)["upserted_id"]
+    assert upload(38, "transcript38", identity)["upserted_id"]
+    repeated = upload(38, "replacement", identity)
+    assert (repeated["matched_count"], repeated["modified_count"]) == (1, 0)
+    with pytest.raises(ValueError, match="selector conflicts"):
+        upload(38, "mismatch", {**identity, "genome_build": 37})
+    assert {row.get("genome_build"): row["CSQ"][0]["Feature"] for row in collection.find()} == {
+        None: "legacy",
+        37: "transcript37",
+        38: "transcript38",
+    }

@@ -29,7 +29,7 @@ from coyote.application.reporting.dna.selection import load_report_snv_findings
 from coyote.application.reporting.dna.variants import hotspot_variant
 from coyote.contracts.authoring.forms import build_form_spec
 from coyote.contracts.authoring.resources import aspc_spec_for_category
-from coyote.contracts.database_versions import require_sample_vep_version
+from coyote.contracts.database_versions import require_sample_vep_version, vep_genome_build
 from coyote.domain.common.assay_capabilities import normalize_analysis_sections
 from coyote.domain.common.assay_filters import (
     get_case_and_control_sample_ids,
@@ -882,15 +882,18 @@ def variant_context_payload(
         list(dict.fromkeys(feature_without_version(t) for t in variant.get("transcripts", [])))
     )
     vep_version = require_sample_vep_version(sample)
+    genome_build = vep_genome_build(sample.get("genome_build"))
     transcript_vault = (
         service.anno_vep_repository.get_for_variant(
+            genome_build=genome_build,
             simple_id_hash=variant.get("simple_id_hash"),
             vep_version=vep_version,
         )
-        or {}
+        if genome_build is not None
+        else None
     )
     raw_transcripts = [
-        dict(csq) for csq in transcript_vault.get("CSQ") or [] if isinstance(csq, dict)
+        dict(csq) for csq in (transcript_vault or {}).get("CSQ") or [] if isinstance(csq, dict)
     ]
     hgnc_repository = getattr(service, "hgnc_repository", None)
     get_hgnc_records = getattr(hgnc_repository, "get_metadata_by_ids_and_symbols", None)

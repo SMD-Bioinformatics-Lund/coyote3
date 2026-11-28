@@ -11,7 +11,7 @@ but API/YAML input must use the canonical keys verbatim.
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping
 
 SAMPLE_DATABASE_VERSION_LABELS: dict[str, str] = {
     "assembly": "Assembly",
@@ -77,6 +77,16 @@ def canonical_vcf_header_database_version_key(value: object) -> str | None:
     """Map an external VEP-header field spelling to a canonical stored key."""
     normalized = re.sub(r"[^a-z0-9]+", "_", str(value or "").strip().lower()).strip("_")
     return normalized if normalized in SAMPLE_DATABASE_VERSION_LABELS else None
+
+
+def vep_genome_build(value: object) -> Literal[37, 38] | None:
+    """Return the recorded human reference build as a number, or None if unverified."""
+    label = str(value).strip().lower()
+    if label == "37" or re.fullmatch(r"grch37(?:\.p[0-9]+)?", label):
+        return 37
+    if label == "38" or re.fullmatch(r"grch38(?:\.p[0-9]+)?", label):
+        return 38
+    return None
 
 
 def sample_vep_version(sample: Mapping[str, Any]) -> str | None:

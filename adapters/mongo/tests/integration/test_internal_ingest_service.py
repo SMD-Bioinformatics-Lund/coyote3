@@ -679,6 +679,8 @@ def test_ingest_update_and_ingest_sample_bundle(monkeypatch):
         [
             {
                 "_id": sample_id,
+                "genome_build": 37,
+                "database_versions": {"vep": "103"},
                 "version": 1,
                 "name": "S1",
                 "asp_id": "assay_1",
@@ -720,7 +722,13 @@ def test_ingest_update_and_ingest_sample_bundle(monkeypatch):
         },
     )
     monkeypatch.setattr(service, "_validate_declared_file_resources", lambda _payload: set())
-    monkeypatch.setattr(service, "_parse_preload", lambda _: {"snvs": [{"a": 1}]})
+
+    def parse_update(payload):
+        assert payload["genome_build"] == 37
+        assert payload["database_versions"]["vep"] == "103"
+        return {"snvs": [{"a": 1}]}
+
+    monkeypatch.setattr(service, "_parse_preload", parse_update)
     monkeypatch.setattr(service, "_replace_dependents", lambda **_: {"snvs": 1})
     metadata_updates = []
     monkeypatch.setattr(

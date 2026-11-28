@@ -47,7 +47,12 @@ def upsert_collection_document(
     """
     if not isinstance(match, dict) or not match:
         raise ValueError("match must be a non-empty object")
-    existing = service.collection_gateway.find_document(collection, match, session=session)
+    # Vault upserts only insert. Actor metadata belongs to the new evidence.
+    existing = (
+        service.collection_gateway.find_document(collection, match, session=session)
+        if collection != "anno_vep"
+        else None
+    )
     if isinstance(existing, dict):
         reject_system_managed_change(existing, resource=collection)
     document = attribute_record(

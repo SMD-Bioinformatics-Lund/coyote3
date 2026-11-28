@@ -12,12 +12,13 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from bson import ObjectId, json_util
-from coyote4.application.ingest.parsers import _parse_transcripts, _select_csq
-from coyote4.contracts.schemas.dna import VariantCsqDoc
-from coyote4.contracts.schemas.normalizers import normalize_ampersand_terms
-from coyote4.contracts.schemas.variant_annotations import VepAnnoTranscriptDoc
-from coyote4.domain.dna.transcript_payloads import build_hgnc_lookup_maps
-from coyote4.domain.dna.variant_identity import (
+from coyote.application.ingest.parsers import _parse_transcripts, _select_csq
+from coyote.contracts.database_versions import vep_genome_build
+from coyote.contracts.schemas.dna import VariantCsqDoc
+from coyote.contracts.schemas.normalizers import normalize_ampersand_terms
+from coyote.contracts.schemas.variant_annotations import VepAnnoTranscriptDoc
+from coyote.domain.dna.transcript_payloads import build_hgnc_lookup_maps
+from coyote.domain.dna.variant_identity import (
     build_simple_id,
     build_simple_id_hash_from_simple_id,
     normalize_simple_id,
@@ -122,6 +123,14 @@ def convert(
     """
     if owner_id(source) != str(sample["_id"]):
         raise ValueError("Variant must reference its prepared sample by SAMPLE_ID")
+    build = vep_genome_build(sample.get("genome_build"))
+    if build is None:
+        raise ValueError(
+            "Verify the owning sample genome_build before converting transcript evidence"
+        )
+    assembly = vep_genome_build((sample.get("database_versions") or {}).get("assembly"))
+    if assembly is not None and build != assembly:
+        raise ValueError("Recorded VEP assembly differs from the owning sample genome_build")
     row = supplement(source, review)
     versions = {
         str(value).strip().lstrip("vV")
@@ -200,7 +209,8 @@ def convert(
     vault = validate(
         "anno_vep",
         {
-            "_id": derived_id(ObjectId(identity_hash[:24]), "anno_vep", version),
+            "_id": derived_id(ObjectId(identity_hash[:24]), "anno_vep", f"{build}:{version}"),
+            "genome_build": build,
             "simple_id": simple_id,
             "simple_id_hash": identity_hash,
             "vep_version": version,
@@ -219,7 +229,7 @@ def convert(
 
 
 def merge_vault(existing: Document, incoming: Document) -> Document:
-    """Union complete transcript rows for one allele/release without overwriting evidence.
+    """Union complete transcript rows for one build, allele and release.
 
     Args:
         existing: Previously validated vault row, possibly from an earlier bundle.
@@ -231,7 +241,7 @@ def merge_vault(existing: Document, incoming: Document) -> Document:
     Raises:
         ValueError: Allele, release, record ID or nonempty variant classes conflict.
     """
-    for key in ("_id", "simple_id", "simple_id_hash", "vep_version"):
+    for key in ("_id", "genome_build", "simple_id", "simple_id_hash", "vep_version"):
         if existing[key] != incoming[key]:
             raise ValueError("VEP vault identity conflict")
     classes = {r.get("variant_class") for r in (existing, incoming)} - {None, ""}
@@ -293,7 +303,7 @@ def run(version: int) -> int:
             staging = Path(directory)
 
             def vault(row: Document) -> None:
-                """Merge one allele/release on disk, keeping memory bounded by one vault row."""
+                """Merge one build, allele and release on disk, holding one vault row in memory."""
                 path = staging / f"{row['_id']}.json"
                 if path.exists():
                     row = merge_vault(json_util.loads(path.read_text()), row)

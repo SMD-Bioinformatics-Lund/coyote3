@@ -28,7 +28,10 @@ class MemoryVault:
     def upsert_many(self, documents, *, session=None):
         """Retain the first transcript document for each variant and annotation version."""
         for document in documents:
-            key = {field: document[field] for field in ("simple_id_hash", "vep_version")}
+            key = {
+                field: document[field]
+                for field in ("genome_build", "simple_id_hash", "vep_version")
+            }
             self.collection.update_one(key, {"$setOnInsert": document}, upsert=True)
 
 

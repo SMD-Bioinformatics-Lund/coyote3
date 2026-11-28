@@ -42,6 +42,7 @@ queue ownership, indexes, retention boundaries and failure recovery.
 ## `anno_vep`
 
 Required keys:
+- `genome_build` (Literal[37, 38])
 - `simple_id` (str)
 - `simple_id_hash` (str)
 - `vep_version` (str)

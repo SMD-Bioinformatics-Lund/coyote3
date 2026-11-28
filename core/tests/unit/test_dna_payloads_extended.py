@@ -392,6 +392,7 @@ def test_variant_context_builds_transcript_and_knowledgebase_payload() -> None:
         "asp_id": "demo-solid_gmsv3",
         "diagnosis_id": "colon",
         "database_versions": {"vep": "110"},
+        "genome_build": 38,
     }
     observed = payloads.variant_context_payload(
         service=_context_service(variant),
@@ -439,6 +440,7 @@ def test_variant_context_derives_transcript_badges_from_current_hgnc() -> None:
         "asp_id": "demo-solid_gmsv3",
         "diagnosis_id": "colon",
         "database_versions": {"vep": "110"},
+        "genome_build": 38,
     }
     service = _context_service(variant)
     service.anno_vep_repository = SimpleNamespace(

@@ -56,7 +56,7 @@ Before dependent records are written, ingest attaches canonical sample linkage a
 | --- | --- | --- | --- |
 | samples | sample | identity, assay scope, ASPC, files, filter state, counts, ingest and report state | list and overview queries |
 | variants | small variant | selected display consequence, complete `consequence_terms` index, genotype values, genomic identity, flags, current tier, compact annotations | SAMPLE_ID with server-side filter, search, sort, and pagination |
-| anno_vep | genomic small variant and VEP release | immutable complete VEP CSQ transcript evidence, genomic identity, and VEP version | genomic identity plus sample database_versions.vep |
+| anno_vep | genome build, genomic small variant and VEP release | immutable complete VEP CSQ transcript evidence, genomic identity, and VEP version | sample genome_build, genomic identity and sample database_versions.vep |
 | cnvs | CNV call | genes, region, callers, ratio/copy number, purity/SR when supplied, flags, tier | SAMPLE_ID plus CNV filters |
 | translocations | structural call | breakpoints, genes, normalized annotations, call data, flags, tier | SAMPLE_ID plus translocation filters |
 | biomarkers | sample | normalized biomarker result data | SAMPLE_ID |
@@ -76,7 +76,7 @@ The DNA parser opens the VEP-annotated VCF with pysam, converts each record to t
 The compact variants document contains the selected consequence, table values, and
 `consequence_terms`: the ordered, de-duplicated union of every parsed VEP
 `Consequence` term across all transcripts for that variant. The complete
-normalized CSQ transcript array is stored in `anno_vep` for the sample VEP
+normalized CSQ transcript array is stored in `anno_vep` for the sample genome build and VEP
 release and then removed from the mutable variant row. The alternate-transcript
 table reads `anno_vep`; it does not reconstruct transcripts from the display
 row. The unstructured VCF `INFO.Annotation` value is discarded during DNA
@@ -102,11 +102,11 @@ evidence.
 
 #### VEP evidence versioning and transcript display
 
-`anno_vep` has one immutable document for each `(simple_id_hash, vep_version)`
-pair. Ingesting a genomic variant already known for VEP 103 does not overwrite
+`anno_vep` has one immutable document for each `(genome_build, simple_id_hash, vep_version)`
+combination. Ingesting a genomic variant already known for VEP 103 does not overwrite
 that evidence. Ingesting the same genomic variant with VEP 110 creates a
 second document. A sample always reads the document matching its own
-`database_versions.vep`, which makes alternate-transcript review reproducible
+`genome_build` and `database_versions.vep`, which makes alternate-transcript review reproducible
 for that sample's annotation release.
 
 The vault intentionally does not store mutable HGNC-derived values such as

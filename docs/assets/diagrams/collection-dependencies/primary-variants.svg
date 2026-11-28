@@ -59,10 +59,10 @@ text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 </g>
 <g transform="translate(0 -188)">
 <g class="entity purple" data-namespace="primary.variants"><title>primary.variants</title><use href="#icon-database" x="271" y="862" width="58" height="58" aria-hidden="true"/><text x="300" y="946" text-anchor="middle" class="entity-title">primary.variants</text>
-<text x="300" y="971" text-anchor="middle" class="entity-detail">simple_id_hash + sample database_versions.vep</text>
+<text x="300" y="971" text-anchor="middle" class="entity-detail">sample build + allele hash + sample VEP release</text>
 </g>
 <g class="entity blue" data-namespace="primary.anno_vep"><title>primary.anno_vep</title><use href="#icon-database" x="1031" y="862" width="58" height="58" aria-hidden="true"/><text x="1060" y="946" text-anchor="middle" class="entity-title">primary.anno_vep</text>
-<text x="1060" y="971" text-anchor="middle" class="entity-detail">simple_id_hash + vep_version</text>
+<text x="1060" y="971" text-anchor="middle" class="entity-detail">genome_build + simple_id_hash + vep_version</text>
 </g>
 <g class="purple"><path d="M600 891H760" class="connection" marker-end="url(#arrow-purple)"/></g>
 <text x="40" y="1004" class="figure-note">composite lookup · many → one</text>

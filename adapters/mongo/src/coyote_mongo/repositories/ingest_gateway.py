@@ -14,7 +14,7 @@ from coyote_mongo.config.settings import AuditContext
 from coyote_mongo.persistence import insert_many_transaction, new_object_id_str, to_provider_id
 from coyote_mongo.records import application_record, storage_record
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
-from coyote_mongo.repositories.mutations import write_with_audit
+from coyote_mongo.repositories.mutations import WriteOperation, write_with_audit
 from coyote_mongo.selection import compile_selection
 from coyote_mongo.transactions import run_transaction
 
@@ -262,7 +262,7 @@ class IngestCollectionGateway:
         upsert: bool,
         session: Any,
     ) -> ReplaceDocumentResult:
-        """Replace a validated ingest document and return portable write counts.
+        """Apply a validated document and report write counts, preserving existing VEP evidence.
 
         Args:
             name: Registered logical ingest collection name.
@@ -278,9 +278,25 @@ class IngestCollectionGateway:
         for stored in (stored_selector, stored_document):
             if "_id" in stored:
                 stored["_id"] = to_provider_id(stored["_id"])
+        method: WriteOperation = "replace_one"
+        if name == "anno_vep":
+            identity = {
+                key: stored_document[key]
+                for key in ("genome_build", "simple_id_hash", "vep_version")
+            }
+            if any(
+                key in stored_selector and stored_selector[key] != value
+                for key, value in identity.items()
+            ):
+                raise ValueError(
+                    "VEP selector conflicts with the document's assembly, allele or release"
+                )
+            stored_selector.update(identity)
+            stored_document = {"$setOnInsert": stored_document}
+            method = "update_one"
         result = write_with_audit(
             self.collection(name),
-            "replace_one",
+            method,
             stored_selector,
             stored_document,
             upsert=upsert,

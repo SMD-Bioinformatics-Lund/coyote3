@@ -22,6 +22,7 @@ from coyote.config.constants import (
 from coyote.contracts.database_versions import (
     canonical_vcf_header_database_version_key,
     normalize_database_versions,
+    vep_genome_build,
 )
 from coyote.contracts.manifests import normalize_null_placeholders
 from coyote.domain.common.sample_filters import normalize_sample_filters
@@ -49,17 +50,22 @@ _CASE_CONTROL_KEYS = [
 
 
 def normalize_sample_version_metadata(payload: dict[str, Any]) -> dict[str, Any]:
-    """Merge VCF-header metadata into canonical sample version metadata."""
+    """Merge VEP metadata and reject contradictory recorded human reference builds."""
     normalized = dict(payload)
     header_versions = extract_vcf_database_versions(normalized)
-    if header_versions:
-        merged_versions = header_versions
-        merged_versions.update(normalize_database_versions(normalized.get("database_versions")))
-        normalized["database_versions"] = merged_versions
-    elif "database_versions" in normalized:
-        normalized["database_versions"] = normalize_database_versions(
-            normalized.get("database_versions")
+    declared = normalize_database_versions(normalized.get("database_versions"))
+    builds = {
+        vep_genome_build(value)
+        for value in (
+            payload.get("genome_build"),
+            declared.get("assembly"),
+            header_versions.get("assembly"),
         )
+    } - {None}
+    if len(builds) > 1:
+        raise ValueError("Reference assembly conflict between the sample and VEP metadata")
+    if header_versions or "database_versions" in normalized:
+        normalized["database_versions"] = {**header_versions, **declared}
     return normalized
 
 

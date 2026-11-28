@@ -41,6 +41,11 @@ response rather than treating HTTP success as evidence that every row was newly
 inserted. Identity and clinical imports additionally require superuser access;
 the generic ingest permission alone is insufficient.
 
+For `anno_vep`, supply the verified `genome_build` (37 or 38), `simple_id_hash`
+and `vep_version`. An upsert inserts transcript evidence once for that combination.
+Repeating it keeps the stored transcripts. A selector that specifies a different
+build, allele hash or release from the document is rejected.
+
 ## Business ID conventions
 
 For admin-managed collections, use stable business IDs as primary document keys:

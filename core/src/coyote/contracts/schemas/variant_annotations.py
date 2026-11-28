@@ -179,8 +179,9 @@ class VepAnnoTranscriptDoc(_DocBase):
 
 
 class AnnoVepDoc(_DataDocBase):
-    """Immutable transcript consequence vault keyed by variant identity and VEP version."""
+    """Transcript consequences for one genome build, allele and VEP release."""
 
+    genome_build: Literal[37, 38]
     simple_id: str
     simple_id_hash: str
     vep_version: str

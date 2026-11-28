@@ -2,6 +2,7 @@
   {
     "simple_id": "7_140453136_A_T",
     "simple_id_hash": "4aa9ac62e43950e3daaa4a54c1a6bd4e",
+    "genome_build": 38,
     "vep_version": "103",
     "variant_class": "SNV",
     "CSQ": [

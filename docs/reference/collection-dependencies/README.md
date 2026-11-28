@@ -75,7 +75,7 @@ prove that all referenced resources exist.
 | `samples.current_aspc_id` | The exact retained `asp_configs._id` | Latest ASPC, `aspc_id`, or a display name. |
 | `samples.current_aspc_name` | Captured ASPC display name, falling back to `aspc_id` | A reliable foreign key. |
 | `annotation.genomic_hash` | Genomic identity hash paired with `genomic` | `variants._id` or a sample-owned annotation pointer. |
-| `anno_vep.simple_id_hash + vep_version` | Shared immutable transcript-vault identity | A variant's sample ID or the latest available VEP version. |
+| `anno_vep.genome_build + simple_id_hash + vep_version` | Shared immutable transcript-vault identity | A variant's sample ID or the latest available VEP version. |
 | `clinical_rule_sets.content_version` versus `revision` | Clinical release versus mutation counter within a content-version document | The rule-set MongoDB `_id`. |
 | `public_assay_catalog.resource_revisions.*.configuration_id` | ASPC business key, paired with `configuration_revision` | `asp_configs._id`. |
 | `api_sessions.user_id` | `identity.users.username` | `users._id`. |
@@ -127,7 +127,7 @@ Draft activation and publication have their own transaction/review requirements.
 | 1. Inventory | Source exports, original types/IDs, files, versions and intended target namespaces | Distinguish v2/v3 source schema from this target schema; define duplicate/conflict handling and rollback scope. |
 | 2. Shared reference | `vep_metadata`, diagram assets and `hgnc_genes`; applicable evidence releases | Historical VEP release/build/transcript evidence exists. Install reference data using its supported workflow. |
 | 3. Identity and configuration | Permissions → roles → users; groups and diagnoses → assays/associations → applicable profiles, lists, rules and exact ASPCs | Check current flags, versions, scope, hashes and dependencies. Historical actors need not become active accounts. Draft dependencies may precede operational publication. |
-| 4. Variant transcript vault | Build `anno_vep` from retained v2/v3 transcript annotations | Deduplicate by variant identity and VEP release without losing transcripts or silently reannotating. The source migration's VEP 103 requirement is separate from the runtime's supported versions. |
+| 4. Variant transcript vault | Build `anno_vep` from retained v2/v3 transcript annotations | Deduplicate by genome build, variant identity and VEP release without losing transcripts or silently reannotating. The source migration's VEP 103 requirement is separate from the runtime's supported versions. |
 | 5. Samples and evidence | Preserve sample ObjectIds; load all owned finding/measurement collections | Each `SAMPLE_ID` resolves to its original sample; exact ASPC references and diagnosis/environment context agree. Converters can prepare findings before samples, but the final applied state must have both. |
 | 6. Clinical curation | `annotation`, blacklist/exclusions, sample and finding comments | Resolve nomenclature/transcripts and assay scope; preserve original authors/time and comment owner types. Apply the v2/v3 annotation source-selection rules in the migration procedure. |
 | 7. Reports and saved findings | `reports`, `reported_variants`, original artifact files | Preserve report IDs, BSON references, saved text/tier and report-time configuration. Restore latest-report pointers only after their targets exist. |

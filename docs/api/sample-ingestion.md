@@ -811,6 +811,9 @@ The manifest may provide `database_versions` only as an explicit override or
 supplement; a supplied value takes precedence for its matching key. The stored
 keys are limited to `assembly`, `clinvar`, `cosmic`, `dbsnp`, `ensembl`,
 `gencode`, `genebuild`, `gnomad`, `hgmd_public`, `polyphen`, `sift`, and `vep`.
+For transcript evidence, specify the sample's `genome_build` as 37 or 38.
+If the manifest or VEP header also identifies a reference assembly, its build
+must agree with the sample, including on VCF replacement.
 
 DNA ingest writes two coordinated records and one compact query index for each
 small variant:
@@ -819,7 +822,7 @@ small variant:
   `INFO.selected_CSQ` and `consequence_terms`, the ordered union of all VEP
   consequence terms for the variant.
 - The global `anno_vep` vault stores all parsed transcript summaries by
-  `simple_id_hash` and `vep_version`.
+  `genome_build`, `simple_id_hash` and `vep_version`.
 
 All `simple_id_hash` generation uses
 `coyote.domain.dna.variant_identity.build_simple_id_hash_from_simple_id`.
@@ -833,13 +836,13 @@ identifiers retain the form `CHROM_POS_REF_ALT`.
 >
 >
 > `anno_vep` is version tagged. A manual transcript change for a variant
-> reads from the exact VEP version recorded on the sample and then updates the
+> reads from the genome build and VEP version recorded on the sample and then updates the
 > sample-local display anchor. This keeps transcript switching deterministic
 > across VEP releases while keeping the variant table compact.
 >
-> The vault key is `(simple_id_hash, vep_version)`. A repeated ingest for the
-> same identity and release is an insert no-op and cannot replace existing
-> evidence. Ingesting the same identity with another VEP release writes a
+> The vault key is `(genome_build, simple_id_hash, vep_version)`. A repeated ingest for the
+> same build, allele and release is an insert no-op and cannot replace existing
+> evidence. Ingesting the same identity with another build or VEP release writes a
 > separate vault document, and each sample reads its own recorded release.
 >
 

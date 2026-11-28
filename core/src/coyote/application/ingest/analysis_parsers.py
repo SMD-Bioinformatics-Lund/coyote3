@@ -129,6 +129,7 @@ class DnaIngestParser:
             anno_vep = _build_anno_vep_docs(
                 snvs,
                 (args.get("database_versions") or {}).get("vep"),
+                genome_build=args.get("genome_build"),
             )
             if anno_vep:
                 preload["anno_vep"] = anno_vep

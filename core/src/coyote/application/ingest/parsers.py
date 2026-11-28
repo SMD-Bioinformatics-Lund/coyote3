@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from coyote.config.constants import TRANSCRIPT_SELECTION_ORDER
+from coyote.contracts.database_versions import vep_genome_build
 from coyote.contracts.sample_manifest import DNA_SAMPLE_FILE_KEYS, RNA_SAMPLE_FILE_KEYS
 from coyote.contracts.schemas.normalizers import normalize_ampersand_terms
 from coyote.domain.dna.transcript_payloads import (
@@ -517,11 +518,18 @@ def _build_transcript_vault_rows(
     return vault_rows
 
 
-def _build_anno_vep_docs(variants: list[dict[str, Any]], vep_version: Any) -> list[dict[str, Any]]:
-    """Build immutable transcript-vault documents from normalized variant rows."""
+def _build_anno_vep_docs(
+    variants: list[dict[str, Any]], vep_version: Any, *, genome_build: object
+) -> list[dict[str, Any]]:
+    """Build transcript evidence only for an identified reference assembly."""
     version = str(vep_version or "").strip().lstrip("vV")
-    if not version:
+    if not variants or not version:
         return []
+    build = vep_genome_build(genome_build)
+    if build is None:
+        raise ValueError(
+            "VEP transcript evidence requires a verified sample genome_build (37 or 38)"
+        )
     docs: list[dict[str, Any]] = []
     for variant in variants:
         simple_id = normalize_simple_id(variant.get("simple_id"))
@@ -538,6 +546,7 @@ def _build_anno_vep_docs(variants: list[dict[str, Any]], vep_version: Any) -> li
                 transcripts.insert(0, dict(selected))
         docs.append(
             {
+                "genome_build": build,
                 "simple_id": simple_id,
                 "simple_id_hash": build_simple_id_hash_from_simple_id(simple_id),
                 "vep_version": version,

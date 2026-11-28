@@ -23,7 +23,11 @@ from coyote.application.interpretation.annotation_enrichment import (
 )
 from coyote.application.query_rules.service import QueryRuleService, effective_policy
 from coyote.application.reporting.clinical_rules.service import ClinicalRuleService
-from coyote.contracts.database_versions import require_sample_vep_version, sample_vep_version
+from coyote.contracts.database_versions import (
+    require_sample_vep_version,
+    sample_vep_version,
+    vep_genome_build,
+)
 from coyote.contracts.operations import OperationResult
 from coyote.domain.dna.cnvqueries import build_cnv_query
 from coyote.domain.dna.dna_filters import (
@@ -264,7 +268,13 @@ class DnaService:
         vep_version = sample_vep_version(sample)
         if not vep_version:
             return OperationResult.failed("sample has no VEP version metadata")
+        build = vep_genome_build(sample.get("genome_build"))
+        if build is None:
+            return OperationResult.failed(
+                "sample has no verified genome build for VEP transcript selection"
+            )
         vault = self.anno_vep_repository.get_for_variant(
+            genome_build=build,
             simple_id_hash=variant.get("simple_id_hash"),
             vep_version=vep_version,
         )

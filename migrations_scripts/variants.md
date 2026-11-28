@@ -115,16 +115,16 @@ must never be imported.
 | File | Content and relationships |
 | --- | --- |
 | `variants.jsonl` | Current `VariantsDoc`; original `_id` and sample ownership, canonical `simple_id`/MD5 identity, original selected consequence and criterion. `INFO.CSQ` is removed. |
-| `anno_vep.jsonl` | One shared record per canonical allele and VEP release; full source CSQ rows plus the selected row, including when it was absent from the original CSQ array. |
+| `anno_vep.jsonl` | One shared record per verified sample genome build, canonical allele and VEP release; full source CSQ rows plus the selected row, including when it was absent from the original CSQ array. |
 | `finding_comments.jsonl` | Embedded comments with original IDs when present, authors, timestamps, text and hiding metadata; `finding_oid` points to the retained variant `_id`, `sample_oid` to its sample, `finding_type` is `small_variant`. The file is absent if there are no comments. |
 | `source_records.jsonl` | Unchanged selected source documents for private reconciliation; never import this archive into live collections. |
 | `manifest.json` | Completion, source/version, sample bundle and reference/review/prior-bundle hashes, selection counts and output checksums. |
 
-Vault IDs are deterministic for allele/release. Identical complete transcript rows
+Vault IDs are deterministic for each genome build, allele and release. Identical complete transcript rows
 are deduplicated. Distinct rows with the same Feature are retained, preserving richer
 source columns alongside a slim selected row rather than overwriting either.
-Conflicting nonempty variant classes fail. Vault merging stages one allele/release
-at a time in local JSON files; no SQLite or other database is used.
+Conflicting nonempty variant classes fail. Vault merging stages one build, allele
+and release at a time in local JSON files.
 
 The variant retains recorded summary fields. Missing `genes`, versionless
 `transcripts`, HGVSc/HGVSp, COSMIC/dbSNP/PubMed IDs and hotspots use the application's
@@ -167,6 +167,6 @@ mongoimport --uri "$TARGET_MONGO_URI" --db "$TARGET_MONGO_DB" \
 Repeat the latter two commands for each additional reviewed bundle, skipping absent
 comment files. These are manual destination writes, not converter operations.
 Do not use drop/upsert to hide conflicts with an existing vault or finding collection.
-For a populated destination, reconcile existing allele/release records and IDs before
+For a populated destination, reconcile existing records by build, allele, release and ID before
 planning a separate reviewed import. `mongoimport --stopOnError` is not transactional;
 after any partial import, reconcile inserted IDs before rerunning it.

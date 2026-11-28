@@ -35,6 +35,22 @@ def test_ingest_reads_vep_version_from_full_vcf_header_and_honors_manifest(tmp_p
     assert result["database_versions"] == {"vep": "103", "dbsnp": "154"}
 
 
+def test_conflicting_vcf_assembly_is_rejected_before_a_vault_write(tmp_path):
+    path = tmp_path / "variant.vcf"
+    path.write_text('##fileformat=VCFv4.2\n##VEP="v103" assembly="GRCh37.p13"\n#CHROM\tPOS\n')
+    payload = {
+        "genome_build": 38,
+        "database_versions": {"assembly": "GRCh38.p14"},
+        "_runtime_files": {"vcf_files": str(path)},
+    }
+    with pytest.raises(ValueError, match="Reference assembly conflict"):
+        ingest_helpers.normalize_sample_version_metadata(payload)
+    result = ingest_helpers.normalize_sample_version_metadata(
+        {**payload, "genome_build": 37, "database_versions": {}}
+    )
+    assert result["database_versions"] == {"vep": "103", "assembly": "GRCh37.p13"}
+
+
 class _Col:
     def __init__(self, docs=None):
         self.database = SimpleNamespace(client=None)
@@ -690,12 +706,14 @@ def test_build_anno_vep_docs_includes_selected_and_alternate_transcripts():
             }
         ],
         "v103",
+        genome_build=38,
     )
 
     assert docs == [
         {
             "simple_id": "1:100:A:T",
             "simple_id_hash": ingest_parsers.build_simple_id_hash_from_simple_id("1:100:A:T"),
+            "genome_build": 38,
             "vep_version": "103",
             "variant_class": "SNV",
             "CSQ": [
@@ -704,6 +722,12 @@ def test_build_anno_vep_docs_includes_selected_and_alternate_transcripts():
             ],
         }
     ]
+
+
+@pytest.mark.parametrize("build", [None, "unknown", 36])
+def test_vault_creation_rejects_unverified_assemblies(build):
+    with pytest.raises(ValueError, match="verified sample genome_build"):
+        ingest_parsers._build_anno_vep_docs([{"simple_id": "7_1_A_T"}], "103", genome_build=build)
 
 
 def test_selected_transcript_projection_excludes_vault_only_provenance() -> None:

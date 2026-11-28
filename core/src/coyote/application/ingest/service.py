@@ -554,6 +554,7 @@ class InternalIngestService:
             payload=dict(payload),
         )
         parsed_payload = self._validate_payload_file_keys(parsed_payload)
+        parsed_payload["genome_build"] = current_doc.get("genome_build")
         parsed_payload = normalize_sample_version_metadata(parsed_payload)
         declared_file_keys = self._validate_declared_file_resources(parsed_payload)
         parsed_payload["missing_expected_files"] = self._missing_expected_files(
@@ -590,7 +591,11 @@ class InternalIngestService:
         validated_merged = SamplesDoc.model_validate(merged_doc)
         validated_payload = validated_merged.model_dump(exclude_none=True)
 
-        preload_payload: dict[str, Any] = {"asp_category": validated_payload["asp_category"]}
+        preload_payload: dict[str, Any] = {
+            "asp_category": validated_payload["asp_category"],
+            "genome_build": validated_merged.genome_build,
+            "database_versions": validated_merged.database_versions,
+        }
         if validated_payload.get("files"):
             preload_payload["files"] = validated_payload["files"]
         runtime_files = parsed_payload.get("_runtime_files")

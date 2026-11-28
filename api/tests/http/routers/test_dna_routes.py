@@ -146,7 +146,8 @@ def test_select_variant_transcript_uses_sample_vep_vault():
             return SimpleNamespace(matched_count=1, modified_count=1)
 
     class _AnnoVepRepo:
-        def get_for_variant(self, *, simple_id_hash, vep_version):
+        def get_for_variant(self, *, genome_build, simple_id_hash, vep_version):
+            assert genome_build == 37
             assert simple_id_hash == "hash-1"
             assert vep_version == "103"
             return {
@@ -184,8 +185,14 @@ def test_select_variant_transcript_uses_sample_vep_vault():
         cosmic_repository=None,
     )
 
+    sample = {"_id": "S1", "database_versions": {"vep": "103"}}
+    missing_build = service.select_variant_transcript(
+        sample=sample, var_id="V1", feature_id="ENST2"
+    )
+    assert not missing_build.ok and "genome build" in missing_build.error
+    assert variant_repo.updated is None
     operation = service.select_variant_transcript(
-        sample={"_id": "S1", "database_versions": {"vep": "103"}},
+        sample={**sample, "genome_build": 37},
         var_id="V1",
         feature_id="ENST2",
     )

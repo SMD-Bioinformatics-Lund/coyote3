@@ -11,11 +11,11 @@ links preserve provenance; they do not require a live target on every read.
 
 Binding: `anno_vep_collection`.
 
-Immutable transcript consequence vault keyed by variant identity and VEP version.
+Immutable transcript consequence vault keyed by genome build, variant identity and VEP version.
 
-Shared transcript vault in PRIMARY, not the knowledgebase database. Unique index: (simple_id_hash, vep_version). Not owned by one sample; never delete it just because one sample is removed.
+Shared transcript vault in PRIMARY, not the knowledgebase database. Unique index: (genome_build, simple_id_hash, vep_version). Not owned by one sample; never delete it just because one sample is removed.
 
-Declared top-level fields: `created_by`, `updated_by`, `simple_id`, `simple_id_hash`, `vep_version`, `variant_class`, `CSQ`.
+Declared top-level fields: `created_by`, `updated_by`, `simple_id`, `simple_id_hash`, `genome_build`, `vep_version`, `variant_class`, `CSQ`.
 
 [Field types and validation](../mongodb-collections.md#anno_vep). `_id` may also be retained by an open collection model.
 
@@ -35,9 +35,9 @@ Declared top-level fields: `created_by`, `updated_by`, `simple_id`, `simple_id_h
 
 | Source field | Target key | Relationship / multiplicity | Migration and resolution semantics | Evidence |
 | --- | --- | --- | --- | --- |
-| [primary.variants](clinical.md#primary-variants): `simple_id_hash + sample database_versions.vep` | [primary.anno_vep](clinical.md#primary-anno-vep): `simple_id_hash + vep_version` | composite lookup; many → one | Use the owning sample's VEP release. Validate simple_id as well; never merge transcripts across releases. | [S6](#s6) |
+| [primary.variants](clinical.md#primary-variants): `sample genome_build + simple_id_hash + sample database_versions.vep` | [primary.anno_vep](clinical.md#primary-anno-vep): `genome_build + simple_id_hash + vep_version` | composite lookup; many → one | Use the owning sample’s verified build and VEP release. Validate simple_id as well. | [S6](#s6) |
 | [primary.variants](clinical.md#primary-variants): `selected_csq_feature` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | conditional lookup; many → one | Select within the already resolved variant/version vault record; a transcript name alone is not a unique vault key. | [S19](#s19) |
-| [primary.annotation](clinical.md#primary-annotation): `transcript` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | enrichment lookup; many ↔ many | Resolve the correct genomic identity and VEP release first, then the matching transcript. Annotation does not store anno_vep._id. | [S24](#s24) |
+| [primary.annotation](clinical.md#primary-annotation): `transcript` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | enrichment lookup; many ↔ many | Resolve the correct genome build, genomic identity and VEP release first, then the matching transcript. Annotation does not store anno_vep._id. | [S24](#s24) |
 | [knowledgebase.hgnc_genes](knowledgebase.md#knowledgebase-hgnc-genes): `ensembl_mane_select + refseq_mane_select + ensembl_mane_plus_clinical + refseq_mane_plus_clinical` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | transcript vocabulary; many ↔ many | Transcript accessions guide selection/enrichment. Matching depends on accession versions and the selected VEP record, not a global transcript ObjectId. | [S20](#s20) |
 
 ## primary.annotation
@@ -67,7 +67,7 @@ Declared top-level fields: `_id`, `variant`, `hgvsp`, `hgvsc`, `genomic`, `genom
 | [primary.annotation](clinical.md#primary-annotation): `genomic + genomic_hash` | [primary.variants](clinical.md#primary-variants): `simple_id + simple_id_hash` | clinical identity match; many ↔ many | Not a foreign key to one finding: match according to nomenclature, gene/transcript and interpretation scope. An annotation can apply across samples. | [S24](#s24) |
 | [primary.annotation](clinical.md#primary-annotation): `hgvsc` | [primary.variants](clinical.md#primary-variants): `HGVSc` | clinical identity match; many ↔ many | Not a foreign key to one finding: match according to nomenclature, gene/transcript and interpretation scope. An annotation can apply across samples. | [S24](#s24) |
 | [primary.annotation](clinical.md#primary-annotation): `hgvsp` | [primary.variants](clinical.md#primary-variants): `HGVSp` | clinical identity match; many ↔ many | Not a foreign key to one finding: match according to nomenclature, gene/transcript and interpretation scope. An annotation can apply across samples. | [S24](#s24) |
-| [primary.annotation](clinical.md#primary-annotation): `transcript` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | enrichment lookup; many ↔ many | Resolve the correct genomic identity and VEP release first, then the matching transcript. Annotation does not store anno_vep._id. | [S24](#s24) |
+| [primary.annotation](clinical.md#primary-annotation): `transcript` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | enrichment lookup; many ↔ many | Resolve the correct genome build, genomic identity and VEP release first, then the matching transcript. Annotation does not store anno_vep._id. | [S24](#s24) |
 | [primary.annotation](clinical.md#primary-annotation): `created_by + updated_by + author` | [identity.users](identity.md#identity-users): `username` | historical actor; many → historical identity | Only populated actor fields apply. Preserve system and historical usernames even if no current account exists; never substitute the migration user. | [S21](#s21) |
 
 ### Incoming references and migration impact
@@ -579,7 +579,7 @@ Declared top-level fields: `created_by`, `updated_by`, `SAMPLE_ID`, `CHROM`, `PO
 | Source field | Target key | Relationship / multiplicity | Migration and resolution semantics | Evidence |
 | --- | --- | --- | --- | --- |
 | [primary.variants](clinical.md#primary-variants): `SAMPLE_ID` | [primary.samples](clinical.md#primary-samples): `_id` | string ObjectId; many → one | SAMPLE_ID stores str(samples._id), not samples.name. Multiple evidence rows may share a sample; preserve the original sample ObjectId and remap only with a complete identity map. | [S21](#s21) |
-| [primary.variants](clinical.md#primary-variants): `simple_id_hash + sample database_versions.vep` | [primary.anno_vep](clinical.md#primary-anno-vep): `simple_id_hash + vep_version` | composite lookup; many → one | Use the owning sample's VEP release. Validate simple_id as well; never merge transcripts across releases. | [S6](#s6) |
+| [primary.variants](clinical.md#primary-variants): `sample genome_build + simple_id_hash + sample database_versions.vep` | [primary.anno_vep](clinical.md#primary-anno-vep): `genome_build + simple_id_hash + vep_version` | composite lookup; many → one | Use the owning sample’s verified build and VEP release. Validate simple_id as well. | [S6](#s6) |
 | [primary.variants](clinical.md#primary-variants): `selected_csq_feature` | [primary.anno_vep](clinical.md#primary-anno-vep): `CSQ[].Feature` | conditional lookup; many → one | Select within the already resolved variant/version vault record; a transcript name alone is not a unique vault key. | [S19](#s19) |
 | [primary.variants](clinical.md#primary-variants): `CHROM + POS + ALT` | [knowledgebase.civic_variants](knowledgebase.md#knowledgebase-civic-variants): `chromosome + start + variant_bases` | evidence lookup; one → many | One CIViC lookup branch; alternatives use selected transcript SYMBOL/HGVSc or gene/variant description. Reference-build compatibility still needs validation. | [S2](#s2) |
 | [primary.variants](clinical.md#primary-variants): `CHROM + POS + REF + ALT` | [knowledgebase.brcaexchange](knowledgebase.md#knowledgebase-brcaexchange): `chr + pos + ref + alt OR chr38 + pos38 + ref38 + alt38` | assembly-specific lookup; many → one | The sample genome build chooses the 37 or 38 key set; unsupported build returns no match. | [S1](#s1) |
