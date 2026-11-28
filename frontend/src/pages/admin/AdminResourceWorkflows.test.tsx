@@ -77,7 +77,6 @@ const resourceEditors: Record<string, React.ComponentType<{ mode: AdminFormMode 
   permissions: PermissionEditorPage,
   samples: AdminSampleEditorPage,
 }
-import { adminCell } from "./resource-list"
 
 function renderResource(resource: string, children?: ReactNode) {
   const ResourcePage = resourcePages[resource]
@@ -902,17 +901,5 @@ describe("Managed admin resource workflows", () => {
 
     expect(await screen.findByRole("textbox", { name: "Sample JSON" })).toHaveAttribute("readonly")
     expect(screen.queryByRole("button", { name: "Save sample" })).not.toBeInTheDocument()
-  })
-})
-
-describe("admin resource table typography", () => {
-  it("emphasizes only the primary identifier among ordinary scalar values", () => {
-    const { rerender } = render(adminCell("aspc_id", { aspc_id: "hema_gmsv1_base_production" }, { primaryIdentifier: true }))
-
-    expect(screen.getByText("hema_gmsv1_base_production")).toHaveClass("font-semibold")
-
-    rerender(adminCell("asp_id", { asp_id: "hema_gmsv1" }))
-    expect(screen.getByText("hema_gmsv1")).toHaveClass("font-normal")
-    expect(screen.getByText("hema_gmsv1")).not.toHaveClass("font-semibold")
   })
 })

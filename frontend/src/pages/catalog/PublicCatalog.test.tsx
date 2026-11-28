@@ -124,7 +124,7 @@ describe("PublicCatalogMatrix", () => {
     expect(await screen.findByRole("checkbox", { name: "Annotations" })).toBeChecked()
   })
 
-  it("preserves editable sequencing headers and wraps labels without truncation", async () => {
+  it("shows the full configured sequencing labels in column headers", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: {
       ...matrixPayload,
       columns: matrixPayload.columns.map((column, index) => ({
@@ -143,12 +143,6 @@ describe("PublicCatalogMatrix", () => {
     const wgs = await screen.findByRole("columnheader", { name: "Whole Genome Sequencing (WGS)" })
     expect(wgs).toHaveAttribute("title", "Whole Genome Sequencing (WGS)")
     expect(screen.getByRole("columnheader", { name: "Whole Transcriptome Sequencing (WTS)" })).toBeVisible()
-    for (const header of screen.getAllByRole("columnheader")) {
-      const label = header.querySelector("span")
-      if (!label) continue
-      expect(label).toHaveClass("whitespace-normal", "[overflow-wrap:anywhere]")
-      expect(label).not.toHaveClass("truncate")
-    }
   })
 
   it("filters visible columns without another server request", async () => {

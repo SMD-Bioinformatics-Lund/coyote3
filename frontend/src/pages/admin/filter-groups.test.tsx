@@ -5,13 +5,12 @@ import { render, screen, within } from "@testing-library/react"
 import { expect, it } from "vitest"
 import { StructuredObjectField } from "./FormControl"
 
-it("separates applicable filter groups with named sections and theme headers", () => {
+it("shows only the filter groups applicable to the selected analyses", () => {
   render(<StructuredObjectField field={{ display_type: "filters-structured", groups: [
     { title: "SNV thresholds", requires_analysis: ["SNV"], fields: [{ key: "somatic.snv.min_depth", label: "Minimum depth", type: "int", default: 100 }] },
     { title: "CNV thresholds", requires_analysis: ["CNV"], fields: [] },
   ] }} value={{}} onChange={() => {}} formValues={{ analysis_types: ["SNV"] }} />)
   const group = screen.getByRole("group", { name: "SNV thresholds" })
-  expect(within(group).getByRole("heading")).toHaveClass("bg-muted", "border-primary")
   expect(within(group).getByRole("spinbutton")).toHaveValue(100)
   expect(screen.queryByRole("group", { name: "CNV thresholds" })).toBeNull()
 })

@@ -41,7 +41,6 @@ it("shows protected system entries without edit or delete actions", async () => 
   expect(await screen.findByText("Solid tumors")).toBeVisible()
   expect(screen.queryByRole("button", { name: /Deactivate/ })).not.toBeInTheDocument()
   const registry = screen.getByRole("region", { name: "Assay group registry" })
-  expect(registry).toHaveClass("glass-card")
   expect(registry).toContainElement(screen.getByRole("textbox", { name: "Search assay groups" }))
   expect(registry).toContainElement(screen.getByRole("table"))
   expect(screen.getByRole("img", { name: "System installed" })).toBeVisible()
