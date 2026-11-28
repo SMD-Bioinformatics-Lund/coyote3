@@ -290,7 +290,6 @@ Declared top-level fields: `created_by`, `updated_by`, `system_installed`, `_id`
 
 ### S1
 
-
 ### S2
 
 `adapters/mongo/src/coyote_mongo/repositories/clinical_rule_sets.py`
@@ -316,7 +315,6 @@ Declared top-level fields: `created_by`, `updated_by`, `system_installed`, `_id`
 `core/src/coyote/application/public/offering_snapshots.py`
 
 ### S8
-
 
 ### S9
 

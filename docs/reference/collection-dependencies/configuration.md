@@ -90,7 +90,7 @@ Declared top-level fields: `created_by`, `updated_by`, `system_installed`, `_id`
 | [primary.assay_specific_panels](configuration.md#primary-assay-specific-panels): `asp_group` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | business key; many → one | Resolve the registered biological group; this is not the sequencing family. | [S14](#s14) |
 | [primary.asp_configs](configuration.md#primary-asp-configs): `asp_group` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | business key; many → one | Must agree with the assay's group. | [S14](#s14) |
 | [primary.insilico_genelists](configuration.md#primary-insilico-genelists): `asp_groups[]` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | business key; many ↔ many | Allowed biological scopes; cross-check selected assays belong to these groups. | [S14](#s14) |
-| [primary.blacklist](configuration.md#primary-blacklist): `asp_groups[]` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | optional scope; many → many | One canonical simple_id, its validated MD5 simple_id_hash and separate chrom/pos/ref/alt per allele. Exclusions apply to every listed biological group; normal-sample measurements remain keyed by exact assay ID. | [S2](#s2) |
+| [primary.blacklist](configuration.md#primary-blacklist): `asp_groups[]` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | optional scope; many → many | A matching group gives an advisory indication. An entry keyed by the sample’s exact assay ID takes precedence. | [S2](#s2) |
 | [primary.d4_coverage_blacklist](configuration.md#primary-d4-coverage-blacklist): `group` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | business key; many → one | Coverage exclusion scope. Also preserve gene, region and coordinate identity. | [S17](#s17) |
 | [primary.annotation](clinical.md#primary-annotation): `asp_group` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | scope; many → one | Annotation scope includes biological group, diagnosis and namespace (clinical/sandboxed); it is shared across assays. | [S22](#s22) |
 | [primary.configuration_profiles](workflows.md#primary-configuration-profiles): `bindings[].asp_group` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | optional scope; many ↔ many | Binding dimensions select applicability. Null means no restriction; base diagnosis is represented by no named diagnosis binding. | [S13](#s13) |
@@ -148,9 +148,9 @@ Binding: `blacklist_collection`.
 
 One blacklisted allele with group scopes and per-assay normal-sample measurements.
 
-pos matches variants.simple_id, not variants._id. The repository queries and indexes (assay,pos); assay stores the biological group identifier. Coverage exclusions use d4_coverage_blacklist instead.
+The allele matches on `simple_id`. The repository indexes `asp_groups` with `simple_id`. The keys of `in_normal_perc` identify direct assay entries. Coverage exclusions use `d4_coverage_blacklist`.
 
-Declared top-level fields: `created_by`, `updated_by`, `_id`, `simple_id`, `simple_id_hash`, `chrom`, `pos`, `ref`, `alt`, `assay_groups`, `in_normal_perc`.
+Declared top-level fields: `created_by`, `updated_by`, `_id`, `simple_id`, `simple_id_hash`, `chrom`, `pos`, `ref`, `alt`, `asp_groups`, `in_normal_perc`.
 
 [Field types and validation](../mongodb-collections.md#blacklist). `_id` may also be retained by an open collection model.
 
@@ -162,9 +162,9 @@ Declared top-level fields: `created_by`, `updated_by`, `_id`, `simple_id`, `simp
 
 | Source field | Target key | Relationship / multiplicity | Migration and resolution semantics | Evidence |
 | --- | --- | --- | --- | --- |
-| [primary.blacklist](configuration.md#primary-blacklist): `asp_groups[]` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | optional scope; many → many | One canonical simple_id, its validated MD5 simple_id_hash and separate chrom/pos/ref/alt per allele. Exclusions apply to every listed biological group; normal-sample measurements remain keyed by exact assay ID. | [S2](#s2) |
+| [primary.blacklist](configuration.md#primary-blacklist): `asp_groups[]` | [primary.assay_groups](configuration.md#primary-assay-groups): `group_id` | optional scope; many → many | A matching group gives an advisory indication. An entry keyed by the sample’s exact assay ID takes precedence. | [S2](#s2) |
 | [primary.blacklist](configuration.md#primary-blacklist): `in_normal_perc.{asp_id}` | [primary.assay_specific_panels](configuration.md#primary-assay-specific-panels): `asp_id` | business key; many → many | Dictionary keys identify the assay owning each normal-sample measurement. Values are retained without rescaling. Never substitute a different assay's measurement. | [S14](#s14) |
-| [primary.blacklist](configuration.md#primary-blacklist): `pos` | [primary.variants](clinical.md#primary-variants): `simple_id` | identity match; many ↔ many | Position identity shared across sample findings; apply the blacklist's scope predicate. | [S2](#s2) |
+| [primary.blacklist](configuration.md#primary-blacklist): `simple_id` | [primary.variants](clinical.md#primary-variants): `simple_id` | identity match; many ↔ many | Match the full allele identity and then apply the assay or group scope. | [S2](#s2) |
 | [primary.blacklist](configuration.md#primary-blacklist): `created_by + updated_by` | [identity.users](identity.md#identity-users): `username` | historical actor; many → historical identity | Only populated actor fields apply. Preserve system and historical usernames even if no current account exists; never substitute the migration user. | [S20](#s20) |
 
 ### Incoming references and migration impact
@@ -349,7 +349,6 @@ Declared top-level fields: `created_by`, `updated_by`, `system_installed`, `_id`
 `core/src/coyote/application/public/offering_snapshots.py`
 
 ### S10
-
 
 ### S11
 

@@ -600,7 +600,7 @@ Declared top-level fields: `created_by`, `updated_by`, `SAMPLE_ID`, `CHROM`, `PO
 | [primary.annotation](clinical.md#primary-annotation): `genomic + genomic_hash` | [primary.variants](clinical.md#primary-variants): `simple_id + simple_id_hash` | clinical identity match; many ↔ many | Not a foreign key to one finding: match according to nomenclature, gene/transcript and interpretation scope. An annotation can apply across samples. | [S24](#s24) |
 | [primary.annotation](clinical.md#primary-annotation): `hgvsc` | [primary.variants](clinical.md#primary-variants): `HGVSc` | clinical identity match; many ↔ many | Not a foreign key to one finding: match according to nomenclature, gene/transcript and interpretation scope. An annotation can apply across samples. | [S24](#s24) |
 | [primary.annotation](clinical.md#primary-annotation): `hgvsp` | [primary.variants](clinical.md#primary-variants): `HGVSp` | clinical identity match; many ↔ many | Not a foreign key to one finding: match according to nomenclature, gene/transcript and interpretation scope. An annotation can apply across samples. | [S24](#s24) |
-| [primary.blacklist](configuration.md#primary-blacklist): `pos` | [primary.variants](clinical.md#primary-variants): `simple_id` | identity match; many ↔ many | Position identity shared across sample findings; apply the blacklist's scope predicate. | [S7](#s7) |
+| [primary.blacklist](configuration.md#primary-blacklist): `simple_id` | [primary.variants](clinical.md#primary-variants): `simple_id` | identity match; many ↔ many | Match the full allele identity and then apply the assay or group scope. | [S7](#s7) |
 
 ## Source evidence
 

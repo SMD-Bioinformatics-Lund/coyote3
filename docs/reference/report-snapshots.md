@@ -20,12 +20,11 @@ from assay group names. See [report metadata outputs](clinical-reporting-rules.m
 
 ## Annotation scope and report eligibility
 
-Classifications and text annotations share the same identity and scope fields:
-`asp_group`, `diagnosis_id`, `asp_id` and `namespace`. Each record contains exactly
-one of `class` or `text`. A null `asp_id` denotes a group-scoped interpretation.
-For SNVs and indels, `variant` uses HGVSp first, then HGVSc, then genomic identity;
-`nomenclature` is respectively `p`, `c` or `g`. The other available identities remain
-on the record for matching.
+Classifications and text annotations use the same scope fields, `asp_group`,
+`diagnosis_id` and `namespace`. Each record contains exactly one of `class`
+or `text`. For SNVs and indels, `variant` preserves the primary identity chosen
+for the annotation. Its nomenclature is `p` for protein, `c` for coding or `g`
+for genomic. Other available identities can support matching.
 
 Production writes `clinical` records and reads only that namespace. Development,
 testing and validation write `sandboxed` records and can read both namespaces.

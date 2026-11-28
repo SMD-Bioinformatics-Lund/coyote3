@@ -1,9 +1,11 @@
 # Knowledgebase updates
 
-Coyote Atlas owns the source importers for HGNC/BioMart, VEP metadata and diagrams,
-BRCA Exchange, CIViC, TP53, COSMIC and ClinPGx. Install the reviewed Atlas package
-with its `importers` extra alongside the matching Coyote server wheel. The server
-provides collection mappings, persistence and transactional audit support.
+The Atlas revision pinned by this application provides `inspect`, `validate`,
+`plan` and `install` for its bundled references. Run `coyote-atlas --help` to
+see the installed commands. The raw-source procedures below require a separately
+reviewed Atlas revision that provides the `update` command and the `importers`
+extra. Install that revision alongside its matching Coyote server wheel. The
+server provides collection mappings, persistence and transactional audit support.
 
 ```bash
 coyote-atlas update --help

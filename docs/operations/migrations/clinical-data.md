@@ -13,7 +13,7 @@ Use a reviewed copy of the HOP package. Its installation guide is in `docs/getti
 
 ## Source inspection and field mappings
 
-Run `coyote-hop list-assays --source-version v3` to see the configured v3 assays. Use `v2` for the v2 list. Review the source collection, assay, diagnosis and blacklist mappings for the selected version. The v2 `tumwgs` and `fusion` assays are blocked until their hematology and solid groups can be distinguished. The HOP writer also lacks support for v3 group-level D4 coverage exclusions (`group_coverage` to `d4_coverage_blacklist`). Track these exclusions separately when reconciling a v3 migration.
+Run `coyote-hop list-assays --source-version v3` to see the configured v3 assays. Use `v2` for the v2 list. Review the source collection, assay, diagnosis and blacklist mappings for the selected version. The v2 `tumwgs` and `fusion` assays are blocked until their hematology and solid groups can be distinguished.
 
 Supply known missing file checksums and sizes with `--file-metadata-csv`, or case and control metadata with `--specimen-metadata-csv`. Give the same inputs to the preview and the write.
 
@@ -27,6 +27,8 @@ coyote-hop export --source-version v3 --database coyote3 --assay hema_GMSv1 \
 ```
 
 HOP writes a manifest and the sample bundles. To migrate shared annotations and variant blacklist records as well, include `--include-shared` during export, preview and apply. Review the [variant blacklist mappings](variant-blacklist.md).
+
+For v3 samples and their groups' D4 coverage exclusions, add `--include-shared coverage-exclusions` to export, preview and apply. Make a fresh export with this version of HOP. It reads `group_coverage` as shared data. The writer selects exclusions by the configured assay's `asp_group` and checks that the group exists in v4. Each accepted `d4_coverage_blacklist` record retains its ObjectId and commits with its own audit receipt. Whole-gene exclusions carry the group, gene and `region: gene`. Narrower exclusions also require a coordinate.
 
 ## Preview, apply and resume
 

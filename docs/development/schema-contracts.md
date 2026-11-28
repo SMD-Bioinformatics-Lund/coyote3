@@ -197,7 +197,6 @@ permission, audit, and versioning flow used by all admin writes.
 7. Run `bash scripts/quality/check_contract_integrity.sh` before merge.
 8. For breaking key changes, add migration script and guide entry.
 
-
 ### Clinical record attribution
 
 Samples, findings, measurements, blacklist entries and the VEP vault retain

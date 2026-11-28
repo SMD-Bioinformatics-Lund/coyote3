@@ -2,7 +2,7 @@
 
 ## v4.0.0
 
-- Retired the standalone v2/v3 clinical data converters. Use [Coyote HOP](docs/operations/migrations/clinical-data.md) for legacy exports and transactional sample migration.
+- Retired the standalone v2/v3 clinical data converters. Use [Coyote HOP](docs/operations/migrations/clinical-data.md) for legacy exports, transactional sample migration and v3 group-level D4 coverage exclusions.
 - VEP transcript evidence is isolated by genome build, allele and VEP release.
   On existing installations, `install.sh indexes retire` checks that the replacement
   unique index is ready before removing the obsolete one. Follow the
