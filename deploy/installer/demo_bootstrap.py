@@ -38,6 +38,15 @@ def main() -> int:
     sys.path.insert(0, str(root))
     from scripts.bootstrap.bootstrap_database import main as bootstrap
 
+    subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts/database/manage_mongo_indexes.py"),
+            "apply",
+            "--summary",
+        ],
+        check=True,
+    )
     previous = sys.argv
     try:
         sys.argv = [

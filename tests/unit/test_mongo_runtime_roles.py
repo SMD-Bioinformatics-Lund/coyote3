@@ -43,6 +43,19 @@ def test_runtime_role_can_inspect_every_identity_security_index_contract():
         ), contract.collection
 
 
+def test_privileged_setup_installs_required_indexes_runtime_cannot_create():
+    manifest = json.loads(POLICY.read_text())
+    privileged = {(item["collection"], item["name"]) for item in manifest["indexes"]}
+    runtime_ddl = {
+        item["resource"]["collection"]
+        for item in manifest["identity_role"]["privileges"]
+        if "createIndex" in item["actions"]
+    }
+    for contract in security_index_contracts({}):
+        if contract.database == "identity" and contract.collection not in runtime_ddl:
+            assert (contract.collection, contract.name) in privileged
+
+
 def test_runtime_role_cannot_change_or_drop_clinical_audit_records():
     role = identity_role("synthetic_identity")
     protected = next(

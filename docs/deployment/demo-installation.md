@@ -10,6 +10,8 @@ The optional `coyote-demo` package supplies the datasets and installation comman
 Ordinary application images do not install it. Its API routes are available only
 when the package is installed and demonstration mode is explicitly enabled.
 
+The demo bootstrap prepares the indexes in its isolated application databases before it installs the synthetic accounts and starter data.
+
 ## Isolation
 
 The preparation command reads no deployment `.env` file and starts no services.

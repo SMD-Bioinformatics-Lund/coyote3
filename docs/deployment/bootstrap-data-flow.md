@@ -23,13 +23,11 @@ loads them together with the three editable center files before bootstrap writes
 ![First-deployment bootstrap data flow](../assets/diagrams/bootstrap-data-flow.svg)
 
 1. Prepare deployment configuration, storage, MongoDB endpoints and database users.
-2. Run `install.sh deploy` to build images and validate configuration
-   and database readiness.
+2. Run `install.sh deploy --ensure-indexes` to build the images, validate connections and prepare required application indexes. Omit the flag when the indexes have already been prepared.
 3. On fresh targets, bootstrap creates initial accounts and RBAC, then installs
    application catalogs and bundled HGNC/VEP references
    by default, with system creation provenance. Module skip flags disable selected parts.
-4. The installer checks and applies compatible application indexes, starts services
-   and verifies health. Existing deployments skip all initial data installation.
+4. The installer starts services and verifies health. Existing deployments skip all initial data installation.
 5. Verify browser and administrative access and complete initial password changes.
 6. Configure and validate clinical workflows before ingesting clinical data.
 

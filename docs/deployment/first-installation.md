@@ -368,7 +368,7 @@ MongoDB and database-user prerequisites in steps 1–7. Use the same shell sessi
 and the `COYOTE_ENV_FILE` and `COYOTE_PROJECT` values defined in **step 2**:
 
 ```bash
-bash install.sh deploy \
+bash install.sh deploy --ensure-indexes \
   --env-file "$COYOTE_ENV_FILE" \
   --project "$COYOTE_PROJECT" \
   "${COYOTE_INSTALL_ARGS[@]}"
@@ -381,11 +381,9 @@ The installer executes the following sequence:
 3. Build application images and verify the independently running cache, task-broker and result-backend
    connections from a temporary API container. Validate mounted center configuration.
 4. Verify all four MongoDB endpoints and inspect application/identity installation state.
-5. On a fresh target only, prompt for initial accounts and install users, application
-   catalogs and bundled knowledgebases by default. Demonstrations use their own isolated installation.
-6. Check application, identity and BAM indexes, stop on conflicts, create compatible missing indexes, and
-   verify that every required index is present before starting services.
-7. Apply knowledgebase indexes separately when explicitly selected.
+5. With `--ensure-indexes`, build missing application indexes and verify their definitions. If the indexes were prepared ahead of time, omit the flag to verify readiness.
+6. Apply knowledgebase indexes only when explicitly selected.
+7. On a fresh target, install the two initial accounts, application catalogs and bundled references.
 8. Start services with health waiting, display service status, and check the local proxy's
    health and browser routes.
 
@@ -474,7 +472,9 @@ password change and signs in again before adding data. The service checks the
 | `--skip-application` | Disable application catalogs. |
 | `--skip-users` | Disable initial accounts/RBAC; requires both data modules to be skipped. |
 | `--skip-build` | Use already-built images after confirming that they match the selected release and deployment settings. |
-| `--steps LIST` | Comma-separated stages; default `network,directories,build,validate,bootstrap,indexes,start,health`. Executes selected stages in dependency order. |
+| `--ensure-indexes` | Build missing application indexes before the initial accounts or application start. |
+| `--collection NAME` | With index building enabled, apply to one managed collection. Startup still checks every required application index. |
+| `--steps LIST` | Comma-separated stages; default `network,directories,build,validate,bootstrap,start,health`. Executes selected stages in dependency order. |
 | `--with-knowledgebase-indexes` | Opt in to knowledgebase index planning, creation and verification. Large collections can take considerable time. |
 
 For separately prepared HGNC and Ensembl BioMart files, use the
@@ -569,27 +569,13 @@ coyote_compose up -d --build --force-recreate --wait --wait-timeout 180
 
 ## 10. Review and apply the index plan
 
-The installer performs this step before starting the application. The commands
-below are for manual inspection and troubleshooting; do not repeat index application
-after a successful installation without a specific maintenance need.
-
-Inspect the application and security index contracts:
+The first deployment above already requested index creation. To check a prepared release ahead of a later deployment, run the plan against the same application profile.
 
 ```bash
-coyote_compose run --rm --no-deps -T api python3 scripts/database/manage_mongo_indexes.py plan
+./install.sh indexes plan --env-file "$COYOTE_ENV_FILE" --project "$COYOTE_PROJECT" "${COYOTE_INSTALL_ARGS[@]}"
 ```
 
-Review conflicts before proceeding. Create compatible missing indexes:
-
-```bash
-coyote_compose run --rm --no-deps -T api \
-  python3 scripts/database/manage_mongo_indexes.py apply --scope application --summary
-```
-
-Knowledgebase indexing requires an explicit `--scope knowledgebase` and appropriate
-maintenance credentials; see [installation operations](installation-operations.md).
-The command does not drop indexes. Resolve reported conflicts before admitting
-clinical samples; do not retire an existing index without reviewing its purpose.
+To build or verify just the clinical samples collection, append `--collection primary.samples` to `indexes apply` or `indexes status`. Large builds can run during a scheduled low-traffic window. Review conflicts and index retirement separately. See [standalone index maintenance](installation-operations.md#standalone-index-maintenance).
 
 ## 11. Complete first sign-in
 

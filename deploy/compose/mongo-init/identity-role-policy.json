@@ -132,6 +132,28 @@
   },
   "indexes": [
     {
+      "collection": "service_tokens",
+      "fields": [
+        [
+          "token_hash",
+          1
+        ]
+      ],
+      "name": "idx_service_tokens_hash",
+      "unique": true
+    },
+    {
+      "collection": "service_tokens",
+      "fields": [
+        [
+          "token_id",
+          1
+        ]
+      ],
+      "name": "idx_service_tokens_id",
+      "unique": true
+    },
+    {
       "collection": "audit_events",
       "fields": [
         [

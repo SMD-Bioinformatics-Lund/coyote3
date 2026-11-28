@@ -26,6 +26,7 @@ from scripts.bootstrap.bootstrap_database import (
 )
 from scripts.identity.sync_rbac_catalog import synchronize_rbac_catalog
 from tests.fixtures.mongo_settings import audit_context
+from tests.support.mongo_indexes import mongo_index_cursor, prepare_governance_indexes  # noqa: F401
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
@@ -361,6 +362,7 @@ def test_initial_rbac_uses_system_creation_provenance():
         assert {row["created_by"] for row in payload[collection]} == {"system"}
 
 
+@pytest.mark.usefixtures("mongo_index_cursor")
 def test_database_bootstrap_writes_only_empty_baseline_collections(monkeypatch):
     monkeypatch.setattr(
         "coyote_mongo.repositories.audit_outbox.enqueue_audit", lambda *_a, **_k: None
@@ -369,6 +371,7 @@ def test_database_bootstrap_writes_only_empty_baseline_collections(monkeypatch):
         "coyote_mongo.transactions.run_transaction", lambda client, operation: operation(None)
     )
     database = mongomock.MongoClient()["coyote4_test"]
+    prepare_governance_indexes(database)
     seed = {
         "permissions": [{"permission_id": "sample:view"}],
         "roles": [

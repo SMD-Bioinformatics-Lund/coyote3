@@ -234,8 +234,10 @@ if [[ "$*" == *"deploy.installer.checks state"* ]]; then
   if [[ "$INSTALL_TEST_STATE" == partial ]]; then echo "Partial installation"; exit 1; fi
   echo "$INSTALL_TEST_STATE"
 fi
-if [[ "$*" == *"deploy.installer.checks indexes"* && "${INSTALL_TEST_CONFLICT:-0}" == 1 ]]; then exit 1; fi
-if [[ "$*" == *"deploy.installer.checks indexes-ready"* && "${INSTALL_TEST_INCOMPLETE:-0}" == 1 ]]; then exit 1; fi
+if [[ "$*" == *"checks indexes-ready"* && "${INSTALL_TEST_READINESS_FAILURE:-0}" == 1 ]]; then exit 1; fi
+if [[ "$*" == *"manage_mongo_indexes.py apply"* || "$*" == *"deploy.installer.checks indexes-ready"* ]]; then
+  if [[ "${INSTALL_TEST_CONFLICT:-0}" == 1 || "${INSTALL_TEST_INCOMPLETE:-0}" == 1 ]]; then exit 1; fi
+fi
 if [[ "$*" == *"deploy.installer.checks redis"* && "${INSTALL_TEST_REDIS_FAILURE:-0}" == 1 ]]; then exit 1; fi
 if [[ "$*" == *"manage_mongo_roles"* && "${INSTALL_TEST_IDENTITY_FAILURE:-0}" == 1 ]]; then exit 1; fi
 """
@@ -540,27 +542,27 @@ def test_maintenance_container_operations_also_require_existing_network(fake_ins
 def test_bootstrap_runs_only_for_fresh_databases(fake_installation, state):
     command, env, log = fake_installation
     result = subprocess.run(
-        command, env={**env, "INSTALL_TEST_STATE": state}, text=True, capture_output=True
+        command + ["--ensure-indexes"],
+        env={**env, "INSTALL_TEST_STATE": state},
+        text=True,
+        capture_output=True,
     )
     calls = log.read_text() if log.exists() else ""
     assert ("bootstrap_database.py" in calls) == (state == "fresh")
     assert ("up -d --no-build --wait" in calls) == (state != "partial")
     assert result.returncode == (1 if state == "partial" else 0), result.stderr
     if state == "partial":
-        assert "deploy.installer.checks indexes" not in calls
+        assert "manage_mongo_indexes.py apply" not in calls
     if state == "fresh":
+        assert calls.index("manage_mongo_indexes.py apply") < calls.index("bootstrap_database.py")
         assert "--require-empty-target" in calls
         assert "--system-admin-username coyote4.sysadmin" in calls
         assert "--system-admin-email admin@example.test" in calls
         assert "--superuser-username coyote4.superuser" in calls
         assert "--superuser-email emergency@example.test" in calls
     if state != "partial":
+        assert calls.count("manage_mongo_indexes.py apply") == 1
         assert calls.index("manage_mongo_indexes.py apply") < calls.index("up -d --no-build --wait")
-        assert (
-            calls.index("manage_mongo_indexes.py apply")
-            < calls.index("deploy.installer.checks indexes-ready")
-            < calls.index("up -d --no-build --wait")
-        )
         assert "http://127.0.0.1:5815/coyote4/api/v1/health" in calls
         assert "synthetic.invalid:6802" not in calls
     assert "mongodb://" not in calls
@@ -634,17 +636,17 @@ def test_empty_maintenance_override_stops_before_writes(fake_installation):
     assert "up -d --no-build --wait" not in calls
 
 
-def test_index_conflict_stops_before_apply_and_start(fake_installation):
+def test_index_conflict_stops_deployment_before_start(fake_installation):
     command, env, log = fake_installation
     result = subprocess.run(
-        command,
+        command + ["--ensure-indexes"],
         env={**env, "INSTALL_TEST_STATE": "existing", "INSTALL_TEST_CONFLICT": "1"},
         capture_output=True,
     )
     assert result.returncode == 1
     calls = log.read_text() if log.exists() else ""
     assert "bootstrap_database.py" not in calls
-    assert "manage_mongo_indexes.py apply" not in calls
+    assert "manage_mongo_indexes.py apply" in calls
     assert "up -d --no-build --wait" not in calls
 
 
@@ -747,6 +749,20 @@ def test_start_cannot_bypass_missing_baseline(fake_installation):
     assert "up -d --no-build --wait" not in (log.read_text() if log.exists() else "")
 
 
+def test_start_only_checks_indexes_and_refuses_incomplete_installation(fake_installation):
+    command, env, log = fake_installation
+    result = subprocess.run(
+        command + ["--steps", "start"],
+        env={**env, "INSTALL_TEST_STATE": "existing", "INSTALL_TEST_INCOMPLETE": "1"},
+        capture_output=True,
+    )
+    assert result.returncode == 1
+    calls = log.read_text()
+    assert "deploy.installer.checks indexes-ready" in calls
+    assert "manage_mongo_indexes.py apply" not in calls
+    assert "up -d --no-build --wait" not in calls
+
+
 @pytest.mark.parametrize(
     "host_ip,published,expected_host,prefix",
     [
@@ -789,7 +805,7 @@ def test_health_uses_published_proxy_port_not_public_url(
 def test_unfinished_index_application_prevents_startup(fake_installation):
     command, env, log = fake_installation
     result = subprocess.run(
-        command,
+        command + ["--ensure-indexes"],
         env={**env, "INSTALL_TEST_STATE": "existing", "INSTALL_TEST_INCOMPLETE": "1"},
         capture_output=True,
     )
@@ -804,6 +820,7 @@ def test_unfinished_index_application_prevents_startup(fake_installation):
     [
         ("missing", False, False),
         ("missing", True, True),
+        ("building", True, True),
         ("present", True, False),
         ("conflict", False, True),
         ("conflict", True, True),
@@ -834,3 +851,71 @@ def test_index_gate_summarizes_and_closes_connections(
     assert f"{state}=1" in output
     assert ("collection=brcaexchange index=coordinate_index" in output) == fails
     adapter.close.assert_called_once()
+
+
+@pytest.mark.parametrize("state", ["fresh", "existing"])
+def test_default_deploy_requires_complete_indexes_before_initialization_or_start(
+    fake_installation, state
+):
+    command, env, log = fake_installation
+    result = subprocess.run(
+        command,
+        env={**env, "INSTALL_TEST_STATE": state, "INSTALL_TEST_INCOMPLETE": "1"},
+        capture_output=True,
+    )
+    calls = log.read_text()
+    assert result.returncode == 1
+    assert "checks indexes-ready" in calls
+    assert "manage_mongo_indexes.py apply" not in calls
+    assert "bootstrap_database.py" not in calls
+    assert "up -d" not in calls
+
+
+def test_single_collection_build_does_not_satisfy_full_startup_check(fake_installation):
+    command, env, log = fake_installation
+    result = subprocess.run(
+        command + ["--ensure-indexes", "--collection", "primary.samples"],
+        env={**env, "INSTALL_TEST_STATE": "existing", "INSTALL_TEST_READINESS_FAILURE": "1"},
+        capture_output=True,
+    )
+    calls = log.read_text()
+    assert result.returncode == 1
+    assert "manage_mongo_indexes.py apply --collection primary.samples" in calls
+    assert "checks indexes-ready" in calls
+    assert "up -d" not in calls
+
+
+@pytest.mark.parametrize("action", ["plan", "apply", "status"])
+def test_standalone_indexes_only_runs_selected_maintenance(fake_installation, action):
+    command, env, log = fake_installation
+    end = command.index("--system-admin-username")
+    result = subprocess.run(
+        [*command[:2], "indexes", action, *command[3:end], "--collection", "variants"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    calls = log.read_text()
+    assert f"manage_mongo_indexes.py {action} --scope application --collection variants" in calls
+    assert "bootstrap_database.py" not in calls
+    assert "up -d" not in calls
+    assert "checks state" not in calls
+
+
+def test_prebuilding_indexes_allows_first_install_and_preserves_unrelated_audit_data():
+    from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
+
+    client = mongomock.MongoClient()
+    receipts = client.identity[OPERATIONAL_COLLECTIONS.audit_outbox]
+    event = {
+        "event_type": "maintenance.completed",
+        "actor": {"username": "system"},
+        "metadata": {"operation": "apply_indexes"},
+    }
+    receipts.insert_one({"event": event})
+    assert installation_state(client.primary, client.identity) == "fresh"
+    receipts.insert_one({"event": {**event, "metadata": {"operation": "another_operation"}}})
+    with pytest.raises(ValueError, match="Partial"):
+        installation_state(client.primary, client.identity)
+    assert receipts.count_documents({}) == 2

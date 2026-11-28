@@ -8,12 +8,14 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 from scripts.release.build_sdk import EXTERNAL_DISTRIBUTIONS, ExternalArtifact
 
 from .compose import Compose
 from .config import (
+    DEFAULT_STEPS,
     ENVIRONMENTS,
     ROOT,
     STEPS,
@@ -25,6 +27,7 @@ from .config import (
 from .development import main as watch
 from .infrastructure import main as infrastructure
 from .native import NativeInstaller
+from .native_services import operation_lock
 from .process import Console, Runner
 from .workflow import Installer, Options, reject_infrastructure
 
@@ -107,8 +110,18 @@ def _installation_arguments(parser: argparse.ArgumentParser) -> None:
     _profile_arguments(parser)
     parser.add_argument(
         "--steps",
-        default=",".join(STEPS),
+        default=",".join(DEFAULT_STEPS),
         help="Comma-separated stages, run in canonical order: " + ",".join(STEPS),
+    )
+    parser.add_argument(
+        "--ensure-indexes",
+        action="store_true",
+        help="Build and verify missing application indexes before bootstrap or startup",
+    )
+    parser.add_argument(
+        "--collection",
+        metavar="NAME",
+        help="Limit index creation to one collection, such as variants or primary.samples",
     )
     for name, help_text in {
         "skip-build": "Use existing images or prepared native packages/assets",
@@ -255,6 +268,35 @@ def _application(argv: list[str]) -> int:
     return 0
 
 
+def _index_command(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="install.sh indexes",
+        description="Inspect or build indexes using a prepared application environment.",
+    )
+    _profile_arguments(parser)
+    parser.add_argument("action", choices=("plan", "status", "apply"))
+    parser.add_argument(
+        "--scope", choices=("application", "knowledgebase", "all"), default="application"
+    )
+    parser.add_argument(
+        "--collection",
+        metavar="NAME",
+        help="Collection name, optionally qualified by primary, identity, bam or knowledgebase",
+    )
+    parser.add_argument("--knowledgebase-maintenance-uri-file", type=Path)
+    args = parser.parse_args(argv)
+    if args.knowledgebase_maintenance_uri_file and args.scope == "application":
+        parser.error("--knowledgebase-maintenance-uri-file requires --scope knowledgebase or all")
+    profile = _profile(args)
+    native = profile.mode == "native"
+    installer = (NativeInstaller if native else Installer)(profile, Options())
+    with operation_lock(profile.directory) if native and args.action == "apply" else nullcontext():
+        installer.manage_indexes(
+            args.action, args.scope, args.collection, args.knowledgebase_maintenance_uri_file
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Dispatch one explicit operation; help and local plans do not load application packages.
 
@@ -271,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
             return infrastructure(argv[0], argv[1:])
         if argv and argv[0] == "app":
             return _application(argv[1:])
+        if argv and argv[0] == "indexes":
+            return _index_command(argv[1:])
         if argv and argv[0] == "compose":
             return _compose(argv[1:])
         if argv and argv[0] == "check":
@@ -307,6 +351,7 @@ def main(argv: list[str] | None = None) -> int:
             "mongo": "Manage an independently provisioned native or Docker MongoDB service",
             "redis": "Manage an independently provisioned native or Docker Redis service",
             "app": "Start, stop or inspect only the application",
+            "indexes": "Plan, inspect or build MongoDB indexes without deploying the application",
             "compose": "Run versioned Compose lifecycle commands",
             "check": "Check environment secrets locally",
             "watch": "Reload an editable backend service during local development",
@@ -323,9 +368,10 @@ def main(argv: list[str] | None = None) -> int:
         }
         profile = _profile(args)
         installer_class = NativeInstaller if profile.mode == "native" else Installer
-        installer = installer_class(
-            profile, Options(steps=tuple(args.steps.split(",")), **options), console=console
-        )
+        steps = tuple(args.steps.split(","))
+        if args.ensure_indexes and "indexes" not in steps:
+            steps += ("indexes",)
+        installer = installer_class(profile, Options(steps=steps, **options), console=console)
         if args.operation == "plan":
             installer.plan()
         else:

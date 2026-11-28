@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 ENVIRONMENTS = {"production": "prod", "development": "dev", "staging": "stage", "testing": "test"}
-STEPS = ("network", "directories", "build", "validate", "bootstrap", "indexes", "start", "health")
+STEPS = ("network", "directories", "build", "validate", "indexes", "bootstrap", "start", "health")
+DEFAULT_STEPS = tuple(step for step in STEPS if step != "indexes")
 
 
 def read_environment(path: Path) -> dict[str, str]:

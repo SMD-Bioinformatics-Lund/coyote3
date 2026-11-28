@@ -283,7 +283,7 @@ def _initialize_governance(
         pymongo.errors.PyMongoError: Governance reads or writes fail.
 
     Notes:
-        Creates declared indexes, then commits permissions, roles, and both accounts
+        Verifies governance indexes, then commits permissions, roles, and both accounts
         in one identity-database transaction. Concurrent initialization cannot create
         duplicate role or user identifiers.
     """
@@ -334,6 +334,7 @@ def _initialize_governance(
             },
         )
 
+    from coyote_mongo.index_management import inspect_indexes
     from coyote_mongo.repositories.permissions import PermissionsRepository
     from coyote_mongo.repositories.roles import RolesRepository
     from coyote_mongo.repositories.users import UsersRepository
@@ -343,12 +344,16 @@ def _initialize_governance(
         roles_collection=db[roles_collection],
         permissions_collection=db[permissions_collection],
     )
-    for repository in (
-        UsersRepository(adapter),
-        RolesRepository(adapter),
-        PermissionsRepository(adapter),
-    ):
-        repository.ensure_indexes()
+    adapter.iter_repositories = lambda: (
+        ("users", UsersRepository(adapter)),
+        ("roles", RolesRepository(adapter)),
+        ("permissions", PermissionsRepository(adapter)),
+    )
+    indexes = inspect_indexes(adapter, include_security=False)
+    if any(entry["state"] != "present" for entry in indexes.entries()):
+        raise SystemExit(
+            "Governance indexes are incomplete. Run install.sh indexes apply before bootstrap."
+        )
     run_transaction(db.client, initialize)
     return "loaded"
 
@@ -446,7 +451,7 @@ def main() -> int:
             from coyote_api.bootstrap.references import reference_bundle
 
             seed["vep_diagrams"] = reference_bundle().load_diagrams()
-        if has_documents(primary) or has_documents(identity):
+        if has_documents(primary) or has_documents(identity, allow_index_receipts=True):
             raise SystemExit(
                 "Target changed during installation; no bootstrap writes were performed"
             )

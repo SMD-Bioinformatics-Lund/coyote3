@@ -11,6 +11,7 @@ from pymongo.errors import BulkWriteError
 
 from scripts.bootstrap.bootstrap_database import _initialize_governance, _make_bootstrap_user
 from tests.fixtures.mongo_settings import audit_context
+from tests.support.mongo_indexes import prepare_governance_indexes
 
 
 @pytest.fixture
@@ -21,6 +22,7 @@ def bootstrap_database():
     client = MongoClient(uri, serverSelectionTimeoutMS=3000)
     name = "coyote4_bootstrap_test_" + uuid4().hex
     try:
+        prepare_governance_indexes(client[name])
         yield client[name]
     finally:
         client.drop_database(name)

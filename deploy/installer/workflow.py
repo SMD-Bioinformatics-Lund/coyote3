@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from scripts.release.verify_sdk_artifact import verify_compose_artifacts
 
 from .compose import Compose
-from .config import ROOT, STEPS, Profile
+from .config import DEFAULT_STEPS, ROOT, STEPS, Profile
 from .process import Console, Runner
 from .storage import prepare
 
@@ -22,7 +22,8 @@ from .storage import prepare
 class Options:
     """Operator-selected installation scope; omitted stages do not bypass startup checks."""
 
-    steps: tuple[str, ...] = STEPS
+    steps: tuple[str, ...] = DEFAULT_STEPS
+    collection: str | None = None
     skip_build: bool = False
     skip_users: bool = False
     skip_application: bool = False
@@ -45,6 +46,10 @@ class Options:
             raise ValueError("Invalid or repeated --steps selection")
         if self.skip_users and not (self.skip_application and self.skip_knowledgebase):
             raise ValueError("--skip-users requires --skip-application --skip-knowledgebase")
+        if self.collection is not None and (
+            "indexes" not in self.steps or not self.collection.strip()
+        ):
+            raise ValueError("--collection requires a collection name and --ensure-indexes")
         if self.identity_maintenance_uri_file and not set(self.steps) & {
             "validate",
             "bootstrap",
@@ -191,6 +196,8 @@ class Installer:
             if step in self.options.steps and not (step == "build" and self.options.skip_build)
         ]
         self.console.log("Stages: " + " → ".join(selected))
+        if self.options.collection:
+            self.console.log(f"Index collection: {self.options.collection}")
         self.console.log(
             "Existing databases are preserved. Partial installations and index conflicts stop deployment."
         )
@@ -257,16 +264,7 @@ class Installer:
             or options.with_knowledgebase_indexes
             or knowledge_uri
         ):
-            self.console.log("Checking the provisioned application bridge", "STEP")
-            driver = self.runner.run(
-                ["docker", "network", "inspect", target.network, "--format", "{{.Driver}}"],
-                label="External network inspection (provision the bridge first)",
-                capture=True,
-            ).strip()
-            if driver != "bridge":
-                raise ValueError(
-                    "Application network must use the bridge driver; no networking changes were attempted"
-                )
+            self._check_network(target.network)
         if "directories" in selected:
             self.console.log("Preparing application storage", "STEP")
             prepare(config)
@@ -305,14 +303,18 @@ class Installer:
             if state not in {"fresh", "existing"}:
                 raise ValueError("Unrecognized target state; stopping before bootstrap")
         if knowledge_uri:
-            self._execute(
-                [
-                    "-m",
-                    "deploy.installer.checks",
-                    "maintenance",
-                ],
-                extra_env={"COYOTE_INSTALL_KB_URI": knowledge_uri},
-            )
+            self._check_index_credential(knowledge_uri)
+        if "indexes" in selected:
+            if options.with_knowledgebase_indexes and options.collection:
+                self._indexes(knowledge_uri, "all", collection=options.collection)
+            else:
+                self._indexes(collection=options.collection)
+        if options.with_knowledgebase_indexes and not options.collection:
+            self._indexes(knowledge_uri, "knowledgebase")
+        full_plan_applied = "indexes" in selected and not options.collection
+        initializing = state == "fresh" and "bootstrap" in selected and not options.skip_users
+        if initializing and not full_plan_applied:
+            self._check("indexes-ready")
         if "bootstrap" in selected:
             if state == "fresh":
                 self.console.log(
@@ -344,16 +346,10 @@ class Installer:
                 self.console.log(
                     "Existing deployment: factory bootstrap skipped; accounts and data preserved"
                 )
-        if "indexes" in selected:
-            self.console.log("Checking and applying application and identity indexes", "STEP")
-            self._indexes()
-        if options.with_knowledgebase_indexes:
-            self.console.log("Checking and applying knowledgebase indexes", "STEP")
-            self._indexes(knowledge_uri, "knowledgebase")
         if "start" in selected:
             if state != "existing" and not options.skip_users:
                 raise ValueError("Initial accounts are missing; run bootstrap first")
-            if "indexes" not in selected:
+            if not full_plan_applied and not initializing:
                 self._check("indexes-ready")
             self._start()
         if "health" in selected:
@@ -400,16 +396,63 @@ class Installer:
         self.compose.run(["up", "-d", "--no-build", "--wait", "--wait-timeout", "180"])
         self.compose.run(["ps"])
 
-    def _indexes(self, maintenance: str = "", scope: str = "") -> None:
+    def _check_network(self, network: str) -> None:
+        driver = self.runner.run(
+            ["docker", "network", "inspect", network, "--format", "{{.Driver}}"],
+            label="External network inspection (provision the bridge first)",
+            capture=True,
+        ).strip()
+        if driver != "bridge":
+            raise ValueError("Application network must use the bridge driver")
+
+    def _check_index_credential(self, uri: str) -> None:
+        self._execute(
+            ["-m", "deploy.installer.checks", "maintenance"],
+            extra_env={"COYOTE_INSTALL_KB_URI": uri},
+        )
+
+    def manage_indexes(
+        self,
+        operation: str,
+        scope: str,
+        collection: str | None,
+        credential_file: Path | None,
+    ) -> None:
+        """Run index maintenance in the prepared release without deploying application services."""
+        self.profile.validate()
+        if self.profile.mode == "docker":
+            config = self.compose.config()
+            reject_infrastructure(config)
+            self.compose.validate()
+            self._check_network(Target.from_config(config).network)
+        uri = private_uri(credential_file) if credential_file else ""
+        if uri:
+            self._check_index_credential(uri)
+        self._indexes(uri, scope, collection=collection, operation=operation)
+
+    def _indexes(
+        self,
+        maintenance: str = "",
+        scope: str = "",
+        *,
+        collection: str | None = None,
+        operation: str = "apply",
+    ) -> None:
         arguments = ["--scope", scope] if scope else []
-        self._check("indexes", *arguments, maintenance=maintenance)
+        if collection is not None:
+            arguments.extend(["--collection", collection])
+        if operation == "apply":
+            arguments.append("--summary")
+        self.console.log(
+            f"MongoDB indexes: {operation} {scope or 'application'}"
+            + (f" / {collection}" if collection else ""),
+            "STEP",
+        )
         self._execute(
             [
                 "scripts/database/manage_mongo_indexes.py",
-                "apply",
+                operation,
                 *arguments,
-                "--summary",
             ],
             maintenance=maintenance,
         )
-        self._check("indexes-ready", *arguments, maintenance=maintenance)

@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .config import ROOT, Profile
+from .config import ROOT, STEPS, Profile
 from .development import DevelopmentWatcher
 from .native_services import (
     UserServices,
@@ -222,6 +222,16 @@ class NativeInstaller(Installer):
         self.console.log(
             f"Native application: {self.profile.project}; environment: {self.profile.environment}"
         )
+        self.console.log(
+            "Stages: "
+            + " → ".join(
+                step
+                for step in STEPS
+                if step in self.options.steps and not (step == "build" and self.options.skip_build)
+            )
+        )
+        if self.options.collection:
+            self.console.log(f"Index collection: {self.options.collection}")
         self.console.log("Services: " + ", ".join(self.commands()))
         self.console.log(
             "MongoDB and Redis are external dependencies; their lifecycle is unchanged"
@@ -448,7 +458,7 @@ http {{
             raise ValueError("Install native prerequisites first: " + ", ".join(missing))
         self._validate_nginx_version()
         selected = set(self.options.steps)
-        if selected & {"directories", "build", "bootstrap", "indexes", "start"}:
+        if selected & {"directories", "build", "bootstrap", "start"}:
             self.services.assert_stopped(list(self.commands()))
         if "start" in selected:
             self._check_ports()
@@ -456,7 +466,7 @@ http {{
             self._prepare()
         if "build" in selected and not self.options.skip_build:
             self._build()
-        if selected & {"validate", "bootstrap", "indexes", "start"}:
+        if selected & {"validate", "bootstrap", "start"}:
             self._check("redis")
         identity_uri = (
             private_uri(self.options.identity_maintenance_uri_file)

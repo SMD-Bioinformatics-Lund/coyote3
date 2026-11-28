@@ -77,7 +77,7 @@ For example, Docker databases with a native staging application:
 ```bash
 ./install.sh mongo start --mode docker --environment stage --env-file .mongo-stage.env
 ./install.sh redis start --mode docker --environment stage --env-file .redis-stage.env
-./install.sh deploy --mode native --environment stage --env-file .app-stage.env
+./install.sh deploy --mode native --environment stage --env-file .app-stage.env --ensure-indexes
 ```
 
 Change the application's mode to `docker` to use containers. For a provisioned native
@@ -148,7 +148,7 @@ files resolve from the checkout root without shell execution.
 
 ```bash
 ./install.sh plan --mode native --environment stage --env-file .app-stage.env
-./install.sh deploy --mode native --environment stage --env-file .app-stage.env
+./install.sh deploy --mode native --environment stage --env-file .app-stage.env --ensure-indexes
 ./install.sh app status --mode native --env-file .app-stage.env
 ./install.sh app logs --mode native --env-file .app-stage.env
 ./install.sh app stop --mode native --env-file .app-stage.env
@@ -262,14 +262,13 @@ MongoDB and Redis endpoints and, for Docker, the application network must be con
 before installation. Follow [first installation](first-installation.md) for provisioning.
 
 ```bash
-bash install.sh deploy \
+bash install.sh deploy --ensure-indexes \
   --env-file "$COYOTE_ENV_FILE" \
   --project "$COYOTE_PROJECT" \
   --compose-file deploy/compose/docker-compose.yml
 ```
 
-All eight stages run by default: network, directories, build, validate, bootstrap,
-indexes, start and health. Native mode needs no Docker network. `--skip-build` uses
+Deployment validates the environment and required indexes, bootstraps an empty target, then starts the services and checks the proxy. Add `--ensure-indexes` to build missing definitions before bootstrap or startup. Native mode needs no Docker network. `--skip-build` uses
 existing images or the prepared native environment and web builds.
 `--steps` selects individual stages in their canonical order.
 
@@ -310,7 +309,7 @@ collections are preserved. No application data is seeded by ordinary API startup
 Existing deployments skip the entire bootstrap operation, even when a selected
 module is missing. A partially recognized application/identity target is rejected.
 An initial data failure after account creation does not reopen unauthenticated
-seeding. Rerun deployment to finish indexes and startup while preserving existing
+seeding. Run the full index plan, prepare missing definitions and repeat deployment using the existing
 data, then complete missing modules with the maintenance command.
 
 ### Stages and operational flags
@@ -321,8 +320,8 @@ data, then complete missing modules with the maintenance command.
 | `directories` | Prepare configured host directories and permissions. |
 | `build` | Build the selected deployment images unless `--skip-build` is set. |
 | `validate` | Validate mounted center configuration, endpoint access and target state. |
-| `bootstrap` | Install the default modules only on a fresh target; preserve existing deployments. |
-| `indexes` | Plan, apply and verify application, identity and BAM indexes. Conflicts stop execution. |
+| `indexes` | Selected by `--ensure-indexes` or `--steps indexes`. Build and verify missing definitions, optionally for a single `--collection`. |
+| `bootstrap` | Install the default modules on a verified fresh target. |
 | `start` | Verify initial accounts and required indexes, start services and wait for health. |
 | `health` | Check API/browser routes through the rendered local proxy address. |
 | `--system-admin-username USERNAME` | Initial system-administrator login, fixed to `coyote4.sysadmin`. Omit to use this default. |
@@ -444,25 +443,24 @@ For separately prepared HGNC/BioMart files, use the
 
 ## Standalone index maintenance
 
-`manage_mongo_indexes.py` supports `status`, `plan`, `apply` and explicit `retire`.
-Each accepts `--scope application|knowledgebase|all`; the default is `application`.
-`application` includes the application, identity and BAM repositories and security
-indexes. `knowledgebase` selects reference repositories only. Use `all` only when
-maintenance of both groups is intended.
+Use the environment file, project and release that own the target. Docker needs the prepared API image and external network. Native mode needs the release's installed environment. Both modes can run index maintenance while application processes are running.
+
+| Operation | What it does |
+| --- | --- |
+| `indexes plan` | Lists missing, building and conflicting definitions. |
+| `indexes status` | Lists the state of every selected definition. |
+| `indexes apply` | Builds missing compatible definitions, waits for completion and verifies the result. Returns a failure if a selected definition is still incomplete. |
+
+For a native staging installation, inspect and build indexes for the clinical samples collection with the following commands. Set `COYOTE_ENV_FILE` to the application's environment file. For Docker, use `--mode docker` and the deployment's project and Compose selections.
 
 ```bash
-coyote_compose run --rm --no-deps -T api \
-  python3 scripts/database/manage_mongo_indexes.py plan --scope application
-coyote_compose run --rm --no-deps -T api \
-  python3 scripts/database/manage_mongo_indexes.py apply --scope application --summary
-coyote_compose run --rm --no-deps -T api \
-  python3 -m deploy.installer.checks indexes-ready --scope application
+./install.sh indexes plan --mode native --env-file "$COYOTE_ENV_FILE" --collection primary.samples
+./install.sh indexes apply --mode native --env-file "$COYOTE_ENV_FILE" --collection primary.samples
+./install.sh indexes status --mode native --env-file "$COYOTE_ENV_FILE" --collection primary.samples
 ```
 
-Replace `application` with `knowledgebase` for separately scheduled reference index
-maintenance. `--summary` prints counts and returns a nonzero status if any required
-index remains missing or conflicting. Without it, the index command prints JSON.
-`indexes` is a read-only precheck that permits missing indexes; `indexes-ready`
-requires all selected indexes to be present. Neither check creates indexes.
-No command automatically drops a conflicting index. Use the
-[index maintenance runbook](../operations/maintenance-and-verification.md) for reviewed retirement.
+Omit `--collection` to cover the entire scope. The default `application` scope covers primary, identity and configured BAM collections. Use `--scope knowledgebase` for reference datasets or `--scope all` for both. Supply the physical collection name from the installation's collection mapping. Qualify names shared by multiple databases, such as `primary.samples`. A knowledgebase maintenance credential can be supplied with `--knowledgebase-maintenance-uri-file`.
+
+On populated collections, schedule large builds before the release cutover and allow for disk and I/O load. Each collection receives one request for its missing definitions. A rerun reads index metadata and skips complete indexes. An active build appears as `building`. Check status again after it finishes. A conflict requires review of the named definition. See the [VEP uniqueness upgrade](application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
+
+A normal start checks the **whole application**. A successful repair of one collection can still leave another collection to prepare. Use the full application plan to find it.

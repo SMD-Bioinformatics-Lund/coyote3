@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import mongomock
@@ -11,7 +12,7 @@ from coyote_api.app.deps import services
 from coyote_api.infra.notifications import email
 from coyote_api.security import access
 from coyote_api.tasks import maintenance
-from coyote_mongo.index_management import _ContractCollection
+from coyote_mongo.index_management import build_index_plan
 from coyote_mongo.repositories.notifications import NotificationsRepository
 
 
@@ -55,14 +56,23 @@ class _SmtpServer:
         self.message = message
 
 
-def test_notification_indexes_support_read_only_startup_contract_inspection():
+def test_notification_indexes_support_read_only_startup_contract_inspection(monkeypatch):
     collection = mongomock.MongoClient().test.notifications
-    recorder = _ContractCollection(collection, "notifications")
-    repo = NotificationsRepository(
-        SimpleNamespace(app=mongo_runtime(), notifications_collection=recorder)
+    monkeypatch.setattr(
+        collection.database, "cursor_command", lambda cmd: nullcontext(collection.list_indexes())
     )
-    repo.ensure_indexes()
-    assert len(recorder.contracts) == 4
+    repo = NotificationsRepository(
+        SimpleNamespace(app=mongo_runtime(), notifications_collection=collection)
+    )
+    adapter = SimpleNamespace(iter_repositories=lambda: [("notifications", repo)])
+    entries = build_index_plan(adapter, include_security=False)
+    assert {entry["name"] for entry in entries if entry["state"] == "missing"} == {
+        "created_on_-1",
+        "audience_1_recipients_1_created_on_-1",
+        "expires_on_1",
+        "email_deliveries_state",
+    }
+    assert collection.database.list_collection_names() == []
 
 
 def test_smtp_configuration_and_unconfigured_send(monkeypatch) -> None:

@@ -300,6 +300,28 @@ def test_redis_failure_prevents_native_bootstrap_and_start(profile, monkeypatch)
     installer.services.start.assert_not_called()
 
 
+def test_native_indexes_can_be_prebuilt_while_services_are_running(profile, monkeypatch):
+    runner = Mock(redactions={}, run=Mock(return_value=""))
+    installer = NativeInstaller(profile, Options(steps=("indexes",)), runner=runner)
+    monkeypatch.setattr(native.shutil, "which", lambda name: f"/synthetic/{name}")
+    monkeypatch.setattr(installer, "_validate_nginx_version", Mock())
+    installer.services = Mock(spec=UserServices)
+    checks = Mock(side_effect=lambda name, **kwargs: "existing" if name == "state" else "")
+    monkeypatch.setattr(installer, "_check", checks)
+    execute = Mock()
+    monkeypatch.setattr(installer, "_execute", execute)
+    installer.run()
+    assert [call.args[0] for call in checks.call_args_list] == ["configuration", "state"]
+    assert execute.call_args.args[0] == [
+        "scripts/database/manage_mongo_indexes.py",
+        "apply",
+        "--summary",
+    ]
+    installer.services.assert_stopped.assert_not_called()
+    installer.services.start.assert_not_called()
+    installer.services.stop.assert_not_called()
+
+
 def test_native_service_owner_check_prevents_stopping_unrelated_processes(profile):
     runner = Mock(
         redactions={},

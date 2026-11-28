@@ -11,6 +11,7 @@ from contextlib import ExitStack
 
 from coyote_mongo.config.collections import load_collection_section
 from coyote_mongo.config.endpoints import MONGO_SERVICES, MongoEndpoint, mongo_endpoints
+from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
 from coyote_mongo.runtime_roles import verify_runtime_audit_permissions
 from pydantic import ValidationError
 from pymongo import MongoClient
@@ -18,20 +19,39 @@ from pymongo import MongoClient
 _MIN_REDIS_BROKER_VERSION = (6, 2, 0)  # Kombu binding expiry uses ZADD GT.
 
 
-def has_documents(database) -> bool:
+def has_documents(database, *, allow_index_receipts: bool = False) -> bool:
     """Return whether a selected database contains any non-system documents.
 
     Args:
         database: Explicit database handle; empty collections do not count as installed data.
+        allow_index_receipts: Accept only pending system index-maintenance receipts in the identity outbox before first installation.
 
     Returns:
         True on the first populated collection, without reading document contents.
     """
-    return any(
-        database[name].find_one({}, {"_id": 1}) is not None
-        for name in database.list_collection_names()
-        if not name.startswith("system.")
-    )
+    for name in database.list_collection_names():
+        if name.startswith("system."):
+            continue
+        query = {}
+        if allow_index_receipts and name == OPERATIONAL_COLLECTIONS.audit_outbox:
+            query = {
+                "$nor": [
+                    {
+                        "event.event_type": {
+                            "$in": [
+                                "maintenance.started",
+                                "maintenance.completed",
+                                "maintenance.failed",
+                            ]
+                        },
+                        "event.actor.username": "system",
+                        "event.metadata.operation": "apply_indexes",
+                    }
+                ]
+            }
+        if database[name].find_one(query, {"_id": 1}) is not None:
+            return True
+    return False
 
 
 def installation_state(primary, identity) -> str:
@@ -42,13 +62,13 @@ def installation_state(primary, identity) -> str:
         identity: Selected identity database, never inferred from a database name.
 
     Returns:
-        fresh if both databases contain no documents; existing when the identity
+        fresh for empty databases or recognized index receipts alone; existing when the identity
         baseline is complete, including before authenticated application seeding.
 
     Raises:
         ValueError: Only part of the required baseline exists; automatic bootstrap is unsafe.
     """
-    populated = has_documents(primary), has_documents(identity)
+    populated = has_documents(primary), has_documents(identity, allow_index_receipts=True)
     if not any(populated):
         return "fresh"
     mapping = load_collection_section("identity")
@@ -155,9 +175,9 @@ def check_indexes(*, require_present: bool = False, scope: str = "application") 
         scope: application, knowledgebase or all index ownership groups.
 
     Raises:
-        ValueError: Indexes conflict, or required indexes remain missing after application.
+        ValueError: Indexes conflict, a build is underway, or required indexes remain missing.
     """
-    from coyote_mongo.index_management import build_index_plan
+    from coyote_mongo.index_management import INDEX_STATES, build_index_plan
 
     from scripts.database.manage_mongo_indexes import _adapter
 
@@ -166,25 +186,23 @@ def check_indexes(*, require_present: bool = False, scope: str = "application") 
         plan = build_index_plan(adapter, include_security=scope != "knowledgebase")
     finally:
         adapter.close()
-    counts = {
-        state: sum(item["state"] == state for item in plan)
-        for state in ("present", "missing", "conflict")
-    }
+    counts = {state: sum(item["state"] == state for item in plan) for state in INDEX_STATES}
     print("[indexes] " + " ".join(f"{state}={count}" for state, count in counts.items()))
     failures = [
         item
         for item in plan
-        if item["state"] == "conflict" or (require_present and item["state"] == "missing")
+        if item["state"] in {"conflict", "building"}
+        or (require_present and item["state"] == "missing")
     ]
     for item in failures:
         print(
             f"[{item['state']}] repository={item['repository']} "
-            f"collection={item['collection']} index={item['name']}"
+            f"collection={item['collection']} index={item['name']} {item.get('reason', '')}".rstrip()
         )
     if failures:
         raise ValueError(
             "Required indexes are not ready; application startup refused. "
-            "Inspect the named contracts with scripts/database/manage_mongo_indexes.py status."
+            "Use install.sh indexes plan, then deploy with --ensure-indexes or run install.sh indexes apply."
         )
 
 

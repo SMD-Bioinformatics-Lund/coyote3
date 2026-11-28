@@ -167,8 +167,8 @@ def identity_role(database: str) -> dict[str, Any]:
     return {"role": IDENTITY_ROLE, "privileges": privileges, "roles": []}
 
 
-def audit_indexes() -> list[dict[str, Any]]:
-    """Return protected audit indexes for privileged installation, never runtime writes."""
+def protected_identity_indexes() -> list[dict[str, Any]]:
+    """Return required indexes on identity collections where runtime cannot create indexes."""
     mapping = load_collection_section("identity")
     config = {"DB_COLLECTIONS_CONFIG": {"identity": mapping}}
     return [
@@ -179,12 +179,13 @@ def audit_indexes() -> list[dict[str, Any]]:
             **contract.options,
         }
         for contract in security_index_contracts(config)
-        if contract.collection == mapping["audit_events_collection"]
+        if contract.collection
+        in {mapping["audit_events_collection"], OPERATIONAL_COLLECTIONS.service_tokens}
     ]
 
 
 def provision_identity(database: Any) -> None:
-    """Install audit indexes and the restricted role using maintenance credentials.
+    """Install protected identity indexes and the restricted role using maintenance credentials.
 
     Args:
         database: Identity database handle authenticated with role/index administration rights.
@@ -195,7 +196,7 @@ def provision_identity(database: Any) -> None:
     Notes:
         Does not rewrite events or change any existing user's role assignments.
     """
-    for index in audit_indexes():
+    for index in protected_identity_indexes():
         spec = dict(index)
         collection = spec.pop("collection")
         fields = [tuple(field) for field in spec.pop("fields")]

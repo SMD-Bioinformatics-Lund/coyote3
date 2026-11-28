@@ -306,6 +306,9 @@ with a distinct maintenance principal before starting the API. Existing MongoDB
 roles are not updated by rebuilding images or by first-initialization scripts.
 The restricted policy includes token lookup, creation, revocation and index
 inspection on `service_tokens`; missing `listIndexes` can prevent API startup.
+Fresh MongoDB provisioning installs the unique token ID and token hash indexes.
+On an existing restricted installation missing those indexes, the same privileged
+identity-role upgrade installs them.
 
 When the release adds application permissions or roles, review and apply its bundled
 catalog through the identity maintenance tool:
@@ -322,19 +325,54 @@ Do not execute it solely because an older guide listed it.
 For declared index changes, inspect the plan first:
 
 ```bash
-coyote_compose run --rm --no-deps -T api python3 scripts/database/manage_mongo_indexes.py plan
+./install.sh indexes plan --mode docker --env-file "$COYOTE_ENV_FILE" --project "$COYOTE_PROJECT" "${COYOTE_COMPOSE_ARGS[@]}"
 ```
 
 After review, create compatible missing indexes:
 
 ```bash
-coyote_compose run --rm --no-deps -T api python3 scripts/database/manage_mongo_indexes.py apply
+./install.sh indexes apply --mode docker --env-file "$COYOTE_ENV_FILE" --project "$COYOTE_PROJECT" "${COYOTE_COMPOSE_ARGS[@]}"
 ```
 
 `apply` does not drop indexes. Conflicts or obsolete indexes require their own
 reviewed operation. Retain plans/results and migration evidence in the deployment
 record. If maintenance fails, keep writers stopped and follow its recovery plan;
 do not start old or new services against a partially migrated database.
+
+### VEP transcript evidence on an existing v4 database
+
+Transcript evidence is now keyed by `(genome_build, simple_id_hash, vep_version)`.
+Fresh installations create this index during normal index setup. For an existing
+installation, pause writers and take the backup in step 5. In the target release
+environment, create the new index and inspect both index names:
+
+```bash
+.venv/bin/python scripts/database/manage_mongo_indexes.py apply
+.venv/bin/python scripts/database/manage_mongo_indexes.py status
+```
+
+The index stage builds the replacement and reports a conflict while the old
+unique index still covers only the allele and VEP version. After verifying that
+`genome_build_1_simple_id_hash_1_vep_version_1` is present and unique, retire the
+old index using its exact name from the output. For the standard name:
+
+```bash
+.venv/bin/python scripts/database/manage_mongo_indexes.py retire \
+  --collection anno_vep --repository anno_vep \
+  --index simple_id_hash_1_vep_version_1 --confirm-index-name simple_id_hash_1_vep_version_1
+```
+
+Rerun deployment to verify readiness before starting writers.
+
+In the primary database, `db.anno_vep.countDocuments({genome_build: {$nin: [37, 38]}})`
+counts rows requiring provenance review. Old rows lack a sample owner, so coordinates
+and VEP release alone cannot establish their build. For affected samples, verify
+the original annotated VCF and its assembly. Prepare build-specific vault documents
+from that evidence, omit the old MongoDB `_id`, and use the authenticated
+[`anno_vep` collection insert](../api/collection-imports.md) to publish only those
+documents with an audit record. Preserve unresolved rows for review. The sample's saved selected transcript
+and issued reports remain available. Alternate transcripts require matching evidence.
+If rolling back the application, restore the matching database backup before resuming writes.
 
 ### Database-managed query policies and annotation wording
 

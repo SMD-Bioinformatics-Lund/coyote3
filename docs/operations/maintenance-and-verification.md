@@ -111,27 +111,21 @@ audit event; existing cache data is not cleared.
 
 ## MongoDB Index Lifecycle
 
-MongoDB indexes are declared by repository and security contracts in the API.
-The API performs a read-only comparison during process initialization and
-reports missing or conflicting definitions through logs and observed runtime
-state. Startup does not create, rebuild, rename, or drop an index. Operators
-provision reviewed contracts with the explicit `apply` command.
+The MongoDB adapter declares the required repository and security indexes.
+Deployment checks the definitions. Explicit index installation builds only missing indexes. The API
+reads index metadata at initialization and reports outstanding issues in logs
+and observed runtime state. Each actual build run records maintenance intent
+and outcome. An interrupted run can resume by inspecting what MongoDB completed.
 
-Index creation can be expensive only when a required index is genuinely absent,
-especially on large SNV, CNV, fusion, annotation, and transcript collections.
-Build new large indexes during a controlled maintenance window and monitor
-MongoDB disk, CPU, memory, replication lag, and temporary storage.
-
-MongoDB treats a matching `createIndex` request from the maintenance command as
-idempotent: an existing matching index is reused and its collection is not
-rebuilt or rescanned.
+Build new indexes on large finding or annotation collections during a low-traffic
+window. Monitor disk, CPU, memory and replication lag during the build.
 
 | Command | Database effect | Intended use |
 | --- | --- | --- |
 | `status` | Read only | Show every required contract, current state, and known obsolete indexes. |
-| `plan` | Read only | Show only missing or conflicting contracts. |
+| `plan` | Read only | List missing, building and conflicting indexes. |
 | `apply` | Creates missing compatible indexes | Provision a reviewed release contract; never drops indexes. |
-| `retire` | Drops one exact confirmed index | Remove an obsolete definition during a maintenance window. |
+| `manage_mongo_indexes.py retire` | Drops one exact confirmed index | Use the release-specific retirement procedure during a maintenance window. |
 
 All commands default to `--scope application`, covering application, identity and
 BAM indexes. Knowledgebase maintenance requires `--scope knowledgebase` or
@@ -140,9 +134,9 @@ BAM indexes. Knowledgebase maintenance requires `--scope knowledgebase` or
 [installation operations reference](../deployment/installation-operations.md).
 
 ```bash
-PYTHONPATH=. python3 scripts/database/manage_mongo_indexes.py status
-PYTHONPATH=. python3 scripts/database/manage_mongo_indexes.py plan
-PYTHONPATH=. python3 scripts/database/manage_mongo_indexes.py apply
+./install.sh indexes status --mode native --env-file "$COYOTE_ENV_FILE"
+./install.sh indexes plan --mode native --env-file "$COYOTE_ENV_FILE"
+./install.sh indexes apply --mode native --env-file "$COYOTE_ENV_FILE"
 ```
 
 The retirement command requires the collection name, index name, and a second

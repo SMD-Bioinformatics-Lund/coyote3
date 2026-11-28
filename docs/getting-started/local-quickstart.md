@@ -72,7 +72,7 @@ Run from the checkout after those prerequisites are ready:
 # Start the independently provisioned Redis server first.
 bash install.sh redis start --mode docker --environment dev --env-file .redis-dev.env
 
-bash install.sh deploy \
+bash install.sh deploy --ensure-indexes \
   --env-file .coyote4_dev_env \
   --project coyote4-dev \
   --compose-file deploy/compose/docker-compose.yml \

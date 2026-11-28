@@ -16,7 +16,10 @@ from pydantic import ValidationError
 
 from scripts.bootstrap.install_assay_groups import install
 from tests.fixtures.mongo_settings import mongo_runtime
-from tests.support.mongo_indexes import adapter_for
+from tests.support.mongo_indexes import (
+    adapter_for,
+    mongo_index_cursor,  # noqa: F401
+)
 
 pytestmark = pytest.mark.usefixtures("repository_writes")
 
@@ -126,6 +129,7 @@ def test_invalid_or_spoofed_metadata_is_rejected(values):
         AssayGroupCreate.model_validate(values)
 
 
+@pytest.mark.usefixtures("mongo_index_cursor")
 def test_index_contract_accepts_registry_declaration(registry):
     _, repository, _ = registry
     plan = build_index_plan(adapter_for(repository))

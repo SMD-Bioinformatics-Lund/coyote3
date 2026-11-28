@@ -2,6 +2,10 @@
 
 ## v4.0.0
 
+- VEP transcript evidence is isolated by genome build, allele and VEP release.
+  Existing installations need the [VEP index upgrade](docs/deployment/application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
+- Knowledgebase status distinguishes a missing record count from a measured zero.
+- Deployment verifies required indexes. Use `deploy --ensure-indexes` to build missing definitions or `install.sh indexes` to plan, apply and inspect a single collection ahead of cutover.
 - Rebuilt application with FastAPI, React and Coyote4 branding, consistent shared UI
   components and light/dark themes. Reusable core is independent of the API and database adapter.
 - Unified DNA, RNA and WGS review, including SNVs, CNVs, translocations, RNA fusions,

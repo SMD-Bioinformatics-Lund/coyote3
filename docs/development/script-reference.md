@@ -65,8 +65,7 @@ and preserve original sample ObjectIds; they do not use SQLite.
 `install.sh deploy` orchestrates application installation against prepared
 MongoDB endpoints. MongoDB provisioning and sample ingestion remain separate operations.
 Existing installations skip bootstrap completely; partial or unrecognized targets
-stop for inspection. The installer applies compatible indexes before application
-startup and never drops or resets a database. Follow the
+stop for inspection. Deployment checks required indexes before starting services. Operators build missing definitions with `deploy --ensure-indexes` or `install.sh indexes apply`. Follow the
 [first-installation guide](../deployment/first-installation.md#8-build-images-and-install-the-database-baseline)
 for parameters, maintenance credentials and recovery boundaries.
 

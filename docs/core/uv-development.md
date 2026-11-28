@@ -46,7 +46,7 @@ in their documented separate environment.
 ## Edit and run
 
 To install and supervise the complete native application, use
-`./install.sh deploy --mode native --environment dev --env-file .coyote4_dev_env`.
+`./install.sh deploy --mode native --environment dev --env-file .coyote4_dev_env --ensure-indexes`.
 This creates a separate environment under `.runtime/`; it does not change `.venv` or
 start MongoDB/Redis. See [native deployment](../deployment/installation-operations.md#native-application-on-wsl-or-linux)
 for prerequisites and service commands. The individual-process commands below use

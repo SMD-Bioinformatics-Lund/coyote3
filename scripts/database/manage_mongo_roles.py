@@ -16,8 +16,8 @@ if str(ROOT) not in sys.path:
 
 from coyote_mongo.config.endpoints import MongoEndpoint, mongo_endpoints  # noqa: E402
 from coyote_mongo.runtime_roles import (  # noqa: E402
-    audit_indexes,
     identity_role,
+    protected_identity_indexes,
     provision_identity,
     runtime_roles,
 )
@@ -47,7 +47,7 @@ def policy_text() -> str:
     """Serialize the shared policy for the first-initialization MongoDB script."""
     return (
         json.dumps(
-            {"identity_role": identity_role("identity"), "indexes": audit_indexes()},
+            {"identity_role": identity_role("identity"), "indexes": protected_identity_indexes()},
             indent=2,
             sort_keys=True,
         )
