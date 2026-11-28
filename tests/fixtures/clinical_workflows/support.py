@@ -202,7 +202,6 @@ def review_examples(db):
                 annotation = dict(
                     identity,
                     asp_group=asp["asp_group"],
-                    asp_id=sample["asp_id"],
                     diagnosis_id=sample["diagnosis_id"],
                     namespace=annotation_namespace(sample["environment"]),
                     author="demo.reviewer",
@@ -212,7 +211,6 @@ def review_examples(db):
                 if not db.annotation.find_one(
                     {
                         "asp_group": asp["asp_group"],
-                        "asp_id": sample["asp_id"],
                         "diagnosis_id": sample["diagnosis_id"],
                         "namespace": annotation["namespace"],
                         "nomenclature": nomenclature,

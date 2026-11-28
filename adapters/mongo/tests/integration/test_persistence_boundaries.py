@@ -65,7 +65,6 @@ def test_sample_replacement_restores_nested_ids_without_mutating_application_val
         "version": 4,
         "created_by": "original.author",
         "updated_by": "editor",
-        "system_installed": False,
         "nested": [{"_id": nested_id, "value": None}],
     }
     with pytest.raises(AppError) as failure:

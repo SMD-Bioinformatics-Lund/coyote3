@@ -23,6 +23,7 @@ def _sample_catalog_service() -> SampleCatalogService:
         assay_panel_repository=store.assay_panel_repository,
         assay_configuration_repository=SimpleNamespace(
             get_aspc_no_meta=lambda *args: fx.assay_config_doc(),
+            intake_scope_available=lambda *_: True,
         ),
         variant_repository=store.variant_repository,
         copy_number_variant_repository=store.copy_number_variant_repository,
@@ -290,7 +291,7 @@ def test_home_save_adhoc_genes_mutation_parses_and_sorts(monkeypatch):
     payload = sdk_fixtures.invoke_route(
         samples.sample_save_adhoc_genes_change,
         "S1",
-        payload={"genes": "NPM1 TP53\nIDH1", "label": "focus", "list_type": "cnv"},
+        payload={"genes": "NPM1\tTP53,IDH1\nTP53", "label": "focus", "list_type": "cnv"},
         user=fx.api_user(),
         service=sdk_fixtures.sample_operations(service, fx.api_user(), "S1"),
     )
@@ -304,6 +305,49 @@ def test_home_save_adhoc_genes_mutation_parses_and_sorts(monkeypatch):
         "TP53",
     ]
     assert calls["filters"]["somatic"]["cnv"]["adhoc_genes"]["label"] == "focus"
+
+
+def test_update_filters_keeps_assay_defaults_and_rejects_unknown_intents(monkeypatch):
+    sample = {**fx.sample_doc(), "filters": None}
+    configuration = {
+        **fx.assay_config_doc(),
+        "filters": {"somatic": {"snv": {"min_depth": 111, "min_alt_reads": 9}}},
+        "gene_list_release": capture_gene_lists([]),
+    }
+    service = _sample_catalog_service()
+    user = fx.api_user()
+    writes = []
+    monkeypatch.setattr(sdk_fixtures, "load_sample", lambda sample_id, user: sample)
+    monkeypatch.setattr(service, "_get_formatted_assay_config", lambda sample: configuration)
+    monkeypatch.setattr(
+        service.sample_repository,
+        "update_sample_filters",
+        lambda sample_id, filters, *, expected_version: writes.append(filters),
+    )
+
+    def submit(filters):
+        return sdk_fixtures.invoke_route(
+            samples.update_sample_filters,
+            "S1",
+            payload=samples.SampleFiltersUpdateRequest(filters=filters),
+            user=user,
+            service=sdk_fixtures.sample_operations(service, user, "S1"),
+        )
+
+    partial = {"somatic": {"snv": {"min_depth": 60, "exclude_flags": []}}}
+    assert submit(partial)["action"] == "update"
+    snv = writes[0]["somatic"]["snv"]
+    assert (snv["min_depth"], snv["min_alt_reads"], snv["exclude_flags"]) == (60, 9, [])
+    with pytest.raises(AppError) as exc:
+        submit({**partial, "unexpected": {}})
+    assert exc.value.status_code == 422
+    with pytest.raises(AppError) as exc:
+        submit({"somatic": {"snv": {"min_depth": "typo"}}})
+    assert exc.value.status_code == 422
+    with pytest.raises(AppError) as exc:
+        submit({"somatic": {"snv": {"snvlists": ["unknown"]}}})
+    assert exc.value.status_code == 400
+    assert len(writes) == 1
 
 
 def test_edit_context_payload_includes_analysis_counts(monkeypatch):

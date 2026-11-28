@@ -252,7 +252,8 @@ def test_plot_download_allows_only_registered_raster_images(
         assert response.headers["cache-control"] == "no-store"
 
 
-def test_sample_bam_files_read_returns_case_control_bam_paths(monkeypatch):
+@pytest.mark.parametrize("control_id", ["CTRL1", None])
+def test_sample_bam_files_read_returns_case_control_bam_paths(monkeypatch, control_id):
     """Sample BAM endpoint should resolve a sample name to case/control BAM paths."""
     service = SimpleNamespace(
         bam_files_payload=lambda *, sample_ids: {
@@ -263,8 +264,8 @@ def test_sample_bam_files_read_returns_case_control_bam_paths(monkeypatch):
     sample = {
         "name": "CASE_DEMO",
         "case": {"id": "CASE1"},
-        "control": {"id": "CTRL1"},
-        "paired": True,
+        "control": {"id": control_id} if control_id else None,
+        "paired": bool(control_id),
     }
     monkeypatch.setattr(sdk_fixtures, "load_sample", lambda sample_name, user: sample)
     monkeypatch.setattr(samples, "convert_to_serializable", lambda payload: payload)
@@ -279,13 +280,13 @@ def test_sample_bam_files_read_returns_case_control_bam_paths(monkeypatch):
     assert payload["sample"] == {
         "name": "CASE_DEMO",
         "case_id": "CASE1",
-        "control_id": "CTRL1",
-        "paired": True,
+        "control_id": control_id,
+        "paired": bool(control_id),
     }
-    assert payload["bam_files"] == {
-        "CASE1": ["/bam/CASE1.bam"],
-        "CTRL1": ["/bam/CTRL1.bam"],
-    }
+    expected = {"CASE1": ["/bam/CASE1.bam"]}
+    if control_id:
+        expected[control_id] = [f"/bam/{control_id}.bam"]
+    assert payload["bam_files"] == expected
 
 
 def test_reset_sample_filters_requires_assay_config(monkeypatch):
