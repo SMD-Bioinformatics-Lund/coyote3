@@ -62,6 +62,31 @@ necessarily require a new HTTP generation if the host preserves its wire contrac
 Environment suffixes such as `-dev` label application images, not Python package
 versions. Clinical changes retain their established review and validation needs.
 
+## Build wheels for HOP
+
+From the Coyote4 checkout with its Python 3.12+ development environment, run:
+
+```bash
+make wheels
+```
+
+This builds `coyote-core` for migration validation and `coyote-server` for the
+MongoDB adapter and audit writer. The two wheels are in `dist/wheels/`. The build
+uses the pip, setuptools and wheel installed in `.venv` and runs offline.
+Set `PYTHON` or `WHEEL_DIR` on the Make command to choose another interpreter
+or output directory.
+
+Copy the two matching wheels into `wheels/` in the HOP checkout. From that checkout,
+with a Python 3.12+ writer environment active, install HOP and its dependencies:
+
+```bash
+python -m pip install ./wheels/coyote_core-*.whl ./wheels/coyote_server-*.whl '.[mongo]'
+```
+
+Keep one version of each Coyote wheel in that directory. Pip resolves third-party
+dependencies from its configured package source. For a released installation,
+use the two tested wheels retained with the matching application release.
+
 ## Build and record an application release
 
 1. Update affected package metadata and dependency pins.

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import tomllib
 import zipfile
+from collections.abc import Sequence
 from email.parser import Parser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,6 +23,13 @@ ROOT = Path(__file__).resolve().parents[2]
 EXTERNAL_DISTRIBUTIONS = {
     "coyote-atlas": "atlas_version",
 }
+LOCAL_PROJECTS = {
+    "coyote-core": "core",
+    "coyote-server": ".",
+    "coyote-relay": "services/relay",
+    "coyote-demo": "services/demo",
+}
+DISTRIBUTIONS = (*EXTERNAL_DISTRIBUTIONS, *LOCAL_PROJECTS)
 
 
 class ExternalArtifact:
@@ -154,6 +162,7 @@ def build_sdk(
     *,
     build_isolation: bool = True,
     atlas_artifact: Path | None = None,
+    packages: Sequence[str] = DISTRIBUTIONS,
 ) -> None:
     """Build the selected application distributions without stale generated sources.
 
@@ -163,6 +172,7 @@ def build_sdk(
             False uses build tools already installed in the invoking environment.
         atlas_artifact: Prepared external Atlas directory for builds without Git access.
             None prepares or reuses the host cache from the pinned Git revision.
+        packages: Distribution names to build. The default builds the full release.
 
     Raises:
         OSError: Sources cannot be staged or the destination cannot be created.
@@ -170,17 +180,17 @@ def build_sdk(
     """
     output_directory = output_directory.expanduser().resolve()
     output_directory.mkdir(parents=True, exist_ok=True)
-    artifact = ExternalArtifact(ROOT, "coyote-atlas", atlas_artifact)
-    wheel = (
-        artifact.validate() if atlas_artifact else artifact.prepare(build_isolation=build_isolation)
-    )
-    shutil.copyfile(wheel, output_directory / wheel.name)
-    for project in (
-        ROOT / "core",
-        ROOT,
-        ROOT / "services/relay",
-        ROOT / "services/demo",
-    ):
+    for distribution in dict.fromkeys(packages):
+        if distribution in EXTERNAL_DISTRIBUTIONS:
+            artifact = ExternalArtifact(ROOT, distribution, atlas_artifact)
+            wheel = (
+                artifact.validate()
+                if atlas_artifact
+                else artifact.prepare(build_isolation=build_isolation)
+            )
+            shutil.copyfile(wheel, output_directory / wheel.name)
+            continue
+        project = ROOT / LOCAL_PROJECTS[distribution]
         with tempfile.TemporaryDirectory(prefix="coyote-package-build-") as temporary:
             staging = Path(temporary)
             for name in ("pyproject.toml", "LICENSE.txt", "COPYRIGHT.txt", "NOTICE.txt"):
@@ -254,11 +264,19 @@ def main() -> None:
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--no-build-isolation", action="store_true")
     parser.add_argument("--atlas-artifact", type=Path)
+    parser.add_argument(
+        "--packages",
+        nargs="+",
+        choices=DISTRIBUTIONS,
+        default=DISTRIBUTIONS,
+        help="Build only the named distributions. Defaults to the complete application release.",
+    )
     args = parser.parse_args()
     build_sdk(
         args.output_dir,
         build_isolation=not args.no_build_isolation,
         atlas_artifact=args.atlas_artifact,
+        packages=args.packages,
     )
 
 

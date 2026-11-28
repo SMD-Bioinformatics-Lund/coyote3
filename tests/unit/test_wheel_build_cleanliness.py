@@ -4,10 +4,13 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 
 import pytest
+
+from scripts.release.check_release import wheel_record
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -79,6 +82,27 @@ def build_wheel(project, output):
     assert result.returncode == 0, result.stdout + result.stderr
     with zipfile.ZipFile(next(output.glob("*.whl"))) as wheel:
         return set(wheel.namelist())
+
+
+def test_make_wheels_without_a_services_checkout(tmp_path, monkeypatch):
+    """Core and server wheels can be built after HOP moves to its own repository."""
+    checkout = stage_project(tmp_path, "server")
+    stage_project(checkout, "core").rename(checkout / "core")
+    shutil.copy(ROOT / "Makefile", checkout)
+    shutil.copy(ROOT / "release.toml", checkout)
+    shutil.copytree(ROOT / "scripts/release", checkout / "scripts/release")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    monkeypatch.setenv("PIP_NO_INDEX", "1")
+    wheels = tmp_path / "consumer wheels"
+    subprocess.run(
+        ["make", "wheels", f"PYTHON={sys.executable}", f"WHEEL_DIR={wheels}"],
+        cwd=checkout,
+        check=True,
+    )
+    release = tomllib.loads((checkout / "release.toml").read_text())
+    core, server = sorted(wheels.glob("*.whl"))
+    wheel_record(core, release["sdk_version"], "coyote-core")
+    wheel_record(server, release["server_version"], "coyote-server")
 
 
 @pytest.mark.parametrize("distribution", ["core", "server"])

@@ -9,7 +9,7 @@ Coyote HOP moves historical samples from Coyote v2 or v3 into an initialized v4 
 | Coyote v2 | `coyote` | `--source-version v2` | `hop2` |
 | Coyote v3 | `coyote3` | `--source-version v3` | `hop3` |
 
-Use a reviewed copy of the HOP package. Its installation guide is in `docs/getting-started.md` within that package. Install the legacy reader (`coyote-hop[legacy]`) in a Python 3.10 environment and the v4 writer (`coyote-hop[mongo]`) in a separate Python 3.12+ environment with matching Coyote Core and server packages. Run the commands below from a private migration directory.
+Use a reviewed copy of the HOP package. Its installation guide is in `docs/getting-started.md` within that package. Install the legacy reader (`coyote-hop[legacy]`) in a Python 3.10 environment. The v4 writer (`coyote-hop[mongo]`) uses a separate Python 3.12+ environment with [matching Core and server wheels](../../core/compatibility.md#build-wheels-for-hop). Run the commands below from a private migration directory.
 
 ## Source inspection and field mappings
 
