@@ -28,6 +28,10 @@ export function sampleReported(sample: any): boolean {
   return Boolean(sample?.reported || sample?.latest_report_id)
 }
 
+export function isGermlineOnly(sample?: { analysis_intents?: readonly string[] | null } | null): boolean {
+  return sample?.analysis_intents?.length === 1 && sample.analysis_intents[0] === "germline"
+}
+
 export function sampleFilterSection(
   sampleOrFilters: any,
   section: FilterSection,

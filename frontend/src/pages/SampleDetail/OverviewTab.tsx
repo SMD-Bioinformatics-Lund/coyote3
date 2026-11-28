@@ -14,7 +14,7 @@ import {
   sampleArtifactPresentation,
   sampleArtifactStatus,
 } from "@/lib/sample-artifact-ui"
-import { sampleFilterSection, sampleReported } from "@/lib/sample-shape"
+import { isGermlineOnly, sampleFilterSection, sampleReported } from "@/lib/sample-shape"
 import { SampleGeneSettings, SettingsCard } from "@/pages/SampleDetail/SampleGeneSettings"
 import { invalidateSampleQueries } from "./sample-queries"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -37,14 +37,16 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
   })
   const verificationSample = context?.verification_sample_used || sample?.verification_sample_used
   const files = fileItems(context)
-  const snvFilters = sampleFilterSection(sample, "snv")
+  const germlineOnly = isGermlineOnly(sample)
+  const snvFilters = sampleFilterSection(sample, "snv", germlineOnly ? "germline" : "somatic")
   const cnvFilters = sampleFilterSection(sample, "cnv")
   const fusionFilters = sampleFilterSection(sample, "fusion")
   const translocationFilters = sampleFilterSection(sample, "translocation")
   const adhoc = {
-    ...(snvFilters?.adhoc_genes ? { snv: snvFilters.adhoc_genes } : {}),
-    ...(cnvFilters?.adhoc_genes ? { cnv: cnvFilters.adhoc_genes } : {}),
-    ...(fusionFilters?.adhoc_genes ? { fusion: fusionFilters.adhoc_genes } : {}),
+    ...(snvFilters.adhoc_genes?.genes?.length ? { snv: snvFilters.adhoc_genes } : {}),
+    ...(cnvFilters.adhoc_genes?.genes?.length ? { cnv: cnvFilters.adhoc_genes } : {}),
+    ...(fusionFilters.adhoc_genes?.genes?.length ? { fusion: fusionFilters.adhoc_genes } : {}),
+    ...(translocationFilters.adhoc_genes?.genes?.length ? { translocation: translocationFilters.adhoc_genes } : {}),
   }
   const omics = String(sample?.asp_category || "").toLowerCase()
   const reports = reportItems(sample)
@@ -230,7 +232,7 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
                 </div>
               </section>
             )}
-            {omics === "dna" && (
+            {omics === "dna" && !germlineOnly && (
               <section className="py-3">
                 <h3 className="type-label text-warn">Selected CNV gene lists</h3>
                 <div className="type-body-sm mt-2 flex flex-wrap gap-2">
@@ -246,7 +248,7 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
                 </div>
               </section>
             )}
-            {omics === "dna" && (
+            {omics === "dna" && !germlineOnly && (
               <section className="py-3">
                 <h3 className="type-label text-tier3">Selected DNA Fusion / Translocation gene lists</h3>
                 <div className="type-body-sm mt-2 flex flex-wrap gap-2">

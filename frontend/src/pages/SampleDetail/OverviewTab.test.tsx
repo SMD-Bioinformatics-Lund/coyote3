@@ -14,6 +14,7 @@ vi.mock("@/lib/notifications", () => ({ notifySuccess: vi.fn(), notifyActionErro
 
 import { OverviewTab } from "./OverviewTab"
 import { PanelSummary } from "./PanelSummary"
+import { SampleGeneSettings } from "./SampleGeneSettings"
 
 function wrapper(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -116,6 +117,29 @@ describe("sample overview presentation", () => {
     await user.click(screen.getByRole("button", { name: /Gene Panel/ }))
     expect(screen.getByText("TP53")).toHaveAttribute("title", "This gene is covered in the panel")
     expect(screen.getByText("NPM1")).toHaveAttribute("title", "This gene is not covered in the panel")
+  })
+
+  it("opens the saved germline gene selection for a germline-only sample", async () => {
+    wrapper(<OverviewTab sampleId="GERMLINE" context={{ analysis_sections: ["SNV", "CNV"] }} sample={{
+      name: "GERMLINE", asp_category: "dna", analysis_intents: ["germline"],
+      filters: { germline: { snv: { snvlists: ["heme"] } } },
+    }} />)
+    expect(await screen.findByText("1 of 1 selected")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "CNV gene lists" })).toBeNull()
+    expect(screen.getByRole("button", { name: "SNV gene lists" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.queryByText("No gene lists selected for this sample.")).toBeNull()
+    expect(screen.queryByRole("heading", { name: "CNV filters" })).toBeNull()
+  })
+
+  it("lets a viewer read the saved gene selection without offering edits", async () => {
+    mocks.get.mockImplementation(async (url: string) => ({
+      data: url === "/auth/whoami" ? { permissions: ["sample:view"] } : { items: [] },
+    }))
+    wrapper(<SampleGeneSettings sampleId="CASE_001" sample={{ ...sample, filters: {} }} />)
+    expect(await screen.findByText("0 of 0 selected")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Choose lists" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+    expect(screen.getByPlaceholderText("One gene per line, or separated by spaces/commas")).toHaveAttribute("readonly")
   })
 
   it("shows the clinical sample summary, fallback warning, and files", async () => {

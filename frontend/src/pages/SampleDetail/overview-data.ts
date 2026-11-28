@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { sampleFilterSection } from "@/lib/sample-shape"
+import { isGermlineOnly, sampleFilterSection } from "@/lib/sample-shape"
 
 
 export function displayValue(value: unknown) {
@@ -178,6 +178,7 @@ export function overviewFilterGroups(sample: any, context?: any): OverviewFilter
       })
     }
   }
+  if (isGermlineOnly(sample)) return groups
   if (include("cnv", "cnvs")) {
     const cnv = sampleFilterSection(sample, "cnv")
     groups.push({ key: "cnv", label: "CNV filters", rows: [
