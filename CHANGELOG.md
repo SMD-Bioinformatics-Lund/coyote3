@@ -2,6 +2,7 @@
 
 ## v4.0.0
 
+- Retired the standalone v2/v3 clinical data converters. Use [Coyote HOP](docs/operations/migrations/clinical-data.md) for legacy exports and transactional sample migration.
 - VEP transcript evidence is isolated by genome build, allele and VEP release.
   Existing installations need the [VEP index upgrade](docs/deployment/application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
 - Knowledgebase status distinguishes a missing record count from a measured zero.

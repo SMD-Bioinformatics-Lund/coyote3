@@ -27,11 +27,8 @@ bundle and deployment exercises.
 | `coyote-demo-install` (Demo package) | Requires `--actor` and explicit guarded demo settings. Plans configuration by default; `--starter` includes the two synthetic starter samples, and `--apply` performs installation through normal workflows. Checks all demo databases, credential scope and local services before connecting; preserves reviewed samples and rejects identifier collisions. See [demo deployment](../deployment/demo-installation.md). |
 
 The [script directory index](https://github.com/SMD-Bioinformatics-Lund/coyote3/blob/api/scripts/README.md) groups commands by purpose.
-Clinical conversion lives in `migrations_scripts/`, outside the operational script
-directory. The [migration execution guide](../operations/migrations/clinical-data.md)
-lists reference prerequisites, export, sample preparation, VEP/variant preparation,
-related collections and explicit import commands. The converters use Extended JSON
-and preserve original sample ObjectIds; they do not use SQLite.
+Coyote HOP exports v2 and v3 clinical data and migrates each sample with its linked
+records. See the [clinical data migration guide](../operations/migrations/clinical-data.md).
 
 > **Info:** A script can be operationally supported without being called automatically.
 > Backup, restore, reference synchronization, and one-time seed imports are intentionally

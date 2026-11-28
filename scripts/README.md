@@ -24,9 +24,8 @@ commands, their callers, and operational prerequisites.
 Migration commands are operator tools, not application startup hooks. Read their
 runbooks and inspect the plan before enabling writes. Keep credentials, database
 exports, migration plans containing identifiers, and backups outside the repository.
-Clinical-data conversion lives in `migrations_scripts/`. Follow the
-[execution order and commands](../docs/operations/migrations/clinical-data.md).
-Export and preparation do not write to the source databases.
+Coyote HOP migrates clinical data from v2 and v3. See the
+[export, batch review and import commands](../docs/operations/migrations/clinical-data.md).
 
 The identity and knowledgebase database migrations share JSON output and exit-code
 handling in `database/migration_report.py`. Each command retains its own validation,

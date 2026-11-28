@@ -12,9 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_BLOCK = re.compile(r"^```(?:bash|sh)\n(.*?)^```", re.MULTILINE | re.DOTALL)
-SCRIPT_PATH = re.compile(
-    r"(?<![\w/])((?:scripts|migrations_scripts)/[\w./-]+\.(?:py|sh|js|mjs))(?![\w.])"
-)
+SCRIPT_PATH = re.compile(r"(?<![\w/])(scripts/[\w./-]+\.(?:py|sh|js|mjs))(?![\w.])")
 
 
 def check_document(path: Path, *, root: Path) -> list[str]:
@@ -54,7 +52,6 @@ def main() -> int:
     documents = [
         ROOT / "README.md",
         *sorted((ROOT / "docs").rglob("*.md")),
-        *sorted((ROOT / "migrations_scripts").rglob("*.md")),
     ]
     errors = [error for path in documents for error in check_document(path, root=ROOT)]
     for error in errors:

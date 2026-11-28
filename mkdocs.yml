@@ -125,7 +125,7 @@ nav:
     - Knowledgebase snapshots: operations/knowledgebase-updates.md
   - Migration:
     - Choose a migration: operations/migrations/README.md
-    - 'Clinical data: order and commands': operations/migrations/clinical-data.md
+    - Clinical data from Coyote v2 or v3: operations/migrations/clinical-data.md
     - Variant blacklist: operations/migrations/variant-blacklist.md
     - Reference database placement: operations/migrations/knowledgebase-database-migration.md
 - API and integrations:

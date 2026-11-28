@@ -15,8 +15,8 @@ shared VEP records, report snapshots and historical identities that must be pres
 
 | Guide | Use it to |
 | --- | --- |
-| [Variant blacklist](variant-blacklist.md) | Consolidate allele records, retain group scopes and assign normal-sample frequencies to their exact assays. |
-| [Clinical data: execution order and commands](clinical-data.md) | Run the fresh v2/v3 export and preparation tools, then import reviewed data in dependency order. |
+| [Clinical data from Coyote v2 or v3](clinical-data.md) | Export a legacy assay with Coyote HOP, review a sample batch and apply it to v4. |
+| [Variant blacklist](variant-blacklist.md) | Map legacy groups and normal-sample percentages to the assays that use them. |
 | [Reference database placement](knowledgebase-database-migration.md) | Understand reference ownership and the supported relocation procedure. |
 
 An application release upgrade is covered by [deployment upgrades](../../deployment/application-upgrades.md).
