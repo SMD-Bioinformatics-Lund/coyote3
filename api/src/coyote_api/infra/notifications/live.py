@@ -18,7 +18,8 @@ logger = logging.getLogger(__name__)
 class NotificationFeed:
     """Own one collection watcher per source, independent of the number of browser tabs."""
 
-    def __init__(self) -> None:
+    def __init__(self, service_factory: Callable[[], ActivityNotificationService]) -> None:
+        self._service_factory = service_factory
         self._listeners: dict[asyncio.Queue[None], str] = {}
         self._stop = Event()
         self._threads: list[Thread] = []
@@ -67,15 +68,11 @@ class NotificationFeed:
             self._stop.wait(delay)
             delay = min(30, delay * 2)
 
-    async def events(
-        self,
-        username: str,
-        service_factory: Callable[[], ActivityNotificationService],
-    ) -> AsyncIterator[str]:
+    async def events(self, username: str) -> AsyncIterator[str]:
         """Send content-free refresh signals. Reconnect periodically to recheck authentication."""
         loop = asyncio.get_running_loop()
         if not self._threads:
-            service = service_factory()
+            service = self._service_factory()
             for name, open_cursor in service.activity.live_sources(service.environment).items():
                 thread = Thread(
                     target=self._watch,

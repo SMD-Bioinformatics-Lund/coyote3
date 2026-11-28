@@ -124,8 +124,10 @@ def create_lifespan(*, testing: bool, development: bool):
         context explicitly; concurrent applications must use identical settings.
         """
         global _lifespan_owners
+        from coyote_api.app.deps.services import get_activity_notification_service
+
         acquired = False
-        feed = NotificationFeed()
+        feed = NotificationFeed(get_activity_notification_service)
         try:
             with _runtime_bootstrap_lock:
                 _lifespan_owners += 1

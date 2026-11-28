@@ -13,7 +13,6 @@ from coyote_api.infra.notifications.live import NotificationFeed
 
 @pytest.mark.asyncio
 async def test_selected_and_broadcast_changes_wake_only_their_addressed_browsers():
-    feed = NotificationFeed()
     changes = Queue()
     connected = Event()
     closed = Event()
@@ -41,8 +40,10 @@ async def test_selected_and_broadcast_changes_wake_only_their_addressed_browsers
             activity=Mock(live_sources=Mock(return_value={"inbox": watch})),
         )
     )
-    alice = feed.events("Alice", factory)
-    bob = feed.events("bob", factory)
+    feed = NotificationFeed(factory)
+    alice = feed.events("Alice")
+    bob = feed.events("bob")
+    factory.assert_not_called()
 
     async def receive(stream):
         return await asyncio.wait_for(anext(stream), 2)
