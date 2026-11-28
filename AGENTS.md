@@ -27,6 +27,8 @@ clinical behavior and traceability unless the requested change explicitly alters
   neither is a required server-wheel dependency.
 - `services/demo/`: synthetic data and installation guarded by explicitly isolated
   targets. Keep its server and Relay integration in this workspace.
+- `coyote-hop` is an independent migration repository. It installs the Core and
+  server wheels for the v4 writer and uses a separate legacy reader environment.
 - `frontend/`: React presentation, UI defaults and API client abstractions.
 - Each component owns its tests and documentation. Root tests cover composed
   behavior, packaging, security and integration boundaries.
@@ -147,12 +149,13 @@ and commands when removing or moving files.
 Changelog version headings, tags and release titles always use `vMAJOR.MINOR.PATCH`;
 Python and Node package metadata retain unprefixed package versions.
 
-Work one issue at a time on a focused branch from `dev`; target its PR at `dev`.
+Start a `feature/`, `bug/` or `task/` branch from `dev-v4` for each change.
+Open its pull request into `dev-v4`.
 Record the affected module, behavior change, relevant validation and upgrade impact.
 Keep commits cohesive and use the existing hooks. Do not amend unrelated work.
 Push or publish only when authorized.
 
-For a release, prepare versions and changelogs on `dev`, open a release PR into
+For a release, prepare versions and changelogs on `dev-v4`, open a release PR into
 `master`, and tag the approved merged commit as `vMAJOR.MINOR.PATCH`. Create the
 GitHub release from that tag. Keep application, component and HTTP versions distinct;
 `release.toml` binds the selected components. Follow `docs/project/releasing.md`.

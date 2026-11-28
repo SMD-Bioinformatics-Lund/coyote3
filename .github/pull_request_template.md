@@ -34,7 +34,7 @@ Check completed items. For anything that does not apply, replace its checkbox
 with **N/A** and a short reason. Version bumps belong to release preparation;
 keep dependency requirements and release selections consistent whenever they change.
 
-- [ ] Related issue is linked and the target branch is `dev` (release PRs target `master`).
+- [ ] Related issue is linked and the target branch is `dev-v4` (release PRs target `master`).
 - [ ] Relevant checks passed, results are recorded above, and regression coverage is updated where needed.
 - [ ] Root and affected component changelogs describe the changes.
 - [ ] Required versions, dependencies, `release.toml`, derived metadata and lock files are consistent.

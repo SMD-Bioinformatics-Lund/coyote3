@@ -125,18 +125,38 @@ def test_pull_request_requires_changelog_edit_unless_waived(pull_request_release
     root, release, base = pull_request_release
     if skip:
         validate_pull_request(
-            root, release, base_ref=base, target_branch="dev", skip_changelog=True
+            root, release, base_ref=base, target_branch="dev-v4", skip_changelog=True
         )
     else:
         with pytest.raises(ValueError, match="Update CHANGELOG.md"):
-            validate_pull_request(root, release, base_ref=base, target_branch="dev")
+            validate_pull_request(root, release, base_ref=base, target_branch="dev-v4")
 
 
-def test_pull_request_into_dev_allows_unchanged_versions(pull_request_release):
+@pytest.mark.parametrize("branch", ["feature/catalog", "bug/report", "task/packaging"])
+def test_pull_request_into_dev_v4_allows_unchanged_versions(pull_request_release, branch):
     root, release, base = pull_request_release
     changelog = root / "CHANGELOG.md"
     changelog.write_text(changelog.read_text() + "- Correct synthetic behavior.\n")
-    validate_pull_request(root, release, base_ref=base, target_branch="dev")
+    validate_pull_request(
+        root, release, base_ref=base, target_branch="dev-v4", source_branch=branch
+    )
+
+
+@pytest.mark.parametrize(
+    ("head", "target"),
+    [("dev", "dev-v4"), ("feature/", "dev-v4"), ("task/package", "master"), ("bug/report", "dev")],
+)
+def test_v4_changes_follow_the_review_branches(pull_request_release, head, target):
+    root, release, base = pull_request_release
+    with pytest.raises(ValueError, match="(branch|PRs)"):
+        validate_pull_request(
+            root,
+            release,
+            base_ref=base,
+            target_branch=target,
+            source_branch=head,
+            skip_changelog=True,
+        )
 
 
 @pytest.mark.parametrize("field", ["application_version", "sdk_version", "server_version"])
@@ -145,7 +165,7 @@ def test_pull_request_cannot_decrease_versions(pull_request_release, field):
     release[field] = "0.0.1"
     with pytest.raises(ValueError, match=f"{field} cannot decrease"):
         validate_pull_request(
-            root, release, base_ref=base, target_branch="dev", skip_changelog=True
+            root, release, base_ref=base, target_branch="dev-v4", skip_changelog=True
         )
 
 
@@ -174,7 +194,7 @@ def test_pull_request_version_bump_requires_matching_notes(pull_request_release)
     release["server_version"] = "1.5.1"
     with pytest.raises(ValueError, match="api/CHANGELOG.md needs a heading"):
         validate_pull_request(
-            root, release, base_ref=base, target_branch="dev", skip_changelog=True
+            root, release, base_ref=base, target_branch="dev-v4", skip_changelog=True
         )
 
 

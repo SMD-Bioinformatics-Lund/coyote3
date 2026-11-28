@@ -4,7 +4,7 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Develop changes on a feature branch from `dev`. An approved release is built from the release pull request into `master` and tagged with its version. [Release procedure](releasing.md)
+Develop changes on a feature branch from `dev-v4`. An approved release is built from the release pull request into `master` and tagged with its version. [Release procedure](releasing.md)
 
 | Task | Guide |
 | --- | --- |

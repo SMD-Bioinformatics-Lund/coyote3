@@ -71,6 +71,7 @@ def validate_pull_request(
     *,
     base_ref: str,
     target_branch: str,
+    source_branch: str | None = None,
     skip_changelog: bool = False,
 ) -> None:
     """Check changelog updates and release progression against the PR's base commit.
@@ -79,7 +80,8 @@ def validate_pull_request(
         root: Checkout containing the proposed changes and local base history.
         release: Validated current release identity.
         base_ref: Local Git commit or ref identifying the target branch baseline.
-        target_branch: Integration branch ``dev`` or release branch ``master``.
+        target_branch: Integration branch ``dev-v4`` or release branch ``master``.
+        source_branch: Head branch when checking a pull request.
         skip_changelog: Waive only the ordinary root changelog edit requirement.
 
     Raises:
@@ -87,8 +89,13 @@ def validate_pull_request(
         subprocess.CalledProcessError: The base commit or its metadata is unavailable.
         OSError: A required changelog cannot be read.
     """
-    if target_branch not in {"dev", "master"}:
-        raise ValueError("PR target must be dev or master")
+    if target_branch not in {"dev-v4", "master"}:
+        raise ValueError("Coyote4 PRs target dev-v4 or master")
+    if source_branch is not None:
+        if target_branch == "master" and source_branch != "dev-v4":
+            raise ValueError("Release PRs into master must come from dev-v4")
+        if target_branch == "dev-v4" and not re.fullmatch(r"(feature|bug|task)/.+", source_branch):
+            raise ValueError("Use a feature/, bug/ or task/ branch for a PR into dev-v4")
     base = subprocess.check_output(
         ["git", "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}"],
         cwd=root,
@@ -432,7 +439,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-ref", help="Local PR base commit for version and changelog checks")
-    parser.add_argument("--target-branch", choices=("dev", "master"))
+    parser.add_argument("--target-branch", choices=("dev-v4", "master"))
+    parser.add_argument("--source-branch", help="Head branch of the pull request")
     parser.add_argument(
         "--skip-changelog",
         action="store_true",
@@ -447,6 +455,8 @@ def main() -> None:
     args = parser.parse_args()
     if bool(args.base_ref) != bool(args.target_branch):
         parser.error("--base-ref and --target-branch must be supplied together")
+    if args.source_branch and not args.target_branch:
+        parser.error("--source-branch requires --target-branch")
     if args.skip_changelog and not args.base_ref:
         parser.error("--skip-changelog requires --base-ref")
     if args.base_ref and args.sdk_only:
@@ -462,6 +472,7 @@ def main() -> None:
             record,
             base_ref=args.base_ref,
             target_branch=args.target_branch,
+            source_branch=args.source_branch,
             skip_changelog=args.skip_changelog,
         )
     if args.wheel_dir:

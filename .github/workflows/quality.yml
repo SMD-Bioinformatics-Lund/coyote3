@@ -2,7 +2,7 @@ name: quality
 
 on:
   pull_request:
-    branches: [dev, master]
+    branches: [dev-v4, master]
     types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
   push:
     branches: [master]
@@ -37,11 +37,12 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_TARGET_BRANCH: ${{ github.base_ref }}
+          PR_SOURCE_BRANCH: ${{ github.head_ref }}
           SKIP_CHANGELOG_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'skip-changelog-update') }}
         run: |
           args=()
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            args+=(--base-ref "$PR_BASE_SHA" --target-branch "$PR_TARGET_BRANCH")
+            args+=(--base-ref "$PR_BASE_SHA" --target-branch "$PR_TARGET_BRANCH" --source-branch "$PR_SOURCE_BRANCH")
             if [[ "$SKIP_CHANGELOG_UPDATE" == "true" ]]; then
               args+=(--skip-changelog)
             fi

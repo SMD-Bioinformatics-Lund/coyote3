@@ -2,7 +2,7 @@
 
 [CONTRIBUTING.md](https://github.com/SMD-Bioinformatics-Lund/coyote3/blob/dev/CONTRIBUTING.md)
 defines the contribution process. Start
-with one issue, branch from `dev` and target the PR at `dev`. The
+with one issue, branch from `dev-v4` and target the PR at `dev-v4`. The
 [release workflow](releasing.md) covers promotion into `master`, versioning and tags.
 
 For setup, use the [developer environment](../getting-started/developer-environment.md).
