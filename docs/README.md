@@ -4,19 +4,19 @@
 ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
 <!-- badges:end -->
 
-Use these guides to review samples, configure assays, install Coyote4 or connect a
-pipeline. Start with the task you need.
+[Read the service handbook](handbook.md) for the complete workflow from installation to a saved report. For a specific job, go directly to its guide.
 
 ## Find a guide {#start-with-a-task}
 
-- **[Review and report a sample](user-guide/clinical-review-workflow.md):** check findings, save your interpretation and issue a report.
-- **[Configure an assay](administration/install-assay-resources.md):** prepare its settings, activate them and check a validation sample.
-- **[Try Coyote4 with synthetic samples](deployment/demo-installation.md):** choose Docker or native processes with dedicated demo storage.
-- **Install Coyote4:** choose [Docker](deployment/first-installation.md) or [native Linux/WSL](deployment/installation-operations.md#native-application-on-wsl-or-linux).
-- **Update an existing installation:** [upgrade the release](deployment/application-upgrades.md) or [restart the same release](deployment/application-redeployment.md).
-- **Connect a pipeline:** [arrange authentication](api/authentication.md), then [submit and track samples](api/submit-sample.md).
-- **[Change the code](getting-started/developer-environment.md):** prepare a local development environment.
-- **Investigate a problem:** use [service troubleshooting](operations/troubleshooting.md) or [missing sample results](user-guide/sample-readiness-and-missing-results.md).
+| I need to | Start here |
+| --- | --- |
+| Review a sample and issue a report | [Clinical review](user-guide/clinical-review-workflow.md) |
+| Install or change assay settings | [Assay installation order](administration/install-assay-resources.md) · [Revisions and existing samples](administration/planning-configuration-changes.md) |
+| Run Coyote4 for the first time | [Docker](deployment/first-installation.md) · [Native Linux or WSL](deployment/installation-operations.md#native-application-on-wsl-or-linux) · [Synthetic demo](deployment/demo-installation.md) |
+| Maintain a running installation | [Index maintenance](deployment/installation-operations.md#standalone-index-maintenance) · [Upgrades](deployment/application-upgrades.md) · [Restarts](deployment/application-redeployment.md) |
+| Submit a pipeline result | [Credentials](api/authentication.md) · [Submit a sample](api/submit-sample.md) |
+| Investigate missing data | [Sample readiness](user-guide/sample-readiness-and-missing-results.md) · [Service troubleshooting](operations/troubleshooting.md) |
+| Develop a change | [Developer environment](getting-started/developer-environment.md) · [Test strategy](testing/test-strategy-and-quality-gates.md) |
 
 ## Technical reference
 

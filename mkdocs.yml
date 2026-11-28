@@ -37,6 +37,7 @@ validation:
 
 nav:
 - Home: README.md
+- Service handbook: handbook.md
 - User guide:
   - Overview: user-guide/README.md
   - Sign in and navigate: user-guide/application-guide.md

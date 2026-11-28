@@ -42,6 +42,7 @@ access and traceable report snapshots.
 
 | Task | Documentation |
 | --- | --- |
+| Read the complete service handbook | [Coyote4 service handbook](docs/handbook.md) |
 | Review findings and prepare a report | [Clinical review](docs/user-guide/clinical-review-workflow.md) |
 | Try synthetic samples in an isolated environment | [Demo installation](docs/deployment/demo-installation.md) |
 | Install at a center | [Installation guide](docs/deployment/first-installation.md) |
