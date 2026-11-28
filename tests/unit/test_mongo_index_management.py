@@ -259,8 +259,8 @@ def index_command(monkeypatch):
     )
     monkeypatch.setattr(manage_mongo_indexes, "_adapter", lambda scope: adapter)
 
-    def run(*flags):
-        monkeypatch.setattr("sys.argv", ["indexes", "apply", *flags])
+    def run(*flags, action="apply"):
+        monkeypatch.setattr("sys.argv", ["indexes", action, *flags])
         return manage_mongo_indexes.main()
 
     return collection, run, receipts
@@ -305,13 +305,73 @@ def test_vep_upgrade_builds_replacement_and_requires_explicit_retirement(
     assert old in capsys.readouterr().out
     assert old in collection.index_information()
     assert collection.index_information()["genome_build_1_simple_id_hash_1_vep_version_1"]["unique"]
-    collection.drop_index(old)
+    assert (
+        run(
+            "--collection",
+            "primary.anno_vep",
+            "--index",
+            old,
+            "--confirm-index-name",
+            old,
+            action="retire",
+        )
+        == 0
+    )
     assert run("--summary") == 0
     assert len(batches) == 1
-    assert [event["outcome"] for event in receipts] == ["pending", "success"]
+    assert [event["outcome"] for event in receipts] == ["pending", "success"] * 2
+    assert receipts[-1]["resource_type"] == f"primary.anno_vep/{old}"
+    assert collection.count_documents(evidence) == 1
     collection.insert_one({**evidence, "genome_build": 38})
     with pytest.raises(DuplicateKeyError):
         collection.insert_one({**evidence, "genome_build": 37})
+
+
+@pytest.mark.parametrize(
+    "replacement", ["missing", "nonunique", "wrong_order", "building", "partial"]
+)
+def test_legacy_vep_retirement_preserves_uniqueness_until_replacement_is_usable(replacement):
+    name = "genome_build_1_simple_id_hash_1_vep_version_1"
+    old = "simple_id_hash_1_vep_version_1"
+    old_keys = {"simple_id_hash": 1, "vep_version": 1}
+    keys = (
+        {**old_keys, "genome_build": 1}
+        if replacement == "wrong_order"
+        else {"genome_build": 1, **old_keys}
+    )
+    spec = {"name": name, "key": keys, "unique": replacement != "nonunique"}
+    if replacement == "partial":
+        spec["partialFilterExpression"] = {"genome_build": 38}
+    indexes = [{"name": old, "key": old_keys, "unique": True}]
+    if replacement != "missing":
+        indexes.append(
+            {"spec": spec, "buildUUID": "in-progress"} if replacement == "building" else spec
+        )
+    collection = FakeCollection("anno_vep", indexes)
+    adapter = SimpleNamespace(iter_repositories=lambda: [("anno_vep", FakeRepository(collection))])
+    with pytest.raises(ValueError, match="requires the completed unique"):
+        retire_index(adapter, collection_name="anno_vep", index_name=old)
+    assert collection.dropped == []
+
+
+def test_vep_retirement_keeps_a_custom_index_using_the_obsolete_name():
+    old = "simple_id_hash_1_vep_version_1"
+    keys = {"simple_id_hash": 1, "vep_version": 1}
+    collection = FakeCollection(
+        "anno_vep",
+        [
+            {"name": old, "key": keys, "unique": True, "partialFilterExpression": {"site": "A"}},
+            {
+                "name": "genome_build_1_simple_id_hash_1_vep_version_1",
+                "key": {"genome_build": 1, **keys},
+                "unique": True,
+            },
+        ],
+    )
+    adapter = SimpleNamespace(iter_repositories=lambda: [("anno_vep", FakeRepository(collection))])
+    with pytest.raises(ValueError, match="differs from the legacy VEP definition"):
+        retire_index(adapter, collection_name="anno_vep", index_name=old)
+    assert collection.dropped == []
 
 
 def test_failed_build_propagates_without_logging_record_values(index_command, monkeypatch):

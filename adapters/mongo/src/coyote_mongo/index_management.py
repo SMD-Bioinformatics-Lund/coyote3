@@ -13,6 +13,7 @@ from typing import Any
 from pymongo import IndexModel
 from pymongo.errors import OperationFailure, PyMongoError
 
+from coyote_mongo.repositories.anno_vep import VEP_IDENTITY_FIELDS, VEP_IDENTITY_INDEX
 from coyote_mongo.security_indexes import security_index_contracts
 
 INDEX_STATES = ("present", "missing", "building", "conflict")
@@ -244,6 +245,24 @@ class _ContractAdapter:
         return self._collections[name]
 
 
+def _target_plan(adapter: Any, collection_name: str | None) -> IndexPlan:
+    """Resolve a service-qualified collection against the configured database handle."""
+    service, dot, name = (collection_name or "").partition(".")
+    services = {
+        "primary": "coyote_db",
+        "identity": "identity_db",
+        "bam": "bam_db",
+        "knowledgebase": "knowledgebase_db",
+    }
+    if dot and service in services:
+        return IndexPlan(name, getattr(adapter, services[service]))
+    return IndexPlan(collection_name)
+
+
+def _legacy_vep_index(spec: dict) -> bool:
+    return bool(spec.get("unique")) and set(spec["key"]) == {"simple_id_hash", "vep_version"}
+
+
 def inspect_indexes(
     adapter: Any, *, include_security: bool = True, collection_name: str | None = None
 ) -> IndexPlan:
@@ -257,19 +276,7 @@ def inspect_indexes(
     Returns:
         Index definitions and the bound collection handles needed to build missing indexes.
     """
-    database = None
-    if collection_name is not None:
-        service, dot, name = collection_name.partition(".")
-        services = {
-            "primary": "coyote_db",
-            "identity": "identity_db",
-            "bam": "bam_db",
-            "knowledgebase": "knowledgebase_db",
-        }
-        if dot and service in services:
-            database = getattr(adapter, services[service])
-            collection_name = name
-    plan = IndexPlan(collection_name, database)
+    plan = _target_plan(adapter, collection_name)
     for repository_name, repository in adapter.iter_repositories():
         original = repository.get_collection()
         inspection_repository = copy(repository)
@@ -281,7 +288,7 @@ def inspect_indexes(
         inspection_repository.ensure_indexes()
         if repository_name == "anno_vep" and plan.selects(original):
             for name, index in plan.inventory(original).existing.items():
-                if index.get("unique") and set(index["key"]) == {"simple_id_hash", "vep_version"}:
+                if _legacy_vep_index(index):
                     plan.blockers.append(
                         {
                             "repository": repository_name,
@@ -290,7 +297,12 @@ def inspect_indexes(
                             "keys": tuple(index["key"].items()),
                             "options": _semantic_options(index),
                             "state": "conflict",
-                            "reason": "Retire the old unique index after verifying the genome-build index.",
+                            "reason": (
+                                "The old unique index prevents storing the allele in two genome builds. "
+                                f"Verify {VEP_IDENTITY_INDEX} is present, then use "
+                                f"install.sh indexes retire with the same profile, --collection "
+                                f"primary.{original.name}, --index and --confirm-index-name."
+                            ),
                         }
                     )
     for contract in security_index_contracts(adapter.app.config) if include_security else ():
@@ -344,18 +356,41 @@ def retire_index(
     """Drop one exact non-system index after caller-side confirmation."""
     if index_name == "_id_":
         raise ValueError("The MongoDB _id index cannot be retired")
+    selection = _target_plan(adapter, collection_name)
     matches = [
-        repository.get_collection()
+        (name, repository.get_collection())
         for name, repository in adapter.iter_repositories()
-        if repository.get_collection().name == collection_name
+        if selection.selects(repository.get_collection())
         and (repository_name is None or name == repository_name)
     ]
     if not matches:
         raise ValueError(f"Unknown managed collection: {collection_name}")
     if len(matches) > 1:
         raise ValueError("Collection name is ambiguous; specify --repository from the index plan")
-    collection = matches[0]
-    existing = {index["name"] for index in collection.list_indexes()}
-    if index_name not in existing:
+    repository, collection = matches[0]
+    inventory = selection.inventory(collection)
+    if index_name not in inventory.existing:
         raise ValueError(f"Index {index_name!r} does not exist on {collection_name!r}")
+    if repository == "anno_vep":
+        if index_name == VEP_IDENTITY_INDEX:
+            raise ValueError(f"The current VEP identity index {VEP_IDENTITY_INDEX} is required")
+        old = inventory.existing[index_name]
+        old_identity = _legacy_vep_index(old)
+        if index_name in RETIRED_INDEXES["anno_vep"] and (
+            tuple(old["key"].items()) != VEP_IDENTITY_FIELDS[1:]
+            or _semantic_options(old) != {"unique": True}
+        ):
+            raise ValueError(f"Index {index_name!r} differs from the legacy VEP definition")
+        if old_identity:
+            replacement = inventory.existing.get(VEP_IDENTITY_INDEX, {})
+            if (
+                tuple(replacement.get("key", {}).items()) != VEP_IDENTITY_FIELDS
+                or _semantic_options(replacement) != {"unique": True}
+                or VEP_IDENTITY_INDEX in inventory.building
+                or index_name in inventory.building
+            ):
+                raise ValueError(
+                    f"Retirement requires the completed unique {VEP_IDENTITY_INDEX} on "
+                    f"{collection.full_name}. Inspect its status before retrying."
+                )
     collection.drop_index(index_name)

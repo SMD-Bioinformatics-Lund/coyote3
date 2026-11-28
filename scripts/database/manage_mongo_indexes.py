@@ -161,7 +161,7 @@ def _run_command(adapter: MongoAdapter, args: argparse.Namespace) -> int:
             adapter.identity_db,
             context=adapter.app.audit,
             operation="retire_index",
-            resource=args.collection,
+            resource=f"{args.collection}/{args.index}",
         ):
             retire_index(
                 adapter,
@@ -170,7 +170,7 @@ def _run_command(adapter: MongoAdapter, args: argparse.Namespace) -> int:
                 repository_name=args.repository,
             )
     include_security = args.scope != "knowledgebase"
-    target = args.collection if args.command != "retire" else None
+    target = args.collection if args.command != "retire" or not args.repository else None
     inspection = inspect_indexes(adapter, include_security=include_security, collection_name=target)
     if args.command == "apply" and inspection.needs_build():
         try:

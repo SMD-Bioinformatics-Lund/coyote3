@@ -12,6 +12,9 @@ from pymongo import UpdateOne
 
 from coyote_mongo.repositories.base import BaseRepository
 
+VEP_IDENTITY_FIELDS = (("genome_build", 1), ("simple_id_hash", 1), ("vep_version", 1))
+VEP_IDENTITY_INDEX = "genome_build_1_simple_id_hash_1_vep_version_1"
+
 
 class AnnoVepRepository(BaseRepository):
     """Store all VEP transcript consequences keyed by variant identity and VEP version."""
@@ -29,8 +32,8 @@ class AnnoVepRepository(BaseRepository):
         """Create lookup indexes for transcript backfilling."""
         col = self.get_collection()
         col.create_index(
-            [("genome_build", 1), ("simple_id_hash", 1), ("vep_version", 1)],
-            name="genome_build_1_simple_id_hash_1_vep_version_1",
+            list(VEP_IDENTITY_FIELDS),
+            name=VEP_IDENTITY_INDEX,
             unique=True,
             background=True,
         )
