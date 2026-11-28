@@ -32,6 +32,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const sessionGeneration = useRef(0)
   const inboxRequest = useRef(0)
   const historyRequest = useRef(0)
+  const pendingReads = useRef(0)
   const newestPage = useRef<AppNotification[]>([])
   const usernameRef = useRef("")
   const [streamUser, setStreamUser] = useState("")
@@ -42,22 +43,27 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [visibleToasts, setVisibleToasts] = useState<AppNotification[]>([])
 
-  useEffect(() => {
-    const reset = () => {
-      try { if (usernameRef.current) window.sessionStorage.removeItem(sessionKey()) } catch { /* Storage may be disabled. */ }
-      hiddenIds.current.clear()
-      sessionGeneration.current += 1
-      newestPage.current = []
-      usernameRef.current = ""
-      setStreamUser("")
-      setNotifications([])
-      setVisibleToasts([])
-      initializedServerInbox.current = false
-      seenServerIds.current.clear()
+  const resetInbox = useCallback((forgetSaved: boolean) => {
+    if (forgetSaved && usernameRef.current) {
+      try { window.sessionStorage.removeItem(sessionKey()) } catch { /* Storage may be disabled. */ }
     }
+    sessionGeneration.current++
+    historyRequest.current++
+    newestPage.current = []
+    usernameRef.current = ""
+    hiddenIds.current.clear()
+    seenServerIds.current.clear()
+    initializedServerInbox.current = false
+    setStreamUser("")
+    setNotifications([])
+    setVisibleToasts([])
+  }, [])
+
+  useEffect(() => {
+    const reset = () => resetInbox(true)
     window.addEventListener(SESSION_CHANGED_EVENT, reset)
     return () => window.removeEventListener(SESSION_CHANGED_EVENT, reset)
-  }, [])
+  }, [resetInbox])
 
   const showToast = useCallback((notification: AppNotification) => {
     setVisibleToasts((current) => [notification, ...current].slice(0, 4))
@@ -67,46 +73,30 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const refreshServerInbox = useCallback(async (latestOnly = false) => {
-    const generation = sessionGeneration.current
+    let generation = sessionGeneration.current
     const request = ++inboxRequest.current
+    pendingReads.current++
     try {
       const identityResponse = await fetch(apiPath("/auth/whoami"), { credentials: "same-origin" })
       if (generation !== sessionGeneration.current || request !== inboxRequest.current) return
       if (!identityResponse.ok) {
         if (identityResponse.status !== 401 && identityResponse.status !== 403) return
-        try { if (usernameRef.current) window.sessionStorage.removeItem(sessionKey()) } catch { /* Storage may be disabled. */ }
-        hiddenIds.current.clear()
-        newestPage.current = []
-        historyRequest.current++
-        usernameRef.current = ""
-        setStreamUser("")
-        setNotifications([])
-        setVisibleToasts([])
-        initializedServerInbox.current = false
-        seenServerIds.current.clear()
+        resetInbox(true)
         return
       }
       const identity = await identityResponse.json() as { username?: string; must_change_password?: boolean }
       if (generation !== sessionGeneration.current || request !== inboxRequest.current) return
       if (identity.must_change_password) {
-        historyRequest.current++
-        newestPage.current = []
-        setStreamUser("")
-        setNotifications([])
-        setVisibleToasts([])
+        resetInbox(true)
         return
       }
       const nextUsername = String(identity.username || "").trim().toLowerCase()
       if (!nextUsername) return
       const changedUser = usernameRef.current !== nextUsername
       if (changedUser) {
+        resetInbox(false)
+        generation = sessionGeneration.current
         usernameRef.current = nextUsername
-        newestPage.current = []
-        setStreamUser("")
-        setNotifications([])
-        setVisibleToasts([])
-        initializedServerInbox.current = false
-        seenServerIds.current.clear()
         try {
           const saved = JSON.parse(window.sessionStorage.getItem(sessionKey()) || "{}") as { hidden?: unknown; local?: unknown }
           hiddenIds.current = new Set(Array.isArray(saved?.hidden) ? saved.hidden.filter(id => typeof id === "string") : [])
@@ -122,9 +112,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const inboxResponse = await fetch(apiPath("/notifications?limit=200"), {
         credentials: "same-origin",
       })
-      if (!inboxResponse.ok) return
-      const payload = await inboxResponse.json() as { notifications?: ServerNotification[] }
       const isCurrent = () => generation === sessionGeneration.current && request === inboxRequest.current && usernameRef.current === nextUsername
+      if (!inboxResponse.ok) {
+        if (isCurrent() && [401, 403].includes(inboxResponse.status)) resetInbox(true)
+        return
+      }
+      const payload = await inboxResponse.json() as { notifications?: ServerNotification[] }
       if (!isCurrent()) return
       let rows = payload.notifications || []
       const newest = rows.map(mapServerNotification)
@@ -174,8 +167,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       seenServerIds.current = new Set([...newestPage.current, ...all].map(item => item.id))
     } catch {
       // A later focus, stream signal or recovery poll retries the inbox read.
+    } finally {
+      pendingReads.current--
     }
-  }, [showToast])
+  }, [resetInbox, showToast])
+
+  const reconcileWrite = useCallback((bulk = false) => {
+    if (pendingReads.current || (bulk && newestPage.current.length === 200)) {
+      historyRequest.current++
+      void refreshServerInbox()
+    }
+  }, [refreshServerInbox])
 
   const refreshState = useRef({ running: false, again: false })
   const refresh = useCallback(async () => {
@@ -200,6 +202,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     window.addEventListener("focus", reload)
     window.addEventListener(SESSION_CHANGED_EVENT, reload)
     return () => {
+      sessionGeneration.current++
       inboxRequest.current += 1
       historyRequest.current += 1
       state.again = false
@@ -253,18 +256,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (persisted && !await updateServerState(`/notifications/${encodeURIComponent(id)}/read`, "PATCH")) return
       if (generation !== sessionGeneration.current) return
       setNotifications(current => current.map(item => item.id === id ? { ...item, read: true } : item))
+      if (persisted) reconcileWrite()
     })()
-  }, [notifications, updateServerState])
+  }, [notifications, reconcileWrite, updateServerState])
 
   const markAllRead = useCallback(() => {
     const generation = sessionGeneration.current
     const ids = new Set(notifications.map(item => item.id))
     void (async () => {
-      if (notifications.some(item => item.persisted) && !await updateServerState("/notifications/read-all", "PATCH")) return
+      const persisted = notifications.some(item => item.persisted)
+      if (persisted && !await updateServerState("/notifications/read-all", "PATCH")) return
       if (generation !== sessionGeneration.current) return
       setNotifications(current => current.map(item => ids.has(item.id) ? { ...item, read: true } : item))
+      if (persisted) reconcileWrite(true)
     })()
-  }, [notifications, updateServerState])
+  }, [notifications, reconcileWrite, updateServerState])
 
   const markUnread = useCallback((id: string) => {
     const persisted = notifications.some((item) => item.id === id && item.persisted)
@@ -273,8 +279,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (persisted && !await updateServerState(`/notifications/${encodeURIComponent(id)}/unread`, "PATCH")) return
       if (generation !== sessionGeneration.current) return
       setNotifications(current => current.map(item => item.id === id ? { ...item, read: false } : item))
+      if (persisted) reconcileWrite()
     })()
-  }, [notifications, updateServerState])
+  }, [notifications, reconcileWrite, updateServerState])
 
   const remove = useCallback((id: string) => {
     const persisted = notifications.some((item) => item.id === id && item.persisted)
@@ -292,13 +299,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const generation = sessionGeneration.current
     const ids = new Set(notifications.map((item) => item.id))
     void (async () => {
-      if (notifications.some((item) => item.persisted) && !await updateServerState("/notifications", "DELETE")) return
+      const persisted = notifications.some((item) => item.persisted)
+      if (persisted && !await updateServerState("/notifications", "DELETE")) return
       if (generation !== sessionGeneration.current) return
       for (const id of ids) hiddenIds.current.add(id)
       setNotifications((current) => current.filter((item) => !ids.has(item.id)))
       setVisibleToasts((current) => current.filter((item) => !ids.has(item.id)))
+      if (persisted) reconcileWrite(true)
     })()
-  }, [notifications, updateServerState])
+  }, [notifications, reconcileWrite, updateServerState])
 
   const value = useMemo<NotificationContextValue>(
     () => ({

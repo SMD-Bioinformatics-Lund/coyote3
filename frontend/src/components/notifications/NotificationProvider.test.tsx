@@ -82,6 +82,57 @@ describe("NotificationProvider", () => {
     expect(screen.getByText("Current notice")).toBeInTheDocument()
   })
 
+  it.each(["Clear", "Read all"])("preserves %s when an older history request arrives late", async action => {
+    let saved = false
+    let finishHistory!: (value: Response) => void
+    const makeNotice = (i: number) => ({
+      id: String(i), title: `Notice ${i}`, tone: "info", read: saved,
+      created_at: new Date(Date.UTC(2026, 0, 3) - i * 1000).toISOString(),
+    })
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input)
+      if (path.includes("whoami")) return response({ username: "reader" })
+      if (init?.method === "PATCH" || init?.method === "DELETE") {
+        saved = true
+        return response({ status: "ok" })
+      }
+      if (path.includes("offset=") && !saved) return new Promise<Response>(resolve => { finishHistory = resolve })
+      const rows = saved && action === "Clear" ? [] : path.includes("offset=")
+        ? [makeNotice(200)] : Array.from({ length: 200 }, (_, i) => makeNotice(i))
+      return response({ notifications: rows })
+    }))
+    const user = userEvent.setup()
+    render(<NotificationProvider><Probe /></NotificationProvider>)
+    await screen.findByText("Notice 0")
+    await user.click(screen.getByRole("button", { name: action }))
+    await waitFor(() => expect(saved).toBe(true))
+    await act(async () => finishHistory(await response({ notifications: [{ ...makeNotice(200), read: false }] })))
+    expect(screen.getByLabelText("Unread count")).toHaveTextContent(/^0$/)
+    if (action === "Clear") expect(screen.queryByText("Notice 200")).not.toBeInTheDocument()
+    else expect(await screen.findByText("Notice 200")).toBeVisible()
+  })
+
+  it("ignores a delayed dismissal from the previous account", async () => {
+    let username = "first"
+    let finishDismissal!: (value: Response) => void
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const path = String(input)
+      if (path.includes("whoami")) return response({ username })
+      if (path.endsWith("/dismiss")) return new Promise<Response>(resolve => { finishDismissal = resolve })
+      return response({ notifications: [{ id: "server-1", title: username, tone: "info",
+        read: false, created_at: "2026-01-03T00:00:00Z" }] })
+    }))
+    const user = userEvent.setup()
+    render(<NotificationProvider><Probe /></NotificationProvider>)
+    await screen.findByText("first")
+    await user.click(screen.getByRole("button", { name: "Remove one" }))
+    username = "second"
+    act(() => window.dispatchEvent(new Event("focus")))
+    await screen.findByText("second")
+    await act(async () => finishDismissal(await response({ status: "ok" })))
+    expect(screen.getByText("second")).toBeVisible()
+  })
+
   it("ignores a malformed saved local inbox", async () => {
     window.sessionStorage.setItem("coyote4:notification-tray:reader", '{"local":{}}')
     vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => response(
