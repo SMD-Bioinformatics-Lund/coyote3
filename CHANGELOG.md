@@ -12,7 +12,8 @@
   [Report snapshots](docs/reference/report-snapshots.md)
 - Permissions govern access by assay and environment. Clinical writes commit with their audit receipts.
 - Relay ingests new samples. For supported v2 and v3 assays, HOP migrates a sample and its
-  linked findings in one audited transaction. `make wheels` builds Core and server for standalone HOP.
+  linked findings in one audited transaction. `make wheels` packages the application services.
+  `make wheels-hop` builds the two dependencies for the independent HOP package.
   [Migration guide](docs/operations/migrations/clinical-data.md)
 - Native and Docker deployments use `install.sh`. On existing v4 installations, verify the replacement VEP
   index before retiring the old one, update restricted identity grants for live notifications
