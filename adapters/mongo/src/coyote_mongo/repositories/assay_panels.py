@@ -244,7 +244,7 @@ class ASPRepository(AssayComponentRepository):
             covered_genes_count; absent or null gene lists count as zero.
         """
         query: dict = {}
-        if is_active is not None and not latest_only:
+        if is_active is not None:
             query["is_active"] = is_active
         normalized_q = str(q or "").strip()
         if normalized_q:
@@ -262,13 +262,18 @@ class ASPRepository(AssayComponentRepository):
         per_page = max(1, min(int(per_page or 30), 200))
         skip = (page - 1) * per_page
         col = self.get_collection()
+        counts = {"covered_genes_count": {"$size": {"$ifNull": ["$covered_genes", []]}}}
         if latest_only:
-            rows, total = library_rows(
-                col, self.identity_field, query, {"asp_id": 1}, skip, per_page, None
+            return library_rows(
+                col,
+                self.identity_field,
+                query,
+                {"asp_id": 1},
+                skip,
+                per_page,
+                {"covered_genes": 0},
+                computed=counts,
             )
-            for row in rows:
-                row["covered_genes_count"] = len(row.pop("covered_genes", []) or [])
-            return rows, total
         total = int(col.count_documents(query))
         docs = list(
             col.aggregate(
@@ -277,11 +282,7 @@ class ASPRepository(AssayComponentRepository):
                     {"$sort": {"created_on": -1}},
                     {"$skip": skip},
                     {"$limit": per_page},
-                    {
-                        "$addFields": {
-                            "covered_genes_count": {"$size": {"$ifNull": ["$covered_genes", []]}}
-                        }
-                    },
+                    {"$addFields": counts},
                     {"$project": {"covered_genes": 0}},
                 ]
             )

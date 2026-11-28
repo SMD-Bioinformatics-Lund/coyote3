@@ -314,7 +314,12 @@ class AssayComponentRepository(BaseRepository):
             self._refresh_configurations([row], actor, utc_now(), session)
             return result
 
-        result = run_transaction(collection.database.client, update)
+        try:
+            result = run_transaction(collection.database.client, update)
+        except DuplicateKeyError as exc:
+            raise api_error(
+                409, "Another revision already owns this resource or configuration scope."
+            ) from exc
         self.invalidate_dashboard_metrics()
         return result
 
@@ -327,9 +332,11 @@ def library_rows(
     skip: int,
     limit: int,
     projection: dict[str, int] | None = None,
+    computed: Document | None = None,
 ) -> tuple[list[Document], int]:
     """Show one row per identity, including the final revision of a withdrawn component."""
     pipeline: list[Document] = [
+        *([{"$addFields": computed}] if computed else []),
         *([{"$project": projection}] if projection else []),
         {"$sort": {"version": -1}},
         {"$group": {"_id": "$" + key, "row": {"$first": "$$ROOT"}}},

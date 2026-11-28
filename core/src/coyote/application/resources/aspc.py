@@ -398,6 +398,7 @@ class AspcService:
             page=page,
             per_page=per_page,
             latest_only=True,
+            is_active=None,
         )
         assay_configs = [dict(item) for item in rows if isinstance(item, dict)]
         total = int(total or 0)

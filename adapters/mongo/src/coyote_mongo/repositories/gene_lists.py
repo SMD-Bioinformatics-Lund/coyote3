@@ -204,7 +204,7 @@ class ISGLRepository(AssayComponentRepository):
     ) -> tuple[list[dict], int]:
         """Search genelists directly in MongoDB and return paged results."""
         query: dict = {}
-        if is_active is not None and not latest_only:
+        if is_active is not None:
             query["is_active"] = is_active
         normalized_q = str(q or "").strip()
         if normalized_q:

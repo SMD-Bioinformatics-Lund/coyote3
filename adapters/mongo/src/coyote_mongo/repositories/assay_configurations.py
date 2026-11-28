@@ -278,7 +278,7 @@ class ASPConfigRepository(AssayComponentRepository):
             Documents ordered by assay, diagnosis and environment, plus the total match count.
         """
         query: dict[str, Any] = {}
-        if is_active is not None and not latest_only:
+        if is_active is not None:
             query["is_active"] = is_active
         normalized_q = str(q or "").strip()
         if normalized_q:
@@ -288,8 +288,9 @@ class ASPConfigRepository(AssayComponentRepository):
                 {"asp_id": {"$regex": pattern, "$options": "i"}},
                 {"diagnosis_id": {"$regex": pattern, "$options": "i"}},
                 {"environment": {"$regex": pattern, "$options": "i"}},
-                {"assay_type": {"$regex": pattern, "$options": "i"}},
-                {"category": {"$regex": pattern, "$options": "i"}},
+                {"display_name": {"$regex": pattern, "$options": "i"}},
+                {"asp_group": {"$regex": pattern, "$options": "i"}},
+                {"asp_category": {"$regex": pattern, "$options": "i"}},
             ]
         page = max(1, int(page or 1))
         per_page = max(1, min(int(per_page or 30), 200))

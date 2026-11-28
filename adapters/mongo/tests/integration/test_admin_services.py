@@ -510,6 +510,7 @@ def _build_store(repo: _AdminRepoStub) -> SimpleNamespace:
             get_all_asp_groups=repo.get_asp_groups,
             get_all_asps=lambda is_active=None: [repo.get_panel("WGS")],
             get_asp=repo.get_panel,
+            latest_revision=repo.get_panel,
             create_panel=repo.create_panel,
             update_asp=repo.update_panel,
             rotate_asp=repo.rotate_panel,
@@ -520,6 +521,7 @@ def _build_store(repo: _AdminRepoStub) -> SimpleNamespace:
             search_isgls=repo.search_genelists,
             get_all_isgl=repo.list_genelists,
             get_isgl=repo.get_genelist,
+            latest_revision=repo.get_genelist,
             get_isgl_for_scope=lambda asp_name=None, assay_group=None, is_active=None, adhoc=None: [
                 item
                 for item in repo.list_genelists()
@@ -541,6 +543,7 @@ def _build_store(repo: _AdminRepoStub) -> SimpleNamespace:
             search_aspcs=repo.search_assay_configs,
             get_aspc=repo.get_assay_config,
             get_aspc_with_id=repo.get_assay_config,
+            latest_revision=repo.get_assay_config,
             get_available_assay_envs=repo.get_available_assay_envs,
             create_assay_config=repo.create_assay_config,
             update_aspc=repo.update_assay_config,

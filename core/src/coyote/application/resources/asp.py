@@ -63,7 +63,7 @@ class AspService:
             dict[str, Any]: Panel rows and pagination metadata.
         """
         rows, total = self.assay_panel_repository.search_asps(
-            q=q, page=page, per_page=per_page, latest_only=True
+            q=q, page=page, per_page=per_page, latest_only=True, is_active=None
         )
         panels = [dict(item) for item in rows if isinstance(item, dict)]
         total = int(total or 0)

@@ -2,6 +2,9 @@
 
 ## v1.0.0
 
+- Apply library search and active-state filters to the latest revision of each
+  assay, configuration or gene list. Return a conflict when another revision
+  already occupies the scope being reactivated.
 - Require transaction-owned audit receipts for remaining repository data writes,
   including identity, sessions, review state and background processing. Reject writes
   when audit staging fails; journal nontransactional maintenance intent and outcomes.

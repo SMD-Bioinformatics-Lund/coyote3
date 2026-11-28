@@ -71,7 +71,7 @@ class IsglService:
             dict[str, Any]: Genelist rows and pagination metadata.
         """
         rows, total = self.gene_list_repository.search_isgls(
-            q=q, page=page, per_page=per_page, latest_only=True
+            q=q, page=page, per_page=per_page, latest_only=True, is_active=None
         )
         genelists = [dict(item) for item in rows if isinstance(item, dict)]
         total = int(total or 0)
