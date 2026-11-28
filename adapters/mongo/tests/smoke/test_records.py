@@ -1,8 +1,8 @@
 """MongoDB adapters expose portable values rather than provider objects to the core."""
 
 from datetime import datetime, timezone
-from types import SimpleNamespace
 
+import mongomock
 import pytest
 from bson import ObjectId
 from coyote.contracts.operations import OperationResult
@@ -68,23 +68,16 @@ def test_portable_resource_records_preserve_existing_mongo_integrity_hashes():
 def test_ingest_gateway_converts_string_ids_without_exposing_bson_to_the_workflow():
     """Allocate and translate provider identities exclusively inside the adapter."""
     identity = ObjectId()
-    recorded = []
-
-    def find_one(selector, *, session):
-        """Capture the provider request and emulate its stored sample response."""
-        recorded.append(selector)
-        return {"_id": identity, "name": "synthetic"}
-
-    def insert_one(document, *, session):
-        """Capture the provider record supplied by the adapter."""
-        recorded.append(document)
-
+    collection = mongomock.MongoClient().app.samples
     gateway = IngestCollectionGateway(
         context=AuditContext(environment="test", route="synthetic-records"),
-        collections={"samples": SimpleNamespace(find_one=find_one, insert_one=insert_one)},
+        collections={"samples": collection},
     )
     selector = {"_id": str(identity)}
-    assert gateway.find_document("samples", selector) == {"_id": str(identity), "name": "synthetic"}
     gateway.create_sample({"_id": str(identity), "name": "synthetic"}, session=None)
-    assert all(record["_id"] == identity for record in recorded)
+    assert collection.find_one({"_id": identity})["name"] == "synthetic"
+    assert gateway.find_document("samples", selector) == {"_id": str(identity), "name": "synthetic"}
+    assert gateway.find_document("samples", selector, projection={"_id": 1}) == {
+        "_id": str(identity)
+    }
     assert selector == {"_id": str(identity)}

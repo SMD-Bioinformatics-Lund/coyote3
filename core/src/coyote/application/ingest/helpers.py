@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import gzip
+import io
 import shlex
 from typing import Any, Callable
 
@@ -22,7 +24,7 @@ from coyote.contracts.database_versions import (
     normalize_database_versions,
 )
 from coyote.contracts.manifests import normalize_null_placeholders
-from coyote.domain.common.sample_filters import sample_filters_from_aspc_filters
+from coyote.domain.common.sample_filters import normalize_sample_filters
 
 _CASE_CONTROL_KEYS = [
     "case_bam",
@@ -67,17 +69,16 @@ def extract_vcf_database_versions(payload: dict[str, Any]) -> dict[str, Any]:
     if not vcf_path:
         return {}
     try:
-        with open(vcf_path, encoding="utf-8", errors="replace") as handle:
-            for line_no, line in enumerate(handle, start=1):
-                if line_no > 500:
-                    break
-                if not line.startswith("##"):
-                    if line.startswith("#CHROM"):
+        with open(vcf_path, "rb") as raw:
+            compressed = raw.peek(2)[:2] == b"\x1f\x8b"
+            stream = gzip.GzipFile(fileobj=raw) if compressed else raw
+            with io.TextIOWrapper(stream, encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    if not line.startswith("##"):
                         break
-                    continue
-                if line.startswith("##VEP="):
-                    return _parse_vep_header_line(line.strip())
-    except OSError:
+                    if line.startswith("##VEP="):
+                        return _parse_vep_header_line(line.strip())
+    except (OSError, EOFError):
         return {}
     return {}
 
@@ -236,23 +237,11 @@ def normalize_uploaded_checksums(payload: Any) -> dict[str, str]:
     return normalized
 
 
-def assay_default_filters(
+def active_aspc(
     read_configuration: Callable[[dict[str, Any]], dict[str, Any] | None],
     sample_doc: dict[str, Any],
 ) -> dict[str, Any] | None:
-    """Resolve intake defaults using the assay snapshot captured in the selected release.
-
-    Args:
-        read_configuration: Repository lookup for an active exact-context configuration.
-        sample_doc: Intake assay, diagnosis, environment and analysis metadata.
-
-    Returns:
-        Validated settings and resolution receipt, or None when no release exists.
-
-    Raises:
-        ValueError: The selected Base release does not authorize diagnosis fallback.
-        AppError: Captured resources or intake context are invalid.
-    """
+    """Find the active diagnosis-specific release, falling back to the assay's Base release."""
     assay_name = normalize_clinical_identifier(sample_doc.get("asp_id"), label="asp_id")
     requested_diagnosis_id = normalize_clinical_identifier(
         sample_doc.get("diagnosis_id") or DIAGNOSIS_BASE_ID,
@@ -265,22 +254,36 @@ def assay_default_filters(
         "is_active": True,
     }
     raw_config = read_configuration({**query_base, "diagnosis_id": requested_diagnosis_id})
-    used_base_configuration = False
     if not isinstance(raw_config, dict) and requested_diagnosis_id != DIAGNOSIS_BASE_ID:
         raw_config = read_configuration({**query_base, "diagnosis_id": DIAGNOSIS_BASE_ID})
-        used_base_configuration = isinstance(raw_config, dict)
+    return raw_config
+
+
+def assay_default_filters(
+    read_configuration: Callable[[dict[str, Any]], dict[str, Any] | None],
+    sample_doc: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Resolve intake defaults using the assay snapshot captured in the selected release."""
+    raw_config = active_aspc(read_configuration, sample_doc)
     if not isinstance(raw_config, dict):
         return None
+    requested_diagnosis_id = normalize_clinical_identifier(
+        sample_doc.get("diagnosis_id") or DIAGNOSIS_BASE_ID, label="diagnosis_id"
+    )
+    used_base_configuration = requested_diagnosis_id != (
+        raw_config.get("diagnosis_id") or DIAGNOSIS_BASE_ID
+    )
     panel = assay_resource(raw_config)
     context = build_assay_context(sample_doc, panel, raw_config)
     omics = panel["asp_category"]
     filters = raw_config.get("filters")
     if not isinstance(filters, dict):
         return None
-    profiles = sample_filters_from_aspc_filters(
+    profiles = normalize_sample_filters(
         filters,
-        omics.lower(),
+        asp_category=omics.lower(),
         analysis_intents=raw_config.get("analysis_intents"),
+        canonical=True,
     )
     return {
         "asp_category": panel["asp_category"],

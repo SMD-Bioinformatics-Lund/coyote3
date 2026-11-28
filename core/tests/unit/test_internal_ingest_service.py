@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from types import SimpleNamespace
 
@@ -17,6 +18,21 @@ from coyote.domain.dna.transcript_payloads import (
     compact_selected_csq,
     feature_without_version,
 )
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_ingest_reads_vep_version_from_full_vcf_header_and_honors_manifest(tmp_path, compressed):
+    path = tmp_path / "uploaded-vcf"
+    header = (
+        "##fileformat=VCFv4.2\n"
+        + "##contig=<ID=test>\n" * 510
+        + '##VEP="v103" dbSNP="153"\n#CHROM\tPOS\n'
+    ).encode()
+    path.write_bytes(gzip.compress(header) if compressed else header)
+    result = ingest_helpers.normalize_sample_version_metadata(
+        {"_runtime_files": {"vcf_files": str(path)}, "database_versions": {"dbsnp": "154"}}
+    )
+    assert result["database_versions"] == {"vep": "103", "dbsnp": "154"}
 
 
 class _Col:

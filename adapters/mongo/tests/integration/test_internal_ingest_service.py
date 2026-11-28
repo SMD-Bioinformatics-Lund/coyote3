@@ -41,7 +41,7 @@ class _Col:
             return [d for d in self.docs if d.get("SAMPLE_ID") == needle]
         return list(self.docs)
 
-    def find_one(self, query, session=None):
+    def find_one(self, query, projection=None, session=None):
         if "asp_id" in query:
             for doc in self.docs:
                 if all(doc.get(key) == value for key, value in query.items()):
@@ -114,9 +114,9 @@ def _store_stub(sample_docs=None):
             [
                 {
                     "_id": "aspc-1",
-                    "aspc_id": "assay_1:production:base",
+                    "aspc_id": "assay_1::base::production",
                     "asp_id": "assay_1",
-                    "diagnosis_id": "Hem",
+                    "diagnosis_id": "base",
                     "environment": "production",
                     "is_active": True,
                     "analysis_types": [],
@@ -124,8 +124,8 @@ def _store_stub(sample_docs=None):
                 },
                 {
                     "_id": "aspc-a",
-                    "aspc_id": "A:production:base",
-                    "asp_id": "A",
+                    "aspc_id": "a::base::production",
+                    "asp_id": "a",
                     "diagnosis_id": "base",
                     "environment": "production",
                     "is_active": True,
@@ -133,6 +133,10 @@ def _store_stub(sample_docs=None):
                     "filters": {},
                 },
             ]
+        ),
+        "diagnoses": _Col([{"diagnosis_id": "hem", "is_current": True, "is_active": True}]),
+        "diagnosis_associations": _Col(
+            [{"asp_id": "assay_1", "diagnosis_id": "hem", "is_current": True, "is_active": True}]
         ),
         "assay_groups": _Col([{"group_id": "hematology", "is_active": True}]),
         "assay_specific_panels": _Col(
@@ -242,6 +246,8 @@ def _use_store(monkeypatch, store_stub, *, new_sample_id="507f1f77bcf86cd7994390
                 "rna_classification": store_stub.rna_classification_repository.get_collection(),
                 "rna_qc": store_stub.rna_quality_repository.get_collection(),
                 "asp_configs": store_stub.coyote_db["asp_configs"],
+                "diagnoses": store_stub.coyote_db["diagnoses"],
+                "diagnosis_associations": store_stub.coyote_db["diagnosis_associations"],
                 "assay_specific_panels": store_stub.coyote_db["assay_specific_panels"],
                 "assay_groups": store_stub.coyote_db["assay_groups"],
                 "hgnc_genes": store_stub.coyote_db["hgnc_genes"],
@@ -749,6 +755,19 @@ def test_ingest_update_and_ingest_sample_bundle(monkeypatch):
     assert service.ingest_sample_bundle(update_payload, allow_update=True)["status"] == "ok"
 
 
+def _bundle(name):
+    return {
+        "name": name,
+        "asp_id": "assay_1",
+        "environment": "production",
+        "diagnosis_id": "base",
+        "case_id": "C",
+        "sample_no": 1,
+        "pipeline": "SyntheticPipeline",
+        "files": {"vcf_files": {"path": "synthetic.vcf"}},
+    }
+
+
 def test_ingest_sample_bundle_create_and_insert_helpers(monkeypatch):
     sample_col = _Col([])
     stub = _store_stub()
@@ -756,36 +775,18 @@ def test_ingest_sample_bundle_create_and_insert_helpers(monkeypatch):
     service = _use_store(monkeypatch, stub, new_sample_id="507f1f77bcf86cd799439017")
     monkeypatch.setattr(service, "_validate_payload_file_keys", lambda payload: payload)
     monkeypatch.setattr(service, "_validate_declared_file_resources", lambda _payload: set())
-    monkeypatch.setattr(service, "_apply_resolved_aspc_snapshot", lambda payload: payload)
     monkeypatch.setattr(service, "_parse_preload", lambda _: {"snvs": []})
     monkeypatch.setattr(service, "_next_unique_name", lambda *_: "S1")
     monkeypatch.setattr(service, "_write_dependents", lambda **_: {"snvs": 0})
 
-    class _Valid:
-        def model_dump(self, *args, **kwargs):
-            _ = args, kwargs
-            return {"name": "S1", "asp_id": "A", "case_id": "C", "sample_no": 1}
-
-        def to_persistence_document(self):
-            return self.model_dump()
-
-    monkeypatch.setattr(ingest.SamplesDoc, "model_validate", lambda _: _Valid())
-    monkeypatch.setattr(
-        ingest, "build_sample_meta_dict", lambda _: {"asp_id": "A", "case_id": "C", "sample_no": 1}
-    )
-
-    out = service.ingest_sample_bundle(
-        {"name": "S1", "asp_id": "A", "asp_category": "dna"}, allow_update=False
-    )
+    out = service.ingest_sample_bundle(_bundle("S1"), allow_update=False)
     assert out["status"] == "ok"
 
     monkeypatch.setattr(
         service, "_write_dependents", lambda **_: (_ for _ in ()).throw(RuntimeError("boom"))
     )
     with pytest.raises(RuntimeError):
-        service.ingest_sample_bundle(
-            {"name": "S2", "asp_id": "A", "asp_category": "dna"}, allow_update=False
-        )
+        service.ingest_sample_bundle(_bundle("S2"), allow_update=False)
     assert not hasattr(service, "_cleanup")
 
     monkeypatch.setattr(ingest, "normalize_collection_document", lambda _c, doc: dict(doc))
@@ -810,7 +811,6 @@ def test_ingest_sample_bundle_persists_meaningful_null_metadata(monkeypatch, bam
     service = _use_store(monkeypatch, stub, new_sample_id="507f1f77bcf86cd799439018")
     monkeypatch.setattr(service, "_validate_payload_file_keys", lambda payload: payload)
     monkeypatch.setattr(service, "_validate_declared_file_resources", lambda _payload: set())
-    monkeypatch.setattr(service, "_apply_resolved_aspc_snapshot", lambda payload: payload)
     monkeypatch.setattr(service, "_parse_preload", lambda _: {"snvs": []})
     monkeypatch.setattr(service, "_next_unique_name", lambda *_: "S2")
     monkeypatch.setattr(service, "_write_dependents", lambda **_: {"snvs": 0})
@@ -857,38 +857,11 @@ def test_ingest_sample_bundle_stages_loading_then_marks_ready(monkeypatch):
     service = _use_store(monkeypatch, stub, new_sample_id="507f1f77bcf86cd799439019")
     monkeypatch.setattr(service, "_validate_payload_file_keys", lambda payload: payload)
     monkeypatch.setattr(service, "_validate_declared_file_resources", lambda _payload: set())
-    monkeypatch.setattr(service, "_apply_resolved_aspc_snapshot", lambda payload: payload)
     monkeypatch.setattr(service, "_parse_preload", lambda _: {"snvs": []})
     monkeypatch.setattr(service, "_next_unique_name", lambda *_: "S3")
     monkeypatch.setattr(service, "_write_dependents", lambda **_: {"snvs": 0})
 
-    class _Valid:
-        def __init__(self, payload):
-            self.payload = dict(payload)
-
-        def model_dump(self, *args, **kwargs):
-            _ = args, kwargs
-            return dict(self.payload)
-
-        def to_persistence_document(self):
-            return self.model_dump()
-
-    monkeypatch.setattr(ingest.SamplesDoc, "model_validate", lambda payload: _Valid(payload))
-    monkeypatch.setattr(
-        ingest,
-        "build_sample_meta_dict",
-        lambda payload: {
-            "asp_id": payload.get("asp_id", "A"),
-            "case_id": payload.get("case_id", "C"),
-            "sample_no": payload.get("sample_no", 1),
-        },
-    )
-
-    out = service.ingest_sample_bundle(
-        {"name": "S3", "asp_id": "A", "case_id": "C", "sample_no": 1},
-        allow_update=False,
-    )
-
+    out = service.ingest_sample_bundle(_bundle("S3"), allow_update=False)
     assert out["status"] == "ok"
     assert sample_col.inserted_one[0]["ingest_status"] == "loading"
     assert sample_col.updated[-1][1] == {
@@ -902,6 +875,7 @@ def test_ingest_sample_bundle_initializes_sample_filters_from_aspc(monkeypatch):
     stub.sample_repository = _Handler(sample_col)
     stub.coyote_db["asp_configs"].docs = [
         {
+            "_id": "507f1f77bcf86cd799439012",
             "asp_id": "assay_1",
             "aspc_id": "assay_1_hem_production",
             "analysis_types": ["SNV", "CNV"],
@@ -957,3 +931,35 @@ def test_ingest_sample_bundle_initializes_sample_filters_from_aspc(monkeypatch):
     assert inserted["filters"]["somatic"]["snv"]["snvlists"] == ["hematology_myeloid"]
     assert inserted["filters"]["somatic"]["snv"]["vep_consequences"] == ["missense"]
     assert inserted["filters"]["somatic"]["cnv"]["cnveffects"] == ["gain", "loss"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["replaced", "withdrawn", "group withdrawn", "named release published", "diagnosis withdrawn"],
+)
+def test_bundle_rechecks_intake_eligibility_before_its_first_write(monkeypatch, change):
+    stub = _store_stub()
+    service = _use_store(monkeypatch, stub)
+    configs = stub.coyote_db["asp_configs"].docs
+    group = stub.coyote_db["assay_groups"]
+    associations = stub.coyote_db["diagnosis_associations"]
+
+    def parse(_payload):
+        if change == "replaced":
+            configs[0]["_id"] = "507f1f77bcf86cd799439033"
+        elif change == "withdrawn":
+            configs[0]["is_active"] = False
+        elif change == "group withdrawn":
+            group.docs.clear()
+        elif change == "named release published":
+            configs.append({**configs[0], "diagnosis_id": "hem", "_id": "507f1f77bcf86cd799439032"})
+        else:
+            associations.docs.clear()
+        return {"snvs": []}
+
+    monkeypatch.setattr(service, "_parse_preload", parse)
+    monkeypatch.setattr(service, "_validate_declared_file_resources", lambda _: set())
+    with pytest.raises(ValueError, match="active assay configuration changed|unavailable"):
+        service.ingest_sample_bundle({**_bundle("S"), "diagnosis_id": "hem"})
+    assert stub.sample_repository.get_collection().inserted_one == []
+    assert stub.variant_repository.get_collection().inserted_many == []

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from functools import partial
 from typing import Any
 
 from pydantic import ValidationError
@@ -16,6 +17,8 @@ from coyote.application.common.record_attribution import attribute_record
 from coyote.application.ingest import collection_writes, dependent_writes, helpers, sample_updates
 from coyote.application.ingest.analysis_parsers import DnaIngestParser, RnaIngestParser
 from coyote.application.ingest.file_policy import (
+    DocumentReader,
+    active_assay_panel,
     assay_file_policy,
     readable_file_payload,
     validate_declared_file_resources,
@@ -318,22 +321,21 @@ class InternalIngestService:
         """
         return validate_declared_file_resources(self.collection_gateway.find_document, payload)
 
-    def _apply_resolved_aspc_snapshot(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Attach the exact active ASPC policy snapshot required for a new sample.
-
-        Ingested samples never accept a filter profile authored in the manifest.
-        Their initial intent profiles and ASPC lineage come from the resolved
-        ASPC for the exact ASP, diagnosis, and environment scope.
-        """
+    @staticmethod
+    def _require_intake_diagnosis(read: DocumentReader, payload: dict[str, Any]) -> None:
+        """Verify the named diagnosis and its current assay association through the same reader."""
         diagnosis = str(payload.get("diagnosis_id") or "base").strip().lower()
         if diagnosis != "base":
             active = {"diagnosis_id": diagnosis, "is_current": True, "is_active": True}
-            read = self.collection_gateway.find_document
             if not read("diagnoses", active) or not read(
                 "diagnosis_associations",
                 {**active, "asp_id": str(payload["asp_id"]).strip().lower()},
             ):
                 raise ValueError(f"Diagnosis '{diagnosis}' is unavailable for this assay")
+
+    def _apply_resolved_aspc_snapshot(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Attach the exact active ASPC policy snapshot required for a new sample."""
+        self._require_intake_diagnosis(self.collection_gateway.find_document, payload)
         resolved = assay_default_filters(
             lambda query: self.collection_gateway.find_document("asp_configs", query),
             payload,
@@ -727,13 +729,13 @@ class InternalIngestService:
         parsed_payload["version"] = 1
 
         self.preflight_sample_name(parsed_payload, increment=increment)
+        parsed_payload = self._apply_resolved_aspc_snapshot(parsed_payload)
         parsed_payload = self._validate_payload_file_keys(parsed_payload)
         parsed_payload = normalize_sample_version_metadata(parsed_payload)
         declared_file_keys = self._validate_declared_file_resources(parsed_payload)
         parsed_payload["missing_expected_files"] = self._missing_expected_files(
             parsed_payload, declared_file_keys
         )
-        parsed_payload = self._apply_resolved_aspc_snapshot(parsed_payload)
 
         validated_sample = SamplesDoc.model_validate(parsed_payload)
         validated_payload = validated_sample.model_dump(exclude_none=True)
@@ -781,6 +783,19 @@ class InternalIngestService:
                 Marks the sample ready after dependent writes, then invokes the optional
                 completion callback in the same session. Write/callback failures propagate.
             """
+            read = partial(
+                self.collection_gateway.find_document,
+                session=session,
+                projection={"_id": 1, "asp_group": 1},
+            )
+            active_assay_panel(read, document["asp_id"])
+            self._require_intake_diagnosis(read, document)
+            active = helpers.active_aspc(lambda query: read("asp_configs", query), document)
+            pin = document.get("current_aspc_id")
+            if pin is None or not active or str(active.get("_id")) != str(pin):
+                raise ValueError(
+                    "The active assay configuration changed during ingest. Retry the sample bundle."
+                )
             self.collection_gateway.create_sample(document, session=session)
             written = self._write_dependents(
                 preload=preload,

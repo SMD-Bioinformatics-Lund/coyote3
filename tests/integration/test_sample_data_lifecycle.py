@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from bson import ObjectId
+from coyote.application.common.release_resources import capture_assay_resource
 from coyote.application.ingest.service import InternalIngestService
 from coyote_mongo.knowledgebase.oncokb_public_cache import OncoKbPublicCacheRepository
 from coyote_mongo.repositories.base import BaseRepository
@@ -122,14 +123,36 @@ def service(database, monkeypatch):
                 "variants",
                 "cnvs",
                 "anno_vep",
+                "asp_configs",
                 "assay_specific_panels",
                 "assay_groups",
             )
         },
     )
     database.assay_groups.insert_one({"group_id": "demo", "is_active": True})
-    database.assay_specific_panels.insert_one(
-        {"asp_id": "synthetic", "asp_group": "demo", "asp_category": "dna", "is_active": True}
+    panel = {
+        "asp_id": "synthetic",
+        "asp_group": "demo",
+        "asp_category": "dna",
+        "asp_family": "panel-dna",
+        "version": 1,
+        "is_active": True,
+    }
+    database.assay_specific_panels.insert_one(panel)
+    database.asp_configs.insert_one(
+        {
+            "asp_id": "synthetic",
+            "asp_group": "demo",
+            "aspc_id": "synthetic::base::production",
+            "diagnosis_id": "base",
+            "environment": "production",
+            "is_active": True,
+            "version": 1,
+            "analysis_types": ["SNV", "CNV"],
+            "analysis_intents": ["somatic"],
+            "filters": {},
+            "assay_resource_release": capture_assay_resource(panel),
+        }
     )
     service = InternalIngestService(
         collection_gateway=gateway,
@@ -138,7 +161,6 @@ def service(database, monkeypatch):
     )
     monkeypatch.setattr(service, "_validate_payload_file_keys", lambda payload: payload)
     monkeypatch.setattr(service, "_validate_declared_file_resources", lambda payload: set())
-    monkeypatch.setattr(service, "_apply_resolved_aspc_snapshot", lambda payload: payload)
     monkeypatch.setattr(service, "_validate_preload_matches_declared_files", lambda **kwargs: None)
     monkeypatch.setattr(service, "_normalize_collection_docs", lambda name, docs: docs)
     monkeypatch.setattr(

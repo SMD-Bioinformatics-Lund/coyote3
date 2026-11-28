@@ -22,7 +22,12 @@ class IngestGateway(Protocol):
         ...
 
     def find_document(
-        self, name: str, selector: dict[str, Any], *, session: Any = None
+        self,
+        name: str,
+        selector: dict[str, Any],
+        *,
+        session: Any = None,
+        projection: dict[str, int] | None = None,
     ) -> dict[str, Any] | None:
         """Read a configured ingest document on its owning client's transaction.
 
@@ -30,6 +35,7 @@ class IngestGateway(Protocol):
             name: Registered logical ingest collection name.
             selector: Application-record equality fields, including serialized identities.
             session: Opaque transaction context; None reads outside a transaction.
+            projection: Fields to return. None requests the complete record.
 
         Returns:
             The matching document, or None when it does not exist.

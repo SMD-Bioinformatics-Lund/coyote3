@@ -101,7 +101,12 @@ class IngestCollectionGateway:
         return set(self._collections)
 
     def find_document(
-        self, name: str, selector: dict[str, Any], *, session: Any = None
+        self,
+        name: str,
+        selector: dict[str, Any],
+        *,
+        session: Any = None,
+        projection: dict[str, int] | None = None,
     ) -> dict[str, Any] | None:
         """Read a configured ingest document on its owning client's transaction.
 
@@ -109,6 +114,7 @@ class IngestCollectionGateway:
             name: Registered logical ingest collection name.
             selector: Exact MongoDB predicate prepared by the workflow.
             session: Session from the destination client; None reads outside a transaction.
+            projection: Optional fields to retrieve from the document.
 
         Returns:
             The matching document, or None when it does not exist.
@@ -119,7 +125,9 @@ class IngestCollectionGateway:
         stored_selector = storage_record(selector)
         if "_id" in stored_selector:
             stored_selector["_id"] = to_provider_id(stored_selector["_id"])
-        return application_record(self.collection(name).find_one(stored_selector, session=session))
+        return application_record(
+            self.collection(name).find_one(stored_selector, projection, session=session)
+        )
 
     def hgnc_documents(self, projection: dict[str, int]) -> list[dict[str, Any]]:
         """Read reference gene metadata used to normalize transcript annotations.

@@ -21,15 +21,8 @@ from coyote.domain.common.biomarkers import BIOMARKER_ANALYSES
 DocumentReader = Callable[[str, dict[str, Any]], dict[str, Any] | None]
 
 
-def assay_file_policy(
-    collection: DocumentReader,
-    *,
-    assay_name: str | None,
-    asp_category: str | None,
-) -> tuple[set[str], set[str]]:
-    """Return ASP-controlled expected and required file keys for an assay."""
-    normalized_omics = str(asp_category or "").strip().lower()
-    default_category = "rna" if normalized_omics == "rna" else "dna"
+def active_assay_panel(collection: DocumentReader, assay_name: str | None) -> dict[str, Any]:
+    """Read the current intake panel and require its group to be available."""
     if not assay_name:
         raise ValueError("assay is required for sample ingest")
     asp_id = normalize_clinical_identifier(assay_name, label="asp_id")
@@ -45,6 +38,19 @@ def assay_file_policy(
     )
     if not isinstance(group, dict):
         raise ValueError("Assay group is inactive or unregistered; sample ingest is unavailable")
+    return panel
+
+
+def assay_file_policy(
+    collection: DocumentReader,
+    *,
+    assay_name: str | None,
+    asp_category: str | None,
+) -> tuple[set[str], set[str]]:
+    """Return ASP-controlled expected and required file keys for an assay."""
+    panel = active_assay_panel(collection, assay_name)
+    normalized_omics = str(asp_category or "").strip().lower()
+    default_category = "rna" if normalized_omics == "rna" else "dna"
     asp_category = str(panel.get("asp_category") or default_category).strip().lower()
     allowed = set(SAMPLE_FILE_KEYS.get(asp_category, expected_file_keys(default_category)))
     expected = (
