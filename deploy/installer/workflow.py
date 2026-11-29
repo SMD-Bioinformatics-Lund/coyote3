@@ -393,7 +393,7 @@ class Installer:
 
     def _start(self) -> None:
         self.console.log("Starting application services and waiting for health", "STEP")
-        self.compose.run(["up", "-d", "--no-build", "--wait", "--wait-timeout", "180"])
+        self.compose.up_and_wait(no_build=True)
         self.compose.run(["ps"])
 
     def _check_network(self, network: str) -> None:

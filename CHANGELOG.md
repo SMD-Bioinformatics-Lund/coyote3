@@ -15,7 +15,8 @@
   linked findings in one audited transaction. `make wheels` packages the application services.
   `make wheels-hop` builds the two dependencies for the independent HOP package.
   [Migration guide](docs/operations/migrations/clinical-data.md)
-- Native and Docker deployments use `install.sh`. On existing v4 installations, verify the replacement VEP
+- Native and Docker deployments use `install.sh`, with support for modern Compose and standalone
+  Compose 1.29.2. On existing v4 installations, verify the replacement VEP
   index before retiring the old one, update restricted identity grants for live notifications
   and preserve Redis storage when separating services. [Upgrade guide](docs/deployment/application-upgrades.md)
 - The v4 repository excludes HTML documentation and rendered report snapshots from language statistics.

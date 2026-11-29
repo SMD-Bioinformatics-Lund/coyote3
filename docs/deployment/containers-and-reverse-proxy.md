@@ -8,6 +8,13 @@ Legacy Compose uses Python 3.12 on Bullseye for the existing Ubuntu 16.04 / Dock
 share the API image. Modern Dockerfiles keep their Bookworm defaults and do not
 apply the legacy archive configuration.
 
+Use `./install.sh deploy --legacy --environment stage --env-file <profile>`
+for the older image definitions. The installer prefers the Compose plugin and
+also supports the standalone Compose 1.29.2 executable. Modern Compose supplies
+JSON configuration and its own startup health wait. With 1.29.2, the installer
+reads resolved YAML using PyYAML in the host installer interpreter and checks
+the running state and health of each selected service through Docker.
+
 The legacy API build uses Debian's signed repositories at `archive.debian.org`
 for Bullseye, Bullseye updates and Bullseye security. Frozen metadata expiry checks
 are disabled only for those archive entries; signature verification stays enabled.

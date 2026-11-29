@@ -210,11 +210,9 @@ def test_docker_infrastructure_starts_only_its_server_and_initializer(
     engine = Mock()
     monkeypatch.setattr(infrastructure, "InfrastructureCompose", Mock(return_value=engine))
     assert cli.main([service, "start", "--mode", "docker", "--env-file", str(path)]) == 0
+    engine.up_and_wait.assert_called_once_with(service)
     calls = [call.args[0] for call in engine.run.call_args_list]
-    assert calls[0][-1] == service
-    assert "--wait" in calls[0]
-    assert calls[1:] == ([["run", "--rm", "--no-deps", "mongo_init"]] if service == "mongo" else [])
-    assert all("api" not in call for call in calls)
+    assert calls == ([["run", "--rm", "--no-deps", "mongo_init"]] if service == "mongo" else [])
 
 
 def test_native_application_retains_external_urls_and_independent_worker_queues(profile):

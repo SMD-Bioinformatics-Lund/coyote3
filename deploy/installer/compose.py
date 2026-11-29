@@ -8,9 +8,11 @@ from __future__ import annotations
 import json
 import shutil
 from collections.abc import Mapping, Sequence
+from functools import cached_property
 
 from scripts.release.build_sdk import EXTERNAL_DISTRIBUTIONS, ExternalArtifact
 
+from . import compose_v1
 from .config import ROOT, Profile, read_environment, validate_secrets
 from .process import Runner
 from .storage import prepare
@@ -43,20 +45,31 @@ class Compose:
                 self._executable = ["docker-compose"]
         return self._executable
 
+    @cached_property
+    def _standalone_v1(self) -> bool:
+        """Identify Compose v1 independently of the selected image definitions."""
+        if self.executable != ["docker-compose"]:
+            return False
+        version = self.runner.run(
+            [*self.executable, "version", "--short"], label="Compose version", capture=True
+        )
+        return version.strip().lstrip("v").partition(".")[0] == "1"
+
     def config(self) -> dict:
         """Render settings in memory; resolved secrets are never written to a file."""
         if self._config is None:
+            command = [*self.executable, *self.profile.arguments(), "config"]
+            if not self._standalone_v1:
+                command.extend(["--format", "json"])
             text = self.runner.run(
-                [*self.executable, *self.profile.arguments(), "config", "--format", "json"],
+                command,
                 label="Compose configuration",
                 capture=True,
             )
-            self._config = json.loads(text)
-            if not isinstance(self._config, dict) or not isinstance(
-                self._config.get("services"), dict
-            ):
+            model = compose_v1.load_config(text) if self._standalone_v1 else json.loads(text)
+            if not isinstance(model, dict) or not isinstance(model.get("services"), dict):
                 raise ValueError("Resolved Compose configuration must contain a services mapping")
-            for service in self._config.get("services", {}).values():
+            for service in model["services"].values():
                 if not isinstance(service, dict):
                     raise ValueError("Resolved Compose services must be mappings")
                 self.runner.redactions.update(
@@ -66,6 +79,7 @@ class Compose:
                         if value is not None
                     }
                 )
+            self._config = model
         return self._config
 
     def validate(self) -> None:
@@ -138,3 +152,36 @@ class Compose:
     def prepare_storage(self) -> None:
         """Prepare application bind mounts before a container can write to them."""
         prepare(self.config())
+
+    def up_and_wait(self, *services: str, no_build: bool = False, timeout: int = 180) -> None:
+        """Start selected services and wait for running containers and healthy checks."""
+        command = ["up", "-d"]
+        if no_build:
+            command.append("--no-build")
+        if not self._standalone_v1:
+            self.run([*command, "--wait", "--wait-timeout", str(timeout), *services])
+            return
+        if services:
+            expected = services
+        else:
+            configured = read_environment(self.profile.env_file) | self.profile.process_env
+            profiles = set(self.profile.service_profiles) | set(
+                configured.get("COMPOSE_PROFILES", "").split(",")
+            )
+            expected = tuple(
+                name
+                for name, model in self.config()["services"].items()
+                if not model.get("profiles")
+                or "*" in profiles
+                or profiles.intersection(model["profiles"])
+            )
+        self.run([*command, *services])
+        containers = []
+        for name in expected:
+            ids = self.run(["ps", "-q", name], capture=True).split()
+            if not ids:
+                raise RuntimeError(f"Compose did not start service {name}")
+            containers.extend(ids)
+        if not containers:
+            raise RuntimeError("No Compose services selected for startup")
+        compose_v1.wait_for_containers(self.runner, containers, timeout=timeout)
