@@ -404,6 +404,10 @@ Inside Compose, use `coyote_compose run --rm --no-deps -it api python3
 -m deploy.installer data --api-url http://api:8001 --modules knowledgebase --force`.
 The API's configured connection needs write privileges on each selected database.
 
+When running the CLI outside the API container, set `API_SESSION_COOKIE_NAME` in its
+environment if the target API uses a custom session cookie name. The API container
+already has the deployment setting.
+
 The command requests a username and hidden password, signs in using
 `POST /api/v1/auth/sessions`, and completes a required first-login password change
 using `POST /api/v1/auth/password/change`. It signs in again with the new password

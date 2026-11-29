@@ -3,10 +3,11 @@
 
 """Narrow HTTP session helpers for application administration commands."""
 
+import os
 from typing import Any
 
 import httpx
-from coyote_api.config.factory_defaults import api_default
+from coyote_api.config.security import get_api_session_cookie_name
 
 
 def api_client(
@@ -87,9 +88,15 @@ def authenticate(
         )
         payload = response_object(response)
         user = payload.get("user")
-        token = response.cookies.get(api_default("runtime.API_SESSION_COOKIE_NAME", str))
-        if not isinstance(user, dict) or not token:
-            raise ValueError("API login did not return a user and session cookie")
+        if not isinstance(user, dict):
+            raise ValueError("API login response is missing the user record")
+        cookie_name = get_api_session_cookie_name(os.environ)
+        token = response.cookies.get(cookie_name)
+        if not token:
+            raise ValueError(
+                f"API login response is missing the expected session cookie {cookie_name!r}. "
+                "Set API_SESSION_COOKIE_NAME to the name configured on the target API."
+            )
         client.headers["Authorization"] = f"Bearer {token}"
         return user
     finally:
