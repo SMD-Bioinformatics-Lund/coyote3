@@ -44,6 +44,14 @@ def redact(text: str, environment: Mapping[str, str]) -> str:
     return re.sub(r"(\w+://)[^\s/@]+@", r"\1[redacted]@", text)
 
 
+class CommandFailure(RuntimeError):
+    """A failed subprocess with its exit code and a credential-safe diagnostic."""
+
+    def __init__(self, returncode: int, message: str) -> None:
+        super().__init__(message)
+        self.returncode = returncode
+
+
 class Runner:
     """Execute argument arrays in this checkout, streaming normal progress output."""
 
@@ -86,8 +94,10 @@ class Runner:
             )
             if result.returncode:
                 detail = redact(result.stderr, sensitive).strip()
-                raise RuntimeError(
-                    f"{label} failed (exit {result.returncode})" + (f": {detail}" if detail else "")
+                raise CommandFailure(
+                    result.returncode,
+                    f"{label} failed (exit {result.returncode})"
+                    + (f": {detail}" if detail else ""),
                 )
             return result.stdout
         with subprocess.Popen(
@@ -108,5 +118,7 @@ class Runner:
                 child.wait()
                 raise
         if status:
-            raise RuntimeError(f"{label} failed (exit {status}); subsequent stages were not run")
+            raise CommandFailure(
+                status, f"{label} failed (exit {status}); subsequent stages were not run"
+            )
         return ""

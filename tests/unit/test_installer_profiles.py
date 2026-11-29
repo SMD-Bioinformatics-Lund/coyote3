@@ -7,7 +7,7 @@ import pytest
 
 from deploy.installer import cli, compose, compose_v1, config
 from deploy.installer.config import Profile
-from deploy.installer.process import Runner
+from deploy.installer.process import CommandFailure, Runner
 from deploy.installer.workflow import Installer, Options, Target
 
 
@@ -29,6 +29,32 @@ def environment_file(tmp_path, monkeypatch):
     path = tmp_path / "settings.env"
     path.write_text("".join(f"{key}={value}\n" for key, value in settings.items()))
     return path
+
+
+@pytest.mark.parametrize(("responses", "failure"), [([7, 0], None), ([7, 7, 7], 7), ([22], 22)])
+def test_health_check_with_legacy_curl(environment_file, tmp_path, monkeypatch, responses, failure):
+    """A late listener can recover; persistent refusal and HTTP errors still fail deployment."""
+    statuses = tmp_path / "responses"
+    statuses.write_text("".join(f"{code}\n" for code in responses))
+    curl = tmp_path / "curl"
+    curl.write_text(
+        '#!/bin/sh\nfor arg do [ "$arg" != "--retry-connrefused" ] || exit 2; done\n'
+        'read -r code < "$RESPONSES" || exit 1\nsed -i "1d" "$RESPONSES"\nexit "$code"\n'
+    )
+    curl.chmod(0o700)
+    profile = Profile.load(environment_file)
+    runner = Runner(
+        {**profile.process_env, "PATH": f"{tmp_path}:/usr/bin:/bin", "RESPONSES": str(statuses)}
+    )
+    installer = Installer(profile, Options(), runner=runner)
+    monkeypatch.setattr("deploy.installer.workflow.time.sleep", lambda seconds: None)
+    if failure is None:
+        installer._check_http("http://localhost/api/v1/health", label="API", retries=2)
+    else:
+        with pytest.raises(CommandFailure) as error:
+            installer._check_http("http://localhost/api/v1/health", label="API", retries=2)
+        assert error.value.returncode == failure
+    assert not statuses.read_text()
 
 
 def test_compose_129_uses_resolved_mounts_ports_and_waits_for_every_active_service(

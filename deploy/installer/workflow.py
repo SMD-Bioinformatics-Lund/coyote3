@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import stat
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,7 +15,7 @@ from scripts.release.verify_sdk_artifact import verify_compose_artifacts
 
 from .compose import Compose
 from .config import DEFAULT_STEPS, ROOT, STEPS, Profile
-from .process import Console, Runner
+from .process import CommandFailure, Console, Runner
 from .storage import prepare
 
 
@@ -354,42 +355,48 @@ class Installer:
             self._start()
         if "health" in selected:
             self.console.log("Checking the API and frontend through the published proxy", "STEP")
-            self.runner.run(
-                [
-                    "curl",
-                    "--fail",
-                    "--show-error",
-                    "--retry",
-                    "6",
-                    "--retry-connrefused",
-                    "--retry-delay",
-                    "2",
-                    "--max-time",
-                    "15",
-                    target.local_url + "/api/v1/health",
-                ],
-                label="API health check",
-            )
-            self.runner.run(
-                [
-                    "curl",
-                    "--fail",
-                    "--show-error",
-                    "--output",
-                    "/dev/null",
-                    "--retry",
-                    "6",
-                    "--retry-connrefused",
-                    "--retry-delay",
-                    "2",
-                    "--max-time",
-                    "15",
-                    target.local_url + "/",
-                ],
-                label="Frontend health check",
+            self._check_http(target.local_url + "/api/v1/health", label="API health check")
+            self._check_http(
+                target.local_url + "/", label="Frontend health check", discard_body=True
             )
             self.console.log(f"Local application (published proxy port): {target.local_url}/")
             self.console.log(f"Public application (PUBLIC_BASE_URL): {target.public_url}/")
+
+    def _check_http(
+        self,
+        url: str,
+        *,
+        label: str,
+        retries: int = 6,
+        timeout: int = 15,
+        discard_body: bool = False,
+    ) -> None:
+        """Probe one local URL, allowing startup time for its listener and transient HTTP errors."""
+        for remaining in range(retries, -1, -1):
+            try:
+                self.runner.run(
+                    [
+                        "curl",
+                        "--fail",
+                        "--silent",
+                        "--show-error",
+                        "--retry",
+                        str(remaining),
+                        "--retry-delay",
+                        "2",
+                        "--max-time",
+                        str(timeout),
+                        *(["--output", "/dev/null"] if discard_body else []),
+                        url,
+                    ],
+                    label=label,
+                )
+                return
+            except CommandFailure as error:
+                # Older curl releases do not retry a refused connection (exit 7).
+                if error.returncode != 7 or not remaining:
+                    raise
+                time.sleep(2)
 
     def _start(self) -> None:
         self.console.log("Starting application services and waiting for health", "STEP")
