@@ -24,6 +24,8 @@ Collection purpose
 # -------------------------------------------------------------------------
 # Imports
 # -------------------------------------------------------------------------
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Any, Dict, List
 
 from coyote.application.reporting.report_library import ReportSummaryRepository

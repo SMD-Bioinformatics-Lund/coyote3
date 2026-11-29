@@ -82,6 +82,7 @@ RUN pip install --no-cache-dir --no-deps \
     /opt/coyote4-sdk/coyote_relay-*.whl \
     /opt/coyote4-sdk/coyote_atlas-*.whl
 USER coyote4:coyote4
+RUN python3 scripts/database/manage_mongo_indexes.py --help > /dev/null
 CMD ["python3", "-m", "uvicorn", "coyote_api.app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
 
 FROM coyote4_server_files AS coyote4_dev_api
