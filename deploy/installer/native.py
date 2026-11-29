@@ -518,21 +518,11 @@ http {{
                 )
                 started.append(name)
                 if name == "api":
-                    self.runner.run(
-                        [
-                            "curl",
-                            "--fail",
-                            "--silent",
-                            "--retry",
-                            "15",
-                            "--retry-connrefused",
-                            "--retry-delay",
-                            "2",
-                            "--max-time",
-                            "5",
-                            f"http://127.0.0.1:{self.ports['api']}/api/v1/health",
-                        ],
+                    self._check_http(
+                        f"http://127.0.0.1:{self.ports['api']}/api/v1/health",
                         label="Native API readiness",
+                        retries=15,
+                        timeout=5,
                     )
             failed = [
                 name for name, state in self.services.status(started).items() if state != "active"
