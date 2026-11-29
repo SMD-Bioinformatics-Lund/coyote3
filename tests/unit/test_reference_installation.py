@@ -40,11 +40,13 @@ def test_application_seed_loading_does_not_read_reference_snapshots(tmp_path):
 def api_transport(monkeypatch):
     """Mock HTTP only, keeping the real shared API login and session handling."""
     requests = []
+    monkeypatch.delenv("API_SESSION_COOKIE_NAME", raising=False)
     responses = {
         "login_status": 200,
         "install_status": 200,
         "change_status": 200,
         "temporary": False,
+        "cookie_name": "coyote4_api_session",
     }
     login_count = 0
 
@@ -61,7 +63,10 @@ def api_transport(monkeypatch):
                         "must_change_password": responses["temporary"] and login_count == 1,
                     }
                 },
-                headers={"set-cookie": f"coyote4_api_session=synthetic-{login_count}; Path=/"},
+                headers=[
+                    ("set-cookie", f"{responses['cookie_name']}=synthetic-{login_count}; Path=/"),
+                    ("set-cookie", "other_cookie=unrelated; Path=/"),
+                ],
             )
         if request.url.path.endswith("/auth/password/change"):
             return httpx.Response(responses["change_status"], json={"status": "ok"})
@@ -113,9 +118,14 @@ def test_maintenance_provider_is_explicit_even_for_email_logins(api_transport, p
     assert json.loads(requests[0].content)["provider"] == provider
 
 
-def test_temporary_password_is_changed_and_reauthenticated_before_data(api_transport, monkeypatch):
+@pytest.mark.parametrize("cookie_name", ["coyote4_api_session", "custom_stage_session"])
+def test_temporary_password_is_changed_and_reauthenticated_before_data(
+    api_transport, monkeypatch, cookie_name
+):
     requests, responses = api_transport
     responses["temporary"] = True
+    responses["cookie_name"] = cookie_name
+    monkeypatch.setenv("API_SESSION_COOKIE_NAME", cookie_name)
     monkeypatch.setattr(
         manage_data.getpass,
         "getpass",
@@ -139,6 +149,14 @@ def test_temporary_password_is_changed_and_reauthenticated_before_data(api_trans
     assert json.loads(requests[2].content)["password"] == "PermanentExample!123"
     assert requests[3].headers["Authorization"] == "Bearer synthetic-2"
     assert requests[4].headers["Authorization"] == "Bearer synthetic-2"
+
+
+def test_unexpected_session_cookie_stops_before_installation(api_transport, monkeypatch):
+    requests, _ = api_transport
+    monkeypatch.setenv("API_SESSION_COOKIE_NAME", "required_stage_cookie")
+    with pytest.raises(ValueError, match="required_stage_cookie"):
+        manage_data.manage_data(api_url="https://synthetic.invalid", modules=["application"])
+    assert len(requests) == 1
 
 
 @pytest.mark.parametrize("status", [401, 403])

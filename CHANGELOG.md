@@ -21,7 +21,8 @@
   On existing v4 installations, verify the replacement VEP
   index before retiring the old one, update restricted identity grants for live notifications
   and preserve Redis storage when separating services. The data installer loads the center's
-  configuration before prompting for an administrator login. [Upgrade guide](docs/deployment/application-upgrades.md)
+  configuration before prompting for an administrator login and honors the deployment's
+  session cookie name. [Upgrade guide](docs/deployment/application-upgrades.md)
 - The v4 repository excludes HTML documentation and rendered report snapshots from language statistics.
   Coyote4 code and documentation are licensed under `GPL-3.0-only`. [License terms](LICENSING.md)
 
