@@ -2,6 +2,8 @@
 
 import json
 import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import Mock
 
 import httpx
@@ -196,12 +198,16 @@ def test_general_data_maintenance_rejects_demo_before_http(api_transport):
     assert not requests
 
 
-def test_force_requires_explicit_modules():
+@pytest.mark.parametrize("entry", [("deploy.installer", "data"), ("deploy.installer.data",)])
+def test_force_requires_explicit_modules_with_configured_center(entry, monkeypatch):
+    """The CLI must load the mounted center before validating a data request."""
+    center = Path(__file__).resolve().parents[2] / "api/src/coyote_api/config/examples/center"
+    monkeypatch.setenv("COYOTE4_CENTER_CONFIG_DIR", str(center))
     result = subprocess.run(
         [
-            ".venv/bin/python",
+            sys.executable,
             "-m",
-            "deploy.installer.data",
+            *entry,
             "--api-url",
             "https://synthetic.invalid",
             "--force",

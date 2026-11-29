@@ -12,11 +12,14 @@ import os
 import sys
 
 import httpx
-from coyote.config.constants import AUTH_PROVIDER_LDAP, AUTH_PROVIDER_LOCAL
 from coyote_api.contracts.deployment_data import (
     DeploymentDataModule,
     DeploymentDataRequest,
 )
+
+# The API package selects the mounted center before Core constants load its vocabulary.
+# isort: split
+from coyote.config.constants import AUTH_PROVIDER_LDAP, AUTH_PROVIDER_LOCAL
 
 from deploy.installer.transport import api_client, authenticate, logout, response_object
 
