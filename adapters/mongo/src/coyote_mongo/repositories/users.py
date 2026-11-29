@@ -14,6 +14,8 @@ It is part of the MongoDB infrastructure layer.
 # -------------------------------------------------------------------------
 # Imports
 # -------------------------------------------------------------------------
+from __future__ import annotations
+
 import re
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
