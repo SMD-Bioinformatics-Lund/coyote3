@@ -21,9 +21,9 @@ fix should preserve the approved design.
 ## Submit a change
 
 1. Create or reuse an issue with the problem, affected module and acceptance criteria.
-2. Branch from `dev` and keep the change focused on that issue.
+2. Start a `feature/`, `bug/` or `task/` branch from `dev-v4` for that issue.
 3. Implement and test the change; update the relevant documentation and changelog.
-4. Open a PR into `dev`, linking the issue and recording actual validation results.
+4. Open a PR into `dev-v4`, linking the issue and recording actual validation results.
 5. Resolve review feedback before merging.
 
 The PR template records behavior, modules, check results and release impact. Its
@@ -60,7 +60,7 @@ Substantive clinical, security, persistence and contract changes need focused
 regression tests beyond smoke coverage. Full suites remain available for release
 validation; CI intentionally runs only inexpensive checks.
 
-Releases use a reviewed PR from `dev` into `master`, semantic versioning, an
+Releases use a reviewed PR from `dev-v4` into `master`, semantic versioning, an
 immutable version tag and a GitHub release. Follow the
 [release workflow](docs/project/releasing.md) for version ownership and validation.
 Contributions are distributed under [GPL-3.0-only](LICENSE.txt).

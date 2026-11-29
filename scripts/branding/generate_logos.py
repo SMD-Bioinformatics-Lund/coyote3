@@ -45,7 +45,6 @@ PACKAGE_ASSETS = (
     "core/docs/assets/coyote-core-logo.svg",
     "services/relay/src/coyote_relay/assets/coyote-relay-logo.svg",
     "services/demo/src/coyote_demo/assets/coyote-demo-logo.svg",
-    "services/hop/src/coyote_hop/assets/coyote-hop-logo.svg",
 )
 FONT = Path(__file__).resolve().parent / "fonts/lato-bold-italic.woff"
 

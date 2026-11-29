@@ -62,12 +62,21 @@ necessarily require a new HTTP generation if the host preserves its wire contrac
 Environment suffixes such as `-dev` label application images, not Python package
 versions. Clinical changes retain their established review and validation needs.
 
+## Build service wheels
+
+Run `make wheels` to place Core, server (API and MongoDB), Relay, Demo and the
+reviewed Atlas wheel in `dist/wheels/`. Use `make wheel-core`, `make wheel-server`,
+`make wheel-relay`, `make wheel-demo` or `make wheel-atlas` for one distribution.
+The Atlas target verifies the cached artifact in `.release/atlas/`. On a new
+checkout, prepare it once with `./install.sh dependencies`, or pass
+`ATLAS_ARTIFACT` pointing to the matching wheel and its `artifact.json`.
+
 ## Build wheels for HOP
 
 From the Coyote4 checkout with its Python 3.12+ development environment, run:
 
 ```bash
-make wheels
+make wheels-hop
 ```
 
 This builds `coyote-core` for migration validation and `coyote-server` for the

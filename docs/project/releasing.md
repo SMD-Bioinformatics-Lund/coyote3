@@ -1,14 +1,14 @@
 # Contribution and release workflow
 
-`dev` is the integration branch. `master` contains approved releases. A release
+`dev-v4` integrates Coyote4 changes. The `dev` branch serves Coyote3. `master` contains approved releases. A release
 is identified by an immutable `vMAJOR.MINOR.PATCH` tag on the approved master commit.
 
 ## Resolve one issue
 
 1. Create or reuse an issue describing the problem, affected module and acceptance criteria.
-2. Create a focused branch from current `dev`, for example `fix/123-report-summary`.
+2. Branch from `dev-v4` using `feature/`, `bug/` or `task/`, for example `bug/123-report-summary`.
 3. Implement the change, update relevant documentation and run the affected tests.
-4. Open a PR into `dev`. Link the issue, describe the resulting behavior and record
+4. Open a PR into `dev-v4`. Link the issue, describe the resulting behavior and record
    validation and any configuration or compatibility impact.
 5. Obtain review and merge after the smoke checks pass. Close the linked issue when
    its acceptance criteria are satisfied.
@@ -61,7 +61,7 @@ decreases are rejected. Every selected component needs a matching changelog head
 and changing its version requires an edit to its changelog. The label does not
 waive those version-specific requirements.
 
-Ordinary PRs into `dev` may retain their current versions. A release PR into
+Ordinary PRs into `dev-v4` may retain their current versions. A release PR into
 `master` must increase the application version and the version of each existing
 component whose source or build metadata changed. API and Mongo share the server
 version and have separate changelogs. This prevents publishing changed wheels
@@ -74,7 +74,7 @@ target commit:
 
 ## Prepare the release PR
 
-Open a release PR from `dev` into `master`, titled `Release vX.Y.Z`. Include:
+Open a release PR from `dev-v4` into `master`, titled `Release vX.Y.Z`. Include:
 
 - Version and changelog link, with the included issues or PRs.
 - Compatibility, configuration and migration requirements, if any.
@@ -86,7 +86,7 @@ release candidate. Build the selected wheels and images using the
 [artifact procedure](../deployment/application-upgrades.md). Validate the artifacts
 that will be promoted; retain their identifiers and the test results.
 
-Ordinary PRs into `dev` run inexpensive smoke checks. PRs into `master` also run
+Ordinary PRs into `dev-v4` run inexpensive smoke checks. PRs into `master` also run
 the `release-candidate` workflow; it can be dispatched manually on a candidate branch.
 It tests clinical regressions and installed wheels, exercises transactions and
 recovery against disposable MongoDB replicas, and runs browser acceptance against
@@ -121,12 +121,12 @@ Publication is a maintainer action; this repository does not automatically deplo
 or publish Python packages when a tag is created. Deploy through the center's
 [upgrade procedure](../deployment/application-upgrades.md), with a verified backup,
 rollback plan and recorded acceptance. Merge any release-only corrections back
-into `dev` so subsequent work starts from the released behavior.
+into `dev-v4` so subsequent work starts from the released behavior.
 
-Require `Smoke checks` on `dev` and `master`, and `Release candidate acceptance` on
+Require `Smoke checks` on `dev-v4` and `master`, and `Release candidate acceptance` on
 `master`. Keep `master` up to date with its target before merging so the approved
 merge candidate matches the tested tree. Do not require the release-only job on
-`dev`. A maintainer must configure these protections in GitHub after the workflow
+`dev-v4`. A maintainer must configure these protections in GitHub after the workflow
 is published; adding its YAML does not enable branch protection. Remove requirements
 for retired job names and retain review requirements for workflow changes.
 
@@ -134,5 +134,5 @@ for retired job names and retain review requirements for workflow changes.
 
 For an urgent production correction, open an issue and a focused branch from the
 released master commit. Use the same review, validation and release requirements;
-issue a new patch version and tag. Bring the correction back into `dev`. Never
+issue a new patch version and tag. Bring the correction back into `dev-v4`. Never
 rewrite the released tag or bypass audit and clinical approval requirements.

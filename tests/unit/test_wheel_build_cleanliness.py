@@ -84,7 +84,7 @@ def build_wheel(project, output):
         return set(wheel.namelist())
 
 
-def test_make_wheels_without_a_services_checkout(tmp_path, monkeypatch):
+def test_make_hop_dependencies_without_a_services_checkout(tmp_path, monkeypatch):
     """Core and server wheels can be built after HOP moves to its own repository."""
     checkout = stage_project(tmp_path, "server")
     stage_project(checkout, "core").rename(checkout / "core")
@@ -95,7 +95,7 @@ def test_make_wheels_without_a_services_checkout(tmp_path, monkeypatch):
     monkeypatch.setenv("PIP_NO_INDEX", "1")
     wheels = tmp_path / "consumer wheels"
     subprocess.run(
-        ["make", "wheels", f"PYTHON={sys.executable}", f"WHEEL_DIR={wheels}"],
+        ["make", "wheels-hop", f"PYTHON={sys.executable}", f"WHEEL_DIR={wheels}"],
         cwd=checkout,
         check=True,
     )

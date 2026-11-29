@@ -41,17 +41,17 @@ Export SVGs to an ignored review directory before replacing maintained files:
 .venv/bin/python scripts/branding/generate_logos.py --version 5 --output-dir .cache/brand-review
 
 # Existing or new package names use the same blueprint.
-.venv/bin/python scripts/branding/generate_logos.py --name hop --output-dir .cache/brand-review
+.venv/bin/python scripts/branding/generate_logos.py --name HOP --output-dir .cache/brand-review
 .venv/bin/python scripts/branding/generate_logos.py --name Orion --output-dir .cache/brand-review
 
 # Separate print edition; the color asset is preserved.
-.venv/bin/python scripts/branding/generate_logos.py --name hop --mono --output-dir .cache/brand-review
+.venv/bin/python scripts/branding/generate_logos.py --name HOP --mono --output-dir .cache/brand-review
 .venv/bin/python scripts/branding/generate_logos.py --mono --output-dir .cache/brand-review
 ```
 
 Single-logo exports use filenames such as `coyote4-logo.svg`, `coyote5-logo.svg`,
 `coyote-hop-logo.svg` and `coyote-hop-logo-bw.svg`. New labels preserve supplied
-capitalization; registered names such as `hop` use the approved HOP lettering.
+capitalization. Use `--name HOP` to export uppercase lettering for the independent HOP package.
 Major versions must be positive integers. Unsupported font characters produce an
 error rather than substituted glyphs. Output SVGs contain paths, with no external
 font dependency. Monochrome assets use black ink and white DNA on a transparent
@@ -64,7 +64,7 @@ implicit bulk export. Add `--raster` for PNG output; with `--all`, it also produ
 the current email PNG and browser ICOs. Raster export needs CairoSVG and Pillow.
 
 After visual review, `--write --all` refreshes the registered assets, or
-`--write --name hop` updates only the registered HOP logo. Use `--output-dir` for
+`--write --name relay` updates only the registered Relay logo. Use `--output-dir` for
 new names and future application versions; integrating those into an application
 is a separate deliberate change. Black-and-white files always have a `-bw` suffix.
 The bundled font retains its SIL Open Font License in `scripts/branding/fonts/OFL.txt`.
@@ -119,6 +119,6 @@ background tasks, or reporting.
 
 ## Releases
 
-Follow the [release workflow](releasing.md): focused PRs into `dev`, a reviewed
+Follow the [release workflow](releasing.md): focused PRs into `dev-v4`, a reviewed
 release PR into `master`, then the immutable version tag and GitHub release.
 Record full release validation separately from the inexpensive CI smoke checks.

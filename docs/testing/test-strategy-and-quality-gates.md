@@ -65,7 +65,7 @@ Each smoke test also belongs to its component's full suite.
 
 The GitHub `quality` workflow first checks release metadata, changelog edits and
 version progression against the PR base, then runs these commands, Python lint
-and the sensitive-file guard. It runs for PRs into `dev` and `master`,
+and the sensitive-file guard. It runs for PRs into `dev-v4` and `master`,
 pushes to `master`, and manual dispatch. One job uses cached dependencies and cancels
 superseded runs. It has no full coverage, browser, container, load or database jobs.
 
@@ -74,7 +74,7 @@ the same disposable database and browser runners described below, tests installe
 wheels outside the source checkout, and retains evidence for the exact candidate
 commit. The final job rejects missing jobs, failed checks and mandatory test skips.
 See [release acceptance](../project/releasing.md#prepare-the-release-pr) for artifacts
-and branch-protection requirements. It does not run on ordinary PRs into `dev`.
+and branch-protection requirements. It does not run on ordinary PRs into `dev-v4`.
 
 Smoke success is early feedback, not release approval or complete clinical validation.
 The [release workflow](../project/releasing.md#choose-the-version) defines the

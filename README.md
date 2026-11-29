@@ -103,8 +103,8 @@ for commands and [test selection](docs/testing/test-strategy-and-quality-gates.m
 for component checks. GitHub CI runs fast smoke tests; broader validation is performed
 for substantive changes and release candidates.
 
-Contributions follow issue → focused branch → PR into `dev`. Releases use a reviewed
-PR from `dev` into `master`, semantic versioning and an immutable version tag.
+Contributions follow issue → focused branch → PR into `dev-v4`. Releases use a reviewed
+PR from `dev-v4` into `master`, semantic versioning and an immutable version tag.
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [release workflow](docs/project/releasing.md).
 
 ## License and attribution
