@@ -1,2 +1,12 @@
+# Documentation and rendered HTML are excluded from GitHub language statistics.
+**/docs/**/*.html linguist-detectable=false
+**/docs/**/*.htm linguist-detectable=false
+**/generated/**/*.html linguist-detectable=false
+**/generated/**/*.htm linguist-detectable=false
+site/**/*.html linguist-detectable=false
+site/**/*.htm linguist-detectable=false
+reports/**/*.html linguist-detectable=false
+reports/**/*.htm linguist-detectable=false
+
 # Approved rendered report snapshots retain their exact whitespace.
-tests/fixtures/report-templates/*.html -whitespace
+tests/fixtures/report-templates/*.html -whitespace linguist-detectable=false

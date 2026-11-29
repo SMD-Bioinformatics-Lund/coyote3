@@ -18,7 +18,8 @@
 - Native and Docker deployments use `install.sh`. On existing v4 installations, verify the replacement VEP
   index before retiring the old one, update restricted identity grants for live notifications
   and preserve Redis storage when separating services. [Upgrade guide](docs/deployment/application-upgrades.md)
-- Coyote4 code and documentation are licensed under `GPL-3.0-only`. [License terms](LICENSING.md)
+- The v4 repository excludes HTML documentation and rendered report snapshots from language statistics.
+  Coyote4 code and documentation are licensed under `GPL-3.0-only`. [License terms](LICENSING.md)
 
 ## v3.4.3
 
