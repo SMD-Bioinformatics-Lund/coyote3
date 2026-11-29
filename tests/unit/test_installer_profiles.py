@@ -5,10 +5,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from deploy.installer import cli, compose, config
+from deploy.installer import cli, compose, compose_v1, config
 from deploy.installer.config import Profile
 from deploy.installer.process import Runner
-from deploy.installer.workflow import Installer, Options
+from deploy.installer.workflow import Installer, Options, Target
 
 
 @pytest.fixture
@@ -29,6 +29,105 @@ def environment_file(tmp_path, monkeypatch):
     path = tmp_path / "settings.env"
     path.write_text("".join(f"{key}={value}\n" for key, value in settings.items()))
     return path
+
+
+def test_compose_129_uses_resolved_mounts_ports_and_waits_for_every_active_service(
+    environment_file, monkeypatch
+):
+    """V1 emits short bind syntax and lacks a native readiness wait."""
+    rendered = """
+networks: {app: {external: true, name: staging-net}}
+services:
+  api:
+    environment: {COYOTE4_DB: stage, IDENTITY_DB: id_stage, PUBLIC_BASE_URL: 'http://example.invalid'}
+    volumes: ['/source:/app/center-config:ro', '/logs:/app/logs:rw', 'state:/persist:rw', '/anonymous']
+  proxy:
+    ports: [8080, '::1:8804:8088/tcp']
+  optional:
+    profiles: [other]
+"""
+    runner = Mock(redactions={})
+    checks = iter(
+        (
+            "/api running starting\n/proxy running none",
+            "/api running healthy\n/proxy running none",
+        )
+    )
+    services = []
+
+    def command(args, **kwargs):
+        if args == ["docker", "compose", "version"]:
+            raise RuntimeError("plugin unavailable")
+        if args == ["docker-compose", "version", "--short"]:
+            return "1.29.2"
+        if args[-1] == "config":
+            return rendered
+        if args[-3:] == ["up", "-d", "--no-build"]:
+            return ""
+        if "ps" in args:
+            services.append(args[-1])
+            return f"container-{args[-1]}"
+        if args[:2] == ["docker", "inspect"]:
+            assert args[-2:] == ["container-api", "container-proxy"]
+            return next(checks)
+        raise AssertionError(args)
+
+    runner.run.side_effect = command
+    monkeypatch.setattr(compose.shutil, "which", lambda _: "/bin/docker-compose")
+    monkeypatch.setattr(compose_v1.time, "sleep", lambda _: None)
+    engine = compose.Compose(Profile.load(environment_file), runner)
+    model = engine.config()
+    assert Target.from_config(model).local_url == "http://[::1]:8804"
+    mounts = model["services"]["api"]["volumes"]
+    assert mounts[0] == {
+        "type": "bind",
+        "source": "/source",
+        "target": "/app/center-config",
+        "read_only": True,
+    }
+    assert mounts[1]["read_only"] is False
+    assert mounts[2]["type"] == "volume" and mounts[2]["source"] == "state"
+    assert "source" not in mounts[3]
+    # This check exercises Compose selection and health without touching host storage.
+    monkeypatch.setattr(engine, "prepare_storage", lambda: None)
+    monkeypatch.setattr(engine, "validate", lambda: None)
+    engine.up_and_wait(no_build=True)
+    assert services == ["api", "proxy"]
+    assert next(checks, None) is None
+
+
+@pytest.mark.parametrize(
+    ("state", "failure"),
+    [
+        ("exited none", "failed startup"),
+        ("running unhealthy", "failed startup"),
+        ("running starting", "Timed out"),
+        ("", "Missing container state"),
+    ],
+)
+def test_compose_129_cannot_report_failed_or_unready_container_as_ready(state, failure):
+    runner = Mock()
+    runner.run.return_value = f"/stage-api {state}" if state else ""
+    with pytest.raises(RuntimeError, match=failure):
+        compose_v1.wait_for_containers(runner, ["container-api"], timeout=0)
+
+
+def test_modern_standalone_compose_uses_native_json_and_wait(environment_file, monkeypatch):
+    """A Compose v2 executable can also be installed under the hyphenated name."""
+    runner = Mock(redactions={})
+    runner.run.side_effect = [
+        RuntimeError("plugin unavailable"),
+        "v2.39.4",
+        '{"services": {"api": {}}}',
+    ]
+    monkeypatch.setattr(compose.shutil, "which", lambda _: "/bin/docker-compose")
+    engine = compose.Compose(Profile.load(environment_file, legacy=True), runner)
+    assert engine.config() == {"services": {"api": {}}}
+    assert runner.run.call_args.args[0][-3:] == ["config", "--format", "json"]
+    command = Mock()
+    monkeypatch.setattr(engine, "run", command)
+    engine.up_and_wait("redis")
+    command.assert_called_once_with(["up", "-d", "--wait", "--wait-timeout", "180", "redis"])
 
 
 @pytest.mark.parametrize("environment", ["prod", "dev", "stage", "test"])

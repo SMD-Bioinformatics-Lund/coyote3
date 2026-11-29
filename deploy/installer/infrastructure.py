@@ -140,7 +140,7 @@ def main(service: str, argv: list[str]) -> int:
     engine = InfrastructureCompose(profile, Runner(profile.process_env))
     if args.operation == "start":
         engine.validate()
-        engine.run(["up", "-d", "--wait", "--wait-timeout", "180", name])
+        engine.up_and_wait(name)
         if service == "mongo":
             initializer = "mongo_kb_init" if args.knowledgebase else "mongo_init"
             engine.run(["run", "--rm", "--no-deps", initializer])
