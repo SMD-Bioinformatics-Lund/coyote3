@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.4.7
+
+- Fix a crash when opening the DNA variant list for samples with an interesting fusion whose annotation names only one gene (e.g. intragenic events or an unannotated partner). Such fusions are now summarized as “en genfusion involverande genen X”; fusions without any annotated gene name are skipped instead of failing.
+- Fusion summaries no longer show empty parentheses when no read support is available, and each fusion sentence now ends with a full stop.
+- Keep correct word order in fusion summaries with only unique-read support (“i vilken det uppskattas finnas N unika läsningar”).
+
 ## v3.4.6
 
 - Omit supporting-read metrics from WGS-generated fusion summaries while retaining the fusion gene description.
