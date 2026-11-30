@@ -405,31 +405,30 @@ class BPCommonUtility:
         for var in variants:
             if "interesting" in var:
                 if var["interesting"]:
-                    if "MANE_ANN" in var["INFO"]:
-                        annotation = var["INFO"]["MANE_ANN"]
-                    else:
-                        annotation = var["INFO"]["ANN"][0]
-                    genes = annotation["Gene_Name"].split("&")
-                    for gt in var["GT"]:
-                        af_dict = {"af_pr": 0, "af_sr": 0, "af_ur": 0}
-                        if genes[0] + " och " + genes[1] in interesting:
-                            pass
-                        else:
-                            interesting[genes[0] + " och " + genes[1]] = af_dict
+                    info = var.get("INFO") or {}
+                    annotation = info.get("MANE_ANN") or next(iter(info.get("ANN") or []), {})
+                    genes = [g for g in (annotation.get("Gene_Name") or "").split("&") if g]
+                    if not genes:
+                        continue
+                    # Single-gene annotations (e.g. intragenic events or an
+                    # unannotated partner) only carry one gene name.
+                    key = " och ".join(genes[:2])
+                    entry = interesting.setdefault(key, {"af_pr": 0, "af_sr": 0, "af_ur": 0})
+                    for gt in var.get("GT") or []:
                         if "PR" in gt:
                             pr = gt["PR"].split(",")
                             af_pr = BPCommonUtility.supporting_read_percent(pr[0], pr[1])
-                            if af_pr > interesting[genes[0] + " och " + genes[1]]["af_pr"]:
-                                interesting[genes[0] + " och " + genes[1]]["af_pr"] = af_pr
+                            if af_pr > entry["af_pr"]:
+                                entry["af_pr"] = af_pr
                         if "SR" in gt:
                             sr = gt["SR"].split(",")
                             af_sr = BPCommonUtility.supporting_read_percent(sr[0], sr[1])
-                            if af_sr > interesting[genes[0] + " och " + genes[1]]["af_sr"]:
-                                interesting[genes[0] + " och " + genes[1]]["af_sr"] = af_sr
-                    if "UR" in var["INFO"]:
-                        af_ur = var["INFO"]["UR"]
-                        if af_ur > interesting[genes[0] + " och " + genes[1]]["af_ur"]:
-                            interesting[genes[0] + " och " + genes[1]]["af_ur"] = af_ur
+                            if af_sr > entry["af_sr"]:
+                                entry["af_sr"] = af_sr
+                    if "UR" in info:
+                        af_ur = info["UR"]
+                        if af_ur > entry["af_ur"]:
+                            entry["af_ur"] = af_ur
         text = ""
         cl = 0
         for voi in interesting:
