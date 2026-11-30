@@ -387,101 +387,101 @@ class BPCommonUtility:
         """
         Generates a summary text for DNA fusions (translocations).
 
-        This method analyzes a list of variant dictionaries representing DNA fusions (translocations) and summarizes the findings based on the type of supporting evidence:
-        - PR (paired reads)
-        - SR (split reads)
-        - UR (unique reads)
+        For each interesting variant, the genes involved are taken from the
+        MANE annotation (or the first ANN entry) and the highest observed
+        supporting-read metrics are collected:
+        - PR (paired reads, % of spanning reads)
+        - SR (split reads, % of split reads)
+        - UR (estimated number of unique reads)
 
-        For each interesting variant, it identifies the genes involved in the fusion and calculates the highest observed percentages for each evidence type. The summary text describes the detected gene fusions, the proportion of supporting reads, and the number of unique reads, if available.
+        Single-gene annotations (e.g. intragenic events or an unannotated
+        partner) are supported. Variants without any gene name are skipped.
 
         Args:
-            variants (list): List of variant dictionaries, each containing information about the DNA fusion event, supporting evidence, and gene annotations.
-            include_read_support: Include supporting-read metrics in the narrative. WGS summaries omit them.
+            variants (list): List of variant dictionaries representing DNA fusions.
+            include_read_support: Include supporting-read metrics in the
+                narrative. WGS summaries omit them.
 
         Returns:
-            str: A summary describing the detected gene fusions, the genes involved, and the supporting evidence (PR, SR, UR).
+            str: Summary describing detected gene fusions and supporting evidence.
         """
         interesting = {}
+
         for var in variants:
-            if "interesting" in var:
-                if var["interesting"]:
-                    if "MANE_ANN" in var["INFO"]:
-                        annotation = var["INFO"]["MANE_ANN"]
-                    else:
-                        annotation = var["INFO"]["ANN"][0]
-                    genes = annotation["Gene_Name"].split("&")
-                    for gt in var["GT"]:
-                        af_dict = {"af_pr": 0, "af_sr": 0, "af_ur": 0}
-                        if genes[0] + " och " + genes[1] in interesting:
-                            pass
-                        else:
-                            interesting[genes[0] + " och " + genes[1]] = af_dict
-                        if "PR" in gt:
-                            pr = gt["PR"].split(",")
-                            af_pr = BPCommonUtility.supporting_read_percent(pr[0], pr[1])
-                            if af_pr > interesting[genes[0] + " och " + genes[1]]["af_pr"]:
-                                interesting[genes[0] + " och " + genes[1]]["af_pr"] = af_pr
-                        if "SR" in gt:
-                            sr = gt["SR"].split(",")
-                            af_sr = BPCommonUtility.supporting_read_percent(sr[0], sr[1])
-                            if af_sr > interesting[genes[0] + " och " + genes[1]]["af_sr"]:
-                                interesting[genes[0] + " och " + genes[1]]["af_sr"] = af_sr
-                    if "UR" in var["INFO"]:
-                        af_ur = var["INFO"]["UR"]
-                        if af_ur > interesting[genes[0] + " och " + genes[1]]["af_ur"]:
-                            interesting[genes[0] + " och " + genes[1]]["af_ur"] = af_ur
-        text = ""
-        cl = 0
-        for voi in interesting:
-            cl += 1
-            intro = [
-                "Vid analysen finner man en genfusion mellan generna " + voi,
-                "Vidare finner man en genfusion mellan generna " + voi,
-                "Slutligen finner man en genfusion mellan generna " + voi,
+            if not var.get("interesting"):
+                continue
+
+            info = var.get("INFO") or {}
+            annotation = info.get("MANE_ANN") or next(iter(info.get("ANN") or []), {})
+            genes = [
+                gene.strip()
+                for gene in (annotation.get("Gene_Name") or "").split("&")
+                if gene.strip()
             ]
+            if not genes:
+                continue
+
+            gene_label = " och ".join(genes)
+            evidence = interesting.setdefault(
+                gene_label, {"genes": genes, "af_pr": 0, "af_sr": 0, "af_ur": 0}
+            )
+
+            for gt in var.get("GT") or []:
+                if "PR" in gt:
+                    pr = gt["PR"].split(",")
+                    af_pr = BPCommonUtility.supporting_read_percent(pr[0], pr[1])
+                    evidence["af_pr"] = max(evidence["af_pr"], af_pr)
+                if "SR" in gt:
+                    sr = gt["SR"].split(",")
+                    af_sr = BPCommonUtility.supporting_read_percent(sr[0], sr[1])
+                    evidence["af_sr"] = max(evidence["af_sr"], af_sr)
+
+            if "UR" in info:
+                evidence["af_ur"] = max(evidence["af_ur"], info["UR"])
+
+        text = ""
+        total = len(interesting)
+
+        for cl, (gene_label, evidence) in enumerate(interesting.items(), start=1):
+            if len(evidence["genes"]) == 1:
+                fusion = f"en genfusion involverande genen {gene_label}"
+            else:
+                fusion = f"en genfusion mellan generna {gene_label}"
+
             # First fusion: "Vid analysen...", last of three or more: "Slutligen...",
             # every other fusion: "Vidare..." (same as summarize_cnv).
             if cl == 1:
-                text += "\n" + intro[0]
-            elif len(interesting) > 2 and cl == len(interesting):
-                text += "\n" + intro[2]
+                intro = f"Vid analysen finner man {fusion}"
+            elif total > 2 and cl == total:
+                intro = f"Slutligen finner man {fusion}"
             else:
-                text += "\n" + intro[1]
+                intro = f"Vidare finner man {fusion}"
+
             if not include_read_support:
-                text += ".\n"
+                text += f"\n{intro}.\n"
                 continue
-            text += " ("
-            af = 0
-            if interesting[voi]["af_pr"] > 0 and interesting[voi]["af_sr"] > 0:
-                text += (
-                    "i "
-                    + str(interesting[voi]["af_pr"])
-                    + "%"
-                    + " av överspännande läsningar och "
-                    + str(interesting[voi]["af_sr"])
-                    + "%"
-                    + " av splittade läsningar"
-                )
-                af = 1
-            elif interesting[voi]["af_sr"] > 0:
-                text += "i " + str(interesting[voi]["af_sr"]) + "%" + " av splittade läsningar"
-                af = 1
-            elif interesting[voi]["af_pr"]:
-                text += "i " + str(interesting[voi]["af_pr"]) + "%" + " av överspännande läsningar"
-                af = 1
-            if interesting[voi]["af_ur"] > 0 and af > 0:
-                text += (
-                    " samt uppskattas det finnas "
-                    + str(interesting[voi]["af_ur"])
-                    + " unika läsningar"
-                )
-            elif interesting[voi]["af_ur"] > 0:
-                text += (
-                    " i vilken det uppskattas finnas "
-                    + str(interesting[voi]["af_ur"])
-                    + " unika läsningar"
-                )
-            text += ")\n"
+
+            supporting_reads = []
+            if evidence["af_pr"] > 0:
+                supporting_reads.append(f"{evidence['af_pr']}% av överspännande läsningar")
+            if evidence["af_sr"] > 0:
+                supporting_reads.append(f"{evidence['af_sr']}% av splittade läsningar")
+
+            support = ""
+            if supporting_reads:
+                support = "i " + " och ".join(supporting_reads)
+
+            if evidence["af_ur"] > 0:
+                if support:
+                    support += f" samt uppskattas det finnas {evidence['af_ur']} unika läsningar"
+                else:
+                    support = f"i vilken det uppskattas finnas {evidence['af_ur']} unika läsningar"
+
+            if support:
+                text += f"\n{intro} ({support}).\n"
+            else:
+                text += f"\n{intro}.\n"
+
         return text
 
     @staticmethod
