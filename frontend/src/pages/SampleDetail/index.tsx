@@ -67,6 +67,7 @@ const FINDING_TAB_IDS = new Set<FindingSectionId>([
 ])
 
 function visibleTabs(sample: any, context: any, modules?: any) {
+  if (context?.overview_warning) return TABS.filter(tab => tab.id === "overview")
   const configured = new Set((context?.analysis_sections || []).map((item: string) => String(item).toUpperCase()))
   const hasCount = (key: string) => {
     return Object.entries(sample?.data_counts || {}).some(([candidate, value]) => (
@@ -177,7 +178,7 @@ export function SampleDetail() {
   const canonicalRequestedTab = requestedTab === "snvs" && requestedIntent === "germline"
     ? "germline-snvs"
     : requestedTab && ["expression", "classification"].includes(requestedTab) ? "rna-analysis" : (requestedTab || defaultTab)
-  const requestedFindingTab = FINDING_TAB_IDS.has(canonicalRequestedTab as FindingSectionId) ? canonicalRequestedTab : null
+  const requestedFindingTab = findingSections.some(section => section.id === canonicalRequestedTab) ? canonicalRequestedTab : null
   const activeTab = analysisLayout === "classic" && requestedFindingTab
     ? "findings"
     : navigationTabs.some((tab) => tab.id === canonicalRequestedTab) ? canonicalRequestedTab : "overview"
@@ -283,7 +284,7 @@ export function SampleDetail() {
             })}
           />
         </div>
-        {activeTab !== "reports" && (
+        {!data?.overview_warning && activeTab !== "reports" && (
           <div className="sample-workspace-layout">
             <SegmentedControl
               ariaLabel="Analysis layout"
@@ -303,7 +304,7 @@ export function SampleDetail() {
           {/* Main Content Area */}
           <div className="flex-1 min-w-0">
             <div className={activeTab === "overview" ? undefined : "rounded-xl overflow-hidden"}>
-              {activeTab !== "reports" && analysisLayout === "classic" && !modernViewTried && (
+              {!data?.overview_warning && activeTab !== "reports" && analysisLayout === "classic" && !modernViewTried && (
                 <div className="mb-3">
                   <LayoutDiscoveryBanner onTryModern={() => selectAnalysisLayout("modern")} />
                 </div>

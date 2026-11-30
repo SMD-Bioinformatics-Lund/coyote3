@@ -62,6 +62,7 @@ class HomeEditContextPayload(BaseModel):
     """Represent the home edit context payload."""
 
     sample: dict[str, Any]
+    overview_warning: str | None = None
     comments: list[dict[str, Any]] = Field(default_factory=list)
     asp: dict[str, Any]
     sample_expected_files: list[dict[str, Any]] = Field(default_factory=list)

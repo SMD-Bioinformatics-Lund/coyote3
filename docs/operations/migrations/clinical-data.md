@@ -39,7 +39,7 @@ hop3 --input ./v3-hema --assay hema_GMSv1 --batch-number 1 --batch-size 100 \
   --logs-dir ./logs
 ```
 
-For a write, the destination must support MongoDB transactions and contain the mapped [assays and diagnoses](../../administration/install-assay-resources.md). Set `COYOTE_HOP_TARGET_URI` and `COYOTE_HOP_IDENTITY_URI` to its primary and identity connections. Supply the database names and deployment environment from that installation. This example targets a test installation.
+For a write, the destination must support MongoDB transactions and contain the mapped [assays](../../administration/install-assay-resources.md). Historical samples can reference a diagnosis before its definition is installed. Shared annotations require a registered diagnosis. Set `COYOTE_HOP_TARGET_URI` and `COYOTE_HOP_IDENTITY_URI` to its primary and identity connections. Supply the database names and deployment environment from that installation. This example targets a test installation.
 
 ```bash
 hop3 --input ./v3-hema --assay hema_GMSv1 --batch-number 1 --batch-size 100 \

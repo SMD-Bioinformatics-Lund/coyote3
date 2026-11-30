@@ -20,6 +20,7 @@ from coyote.config.constants import (
 )
 from coyote.domain.common.biomarkers import BIOMARKER_ANALYSES, project_biomarkers
 from coyote.domain.common.errors import api_error
+from coyote.domain.exceptions import AppError
 from coyote.domain.identity.assay_access import grants_for
 
 
@@ -383,9 +384,16 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
                 str(sample.get(key) or "")
                 for key in ("current_aspc_id", "asp_id", "diagnosis_id", "environment")
             )
-            if context_key not in configurations:
-                configurations[context_key] = self._get_formatted_assay_config(sample)
-            config = configurations[context_key]
+            config = configurations.get(context_key)
+            if config is None:
+                try:
+                    config = self._get_formatted_assay_config(sample)
+                except AppError as exc:
+                    if exc.category != "setup":
+                        raise
+                    config = {}
+                else:
+                    configurations[context_key] = config
             enabled = config.get("analysis_types") or []
             counts = dict(sample.get("data_counts") or {})
             counts.pop("biomarkers", None)

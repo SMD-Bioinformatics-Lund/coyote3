@@ -31,6 +31,11 @@ does not affect a query until it is selected.
 
 ## Configuration and sample changes
 
+If the sample’s configuration cannot be resolved, or a saved gene-list ID is
+missing from that revision, the workspace opens **Overview** with the reason.
+Users with access to the sample can inspect its stored filters, list IDs and
+metadata. Configuration-dependent analysis resumes once the discrepancy is resolved.
+
 Changing review filters affects the sample's working view. Changing an ASP, ASPC, or
 shared ISGL is an administrative operation with a wider scope and its own permissions.
 The sample records its resolved configuration context; saved reports preserve their

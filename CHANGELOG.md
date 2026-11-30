@@ -7,6 +7,7 @@
   selection for DNA translocations checks both gene partners. [Clinical changes](core/CHANGELOG.md)
 - Assays, configurations and shared gene lists have version histories. Updating a shared
   list advances affected active configurations. Reviewers choose when an existing sample adopts a new revision.
+  If the configuration or a selected gene list is unavailable, Overview still shows the sample's saved settings.
 - Saved HTML and PDF reports retain the findings, filters and clinical rules used to produce them.
   Reapprove existing template profiles for their `dna` or `rna` report identity.
   [Report snapshots](docs/reference/report-snapshots.md)

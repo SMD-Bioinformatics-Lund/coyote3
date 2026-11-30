@@ -263,3 +263,44 @@ def test_list_revision_with_only_a_label_change_has_no_gene_diff(flow):
     preview = service.preview_latest_aspc(sample=sample)
     assert "gene_list_release" in preview["changed_components"]
     assert preview["gene_list_changes"] == []
+
+
+@pytest.mark.parametrize("failure", ["missing_configuration", "unavailable_list"])
+def test_overview_retains_saved_settings_when_review_cannot_resolve_resources(flow, failure):
+    service, sample, release = flow
+    if failure == "missing_configuration":
+        service._get_formatted_assay_config = Mock(
+            side_effect=AppError(422, "No active configuration", category="setup")
+        )
+    else:
+        service._get_formatted_assay_config = Mock(return_value=release)
+        sample["filters"]["somatic"]["snv"]["snvlists"] = ["historical"]
+        service.variant_repository = Mock()
+    before = deepcopy(sample)
+    context = service.edit_context_payload(sample=sample)
+    assert context["sample"] == before and context["overview_warning"]
+    assert "analysis_counts_filtered" not in context
+    service.sample_repository.update_sample_filters.assert_not_called()
+
+
+def test_overview_propagates_scope_denials(flow):
+    service, sample, _ = flow
+    service._get_formatted_assay_config = Mock(
+        side_effect=AppError(403, "Denied", category="scope")
+    )
+    with pytest.raises(AppError, match="Denied"):
+        service.edit_context_payload(sample=sample)
+
+
+def test_missing_configuration_keeps_sample_listed_without_biomarker_projection(flow):
+    service, sample, _ = flow
+    service._get_formatted_assay_config = Mock(
+        side_effect=AppError(422, "Missing", category="setup")
+    )
+    service.biomarker_repository = Mock(
+        get_samples_biomarkers=Mock(return_value={sample["_id"]: [{"HRD": {"sum": 20}}]})
+    )
+    sample["data_counts"] = {"hrd": 1, "snvs": 5}
+    service._attach_biomarker_values([sample])
+    assert sample["biomarker_values"] == {}
+    assert sample["data_counts"] == {"snvs": 5}
