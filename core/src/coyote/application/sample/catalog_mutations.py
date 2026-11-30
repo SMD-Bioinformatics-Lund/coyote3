@@ -24,6 +24,7 @@ from coyote.domain.common.sample_filters import (
     snv_filter_intents,
     snv_filter_mode,
 )
+from coyote.domain.exceptions import AppError
 
 
 class SampleCatalogMutationsMixin:
@@ -93,14 +94,22 @@ class SampleCatalogMutationsMixin:
         }
 
     def edit_context_payload(self, *, sample: dict) -> dict[str, Any]:
-        """Return edit-context data for a sample.
+        """Return the stored overview when configuration-dependent review is unavailable."""
+        try:
+            return self._configured_edit_context(sample)
+        except AppError as exc:
+            if exc.category != "setup":
+                raise
+            return {
+                "sample": sample,
+                "asp": {},
+                "overview_warning": exc.message,
+                "sample_expected_files": self._file_rows_for_sample(
+                    sample, {"expected_files": list(sample.get("files") or {})}
+                ),
+            }
 
-        Args:
-            sample: Sample payload being edited.
-
-        Returns:
-            dict[str, Any]: Sample, panel, and variant-stat context.
-        """
+    def _configured_edit_context(self, sample: dict) -> dict[str, Any]:
         assay = sample.get("asp_id")
         if not assay:
             raise api_error(400, "Sample is missing the 'asp_id' field")
