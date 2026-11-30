@@ -155,6 +155,15 @@ describe("SampleDetail", () => {
     expect(screen.queryByText("Prefer a focused view?")).not.toBeInTheDocument()
   })
 
+  it("opens the stored overview for a findings link when the configuration is unavailable", () => {
+    mocks.analysisLayout = "classic"
+    mocks.context = { ...sampleContext(), overview_warning: "Gene list unavailable" }
+    renderWithRouter(<SampleDetail />, "/samples/DNA_001?tab=snvs")
+    expect(screen.getByText("Overview content")).toBeVisible()
+    expect(screen.queryByRole("tab", { name: "Findings" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: "Reports" })).not.toBeInTheDocument()
+  })
+
   it("opens Findings by default in the classic layout", () => {
     mocks.analysisLayout = "classic"
     renderWithRouter(<SampleDetail />, "/samples/DNA_001")

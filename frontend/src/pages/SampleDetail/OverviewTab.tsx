@@ -81,6 +81,11 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
 
   return (
     <div className="space-y-3">
+      {context?.overview_warning && (
+        <Surface as="section" variant="card" role="status" className="border-warn/35 p-3 text-sm">
+          <strong>Showing saved sample settings.</strong>{" "}{context.overview_warning}
+        </Surface>
+      )}
       {resolution?.used_base_configuration && (
         <Surface as="section" variant="card" className="flex items-start gap-2 border-warn/35 bg-card/95 p-3 text-sm">
           <appIcon.alertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
@@ -213,14 +218,14 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
       )}
 
       <div className="grid gap-3 xl:grid-cols-4">
-        <SampleGeneSettings sampleId={sampleId} sample={sample}>
+        {!context?.overview_warning && <SampleGeneSettings sampleId={sampleId} sample={sample}>
           {context?.aspc_update?.available && (
             <div className="mt-3 rounded-lg border border-primary/25 bg-primary/5 p-2">
               <p className="text-xs font-semibold">Newer assay configuration available: {context.aspc_update.latest_aspc_id}{context.aspc_update.latest_version ? ` v${context.aspc_update.latest_version}` : ""}</p>
               {hasPermission(access.data, "sample:edit:own") && <ConfigurationApplyButton sampleId={sampleId} pending={applyLatestAspc.isPending} apply={applyLatestAspc.mutateAsync} />}
             </div>
           )}
-        </SampleGeneSettings>
+        </SampleGeneSettings>}
 
         <SettingsCard title="Gene Filters" className="xl:col-span-2">
           <div className="divide-y divide-border/60">
