@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- Preserve strings, integers and floats in variant INFO panel-of-normals fields and `CLNACC`,
+  including accession strings with leading zeros.
 - Keep historical sample settings readable when a newer ASPC is incompatible,
   and preserve germline selections and assay-specific defaults during review.
 - Recheck assay eligibility and the selected ASPC inside the ingestion transaction.
