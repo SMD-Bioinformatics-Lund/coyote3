@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Dict, Literal, Optional
 
-from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, StrictFloat, StrictInt, field_validator, model_validator
 
 from coyote.contracts.schemas.base import (
     _DataDocBase,
@@ -64,19 +64,19 @@ class VariantInfoDoc(_DocBase):
     """
 
     variant_callers: list[str] = Field(default_factory=list)
-    PON_NUM_tnscope: str | None = None
-    PON_VAFS_tnscope: str | None = None
-    PON_NUM_vardict: str | None = None
-    PON_VAFS_vardict: str | None = None
-    PON_NUM_freebayes: str | None = None
-    PON_VAFS_freebayes: str | None = None
-    PON_FFPE_NUM_freebayes: str | None = None
-    PON_FFPE_VAFS_freebayes: str | None = None
-    PON_FFPE_NUM_vardict: str | None = None
-    PON_FFPE_VAFS_vardict: str | None = None
+    PON_NUM_tnscope: str | StrictInt | StrictFloat | None = None
+    PON_VAFS_tnscope: str | StrictInt | StrictFloat | None = None
+    PON_NUM_vardict: str | StrictInt | StrictFloat | None = None
+    PON_VAFS_vardict: str | StrictInt | StrictFloat | None = None
+    PON_NUM_freebayes: str | StrictInt | StrictFloat | None = None
+    PON_VAFS_freebayes: str | StrictInt | StrictFloat | None = None
+    PON_FFPE_NUM_freebayes: str | StrictInt | StrictFloat | None = None
+    PON_FFPE_VAFS_freebayes: str | StrictInt | StrictFloat | None = None
+    PON_FFPE_NUM_vardict: str | StrictInt | StrictFloat | None = None
+    PON_FFPE_VAFS_vardict: str | StrictInt | StrictFloat | None = None
     CLNSIG: str | None = None
     CLNREVSTAT: str | None = None
-    CLNACC: str | None = None
+    CLNACC: str | StrictInt | StrictFloat | None = None
     SCOUT_CUSTOM: str | None = None
     selected_CSQ: VariantCsqDoc
     selected_CSQ_criteria: str

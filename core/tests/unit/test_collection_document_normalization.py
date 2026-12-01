@@ -297,3 +297,17 @@ def test_annotation_structural_shapes_contain_only_applicable_fields(
     }
     for field in all_specific_fields - set(identity):
         assert field not in normalized
+
+
+@pytest.mark.parametrize("value", ["0.25,0.5", "00123", 0, 123, 0.25, None])
+def test_variant_info_preserves_legacy_scalar_types(value):
+    from coyote.contracts.schemas.dna import VariantInfoDoc
+
+    fields = {"PON_VAFS_vardict": value, "PON_FFPE_VAFS_freebayes": value, "CLNACC": value}
+    info = VariantInfoDoc(selected_CSQ={}, selected_CSQ_criteria="legacy", **fields).model_dump()
+    for key in fields:
+        if value is None:
+            assert key not in info
+        else:
+            assert type(info[key]) is type(value)
+            assert info[key] == value
