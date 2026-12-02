@@ -248,3 +248,27 @@ test("combined layout presents enabled finding sections on one page", async ({ p
   await page.getByRole("button", { name: "Expand finding filters" }).click()
   await expect(page.getByText("Fusion/Translocation Gene Lists")).toBeVisible()
 })
+
+test("classic filters reach the final Apply independently of the findings page", async ({ page }) => {
+  await installApiFixtures(page, dnaContext, "classic")
+  await page.goto("/samples/DNA_001?tab=findings")
+  await page.getByRole("button", { name: "Expand finding filters" }).click()
+
+  const main = page.getByRole("main")
+  const controls = page.getByRole("region", { name: "Filter controls" })
+  const lastApply = controls.getByRole("button", { name: "Apply", exact: true }).last()
+  const scrollRange = await main.evaluate(el => el.scrollHeight - el.clientHeight)
+  expect(scrollRange).toBeGreaterThan(1)
+
+  for (const position of [0, Math.floor(scrollRange / 2)]) {
+    await main.evaluate((el, top) => { el.scrollTop = top }, position)
+    await controls.evaluate(el => { el.scrollTop = 0 })
+    await expect(lastApply).not.toBeInViewport()
+    // Wheel over the panel padding, clear of individually scrollable option lists.
+    await controls.hover({ position: { x: 4, y: 4 } })
+    await page.mouse.wheel(0, 10000)
+    await expect(lastApply).toBeInViewport({ ratio: 1 })
+    await page.mouse.wheel(0, 500)
+    await expect.poll(() => main.evaluate(el => el.scrollTop)).toBe(position)
+  }
+})

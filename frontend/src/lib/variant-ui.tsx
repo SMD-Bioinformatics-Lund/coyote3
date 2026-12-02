@@ -58,7 +58,7 @@ export function FallbackTierBadge({ candidates = [] }: { candidates?: Array<{ cl
 export function TierBadge({ tier, className }: { tier: unknown; className?: string }) {
   const [position, setPosition] = useState<TooltipPosition | null>(null)
   const value = Number(tier)
-  if (!Number.isFinite(value) || value === 999) {
+  if (!Number.isFinite(value) || value === 0 || value === 999) {
     return <span className="text-muted-foreground">-</span>
   }
   const meta = tierMeta[value] || {

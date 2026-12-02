@@ -218,6 +218,11 @@ export function SampleDetailHero({ sample, context }: { sample: any; context: an
             <StatusBadge tone={sampleReported(sample) ? "info" : "warning"} appearanceClassName={sampleReported(sample) ? "badge-reported" : "badge-unreported"}>
               {sampleReported(sample) ? "Reported" : "Unreported"}
             </StatusBadge>
+            {sample?.legacy === true && (
+              <StatusBadge tone="neutral">
+                {sample.legacy_source ? `Migrated from ${sample.legacy_source}` : "Migrated"}
+              </StatusBadge>
+            )}
           </div>
         </div>
       }

@@ -14,7 +14,7 @@ import {
   sampleArtifactPresentation,
   sampleArtifactStatus,
 } from "@/lib/sample-artifact-ui"
-import { isGermlineOnly, sampleFilterSection, sampleReported } from "@/lib/sample-shape"
+import { isGermlineOnly, sampleDiagnosis, sampleFilterSection, sampleReported } from "@/lib/sample-shape"
 import { SampleGeneSettings, SettingsCard } from "@/pages/SampleDetail/SampleGeneSettings"
 import { invalidateSampleQueries } from "./sample-queries"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -23,6 +23,12 @@ import { ConfigurationApplyButton, type ConfigurationApplication } from "./Confi
 import { Link } from "react-router-dom"
 import { displayValue, fileItems, formatFileSize, formatPurityPercentage, overviewFilterGroups, reportItems } from "./overview-data"
 import { StatusPill } from "./OverviewStatusPill"
+
+function ffpeLabel(value: boolean | null | undefined) {
+  if (value === true) return "Yes"
+  if (value === false) return "No"
+  return "Not recorded"
+}
 
 export function OverviewTab({ sampleId, sample, context }: { sampleId: string; sample: any; context?: any }) {
   const queryClient = useQueryClient()
@@ -50,6 +56,11 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
   }
   const omics = String(sample?.asp_category || "").toLowerCase()
   const reports = reportItems(sample)
+  const diagnosis = context?.diagnosis_display_name || sampleDiagnosis(sample)
+  const version = String(sample?.pipeline_version ?? "").trim()
+  const pipelineVersion = version && !/^(?:unknown|not[ _-]provided)$/i.test(version)
+    ? ` (${/^v/i.test(version) ? version : `v${version}`})`
+    : ""
   const filterGroups = overviewFilterGroups(sample, context)
   const resolution = context?.assay_config?.aspc_resolution
   const databaseVersions = Object.entries(sample?.database_versions || {})
@@ -69,8 +80,9 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
     ] },
     { title: "Workflow", icon: appIcon.workflow, fields: [
       { label: "Assay", value: sample?.asp_id ? <StatusPill tone="blue">{sample.asp_id}</StatusPill> : null },
+      { label: "Diagnosis", value: diagnosis ? <StatusPill tone="blue">{diagnosis}</StatusPill> : "Not recorded" },
       { label: "Configuration", value: context?.assay_config?.aspc_id ? <StatusPill tone="blue">{context.assay_config.aspc_id}{context.assay_config.version ? ` v${context.assay_config.version}` : ""}</StatusPill> : null },
-      { label: "Pipeline", value: sample?.pipeline ? <StatusPill tone="blue">{sample.pipeline}{sample.pipeline_version ? ` v${sample.pipeline_version}` : ""}</StatusPill> : null },
+      { label: "Pipeline", value: sample?.pipeline ? <StatusPill tone="blue">{sample.pipeline}{pipelineVersion}</StatusPill> : null },
       { label: "Reporting", value: sampleReported(sample) ? <StatusPill tone="blue">Reported</StatusPill> : null },
     ] },
     { title: "Record history", icon: appIcon.userRound, fields: [
@@ -141,7 +153,7 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
                   ["Sequencing run", sample?.case?.sequencing_run, sample?.control?.sequencing_run],
                   ["Reads", sample?.case?.reads, sample?.control?.reads],
                   ["BAM", sample?.case?.bam, sample?.control?.bam],
-                  ["FFPE", sample?.case?.ffpe ? "Yes" : "No", sample?.control?.ffpe ? "Yes" : "No"],
+                  ["FFPE", ffpeLabel(sample?.case?.ffpe), ffpeLabel(sample?.control?.ffpe)],
                   ["Purity", formatPurityPercentage(sample?.case?.purity), formatPurityPercentage(sample?.control?.purity)],
                 ].map(([label, caseValue, controlValue]) => (
                   <TableRow key={String(label)}>

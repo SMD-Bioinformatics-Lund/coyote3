@@ -46,6 +46,7 @@ describe("SampleDetailHero", () => {
     expect(screen.getByText("Paired")).toBeVisible()
     expect(screen.getByText("ready")).toBeVisible()
     expect(screen.getByText("Unreported")).toBeVisible()
+    expect(screen.queryByText(/^Migrated/)).not.toBeInTheDocument()
     expect(screen.getByText("MSI (Single):")).toBeVisible()
     expect(screen.getByText("0.12%")).toBeVisible()
     expect(screen.getByText("HRD:")).toBeVisible()
@@ -56,6 +57,15 @@ describe("SampleDetailHero", () => {
 
     await user.hover(screen.getByText("MSI (Single):"))
     expect(screen.getByText("Total: 100; Somatic: 12")).toBeVisible()
+  })
+
+  it.each([
+    ["v2", "Migrated from v2"],
+    ["v3", "Migrated from v3"],
+    [null, "Migrated"],
+  ] as const)("labels a migrated sample with recorded source %s", (source, label) => {
+    renderWithRouter(<SampleDetailHero sample={{ ...sample, legacy: true, legacy_source: source }} context={{}} />)
+    expect(screen.getByText(label)).toBeVisible()
   })
 
   it("does not create optional metric badges when the sample has no metric data", () => {

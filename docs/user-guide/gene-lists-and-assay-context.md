@@ -45,7 +45,7 @@ The filters sidebar and **Sample Gene Settings** on **Overview** show when a new
 active configuration revision is available. For example, if the sample uses a panel list
 at v1 and the list editor saves v2, the sample continues using v1 until updated.
 
-Choose **Review configuration update** to see the old and new revisions, genes
+Choose **Update configuration** to see the old and new revisions, genes
 added or removed from selected lists and changes to filter values. If a historical
 release lacks gene membership, the preview identifies that gap. Compatible sample
 overrides are retained by default. Review any unavailable selections, or choose

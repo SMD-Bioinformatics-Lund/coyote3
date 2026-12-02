@@ -20,8 +20,8 @@ type TranscriptTagMeta = {
 
 const TRANSCRIPT_TAGS: Record<string, TranscriptTagMeta> = {
   ncbi_mane_plus_clinical: {
-    label: "NCBI MANE Plus Clinical",
-    short: "NCBI MANE+",
+    label: "RefSeq MANE Plus Clinical",
+    short: "RefSeq MANE+",
     description: "HGNC marks this RefSeq transcript as MANE Plus Clinical for clinically relevant reporting contexts.",
     severity: "success",
   },
@@ -32,8 +32,8 @@ const TRANSCRIPT_TAGS: Record<string, TranscriptTagMeta> = {
     severity: "success",
   },
   ncbi_mane_select: {
-    label: "NCBI MANE Select",
-    short: "NCBI MANE",
+    label: "RefSeq MANE Select",
+    short: "RefSeq MANE",
     description: "HGNC maps this transcript to the RefSeq MANE Select transcript for the gene.",
     severity: "info",
   },
@@ -148,7 +148,8 @@ export function TranscriptConsequencesTable({
           className: "min-w-80",
           render: (row) => <ConsequenceBadges value={row.Consequence} translations={consequenceTranslations} compact={false} wide />,
         },
-        { key: "exon", header: "Exon/Intron", render: (row) => String(row.EXON || row.INTRON || "-") },
+        { key: "exon", header: "Exon", render: (row) => String(row.EXON || "-") },
+        { key: "intron", header: "Intron", render: (row) => String(row.INTRON || "-") },
         { key: "impact", header: "Impact", render: (row) => <ImpactBadge value={row.IMPACT} /> },
         { key: "tier", header: "Tier", render: (row) => <TierBadge tier={row.tier} /> },
         {

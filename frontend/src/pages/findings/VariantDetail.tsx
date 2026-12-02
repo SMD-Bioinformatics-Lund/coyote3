@@ -40,7 +40,7 @@ import { CallerBadges, ConsequenceBadges, FilterFlagBadges, ImpactBadge, Predict
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
-import { clinicalSig, maximumVaf, ponRows, variantLocation } from "./variant-detail-presentation"
+import { caseVaf, clinicalSig, ponRows, variantLocation } from "./variant-detail-presentation"
 import { VariantEvidencePanel } from "./VariantEvidencePanel"
 
 export function VariantDetail() {
@@ -97,6 +97,7 @@ export function VariantDetail() {
 
   const { variant, sample, latest_classification } = data
   const genotypes: { type?: string; sample?: string; GT?: string; AF?: number; VD?: number; DP?: number }[] = variant?.GT || []
+  const vaf = caseVaf(genotypes)
   const sampleRouteKey = sampleUrlKey(sample, id)
   const sampleHref = sampleDetailTabPath(sample, id, "snvs")
   const previousSampleHref = typeof location.state === "object" && location.state && "from" in location.state
@@ -105,12 +106,7 @@ export function VariantDetail() {
   const csq = variant?.INFO?.selected_CSQ || {}
   const displayGene = csq.display_symbol || csq.SYMBOL
   const resolvedGene = csq.SYMBOL
-  const alternateTranscripts = Array.isArray(data?.transcripts) ? data.transcripts : []
   const selectedFeature = String(csq?.Feature || "").trim()
-  const transcripts = [
-    ...(csq && Object.keys(csq).length ? [csq] : []),
-    ...alternateTranscripts.filter((row: any) => String(row?.Feature || "").trim() !== selectedFeature),
-  ]
   const callers = variant?.INFO?.variant_callers || variant?.callers || []
 
   const titleVariantId = csq.HGVSp && csq.HGVSp !== "-" ? csq.HGVSp : (csq.HGVSc || variant?.ALT?.[0] || "")
@@ -138,11 +134,12 @@ export function VariantDetail() {
             onUpdate={() => refetch()}
           />
         }
-        statLabel="Max VAF"
-        statValue={maximumVaf(variant?.GT)}
+        statLabel="VAF"
+        statValue={vaf}
       />
 
       <FindingMainGrid
+        className="xl:grid-cols-[minmax(0,1fr)_27rem]"
         main={
           <>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -168,8 +165,10 @@ export function VariantDetail() {
                 <DetailField label="Filter flags"><FilterFlagBadges value={variant?.FILTER} metadata={filterFlagMetadata} analysis="snv" callers={callers} /></DetailField>
                 <DetailField label="cDNA"><ExpandableText text={csq.HGVSc || "-"} maxLength={24} /></DetailField>
                 <DetailField label="Protein"><ExpandableText text={csq.HGVSp || "-"} maxLength={24} /></DetailField>
-                <DetailField label="Exon / Intron">{csq.EXON || csq.INTRON || "-"}</DetailField>
+                <DetailField label="Exon">{csq.EXON || "-"}</DetailField>
+                <DetailField label="Intron">{csq.INTRON || "-"}</DetailField>
                 <DetailField label="Indel size">{variant?.INFO?.SVLEN || variant?.indel_size || "-"}</DetailField>
+                <DetailField label="VAF">{vaf}</DetailField>
                 {genotypes.map((gt, index) => <DetailField key={index} label={`${gt.type || gt.sample || "Sample"} frequency (alt / depth)`}>
                   {percentValue(gt.AF, 1)} ({displayValue(gt.VD)} / {displayValue(gt.DP)})
                 </DetailField>)}
@@ -200,12 +199,17 @@ export function VariantDetail() {
 
             <DetailCard title="Panel Of Normals Evidence" tone="info">
               <DetailDataTable
-                rows={ponRows(data.pon) || []}
+                rows={ponRows(data.pon)}
+                tableLayout="fixed"
                 empty="No panel-of-normals evidence available."
                 columns={[
-                  { key: "caller", header: "Tool", render: (row: any) => row.caller || "-" },
-                  { key: "detected", header: "Num (freq)", render: (row) => row.detected },
-                  { key: "frequencies", header: "Latest 20 frequencies", render: (row) => row.frequencies },
+                  { key: "caller", header: "Tool", className: "w-1/5 [overflow-wrap:anywhere]", render: (row) => row.caller },
+                  { key: "detected", header: "Count (frequency %)", className: "w-1/4", render: (row) => row.detected },
+                  { key: "frequencies", header: "Latest 20 frequencies (%)", render: (row) => row.frequencies.length ? (
+                    <div className="flex flex-wrap gap-1">
+                      {row.frequencies.map((frequency, index) => <EvidenceBadge key={index}>{frequency}</EvidenceBadge>)}
+                    </div>
+                  ) : "-" },
                 ]}
               />
             </DetailCard>
@@ -215,7 +219,7 @@ export function VariantDetail() {
             <DetailCard title="Transcript Consequences">
               <div className="mb-2"><VepVersionBadge version={sample?.database_versions?.vep} /></div>
               <TranscriptConsequencesTable
-                rows={transcripts}
+                rows={data.transcripts}
                 selectedFeature={selectedFeature}
                 consequenceTranslations={data.vep_conseq_translations}
                 selecting={transcriptSelection.isPending}
@@ -319,6 +323,7 @@ export function VariantDetail() {
             <DetailCard title="Seen In Other Samples" tone="info">
               <DetailDataTable
                 rows={data.in_other_samples || data.in_other || []}
+                tableLayout="fixed"
                 empty="No matching variants found in other samples."
                 columns={[
                   {
@@ -327,15 +332,15 @@ export function VariantDetail() {
                     render: (row: any) => {
                       const sampleName = row.sample_name || row.sample || row.SAMPLE || row.name
                       return sampleName ? (
-                        <Link to={sampleDetailPath(row, sampleName)} className="link-text">
+                        <Link to={sampleDetailPath(row, sampleName)} className="link-text [overflow-wrap:anywhere]">
                           {sampleName}
                         </Link>
                       ) : "-"
                     },
                   },
-                  { key: "assay_group", header: "Assay group", render: (row: any) => row.assay_group || "-" },
-                  { key: "vaf", header: "VAF", render: (row: any) => <span className="type-allele-frequency">{percentValue(row.vaf, 1)}</span> },
-                  { key: "tier", header: "Tier", render: (row: any) => <TierBadge tier={row.classification?.class ?? row.class ?? row.tier} /> },
+                  { key: "assay_group", header: "Assay group", className: "w-[22%] [overflow-wrap:anywhere]", render: (row: any) => row.assay_group || "-" },
+                  { key: "vaf", header: "VAF", className: "w-16 whitespace-nowrap", render: (row: any) => <span className="type-allele-frequency">{percentValue(row.vaf, 1)}</span> },
+                  { key: "tier", header: "Tier", className: "w-12", render: (row: any) => <TierBadge tier={row.classification?.class ?? row.class ?? row.tier} /> },
                 ]}
               />
             </DetailCard>

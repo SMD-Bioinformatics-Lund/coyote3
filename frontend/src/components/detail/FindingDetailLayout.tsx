@@ -232,12 +232,14 @@ export function FindingCallerMeta({ children }: { children: ReactNode }) {
 export function FindingMainGrid({
   main,
   aside,
+  className,
 }: {
   main: ReactNode
   aside?: ReactNode
+  className?: string
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className={cn("grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_23rem]", className)}>
       <div className="min-w-0 space-y-3">{main}</div>
       {aside && <aside className="min-w-0 space-y-3">{aside}</aside>}
     </div>

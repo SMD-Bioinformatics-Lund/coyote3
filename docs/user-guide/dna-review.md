@@ -115,11 +115,11 @@ The variant detail page arranges decision-making cards around the finding.
 | Add comment or annotation | Markdown editor with explicit preview. |
 | Sample comments | Comments attached to this sample/finding context. |
 | Global annotations | Reusable annotations for the same finding across samples. Clicking an annotation can use it as a draft. |
-| Variant identity | Coordinate, class, transcript, HGVS, gene/HGNC context, and selected consequence. |
+| Variant identity | Coordinate, class, transcript, HGVS, gene/HGNC context, selected consequence, exon and intron. VAF shows the case allele frequency here and in the header. |
 | Genotype/evidence | Case/control VAF, depth, and caller evidence. |
-| Transcript consequences | Selected and alternate transcript rows with consequence, impact, and the newest tier assigned to that exact transcript in the current assay scope. |
+| Transcript consequences | Selected and alternate transcripts show consequence, impact and the newest tier for the exact transcript in the current assay scope. RefSeq and Ensembl MANE badges identify matches to the current HGNC reference. |
 | Prediction and clinical signals | SIFT, PolyPhen, population frequency, germline risk, or other configured signals. |
-| PON evidence | Separate panel-of-normals rows per tool/source. |
+| PON evidence | Each tool has a row with the detection count and up to 20 recent frequencies. Each frequency badge is a percentage. |
 | Knowledgebase | Default-expanded responsive sections for COSMIC, CIViC, BRCA Exchange, IARC TP53, HPA, OncoKB, and ClinPGx where applicable. One search filters all loaded sections, and long tables show 10 rows before explicit expansion. |
 | Seen in other samples | Other samples with the same genomic finding, including assay group, case VAF, and the newest tier in that sample's assay scope. |
 

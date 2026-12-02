@@ -24,7 +24,7 @@ interface FiltersSidebarProps {
   activeTab?: string
   intent?: "somatic" | "germline"
   inline?: boolean
-  embedded?: boolean
+  sectionHeading?: string
   showConfigurationUpdate?: boolean
   collapsedLabel?: string
   editor?: ReturnType<typeof useDocumentEditor>
@@ -272,7 +272,7 @@ export function FiltersSidebar({
   activeTab = "overview",
   intent = "somatic",
   inline = false,
-  embedded = false,
+  sectionHeading,
   showConfigurationUpdate = true,
   collapsedLabel,
   editor: sharedEditor,
@@ -385,12 +385,15 @@ export function FiltersSidebar({
     )
   }
 
+  const Panel = sectionHeading ? "section" : "aside"
   return (
-    <aside className={`flex ${inline ? "w-full" : "h-full w-60 shrink-0"} flex-col overflow-hidden rounded-lg border border-primary/10 bg-card/95 shadow-sm`}>
-      <div className="flex items-center justify-between border-b border-primary/10 bg-gradient-to-r from-dna/10 via-card/80 to-rna/10 px-3 py-2">
+    <Panel aria-label={sectionHeading} className={sectionHeading
+      ? "space-y-2 border-b border-border pb-3 last:border-0 last:pb-0"
+      : `flex ${inline ? "w-full" : "h-full w-60 shrink-0"} flex-col overflow-hidden rounded-lg border border-primary/10 bg-card/95 shadow-sm`}>
+      <div className={sectionHeading ? undefined : "flex items-center justify-between border-b border-primary/10 bg-gradient-to-r from-dna/10 via-card/80 to-rna/10 px-3 py-2"}>
         <div>
-          <h3 className="text-sm font-semibold">Filters</h3>
-          <p className="type-label font-semibold uppercase tracking-wider text-muted-foreground">{filterLabel}</p>
+          <h3 className="text-sm font-semibold">{sectionHeading || "Filters"}</h3>
+          {!sectionHeading && <p className="type-label font-semibold uppercase tracking-wider text-muted-foreground">{filterLabel}</p>}
           {context?.aspc_update?.current_aspc_id && (
             <p className="mt-0.5 type-label text-muted-foreground">
               Configuration: <span className="font-semibold text-foreground">{context.aspc_update.current_aspc_id}</span>
@@ -406,7 +409,9 @@ export function FiltersSidebar({
       </div>
 
       {!sharedEditor && <DocumentEditorNotice editor={documentEditor} />}
-      <fieldset disabled={!canEdit} className={`${inline && !embedded ? "max-h-[34rem]" : "flex-1"} min-w-0 space-y-3 overflow-y-auto p-2.5 scrollbar-thin scrollbar-thumb-border`}>
+      <fieldset disabled={!canEdit} className={sectionHeading
+        ? "min-w-0 space-y-2"
+        : `${inline ? "max-h-[34rem]" : "flex-1"} min-w-0 space-y-3 overflow-y-auto p-2.5 scrollbar-thin scrollbar-thumb-border`}>
         {showConfigurationUpdate && context?.aspc_update?.available && (
           <section className="rounded-lg border border-primary/25 bg-primary/5 p-2.5">
             <p className="text-xs font-semibold text-foreground">A newer assay configuration is available.</p>
@@ -541,7 +546,7 @@ export function FiltersSidebar({
         )}
       </fieldset>
 
-      <div className="flex gap-2 border-t border-primary/10 bg-muted/25 p-2.5">
+      <div className={sectionHeading ? "flex gap-2" : "flex gap-2 border-t border-primary/10 bg-muted/25 p-2.5"}>
         <button
           onClick={() => resetFilters.mutate()}
           disabled={!canEdit || resetFilters.isPending || updateFilters.isPending}
@@ -559,6 +564,6 @@ export function FiltersSidebar({
           Apply
         </button>
       </div>
-    </aside>
+    </Panel>
   )
 }

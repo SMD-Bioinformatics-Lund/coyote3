@@ -153,7 +153,7 @@ describe("FiltersSidebar", () => {
     await expand(user)
 
     expect(screen.getByText(/Configuration:/)).toHaveTextContent("hema_gmsv1_hem_production v2")
-    await user.click(screen.getByRole("button", { name: "Review configuration update" }))
+    await user.click(screen.getByRole("button", { name: "Update configuration" }))
     const apply = await screen.findByRole("button", { name: "Apply configuration" })
     expect(await screen.findByText("Added genes: TP53")).toBeVisible()
     expect(screen.getByText("Removed genes: FLT3")).toBeVisible()

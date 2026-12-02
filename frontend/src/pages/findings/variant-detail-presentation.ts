@@ -6,18 +6,19 @@ import {
 } from "@/components/detail/VariantKnowledgebase"
 import { displayValue } from "@/lib/detail-formatters"
 
-export function maximumVaf(genotypes: unknown): string {
-  if (!Array.isArray(genotypes)) return "-"
-  const frequencies = genotypes.flatMap((genotype: unknown) => {
-    if (!genotype || typeof genotype !== "object" || !("AF" in genotype)) return []
-    const value = genotype.AF
-    return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
-      ? [value]
-      : []
-  })
-  return frequencies.length ? `${(Math.max(...frequencies) * 100).toFixed(1)}%` : "-"
+function frequencyPercent(value: unknown): string {
+  if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return "-"
+  const fraction = Number(value)
+  return Number.isFinite(fraction) && fraction >= 0 && fraction <= 1
+    ? (fraction * 100).toFixed(1)
+    : "-"
 }
 
+export function caseVaf(genotypes: { type?: string; AF?: unknown }[]): string {
+  const specimen = genotypes.find((gt) => gt.type === "case")
+  const percent = frequencyPercent(specimen?.AF)
+  return percent === "-" ? "-" : `${percent}%`
+}
 
 export function variantLocation(variant: any) {
   if (!variant) return "-"
@@ -39,19 +40,11 @@ export function ponRows(value: unknown) {
       const num = displayValue(evidence.NUM)
       const ratio = /^(\d+)\s*\/\s*(\d+)$/.exec(num)
       const detected = ratio && Number(ratio[2]) > 0 && Number(ratio[1]) <= Number(ratio[2])
-        ? `${num} (${(100 * Number(ratio[1]) / Number(ratio[2])).toFixed(1)}%)`
+        ? `${num} (${(100 * Number(ratio[1]) / Number(ratio[2])).toFixed(1)})`
         : num
-      const values = (Array.isArray(evidence.VAFS) ? evidence.VAFS : String(evidence.VAFS ?? "").split(","))
-        .map((value) => String(value).trim())
-        .filter(Boolean)
-        .slice(-20)
-        .map((value) => {
-          const frequency = Number(value)
-          return Number.isFinite(frequency) && frequency >= 0 && frequency <= 1
-            ? `${(100 * frequency).toFixed(1)}%`
-            : "-"
-        })
-      return [{ caller, detected, frequencies: values.join(", ") || "-" }]
+      const raw = evidence.VAFS
+      const values = Array.isArray(raw) ? raw : String(raw ?? "").split(",").filter((item) => item.trim())
+      return [{ caller, detected, frequencies: values.slice(-20).map(frequencyPercent) }]
     })
 }
 

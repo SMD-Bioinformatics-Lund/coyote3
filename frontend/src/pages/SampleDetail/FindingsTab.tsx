@@ -67,6 +67,27 @@ function FindingPanel({
   )
 }
 
+/** Fit the sticky panel below the sample header and above the application footer. */
+function fitClassicFilters(panel: HTMLElement | null) {
+  const viewport = panel?.closest("main")
+  if (!panel || !viewport) return
+
+  const measure = () => {
+    const bounds = viewport.getBoundingClientRect()
+    const top = Math.max(bounds.top, panel.getBoundingClientRect().top)
+    panel.style.maxHeight = `calc(${Math.max(0, bounds.bottom - top)}px - 0.75rem)`
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(viewport)
+  if (viewport.firstElementChild) observer.observe(viewport.firstElementChild)
+  viewport.addEventListener("scroll", measure, { passive: true })
+  return () => {
+    observer.disconnect()
+    viewport.removeEventListener("scroll", measure)
+  }
+}
+
 export function ClassicAnalysisFiltersSidebar({
   sampleId,
   sample,
@@ -86,7 +107,7 @@ export function ClassicAnalysisFiltersSidebar({
 
   if (isCollapsed) {
     return (
-      <div className="sticky top-3 max-h-[calc(100dvh-2rem)]" aria-label="All finding filters">
+      <div className="sticky top-3" aria-label="All finding filters">
         <CollapsedFiltersRail
           label="Finding filters"
           onExpand={() => setIsCollapsed(false)}
@@ -97,13 +118,10 @@ export function ClassicAnalysisFiltersSidebar({
   }
 
   return (
-    <aside aria-label="All finding filters" className="sticky top-3 flex max-h-[calc(100dvh-2rem)] w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+    <aside ref={fitClassicFilters} aria-label="All finding filters" className="sticky top-3 flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5">
         <icon.filter className="h-4 w-4 text-primary" />
-        <div>
-          <h2 className="type-card-title">Finding filters</h2>
-          <p className="type-meta text-muted-foreground">All enabled analysis filters</p>
-        </div>
+        <h2 className="type-card-title">Finding filters</h2>
         <button
           type="button"
           onClick={() => setIsCollapsed(true)}
@@ -114,13 +132,13 @@ export function ClassicAnalysisFiltersSidebar({
           <icon.chevronLeft className="h-4 w-4" />
         </button>
       </div>
-      <div className="min-h-0 space-y-3 overflow-y-auto p-2.5 scrollbar-thin scrollbar-thumb-border">
+      <div role="region" aria-label="Filter controls" tabIndex={0} className="min-h-0 space-y-3 overflow-y-auto overscroll-y-contain p-2.5 scrollbar-thin scrollbar-thumb-border">
         <DocumentEditorNotice editor={documentEditor} />
         {filterableSections.map((section, index) => (
           <FiltersSidebar
             key={section.id}
             inline
-            embedded
+            sectionHeading={section.label}
             showConfigurationUpdate={index === 0}
             sampleId={sampleId}
             sample={sample}

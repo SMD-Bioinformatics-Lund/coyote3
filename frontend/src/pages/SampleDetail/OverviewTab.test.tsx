@@ -147,6 +147,8 @@ describe("sample overview presentation", () => {
 
     expect(screen.getByText("Base configuration in use.")).toBeVisible()
     expect(screen.getByText("mpn")).toBeVisible()
+    const workflow = within(screen.getByRole("region", { name: "Workflow" }))
+    expect(workflow.getByText("Not recorded")).toBeVisible()
     expect(screen.getByText("VCF")).toBeVisible()
     expect(screen.getByText("2.0 KB")).toBeVisible()
     expect(screen.getByText("Not available")).toBeVisible()
@@ -162,9 +164,10 @@ describe("sample overview presentation", () => {
     wrapper(
       <OverviewTab
         sampleId="CASE_001"
-        sample={sample}
+        sample={{ ...sample, diagnosis_id: "mpn" }}
         context={{
           ...context,
+          diagnosis_display_name: "Myeloproliferative Neoplasm",
           assay_config: { aspc_id: "hema_gmsv1_base_production", version: 1 },
           aspc_update: {
             available: true,
@@ -176,10 +179,26 @@ describe("sample overview presentation", () => {
     )
 
     const workflow = within(screen.getByRole("region", { name: "Workflow" }))
+    expect(workflow.getByText("Diagnosis")).toBeVisible()
+    expect(workflow.getByText("Myeloproliferative Neoplasm")).toBeVisible()
+    expect(workflow.getByText("SomaticPanelPipeline (v3.2.0)")).toBeVisible()
     expect(workflow.getByText("Configuration")).toBeVisible()
     expect(workflow.getByText("hema_gmsv1_base_production v1")).toBeVisible()
     expect(screen.getByText(/Newer assay configuration available: hema_gmsv1_base_production v2/)).toBeVisible()
-    expect(await screen.findByRole("button", { name: "Review configuration update" })).toBeVisible()
+    expect(await screen.findByRole("button", { name: "Update configuration" })).toBeVisible()
+  })
+
+  it.each([
+    [null, "SomaticPanelPipeline"],
+    ["  ", "SomaticPanelPipeline"],
+    ["unknown", "SomaticPanelPipeline"],
+    ["v3.2.0", "SomaticPanelPipeline (v3.2.0)"],
+  ] as const)("shows the saved metadata when the pipeline version is %s", (pipeline_version, label) => {
+    wrapper(<OverviewTab sampleId="CASE_001" sample={{ ...sample, diagnosis_id: "unregistered", pipeline_version }}
+      context={{ overview_warning: "Configuration unavailable" }} />)
+    const workflow = within(screen.getByRole("region", { name: "Workflow" }))
+    expect(workflow.getByText(label)).toBeVisible()
+    expect(workflow.getByText("unregistered")).toBeVisible()
   })
 
   it("marks database versions as unrecorded when every value is missing", () => {
@@ -230,6 +249,15 @@ describe("sample overview presentation", () => {
     expect(within(table).getByText("CLARITY_CASE")).toBeVisible()
     expect(within(table).getByText("CLARITY_CONTROL")).toBeVisible()
     expect(within(table).getByText("72%")).toBeVisible()
+  })
+
+  it("distinguishes unknown FFPE status from a recorded negative", () => {
+    wrapper(<OverviewTab sampleId="CASE_001" sample={{
+      ...sample, case: { ...sample.case, ffpe: null },
+    }} context={context} />)
+    const cells = within(screen.getByRole("row", { name: /FFPE/ })).getAllByRole("cell")
+    expect(cells[0]).toHaveTextContent("Not recorded")
+    expect(cells[1]).toHaveTextContent("No")
   })
 
   it("links saved reports to their view and download endpoints", () => {

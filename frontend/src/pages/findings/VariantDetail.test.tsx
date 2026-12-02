@@ -75,6 +75,12 @@ const detailPayload = {
   },
   transcripts: [
     {
+      Feature: "NM_003016.4",
+      SYMBOL: "SRSF2",
+      EXON: "1/2",
+      transcript_tags: ["ncbi_mane_plus_clinical"],
+    },
+    {
       Feature: "ENST00000359995",
       SYMBOL: "SRSF2",
       HGVSc: "ENST00000359995:c.265A>G",
@@ -98,8 +104,9 @@ const detailPayload = {
       vaf: 0.085,
       tier: 2,
     },
+    { sample_name: "UNTIERED_CASE", assay_group: "solid", vaf: 0, tier: null },
   ],
-  pon: [],
+  pon: { freebayes: { NUM: "2/5", VAFS: "0,0.2,0" } },
   civic: [{
     variant: "SRSF2 M89V",
     variant_types: ["Missense Mutation"],
@@ -190,6 +197,9 @@ describe("VariantDetail", () => {
     expect(screen.getAllByText("17:76736896 T>C").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText("Latest tier 2")).toBeVisible()
     const identity = within(screen.getByText("Variant Identity").closest("section")!)
+    expect(identity.getByText("VAF").parentElement).toHaveTextContent("12.3%")
+    expect(identity.getByText("Exon").parentElement).toHaveTextContent("1/2")
+    expect(identity.getByText("Intron").parentElement).toHaveTextContent("-")
     expect(identity.getByText("12.3% (123 / 1000)")).toBeVisible()
     expect(identity.getByText("0.0% (0 / 200)")).toBeVisible()
     const genotype = within(screen.getByText("Sample Genotype").closest("section")!)
@@ -207,6 +217,18 @@ describe("VariantDetail", () => {
     expect(screen.getByText("hematology")).toBeVisible()
     expect(within(otherSampleRow).getByText("8.5%")).toBeVisible()
     expect(within(otherSampleRow).getByText("2")).toBeVisible()
+    const untiered = within(screen.getByText("UNTIERED_CASE").closest("tr")!)
+    expect(untiered.getByRole("cell", { name: "-" })).toBeVisible()
+    expect(untiered.getByText("0.0%")).toBeVisible()
+    const primaryRow = within(screen.getByText("Primary").closest("tr")!)
+    expect(primaryRow.getByLabelText("RefSeq MANE Plus Clinical")).toBeVisible()
+    expect(primaryRow.queryByRole("button", { name: "Use transcript" })).toBeNull()
+    expect(within(screen.getByText("ENST00000359995").closest("tr")!).getByLabelText("Ensembl MANE Select")).toBeVisible()
+    const pon = within(screen.getByText("Panel Of Normals Evidence").closest("section")!)
+    expect(pon.getByRole("columnheader", { name: "Latest 20 frequencies (%)" })).toBeVisible()
+    const observations = within(pon.getByText("20.0").closest("td")!)
+    expect(observations.getAllByText("0.0")).toHaveLength(2)
+    expect(pon.getByText("2/5 (40.0)")).toBeVisible()
     expect(within(screen.getByText("ENST00000359995").closest("tr")!).getByText("3")).toBeVisible()
     expect(screen.queryByText("hema_gmsv1")).not.toBeInTheDocument()
     expect(screen.getByRole("img", { name: "CIViC logo" })).toBeVisible()
