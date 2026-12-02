@@ -2,6 +2,8 @@
 
 import re
 from base64 import b64encode
+from contextlib import closing
+from importlib.metadata import version as package_version
 from importlib.resources import files
 from pathlib import Path
 from xml.etree import ElementTree
@@ -10,21 +12,19 @@ import pytest
 from api_test_support.report_context import context
 from coyote.application.reporting.pdf_resources import ReportResourceFetcher
 from coyote.application.reporting.report_renderer import render_pdf_bytes, render_report_html
+from coyote.version import __version__
 from coyote_api.presentation.reports import branding
 from weasyprint import HTML
 from weasyprint.formatting_structure.boxes import ReplacedBox, TextBox
 
 
-def test_bundled_branding_contains_both_embedded_vector_logos():
+def test_bundled_branding_embeds_printable_wordmark_and_center_logo():
     logos = branding.load_report_branding({})
     assert set(logos) == {"coyote_logo", "center_logo"}
-    for url in logos.values():
-        assert url.startswith("data:image/svg+xml;base64,")
-        resource = ReportResourceFetcher()(url)
-        try:
-            assert ElementTree.fromstring(resource.read()).tag == "{http://www.w3.org/2000/svg}svg"
-        finally:
-            resource.close()
+    with closing(ReportResourceFetcher()(logos["coyote_logo"])) as resource:
+        assert resource.read(8) == b"\x89PNG\r\n\x1a\n"
+    with closing(ReportResourceFetcher()(logos["center_logo"])) as resource:
+        assert ElementTree.fromstring(resource.read()).tag == "{http://www.w3.org/2000/svg}svg"
 
 
 def test_center_can_select_a_local_logo_or_omit_it(tmp_path, monkeypatch):
@@ -79,6 +79,8 @@ def test_accreditation_is_printed_only_for_true_in_the_applied_assay(
     )
     assert ('<img class="accreditation"' in html) is (accredited is True)
     document = HTML(string=html).render()
+    renderer_version = package_version("smd-reports")
+    expected_footer = f"Coyote3 {analyte.upper()} v{__version__} | smd-reports v{renderer_version}"
     for index, page in enumerate(document.pages, 1):
         boxes = list(page._page_box.descendants())
         logos = [
@@ -94,7 +96,7 @@ def test_accreditation_is_printed_only_for_true_in_the_applied_assay(
         assert ("SYNTHETIC_CASE" if analyte == "dna" else inputs["sample"]["name"]) in text
         assert f"Sida {index} av {len(document.pages)}" in text
         # The installed package owns the template identity independently of app branding.
-        assert f"Coyote3 {analyte.upper()} · Template 0.5.3" in text
+        assert expected_footer in text
         version = next(
             box
             for box in boxes
@@ -161,14 +163,20 @@ def test_modern_header_embeds_both_logos_and_renders_metadata_cards_and_pdf(temp
             "genes_covered_in_panel": {},
         },
     )
-    assert html.count('src="data:image/svg+xml;base64,') == 4
+    assert html.count('src="data:image/svg+xml;base64,') == 2  # Center logo, screen and print.
     assert 'class="report-metadata"' in html and '<table class="report-patient-table"' in html
     assert ("SYNTHETIC_CASE" if analyte == "dna" else "SYNTHETIC_REPORT") in html
     assert "SYNTHETIC CENTER" in html
     assert "Synthetic reviewer" in html
-    wordmark = HTML(string=html).etree_element.find('.//strong[@class="application-name"]')
-    assert "".join(wordmark.itertext()) == "Coyote4"
-    document = HTML(string=html).render()
+    report = HTML(string=html)
+    for header_class in ("report-screen-brand", "report-page-header"):
+        product = report.etree_element.find(
+            f'.//div[@class="{header_class}"]//div[@class="report-product-brand"]'
+        )
+        (wordmark,) = product.findall(".//img")
+        assert wordmark.get("alt") == "Coyote4"
+        assert not "".join(product.itertext()).strip()
+    document = report.render()
     assert len(document.pages) == 3  # Results, isolated conclusion, and analysis description.
     first_page = document.pages[0]._page_box
     center = next(
@@ -182,13 +190,13 @@ def test_modern_header_embeds_both_logos_and_renders_metadata_cards_and_pdf(temp
         for box in first_page.descendants()
         if isinstance(box, ReplacedBox) and box.element.get("class") == "report-application-logo"
     )
-    title = next(
-        box
-        for box in first_page.descendants()
-        if box.element is not None and box.element.get("class") == "application-name"
-    )
     assert logo.height == pytest.approx(coyote.height)
-    assert 0 <= title.position_x - (coyote.border_box_x() + coyote.width) <= 12
+    _, _, aspect_ratio = coyote.replacement.get_intrinsic_size(
+        coyote.style["image_resolution"], coyote.style["font_size"]
+    )
+    # The wide wordmark must be able to fill the header height without clipping.
+    assert coyote.style["object_fit"] == "contain"
+    assert coyote.width >= coyote.height * aspect_ratio - 1
     center_name = [box for box in center.descendants() if isinstance(box, TextBox)]
     assert logo.border_box_x() + logo.width == pytest.approx(
         first_page.content_box_x() + first_page.width, abs=1

@@ -154,6 +154,7 @@ class ReportDocumentBuilder:
         config = document.config
         sections = document.sections
         branding = document.context.get("branding") or {}
+        application_logo = branding.get("coyote_logo")
         for key in ("coyote_logo", "center_logo", "accreditation_logo"):
             if branding.get(key) and not branding[key].startswith("data:image/"):
                 raise ValueError("Report artwork must already be embedded")
@@ -171,14 +172,17 @@ class ReportDocumentBuilder:
             "report": self.metadata,
             "layout": {"metadata_heading": "Patient/Analysinformation", "document_label": ""},
             "branding": {
-                "application_name": "Coyote",
-                "application_suffix": "4",
+                # The preset uses name + suffix for image alt text and prints a
+                # separate wordmark only when application_name is nonempty.
+                "application_name": "" if application_logo else "Coyote",
+                "application_suffix": "Coyote4" if application_logo else "4",
                 "organization": branding.get("center_name")
                 or context.get("organization_name")
                 or "",
                 "department": branding.get("center_department", ""),
                 "address": branding.get("center_address", ""),
-                "application_logo": branding.get("coyote_logo"),
+                "application_logo": application_logo,
+                "application_logo_width_mm": 25,
                 "center_logo": branding.get("center_logo"),
                 "accreditation_logo": branding.get("accreditation_logo")
                 if context.get("assay_accredited") is True
