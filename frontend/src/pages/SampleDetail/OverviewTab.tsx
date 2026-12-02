@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { FiltersSidebar } from "./FiltersSidebar"
 import { MissingMetadataCell } from "./MissingMetadataCell"
+import { SampleSexBadge } from "@/components/detail/SampleSexBadge"
 import { Surface } from "@/components/ui/surface"
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
 import { TimeDisplay } from "@/components/ui/time-display"
@@ -74,6 +75,7 @@ export function OverviewTab({ sampleId, sample, context }: { sampleId: string; s
         {sample?.asp_category && <StatusPill tone="blue">{String(sample.asp_category).toUpperCase()}</StatusPill>}
         {sample?.asp_family && <StatusPill tone="blue">{sample.asp_family}</StatusPill>}
       </> : null },
+      { label: "Sex", value: sample?.sex ? <SampleSexBadge sex={sample.sex} /> : "Not recorded" },
       { label: "Sequencing", value: <>
         <MissingMetadataCell {...editable} section="sample" field="platform" label="platform" value={sample?.platform}>
           {sample?.platform ? <StatusPill tone="green">{sample.platform}</StatusPill> : "Platform -"}

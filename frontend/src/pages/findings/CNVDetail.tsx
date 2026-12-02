@@ -9,10 +9,11 @@ import { VariantActionButtons } from "@/components/detail/VariantActionButtons"
 import { ClassificationsCard } from "@/components/detail/FindingDetailCards"
 import { FindingCommentComposer, FindingCommentLists } from "@/components/comments/FindingComments"
 import {
-  DetailDataTable,
+  SearchableEvidenceTable,
   DetailMetricTable,
   ExternalLinksCard,
 } from "@/components/detail/DetailEvidenceCards"
+import { Badge } from "@/components/ui/badge"
 import { percentValue } from "@/lib/detail-formatters"
 import { cnvCopyNumber, cnvRatio } from "@/lib/cnv-metrics"
 import { ArtefactFrequencyBadges, CallerBadges, CopyNumberBadge, FilterFlagBadges, StatusBadges } from "@/lib/variant-ui"
@@ -29,7 +30,7 @@ import {
 } from "@/components/detail/FindingDetailLayout"
 import { sampleDetailPath, sampleDetailTabPath, sampleFindingPath, sampleUrlKey } from "@/lib/sample-routing"
 import { cbioportalOncoprintUrl, igvAlignmentLinks } from "@/lib/external-links"
-import { CosmicKnowledgeBlock, KnowledgebaseExplorer } from "@/components/detail/VariantKnowledgebase"
+import { CosmicKnowledgeBlock, FindingKnowledgebases } from "@/components/detail/VariantKnowledgebase"
 
 function cnvRegion(cnv: any) {
   if (!cnv) return "-"
@@ -45,10 +46,7 @@ function copyNumber(cnv: any) {
   return cnvCopyNumber(cnv)?.toFixed(2) ?? "-"
 }
 
-function cnvGenes(cnv: any, panelOnly: boolean) {
-  const genes = Array.isArray(cnv?.genes) ? cnv.genes : []
-  return genes.filter((gene: any) => panelOnly ? Boolean(gene?.class) : !gene?.class)
-}
+type OverlappingGene = { gene?: string; name?: string; class?: string; effect?: string; cnv_type?: string }
 
 function structuralEvidenceMetrics(cnv: any) {
   return [
@@ -70,11 +68,17 @@ export function CNVDetail() {
     staleTime: 10 * 60 * 1000,
   })
 
+  const endpoint = `/samples/${encodeURIComponent(id || "")}/cnvs/${encodeURIComponent(varId || "")}`
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['cnv', id, varId],
-    queryFn: () => api.get(`/samples/${encodeURIComponent(id || "")}/cnvs/${encodeURIComponent(varId || "")}`).then(res => res.data)
+    queryKey: ["cnv", id, varId],
+    queryFn: ({ signal }) => api.get(`${endpoint}?include_cosmic=false`, { signal }).then(res => res.data),
   })
   const routeSample = data?.sample
+  const cosmic = useQuery({
+    queryKey: ["cnv-cosmic", id, varId],
+    queryFn: ({ signal }) => api.get(`${endpoint}/cosmic`, { signal }).then(res => res.data),
+    enabled: Boolean(data?.cnv && (!routeSample?.name || routeSample.name === id)),
+  })
   useEffect(() => {
     if (routeSample?.name && id && varId && id !== routeSample.name) {
       navigate(sampleFindingPath(routeSample, id, "cnv", varId), {
@@ -99,7 +103,9 @@ export function CNVDetail() {
   }
 
   const { cnv, sample, latest_classification } = data
-  const primaryGenes = cnv?.genes?.filter((g: any) => g.class).map((g: any) => g.gene) || []
+  const genes: OverlappingGene[] = Array.isArray(cnv?.genes) ? cnv.genes : []
+  const panelGenes = genes.filter(gene => gene.class)
+  const primaryGenes = panelGenes.map(gene => gene.gene || gene.name || "")
   const region = cnvRegion(cnv)
   const type = String(cnv?.type || cnv?.cnv_type || "").toLowerCase()
   const callers = cnv?.callers || cnv?.INFO?.variant_callers
@@ -116,7 +122,8 @@ export function CNVDetail() {
         genes={primaryGenes}
         identity={`${type ? type.toUpperCase() : "CNV"} · ${region}`}
         sampleHref={sampleHref}
-        sampleName={sample?.name || id}
+        sample={sample}
+        status={<StatusBadges finding={cnv} />}
         callers={
           <FindingCallerMeta>
             <CallerBadges value={callers} />
@@ -135,6 +142,7 @@ export function CNVDetail() {
       />
 
       <FindingMainGrid
+        className="cnv-review"
         main={
           <>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -145,7 +153,6 @@ export function CNVDetail() {
                 <DetailField label="Type"><CopyNumberBadge value={type} /></DetailField>
                 <DetailField label="Ratio (log2)">{cnvRatio(cnv)?.toFixed(4) ?? "-"}</DetailField>
                 <DetailField label="Copy number"><CopyNumberBadge value={type} label={copyNumber(cnv)} /></DetailField>
-                <DetailField label="Status"><StatusBadges finding={cnv} /></DetailField>
                 <DetailField label="Artefact evidence"><ArtefactFrequencyBadges finding={cnv} /></DetailField>
               </FindingIdentityCard>
 
@@ -158,7 +165,6 @@ export function CNVDetail() {
                 queryKeys={[["cnv", id, varId]]}
               />
             </div>
-
             <FindingCommentLists
               sampleId={sampleRouteKey}
               resourceType="cnv"
@@ -169,24 +175,29 @@ export function CNVDetail() {
               globalComments={data.annotations || []}
             />
 
-            <DetailCard title="Knowledge Bases" tone="success">
-              <KnowledgebaseExplorer>
-                <CosmicKnowledgeBlock evidence={data.cosmic} />
-              </KnowledgebaseExplorer>
-            </DetailCard>
-
-            <DetailCard title="Panel Genes">
-              <DetailDataTable
-                rows={cnvGenes(cnv, true)}
-                empty="No panel genes overlap this CNV."
-                columns={[
-                  { key: "gene", header: "Gene", render: (row: any) => row.gene || row.name || "-" },
-                  { key: "class", header: "Class", render: (row: any) => row.class || "-" },
-                  { key: "effect", header: "Effect", render: (row: any) => <CopyNumberBadge value={row.effect || type} /> },
-                ]}
+            <div className="finding-support-row">
+              <ExternalLinksCard
+                links={[
+                  ...igvAlignmentLinks(data.bam_id, region, data.design_bed_paths),
+                  primaryGenes[0]
+                    ? { label: `cBioPortal ${primaryGenes[0]}`, value: primaryGenes[0], href: cbioportalOncoprintUrl(primaryGenes[0]) }
+                    : null,
+                ].filter(Boolean) as any[]}
               />
-            </DetailCard>
-
+              <DetailCard title="Artefact Signatures" tone="info">
+                <div className="space-y-2">
+                  {Object.keys(cnv || {}).filter(k => k.startsWith('AFRQ_')).map(k => (
+                    <div key={k} className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground uppercase">{k.split('_')[1]}</span>
+                      <span className="font-bold">{percentValue(cnv[k], 1)}</span>
+                    </div>
+                  ))}
+                  {!Object.keys(cnv || {}).some(k => k.startsWith('AFRQ_')) && (
+                    <p className="text-sm text-muted-foreground">No artefact signature fields available.</p>
+                  )}
+                </div>
+              </DetailCard>
+            </div>
           </>
         }
         aside={
@@ -203,44 +214,34 @@ export function CNVDetail() {
             <DetailCard title="Structural Evidence" tone="success">
               <DetailMetricTable metrics={structuralEvidenceMetrics(cnv)} dense />
             </DetailCard>
-
-            <DetailCard title="Other Overlapping Genes" tone="info">
-              <DetailDataTable
-                rows={cnvGenes(cnv, false)}
-                initialRows={10}
-                empty="No other overlapping genes available."
+            <DetailCard title="Overlapping Genes" tone="info" className="xl:grow">
+              <SearchableEvidenceTable key={cnv._id} rows={[...panelGenes, ...genes.filter(gene => !gene.class)]}
+                searchLabel="Search overlapping genes" searchText={row => row.gene || row.name || ""}
+                empty="No genes overlap this CNV."
                 columns={[
-                  { key: "gene", header: "Gene", render: (row: any) => <span className="font-semibold text-foreground">{row.gene || row.name || "-"}</span> },
-                  { key: "effect", header: "Effect", render: (row: any) => <CopyNumberBadge value={row.effect || type} /> },
+                  { key: "gene", header: "Gene", render: row => <span className="inline-flex flex-wrap items-center gap-1">
+                    <span className="font-semibold">{row.gene || row.name || "-"}</span>
+                    {row.class && <Badge variant="success" className="type-label min-h-0 px-1 py-0 leading-tight">In panel</Badge>}
+                  </span> },
+                  { key: "class", header: "Class", render: row => row.class || "-" },
+                  { key: "effect", header: "Effect", render: row => <CopyNumberBadge value={row.effect || row.cnv_type || type} /> },
                 ]}
               />
             </DetailCard>
-
-            <ExternalLinksCard
-              links={[
-                ...igvAlignmentLinks(data.bam_id, region, data.design_bed_paths),
-                primaryGenes[0]
-                  ? { label: `cBioPortal ${primaryGenes[0]}`, value: primaryGenes[0], href: cbioportalOncoprintUrl(primaryGenes[0]) }
-                  : null,
-              ].filter(Boolean) as any[]}
-            />
-
-            <DetailCard title="Artefact Signatures" tone="info">
-              <div className="space-y-2">
-                {Object.keys(cnv || {}).filter(k => k.startsWith('AFRQ_')).map(k => (
-                  <div key={k} className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground uppercase">{k.split('_')[1]}</span>
-                    <span className="font-bold">{percentValue(cnv[k], 1)}</span>
-                  </div>
-                ))}
-                {!Object.keys(cnv || {}).some(k => k.startsWith('AFRQ_')) && (
-                  <p className="text-sm text-muted-foreground">No artefact signature fields available.</p>
-                )}
-              </div>
-            </DetailCard>
           </>
         }
-      />
+      >
+        <FindingKnowledgebases sampleVersions={sample?.database_versions}>
+          {cosmic.isPending ? (
+            <p role="status" className="type-body-sm text-muted-foreground">Loading COSMIC evidence…</p>
+          ) : cosmic.isError ? (
+            <div role="alert" className="flex items-center gap-2 type-body-sm">
+              COSMIC evidence could not be loaded.
+              <button type="button" className="text-link underline" onClick={() => cosmic.refetch()}>Retry</button>
+            </div>
+          ) : <CosmicKnowledgeBlock evidence={cosmic.data} />}
+        </FindingKnowledgebases>
+      </FindingMainGrid>
     </FindingDetailShell>
   )
 }

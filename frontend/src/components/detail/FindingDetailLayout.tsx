@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { type ComponentType, type ReactNode } from "react"
+import { type ComponentType, type ReactNode, useState } from "react"
 import { Link } from "react-router-dom"
 import { icon as appIcon } from "@/lib/assets"
 import { AppLoader } from "@/components/layout/AppLoader"
 import { PageFrame } from "@/components/layout/PageFrame"
+import { SampleMetricBadges, type HeaderSample } from "@/components/detail/SampleMetricBadges"
+import { useSampleBiomarkers } from "@/hooks/useSampleBiomarkers"
 import { ExpandableText } from "@/components/detail/ExpandableText"
 import { cn } from "@/lib/utils"
 import { Surface } from "@/components/ui/surface"
@@ -91,7 +93,7 @@ export function DetailHero({
           <h1 className="type-page-title min-w-0 [overflow-wrap:anywhere]">
             <span className="brand-gradient-text">{title}</span>
           </h1>
-          {chips && <div className="detail-hero-callers mt-2 flex flex-wrap items-center gap-2">{chips}</div>}
+          {chips && <div className="detail-hero-callers mt-2 flex flex-wrap items-center gap-2 empty:hidden">{chips}</div>}
         </div>
 
         {(actions || statValue) && (
@@ -142,14 +144,53 @@ export function DetailHeroSubtitle({
   )
 }
 
+function DnaFindingMetrics({ sample, sampleName }: { sample: HeaderSample; sampleName: string }) {
+  const { data, isError } = useSampleBiomarkers(sampleName)
+  return <>
+    <SampleMetricBadges sample={sample} analyses={data?.analysis_types} biomarkers={data?.biomarkers} />
+    {isError && <p role="status" className="type-meta text-muted-foreground">Sample biomarkers could not be loaded.</p>}
+  </>
+}
+
+function FindingSpecimens({ sample, href, status }: { sample: HeaderSample; href: string; status?: ReactNode }) {
+  const [expanded, setExpanded] = useState(false)
+  const fields = [
+    { label: "Sample", value: sample.name || sample._id, href },
+    { label: "Case", value: sample.case_id || sample.case?.id },
+    { label: "Control", value: sample.control_id || sample.control?.id },
+  ]
+  const hasLongNames = fields.some(({ value }) => value && value.length > 26)
+  return <div className="finding-specimen-line">
+    <dl className="finding-specimens" aria-label="Sample and specimens">
+      {fields.map(({ label, value, href }) => {
+        if (!value) return null
+        const short = !expanded && value.length > 26 ? `${value.slice(0, 14)}…${value.slice(-9)}` : value
+        return <div key={label}>
+          <dt>{label}</dt>
+          <dd title={value}>{href
+            ? <Link to={href} aria-label={`Sample ${value}`}>{short}</Link>
+            : short}</dd>
+        </div>
+      })}
+    </dl>
+    {hasLongNames && <button type="button" className="finding-specimens-toggle" aria-expanded={expanded}
+      aria-label={expanded ? "Shorten identifiers" : "Show full identifiers"}
+      title={expanded ? "Shorten identifiers" : "Show full identifiers"} onClick={() => setExpanded(!expanded)}>
+      {expanded ? <appIcon.chevronUp /> : <appIcon.chevronDown />}
+    </button>}
+    {status && <div className="ml-auto flex shrink-0 items-center gap-1 self-center" aria-label="Finding status">{status}</div>}
+  </div>
+}
+
 export function FindingDetailHero({
   backTo,
   genes,
   geneSeparator = "/",
   identity,
   sampleHref,
-  sampleName,
+  sample,
   callers,
+  status,
   actions,
   statLabel,
   statValue,
@@ -159,17 +200,19 @@ export function FindingDetailHero({
   geneSeparator?: string
   identity: string
   sampleHref: string
-  sampleName: ReactNode
+  sample: HeaderSample
   callers?: ReactNode
+  status?: ReactNode
   actions?: ReactNode
   statLabel?: ReactNode
   statValue?: ReactNode
 }) {
+  const sampleName = sample.name || sample._id || ""
   const visibleGenes = genes.map((gene) => String(gene || "").trim()).filter(Boolean)
 
   return (
     <div className="detail-hero">
-      <div className="detail-hero-row relative z-10 flex min-h-32 flex-col gap-3 md:flex-row md:items-stretch">
+      <div className="detail-hero-row relative z-10 flex flex-col gap-3 md:flex-row md:items-stretch">
         <Link
           to={backTo}
           className="inline-flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-full border border-border bg-card text-muted-foreground interaction-transition hover:bg-surface-hover hover:text-foreground"
@@ -197,10 +240,10 @@ export function FindingDetailHero({
           <h1 className="type-page-title min-w-0 text-foreground">
             <ExpandableText text={identity || "Unknown finding"} maxLength={56} className="inline-flex max-w-full" />
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Link to={sampleHref} className="detail-hero-sample-chip">
-              Sample {sampleName}
-            </Link>
+          <div className="detail-hero-callers mt-2 empty:hidden">
+            {sample.asp_category === "dna"
+              ? <DnaFindingMetrics sample={sample} sampleName={sampleName} />
+              : <SampleMetricBadges sample={sample} />}
           </div>
         </div>
 
@@ -217,6 +260,7 @@ export function FindingDetailHero({
           </div>
         )}
       </div>
+      <FindingSpecimens key={sampleName} sample={sample} href={sampleHref} status={status} />
     </div>
   )
 }
@@ -233,16 +277,19 @@ export function FindingCallerMeta({ children }: { children: ReactNode }) {
 export function FindingMainGrid({
   main,
   aside,
+  children,
   className,
 }: {
   main: ReactNode
   aside?: ReactNode
+  children?: ReactNode
   className?: string
 }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_23rem]", className)}>
-      <div className="min-w-0 space-y-3">{main}</div>
-      {aside && <aside className="min-w-0 space-y-3">{aside}</aside>}
+    <div className={cn("finding-review-flow", className)}>
+      <div className="finding-review-main min-w-0">{main}</div>
+      {aside && <aside className="finding-review-aside min-w-0">{aside}</aside>}
+      {children}
     </div>
   )
 }

@@ -94,7 +94,7 @@ describe("finding detail layout", () => {
           genes={["DNMT3A"]}
           identity={identity}
           sampleHref="/samples/S1"
-          sampleName="S1"
+          sample={{ name: "S1" }}
         />
       </MemoryRouter>,
     )
@@ -115,7 +115,7 @@ describe("finding detail layout", () => {
           genes={["DNMT3A"]}
           identity="p.Ser714Cys"
           sampleHref="/samples/S1"
-          sampleName="S1"
+          sample={{ name: "S1" }}
           statLabel="Max VAF"
           statValue="22.1%"
           callers={

@@ -127,7 +127,7 @@ export function SampleDetail() {
   const updateUiSettings = useUpdateUiSettings()
   const { data, isLoading, error } = useQuery({
     queryKey: ['sample', sampleUrlKey(null, id)],
-    queryFn: () => api.get(`${sampleDetailPath(null, id)}/edit-context`).then(res => res.data),
+    queryFn: ({ signal }) => api.get(`${sampleDetailPath(null, id)}/edit-context?include_counts=false`, { signal }).then(res => res.data),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -312,7 +312,7 @@ export function SampleDetail() {
                 {activeTab === "rna-analysis" && <RnaAnalysisTab sampleId={sampleRouteKey} />}
                 {activeTab === "translocations" && <TranslocationsTab sampleId={sampleRouteKey} />}
                 {activeTab === "coverage" && <CoverageTab sampleId={sampleRouteKey} sample={sample} />}
-                {activeTab === "biomarkers" && <BiomarkersTab sampleId={sampleRouteKey} production={sample.environment === "production"} />}
+                {activeTab === "biomarkers" && <BiomarkersTab sampleId={sample.name || id || sample._id} production={sample.environment === "production"} />}
                 {activeTab === "reports" && (
                   <ReportsTab sampleId={sampleRouteKey} reportType={sampleReportType} />
                 )}

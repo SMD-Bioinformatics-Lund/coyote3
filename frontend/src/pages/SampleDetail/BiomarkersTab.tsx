@@ -8,19 +8,11 @@ import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useDocumentEditor } from "@/hooks/useDocumentEditor"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
+import { useSampleBiomarkers, type Measurement, type SampleBiomarkerPayload } from "@/hooks/useSampleBiomarkers"
 import { api } from "@/lib/api"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
-type AssessmentValue = "HIGH" | "MODERATE" | "LOW"
-type Assessment = { value: AssessmentValue | null; revision: number; assessed_by: string; assessed_at: string }
-type Measurement = {
-  clinical_assessment?: Assessment | null
-  sum?: number; tai?: number; hrd?: number; lst?: number
-  per?: number; som?: number; tot?: number; value?: number; unit?: string
-}
-type BiomarkerRecord = { _id: string; name: string } & Partial<Record<"HRD" | "MSIS" | "MSIP" | "TMB", Measurement>>
-type Payload = { biomarkers: BiomarkerRecord[]; analysis_types: string[] }
 const methods = ["HRD", "MSIS", "MSIP", "TMB"] as const
 const options = [
   { value: "", label: "Not assessed" },
@@ -44,7 +36,7 @@ function AssessmentEditor({ recordId, method, measurement, sampleId, canEdit }: 
   const [editing, setEditing] = useState(false)
   const editor = useDocumentEditor("sample-biomarkers", sampleId, canEdit && editing)
   const mutation = useMutation({
-    mutationFn: () => api.patch<Payload>(
+    mutationFn: () => api.patch<SampleBiomarkerPayload>(
       `/samples/${encodeURIComponent(sampleId)}/biomarkers/${encodeURIComponent(recordId)}/assessments/${method}`,
       { value: value || null, expected_revision: revision },
       editor.options(),
@@ -87,11 +79,7 @@ export function BiomarkersTab({ sampleId, production }: { sampleId: string; prod
   const access = useCurrentUserAccess()
   const canEdit = hasPermission(access.data, "sample:edit:own")
     && (!production || hasPermission(access.data, "annotation:publish"))
-  const query = useQuery({
-    queryKey: ["sample-biomarkers", sampleId],
-    queryFn: () => api.get<Payload>(`/samples/${encodeURIComponent(sampleId)}/biomarkers`).then(({ data }) => data),
-    retry: false,
-  })
+  const query = useSampleBiomarkers(sampleId)
   if (query.isLoading) return <AppLoader />
   if (query.error) return <p role="alert" className="text-destructive type-body">{query.error.message}</p>
   return <SurfacePanel title="Biomarker analysis" description="Review measured results and assign a clinical assessment. Assessments are saved separately from the scores and are used in the report summary. No assessment is calculated automatically.">

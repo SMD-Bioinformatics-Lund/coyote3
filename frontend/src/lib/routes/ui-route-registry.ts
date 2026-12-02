@@ -168,7 +168,7 @@ export const uiRouteRegistry: UiRouteAudit[] = [
     path: "/findings/:id/snv/:varId",
     page: "VariantDetail",
     area: "clinical",
-    api: ["GET /samples/:id/small-variants/:varId", "POST /samples/:id/annotations", "PATCH /samples/:id/classifications/tier", "GET /auth/whoami", "GET /public/filter-flags/metadata"],
+    api: ["GET /samples/:id/small-variants/:varId/review", "GET /samples/:id/small-variants/:varId/knowledge", "GET /samples/:id/small-variants/:varId/occurrences", "POST /samples/:id/annotations", "PATCH /samples/:id/classifications/tier", "GET /auth/whoami", "GET /public/filter-flags/metadata"],
     dataUsed: ["variant", "sample_summary", "annotations", "classifications", "other sample observations", "comments"],
   },
   {

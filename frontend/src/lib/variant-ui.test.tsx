@@ -247,7 +247,9 @@ describe("variant UI semantics", () => {
     ["unclassified", "Prediction", "supporting evidence only"],
   ])("explains prediction %s", (value, label, description) => {
     render(<PredictionBadge value={value} />)
-    fireEvent.focus(screen.getByText(value))
+    const [prediction, score] = value.split("(")
+    fireEvent.focus(screen.getByText(prediction.replaceAll("_", " ")))
+    if (score) expect(screen.getByText(`Score ${score.slice(0, -1)}`)).toBeVisible()
     expect(screen.getByText(label)).toBeInTheDocument()
     expect(screen.getAllByText(description, { exact: false }).length).toBeGreaterThan(0)
   })

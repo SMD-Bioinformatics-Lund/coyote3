@@ -26,7 +26,7 @@ describe("SampleDetailHero", () => {
     const user = userEvent.setup()
     renderWithRouter(
       <SampleDetailHero
-        sample={sample}
+        sample={{ ...sample, sex: "male" }}
         context={{
           analysis_sections: ["MSI", "HRD"],
           biomarkers: [{
@@ -44,6 +44,7 @@ describe("SampleDetailHero", () => {
     expect(screen.getByText("CONTROL_001")).toBeVisible()
     expect(screen.getByText("Added")).toBeVisible()
     expect(screen.getByText("Paired")).toBeVisible()
+    expect(screen.getByText("Male")).toBeVisible()
     expect(screen.getByText("ready")).toBeVisible()
     expect(screen.getByText("Unreported")).toBeVisible()
     expect(screen.queryByText(/^Migrated/)).not.toBeInTheDocument()

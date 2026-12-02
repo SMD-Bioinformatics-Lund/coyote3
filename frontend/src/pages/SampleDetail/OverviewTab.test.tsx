@@ -199,6 +199,7 @@ describe("sample overview presentation", () => {
     wrapper(<OverviewTab sampleId="CASE_001" sample={sample} context={context} />)
 
     expect(screen.getByText("Base configuration in use.")).toBeVisible()
+    expect(screen.getByText("Sex").parentElement).toHaveTextContent("Not recorded")
     expect(screen.getByText("mpn")).toBeVisible()
     const workflow = within(screen.getByRole("region", { name: "Workflow" }))
     expect(workflow.getByText("Not recorded")).toBeVisible()

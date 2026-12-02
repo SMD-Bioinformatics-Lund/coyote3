@@ -57,7 +57,7 @@ const detailPayload = {
     callers: ["freebayes"],
     hotspots: [{ lu: ["HS1", "COSV51794834", "COSV66102297"] }],
     GT: [
-      { type: "case", sample: "CASE_001", GT: "0/1", AF: 0.123, VD: 123, DP: 1000 },
+      { type: "case", sample: "CASE_001", GT: "0|1", AF: 0.123, VD: 123, DP: 1000 },
       { type: "control", sample: "CONTROL_001", GT: "0/0", AF: 0, VD: 0, DP: 200 },
     ],
     INFO: {
@@ -163,7 +163,7 @@ describe("VariantDetail", () => {
   it("encodes decoded route identifiers before requesting finding data", async () => {
     vi.mocked(api.get).mockImplementation(() => new Promise(() => undefined) as never)
     renderDetail("/findings/CASE%20%231/snv/variant%3F1")
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/samples/CASE%20%231/small-variants/variant%3F1"))
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/samples/CASE%20%231/small-variants/variant%3F1/review", expect.objectContaining({ signal: expect.anything() })))
   })
   beforeEach(() => {
     vi.mocked(api.get).mockReset()
@@ -176,6 +176,20 @@ describe("VariantDetail", () => {
     expect(screen.getByRole("status", { name: "Loading finding" })).toBeVisible()
   })
 
+  it("keeps the finding and transcripts available while evidence is pending or unavailable", async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/review")) return { data: detailPayload } as never
+      if (url.endsWith("/knowledge")) throw new Error("Reference source unavailable")
+      if (url.endsWith("/occurrences")) return new Promise(() => undefined)
+      return { data: {} } as never
+    })
+    renderDetail("/findings/CASE_001/snv/variant-1")
+    expect(await screen.findByText("Variant Identity")).toBeVisible()
+    expect(await screen.findByText(/Knowledgebase evidence could not be loaded/)).toBeVisible()
+    expect(screen.getByText("Loading other samples…")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Use transcript" })).toBeVisible()
+  })
+
   it("shows the backend error and a sample return link", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("Variant was not found"))
     renderDetail()
@@ -185,6 +199,14 @@ describe("VariantDetail", () => {
 
   it("renders clinical identity and normalizes an object-id route to the sample name", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
+      if (url === "/samples/CASE_001/biomarkers") return { data: {
+        analysis_types: ["HRD", "MSI"], biomarkers: [{ HRD: { sum: 0 }, MSIS: { per: 0.79 } }],
+      } } as never
+      if (url.endsWith("/small-variants/variant-1/review")) return { data: {
+        ...detailPayload, sample: { ...detailPayload.sample, asp_category: "dna", sex: "female", case: { id: "TUMOR-1" }, control_id: "NORMAL-1" },
+      } } as never
       if (url === "/public/filter-flags/metadata") return { data: {} } as never
       return { data: detailPayload } as never
     })
@@ -197,14 +219,25 @@ describe("VariantDetail", () => {
     expect(screen.getAllByText("17:76736896 T>C").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText("Latest tier 2")).toBeVisible()
     const identity = within(screen.getByText("Variant Identity").closest("section")!)
-    expect(identity.getByText("VAF").parentElement).toHaveTextContent("12.3%")
+    expect(identity.getByRole("link", { name: "HGNC:10783" })).toHaveAttribute("href", "/public/gene/10783/info")
+    expect(identity.queryByText("VAF")).not.toBeInTheDocument()
+    const specimens = within(screen.getByLabelText("Sample and specimens"))
+    expect(specimens.getByRole("link", { name: "Sample CASE_001" })).toHaveAttribute("href", "/findings/CASE_001?tab=snvs")
+    expect(specimens.getByText("TUMOR-1")).toBeVisible()
+    expect(specimens.getByText("NORMAL-1")).toBeVisible()
+    expect(screen.getByText("Female")).toBeVisible()
+    expect(await screen.findByText("0.79%")).toBeVisible()
+    expect(screen.getByText("HRD:").parentElement).toHaveTextContent("HRD:0")
     expect(identity.getByText("Exon").parentElement).toHaveTextContent("1/2")
     expect(identity.getByText("Intron").parentElement).toHaveTextContent("-")
     expect(identity.getByText("12.3% (123 / 1000)")).toBeVisible()
     expect(identity.getByText("0.0% (0 / 200)")).toBeVisible()
     const genotype = within(screen.getByText("Sample Genotype").closest("section")!)
-    expect(genotype.getByText("0/1")).toBeVisible()
-    expect(genotype.getByText("0/0")).toBeVisible()
+    const caseRow = genotype.getByText("0|1").parentElement!
+    expect(within(caseRow).getByText("case")).toBeVisible()
+    expect(within(caseRow).getByText("Heterozygous")).toBeVisible()
+    expect(within(caseRow).getByText("Phased")).toBeVisible()
+    expect(within(genotype.getByText("0/0").parentElement!).getByText("Unphased")).toBeVisible()
     expect(genotype.queryByText("VAF")).not.toBeInTheDocument()
     expect(genotype.queryByText("Alt / depth")).not.toBeInTheDocument()
     expect(screen.getByText("Actions for CASE_001")).toBeVisible()
@@ -218,9 +251,9 @@ describe("VariantDetail", () => {
     expect(within(otherSampleRow).getByText("8.5%")).toBeVisible()
     expect(within(otherSampleRow).getByText("2")).toBeVisible()
     const untiered = within(screen.getByText("UNTIERED_CASE").closest("tr")!)
-    expect(untiered.getByRole("cell", { name: "-" })).toBeVisible()
+    expect(untiered.getAllByRole("cell").at(-1)).toHaveTextContent("-")
     expect(untiered.getByText("0.0%")).toBeVisible()
-    const primaryRow = within(screen.getByText("Primary").closest("tr")!)
+    const primaryRow = within(screen.getByText("Selected").closest("tr")!)
     expect(primaryRow.getByLabelText("RefSeq MANE Plus Clinical")).toBeVisible()
     expect(primaryRow.queryByRole("button", { name: "Use transcript" })).toBeNull()
     expect(within(screen.getByText("ENST00000359995").closest("tr")!).getByLabelText("Ensembl MANE Select")).toBeVisible()
@@ -237,14 +270,41 @@ describe("VariantDetail", () => {
     expect(screen.getByText("HPA expression")).toBeVisible()
     expect(screen.getByRole("img", { name: "CIViC logo" })).toHaveAttribute("src", logo.civic.src)
     expect(screen.getByRole("img", { name: "BRCA Exchange logo" })).toHaveAttribute("src", logo.brcaExchange.src)
-    expect(screen.getAllByRole("img", { name: "OncoKB logo" })).toHaveLength(3)
+    expect(screen.getByRole("img", { name: "OncoKB logo" })).toBeVisible()
     expect(screen.getByRole("img", { name: "ClinPGx logo" })).toHaveAttribute("src", logo.clinpgx.src)
     expect(screen.getByText("SRSF2 M89V")).toBeVisible()
-    expect(screen.getByText("bone_marrow")).toBeVisible()
+    fireEvent.change(screen.getByRole("combobox", { name: "Tissue" }), { target: { value: "bone_marrow" } })
+    expect(within(screen.getByRole("figure")).getByRole("cell", { name: "10.4" })).toBeVisible()
+  })
+
+  it("distinguishes the installed COSMIC release from the annotation used for the sample", async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
+      if (url === "/public/knowledgebases/status") return { data: { releases: [
+        { source: "cosmic_mutation_census", release: "101", status: "active" },
+        { source: "cosmic_mutation_census", release: "85", status: "retired" },
+        { source: "cosmic_actionability", release: "21", status: "active" },
+        { source: "cosmic_signature_sv", release: "3.6", status: "active" },
+      ] } } as never
+      if (url === "/public/filter-flags/metadata") return { data: {} } as never
+      return { data: { ...detailPayload, sample: {
+        ...detailPayload.sample, database_versions: { cosmic: "92", vep: "103" },
+      } } } as never
+    })
+    renderDetail()
+    const release = await screen.findByText("Cancer Mutation Census: 101")
+    expect(within(release.closest("summary")!).getByText("Sample annotation: 92")).toBeVisible()
+    expect(within(release.closest("summary")!).getByText("Actionability: 21")).toBeVisible()
+    expect(within(release.closest("summary")!).getByText("SV signatures: 3.6")).toBeVisible()
+    expect(screen.queryByText("Cancer Mutation Census: 85")).toBeNull()
+    expect(screen.queryByText("Sample annotation: 103")).toBeNull()
   })
 
   it("persists a selected alternate transcript and refreshes the detail", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
       if (url === "/public/filter-flags/metadata") return { data: {} } as never
       return { data: detailPayload } as never
     })
@@ -263,6 +323,8 @@ describe("VariantDetail", () => {
 
   it("fetches and presents public OncoKB and ClinPGx context on demand", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
       if (url === "/public/filter-flags/metadata") return { data: {} } as never
       if (url.endsWith("/oncokb-public")) {
         return {

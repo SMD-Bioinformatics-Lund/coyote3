@@ -32,7 +32,7 @@ import {
 } from "@/components/detail/FindingDetailLayout"
 import { sampleDetailPath, sampleDetailTabPath, sampleFindingPath, sampleUrlKey } from "@/lib/sample-routing"
 import { cbioportalOncoprintUrl, igvAlignmentLinks, pubmedSearchUrl } from "@/lib/external-links"
-import { CosmicKnowledgeBlock, KnowledgebaseExplorer } from "@/components/detail/VariantKnowledgebase"
+import { CosmicKnowledgeBlock, FindingKnowledgebases } from "@/components/detail/VariantKnowledgebase"
 
 function supportFraction(value: unknown): number | null {
   const counts = typeof value === "string" ? value.split(",") : value
@@ -125,7 +125,8 @@ export function TranslocationDetail() {
         geneSeparator="::"
         identity={`Translocation · ${position}`}
         sampleHref={sampleHref}
-        sampleName={sample?.name || id}
+        sample={sample}
+        status={<StatusBadges finding={translocation} />}
         callers={
           <FindingCallerMeta>
             <CallerBadges value={callers} />
@@ -145,119 +146,112 @@ export function TranslocationDetail() {
 
       <FindingMainGrid
         main={
-          <>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <FindingIdentityCard title="Translocation Identity">
-                <DetailField label="Genes">{genes.join("::") || "-"}</DetailField>
-                <DetailField label="Position" valueClassName="text-primary/80">{position}</DetailField>
-                <DetailField label="Type" valueClassName="uppercase">{translocation?.INFO?.SVTYPE || "-"}</DetailField>
-                <DetailField label="Quality">{translocation?.QUAL ?? "-"}</DetailField>
-                <DetailField label="Callers">{translocation?.INFO?.variant_callers || translocation?.callers || "-"}</DetailField>
-                <DetailField label="Unique reads">{translocation?.INFO?.UNIQUE_READS || translocation?.unique_reads || "-"}</DetailField>
-                <DetailField label="Status"><StatusBadges finding={translocation} /></DetailField>
-                {readEvidence.map((row: { type?: string; sample?: string; PR?: unknown; SR?: unknown; prPct: number | null; srPct: number | null }, index: number) => <Fragment key={index}>
-                  <DetailField label={`${row.type || row.sample || "Sample"} paired reads`}>
-                    <span>{Array.isArray(row.PR) ? row.PR.join("/") : displayValue(row.PR)}</span>
-                    <span className="ml-1 type-meta text-muted-foreground">{percentValue(row.prPct, 1)}</span>
-                  </DetailField>
-                  <DetailField label={`${row.type || row.sample || "Sample"} split reads`}>
-                    <span>{Array.isArray(row.SR) ? row.SR.join("/") : displayValue(row.SR)}</span>
-                    <span className="ml-1 type-meta text-muted-foreground">{percentValue(row.srPct, 1)}</span>
-                  </DetailField>
-                </Fragment>)}
-                {!readEvidence.length && <DetailField label="Read evidence">No genotype read evidence available.</DetailField>}
-              </FindingIdentityCard>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <FindingIdentityCard title="Translocation Identity">
+              <DetailField label="Genes">{genes.join("::") || "-"}</DetailField>
+              <DetailField label="Position" valueClassName="text-primary/80">{position}</DetailField>
+              <DetailField label="Type" valueClassName="uppercase">{translocation?.INFO?.SVTYPE || "-"}</DetailField>
+              <DetailField label="Quality">{translocation?.QUAL ?? "-"}</DetailField>
+              <DetailField label="Callers">{translocation?.INFO?.variant_callers || translocation?.callers || "-"}</DetailField>
+              <DetailField label="Unique reads">{translocation?.INFO?.UNIQUE_READS || translocation?.unique_reads || "-"}</DetailField>
+              {readEvidence.map((row: { type?: string; sample?: string; PR?: unknown; SR?: unknown; prPct: number | null; srPct: number | null }, index: number) => <Fragment key={index}>
+                <DetailField label={`${row.type || row.sample || "Sample"} paired reads`}>
+                  <span>{Array.isArray(row.PR) ? row.PR.join("/") : displayValue(row.PR)}</span>
+                  <span className="ml-1 type-meta text-muted-foreground">{percentValue(row.prPct, 1)}</span>
+                </DetailField>
+                <DetailField label={`${row.type || row.sample || "Sample"} split reads`}>
+                  <span>{Array.isArray(row.SR) ? row.SR.join("/") : displayValue(row.SR)}</span>
+                  <span className="ml-1 type-meta text-muted-foreground">{percentValue(row.srPct, 1)}</span>
+                </DetailField>
+              </Fragment>)}
+              {!readEvidence.length && <DetailField label="Read evidence">No genotype read evidence available.</DetailField>}
+            </FindingIdentityCard>
 
-              <FindingCommentComposer
-                sampleId={sampleRouteKey}
-                resourceType="translocation"
-                resource={translocation}
-                assayGroup={data.assay_group}
-                diagnosis={data.diagnosis}
-                queryKeys={[["translocation", id, varId]]}
-              />
-            </div>
-
-            <FindingCommentLists
+            <FindingCommentComposer
               sampleId={sampleRouteKey}
               resourceType="translocation"
               resource={translocation}
+              assayGroup={data.assay_group}
+              diagnosis={data.diagnosis}
               queryKeys={[["translocation", id, varId]]}
-              findingLabel="Translocation"
-              sampleComments={translocation?.comments || []}
-              globalComments={data.annotations || []}
             />
-
-            <DetailCard title="Knowledge Bases" tone="success">
-              <KnowledgebaseExplorer>
-                <CosmicKnowledgeBlock evidence={data.cosmic} />
-              </KnowledgebaseExplorer>
-            </DetailCard>
-
-            <DetailCard title="Transcript Combinations">
-              <p className="mb-2 type-body-sm text-muted-foreground">SnpEff annotations · selection: {translocation?.INFO?.ANN_selection_source?.replaceAll("_", " ") || "Not recorded"}</p>
-              <StructuralTranscriptTable
-                rows={annRows}
-                selectedKey={selectedKey}
-                canSelect={hasPermission(access.data, "translocation:manage")}
-                pending={transcriptSelection.isPending}
-                onSelect={key => transcriptSelection.mutate(key)}
-                translations={data.snpeff_conseq_translations}
-              />
-            </DetailCard>
-
-            {!!translocation?.source_records?.length && <DetailCard title="Source breakends">
-              <p className="mb-2 type-body-sm text-muted-foreground">Both original records are retained. Display order does not indicate biological fusion direction.</p>
-              <DetailDataTable rows={translocation.source_records} columns={[
-                { key: "ID", header: "Source ID", render: (row: Record<string, unknown>) => String(row.ID ?? "-") },
-                { key: "position", header: "Position", render: (row: Record<string, unknown>) => `${row.CHROM}:${row.POS}` },
-                { key: "ALT", header: "Allele", render: (row: Record<string, unknown>) => String(row.ALT ?? "-") },
-                { key: "record", header: "Evidence", render: (row: Record<string, unknown>) => <details><summary className="cursor-pointer type-meta">Annotations and read support</summary><pre className="max-h-64 overflow-auto type-body-sm">{JSON.stringify(row, null, 2)}</pre></details> },
-              ]} />
-            </DetailCard>}
-
-          </>
+          </div>
         }
         aside={
-          <>
-            <ClassificationsCard
-              latest={latest_classification}
-              other={data.other_classifications || []}
-              sampleId={sampleRouteKey}
-              resourceType="translocation"
-              resourceId={String(translocation?._id || "")}
-              onUpdate={() => refetch()}
-            />
-
-            <DetailCard title="Selected Annotation" tone="success">
-              <DetailField label="SnpEff consequence"><ConsequenceBadges value={annotation?.Annotation} translations={data.snpeff_conseq_translations} wide /></DetailField>
-              <DetailMetricTable
-                metrics={[
-                  { label: "Transcript", value: annotation?.Feature_ID || annotation?.Feature, monospace: true },
-                  { label: "Protein", value: annotation?.HGVS_p || annotation?.HGVSp, monospace: true },
-                  { label: "cDNA", value: annotation?.HGVS_c || annotation?.HGVSc, monospace: true },
-                  { label: "Exon rank", value: annotation?.Rank || annotation?.EXON || annotation?.INTRON },
-                  { label: "Biotype", value: annotation?.Transcript_BioType },
-                  { label: "SnpEff impact", value: annotation?.Annotation_Impact },
-                ]}
-                dense
-              />
-            </DetailCard>
-
-            <ExternalLinksCard
-              links={[
-                ...igvAlignmentLinks(data.bam_id, position, data.design_bed_paths),
-                genes[0]
-                  ? { label: `cBioPortal ${genes[0]}`, value: genes[0], href: cbioportalOncoprintUrl(genes) }
-                  : null,
-                genes.length >= 2
-                  ? { label: "PubMed gene pair", value: genes.join(" "), href: pubmedSearchUrl(genes.join(" ")) }
-                  : null,
-              ].filter(Boolean) as any[]}
-            />
-          </>
+          <ClassificationsCard
+            latest={latest_classification}
+            other={data.other_classifications || []}
+            sampleId={sampleRouteKey}
+            resourceType="translocation"
+            resourceId={String(translocation?._id || "")}
+            onUpdate={() => refetch()}
+          />
         }
-      />
+      >
+        <FindingCommentLists
+          sampleId={sampleRouteKey}
+          resourceType="translocation"
+          resource={translocation}
+          queryKeys={[["translocation", id, varId]]}
+          findingLabel="Translocation"
+          sampleComments={translocation?.comments || []}
+          globalComments={data.annotations || []}
+        />
+
+        <div className="finding-support-row finding-support-pair">
+          <ExternalLinksCard
+            links={[
+              ...igvAlignmentLinks(data.bam_id, position, data.design_bed_paths),
+              genes[0]
+                ? { label: `cBioPortal ${genes[0]}`, value: genes[0], href: cbioportalOncoprintUrl(genes) }
+                : null,
+              genes.length >= 2
+                ? { label: "PubMed gene pair", value: genes.join(" "), href: pubmedSearchUrl(genes.join(" ")) }
+                : null,
+            ].filter(Boolean) as any[]}
+          />
+          <DetailCard title="Selected Annotation" tone="success">
+            <DetailField label="SnpEff consequence"><ConsequenceBadges value={annotation?.Annotation} translations={data.snpeff_conseq_translations} wide /></DetailField>
+            <DetailMetricTable
+              metrics={[
+                { label: "Transcript", value: annotation?.Feature_ID || annotation?.Feature, monospace: true },
+                { label: "Protein", value: annotation?.HGVS_p || annotation?.HGVSp, monospace: true },
+                { label: "cDNA", value: annotation?.HGVS_c || annotation?.HGVSc, monospace: true },
+                { label: "Exon rank", value: annotation?.Rank || annotation?.EXON || annotation?.INTRON },
+                { label: "Biotype", value: annotation?.Transcript_BioType },
+                { label: "SnpEff impact", value: annotation?.Annotation_Impact },
+              ]}
+              dense
+            />
+          </DetailCard>
+        </div>
+
+        <FindingKnowledgebases sampleVersions={sample?.database_versions}>
+          <CosmicKnowledgeBlock evidence={data.cosmic} />
+        </FindingKnowledgebases>
+
+        <DetailCard className="clear-both" title="Transcript Combinations">
+          <p className="mb-2 type-body-sm text-muted-foreground">SnpEff annotations · selection: {translocation?.INFO?.ANN_selection_source?.replaceAll("_", " ") || "Not recorded"}</p>
+          <StructuralTranscriptTable
+            rows={annRows}
+            selectedKey={selectedKey}
+            canSelect={hasPermission(access.data, "translocation:manage")}
+            pending={transcriptSelection.isPending}
+            onSelect={key => transcriptSelection.mutate(key)}
+            translations={data.snpeff_conseq_translations}
+          />
+        </DetailCard>
+
+        {!!translocation?.source_records?.length && <DetailCard className="clear-both" title="Source breakends">
+          <p className="mb-2 type-body-sm text-muted-foreground">Both original records are retained. Display order does not indicate biological fusion direction.</p>
+          <DetailDataTable rows={translocation.source_records} columns={[
+            { key: "ID", header: "Source ID", render: (row: Record<string, unknown>) => String(row.ID ?? "-") },
+            { key: "position", header: "Position", render: (row: Record<string, unknown>) => `${row.CHROM}:${row.POS}` },
+            { key: "ALT", header: "Allele", render: (row: Record<string, unknown>) => String(row.ALT ?? "-") },
+            { key: "record", header: "Evidence", render: (row: Record<string, unknown>) => <details><summary className="cursor-pointer type-meta">Annotations and read support</summary><pre className="max-h-64 overflow-auto type-body-sm">{JSON.stringify(row, null, 2)}</pre></details> },
+          ]} />
+        </DetailCard>}
+      </FindingMainGrid>
     </FindingDetailShell>
   )
 }

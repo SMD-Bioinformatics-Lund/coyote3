@@ -286,7 +286,7 @@ test("combined layout presents enabled finding sections on one page", async ({ p
 
 test("Modern SNV filters scroll from consequences to the last flag with both actions in view", async ({ page }) => {
   await installApiFixtures(page, dnaContext, "modern")
-  await page.route("**/samples/DNA_001/edit-context", route => route.fulfill({ json: {
+  await page.route("**/samples/DNA_001/edit-context?**", route => route.fulfill({ json: {
     ...dnaContext, snv_flag_options: Array.from({ length: 20 }, (_, i) => `FLAG_${i + 1}`),
   } }))
   const snvs = Array.from({ length: 35 }, (_, i) => ({ _id: `v${i}`, POS: i + 1, CHROM: "1" }))

@@ -6,6 +6,34 @@ import {
 } from "@/components/detail/VariantKnowledgebase"
 import { displayValue } from "@/lib/detail-formatters"
 
+/** Describe the recorded GT. Only two called alleles establish a diploid zygosity. */
+export function describeGenotype(gt: unknown): {
+  label: string
+  phase?: "Phased" | "Unphased"
+  tone: "neutral" | "reference" | "heterozygous" | "alternate" | "incomplete"
+} {
+  if (gt != null && typeof gt !== "string") return { label: "Unrecognized call", tone: "neutral" }
+  const call = gt?.trim()
+  if (!call) return { label: "Not recorded", tone: "neutral" }
+  const alleles = call.split(/[/|]/)
+  if (alleles.some(allele => !/^(?:0|[1-9]\d*|\.)$/.test(allele))) {
+    return { label: "Unrecognized call", tone: "neutral" }
+  }
+  if (alleles.every(allele => allele === ".")) return { label: "No call", tone: "neutral" }
+  if (alleles.length !== 2) {
+    return { label: alleles.length === 1 ? "Single allele reported" : `${alleles.length} alleles reported`, tone: "neutral" }
+  }
+
+  const phase = call.includes("|") ? "Phased" : "Unphased"
+  const [first, second] = alleles
+  if (first === "." || second === ".") return { label: "Partial call", tone: "incomplete", phase }
+  if (first === second) {
+    return first === "0" ? { label: "Homozygous REF", tone: "reference", phase }
+      : { label: "Homozygous ALT", tone: "alternate", phase }
+  }
+  return { label: alleles.includes("0") ? "Heterozygous" : "Heterozygous ALT", tone: "heterozygous", phase }
+}
+
 function frequencyPercent(value: unknown): string {
   if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return "-"
   const fraction = Number(value)

@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
+import { GlobalRichTooltip } from "@/components/ui/global-rich-tooltip"
 import { CommentsPanel } from "./CommentsPanel"
 import { notifyActionError } from "@/lib/notifications"
 
@@ -75,15 +76,41 @@ describe("CommentsPanel", () => {
   it("loads an existing comment into the editor and supports markdown tools", async () => {
     const user = userEvent.setup()
     const onUseAsDraft = vi.fn()
-    renderPanel(<CommentsPanel sampleId="CASE_1" comments={[{ _id: "c1", author: "analyst", text: "Existing clinical note" }]} onUseAsDraft={onUseAsDraft} />)
+    renderPanel(<><CommentsPanel sampleId="CASE_1" comments={[{ _id: "c1", author: "analyst", text: "Existing clinical note" }]} onUseAsDraft={onUseAsDraft} /><GlobalRichTooltip /></>)
 
-    await user.click(screen.getByTitle("Load this comment into the editor"))
+    const comment = screen.getByRole("button", { name: "Existing clinical note" })
+    await user.hover(comment)
+    expect(screen.queryByRole("tooltip")).toBeNull()
+    await user.click(comment)
     expect(screen.getByRole("textbox")).toHaveValue("Existing clinical note")
     expect(onUseAsDraft).toHaveBeenCalledWith("Existing clinical note")
 
     await user.clear(screen.getByRole("textbox"))
-    await user.click(screen.getByTitle("Bold"))
+    await user.click(screen.getByRole("button", { name: "Bold" }))
     expect(screen.getByRole("textbox")).toHaveValue("**bold text**")
+  })
+
+  it("pages sample and global notes independently, newest first, respecting hidden access", async () => {
+    accessState.permissions = []
+    const user = userEvent.setup()
+    const notes = [
+      { _id: "a", text: "Older", time_created: "2025-01-01" },
+      { _id: "b", text: "Latest", created_at: "2026-01-02" },
+      { _id: "c", text: "Private", time_created: "2026-01-03", hidden: true },
+    ]
+    renderPanel(<>
+      <CommentsPanel sampleId="CASE" title="Sample notes" comments={notes} carousel showComposer={false} />
+      <CommentsPanel sampleId="CASE" title="Global notes" comments={notes} carousel showComposer={false} />
+    </>)
+    const sample = within(screen.getByText("Sample notes").closest("section")!)
+    const global = within(screen.getByText("Global notes").closest("section")!)
+    expect(sample.getByText("Latest")).toBeVisible()
+    expect(sample.getByRole("button", { name: "Previous comment" })).toBeDisabled()
+    await user.click(sample.getByRole("button", { name: "Next comment" }))
+    expect(sample.getByText("Older")).toBeVisible()
+    expect(sample.getByRole("button", { name: "Next comment" })).toBeDisabled()
+    expect(global.getByText("Latest")).toBeVisible()
+    expect(screen.queryByText("Private")).toBeNull()
   })
 
   it("uses suggested text and saves a sample comment", async () => {
