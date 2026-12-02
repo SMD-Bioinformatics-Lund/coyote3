@@ -21,7 +21,9 @@ from typing import Any
 from bson.objectid import ObjectId
 from coyote.application.common.execution_context import current_username
 from coyote.application.common.record_attribution import attribute_record
+from coyote.application.sample.complete_metadata import metadata_changes
 from coyote.contracts.operations import OperationResult
+from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.contracts.schemas.samples import SampleAspcResolutionDoc
 from coyote.domain.common.errors import api_error
 from pymongo import ReturnDocument
@@ -685,6 +687,44 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
                     "new_version": previous["version"] + 1,
                     "before": {key: previous.get(key) for key in update},
                     "after": update,
+                },
+            )
+
+        run_transaction(self.adapter.client, persist)
+        invalidate_samples_cache(self.adapter)
+        self.invalidate_dashboard_metrics()
+
+    def complete_metadata(self, sample_id: str, request: SampleMetadataCompletion) -> None:
+        """Fill one missing value and enqueue its audit evidence in the same transaction."""
+        collection = self.get_collection()
+        selector = {"_id": ObjectId(sample_id), "version": request.expected_version}
+
+        def persist(session):
+            previous = collection.find_one(selector, session=session)
+            if previous is None:
+                raise api_error(409, "Sample changed. Reload the sample before saving.")
+            updates = metadata_changes(previous, request)
+            actor = current_username()
+            updates["updated_by"] = actor
+            result = collection.update_one(
+                selector, {"$set": updates, "$inc": {"version": 1}}, session=session
+            )
+            if not result.matched_count:
+                raise api_error(409, "Sample changed. Reload the sample before saving.")
+            enqueue_audit(
+                collection.database,
+                session,
+                context=self.audit_context,
+                event_type="sample.metadata_completed",
+                resource_type="sample",
+                resource_id=sample_id,
+                actor=actor,
+                metadata={
+                    "previous_version": request.expected_version,
+                    "new_version": request.expected_version + 1,
+                    "section": request.section,
+                    "field": request.field,
+                    "updated_fields": sorted(updates.keys() - {"updated_by"}),
                 },
             )
 
