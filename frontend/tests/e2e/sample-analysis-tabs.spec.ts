@@ -284,6 +284,46 @@ test("combined layout presents enabled finding sections on one page", async ({ p
   await expect(page.getByText("Fusion/Translocation Gene Lists")).toBeVisible()
 })
 
+test("Modern SNV filters scroll from consequences to the last flag with both actions in view", async ({ page }) => {
+  await installApiFixtures(page, dnaContext, "modern")
+  await page.route("**/samples/DNA_001/edit-context", route => route.fulfill({ json: {
+    ...dnaContext, snv_flag_options: Array.from({ length: 20 }, (_, i) => `FLAG_${i + 1}`),
+  } }))
+  const snvs = Array.from({ length: 35 }, (_, i) => ({ _id: `v${i}`, POS: i + 1, CHROM: "1" }))
+  await page.route("**/samples/DNA_001/small-variants?**", route => route.fulfill({ json: {
+    sample: dnaContext.sample, display_sections_data: { snvs }, meta: { count: snvs.length },
+  } }))
+  await page.goto("/findings/DNA_001?tab=snvs")
+  await page.getByRole("button", { name: "Expand filters" }).click()
+  const main = page.getByRole("main")
+  const apply = main.getByRole("button", { name: "Apply", exact: true })
+  const reset = main.getByRole("button", { name: "Reset all sample filters" })
+  const controls = main.getByRole("region", { name: "Filter controls" })
+  const firstConsequence = controls.getByText("Splicing", { exact: true })
+  const lastOption = main.getByRole("checkbox", { name: "FLAG_20", exact: true })
+  const range = await main.evaluate(el => el.scrollHeight - el.clientHeight)
+  expect(range).toBeGreaterThan(1)
+
+  for (const top of [0, Math.floor(range / 2)]) {
+    await main.evaluate((el, y) => { el.scrollTop = y }, top)
+    await controls.evaluate(el => { el.scrollTop = 0 })
+    await expect(apply).toBeInViewport({ ratio: 1 })
+    await expect(reset).toBeInViewport({ ratio: 1 })
+    expect(await controls.evaluate(el => el.getBoundingClientRect().bottom))
+      .toBeLessThanOrEqual(await apply.evaluate(el => el.getBoundingClientRect().top))
+    await firstConsequence.hover()
+    await expect(lastOption).not.toBeInViewport()
+    await page.mouse.wheel(0, 10000)
+    await expect(lastOption).toBeInViewport({ ratio: 1 })
+    await expect(apply).toBeInViewport({ ratio: 1 })
+    await expect(reset).toBeInViewport({ ratio: 1 })
+    expect(await lastOption.evaluate(el => el.getBoundingClientRect().bottom))
+      .toBeLessThanOrEqual(await apply.evaluate(el => el.getBoundingClientRect().top))
+    await page.mouse.wheel(0, 500)
+    await expect.poll(() => main.evaluate(el => el.scrollTop)).toBe(top)
+  }
+})
+
 test("classic filters reach the final Apply independently of the findings page", async ({ page }) => {
   await installApiFixtures(page, dnaContext, "classic")
   await page.goto("/samples/DNA_001?tab=findings")

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { fitFindingFilters } from "./fit-finding-filters"
+import { Button } from "@/components/ui/button"
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 import { Surface } from "@/components/ui/surface"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { useEffect, useMemo, useState } from "react"
@@ -162,7 +164,7 @@ function CheckboxList({
     return <p className="rounded-md border border-dashed border-border p-2 text-xs text-muted-foreground">{empty}</p>
   }
   return (
-    <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+    <div className="filter-options max-h-44 space-y-1 overflow-y-auto pr-1">
       {options.map((option) => {
         const id = optionId(option)
         return (
@@ -212,7 +214,7 @@ function FusionDescriptionList({
   }
 
   return (
-    <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+    <div className="filter-options max-h-72 space-y-3 overflow-y-auto pr-1">
       {groups.map(({ key, label, description, badgeClass, terms }) => {
         if (!terms.length) return null
         return (
@@ -278,13 +280,17 @@ export function ResetSampleFilters({ sampleId, sampleName, editor, disabled, onC
     },
   })
 
-  if (confirming) return <div className="space-y-1 px-1 py-1 text-xs">
-    <p>Restore assay defaults for every analysis on this sample?</p>
-    <div className="flex gap-2"><button type="button" className="link-text" disabled={disabled || busy} onClick={() => resetFilters.mutate()}>Confirm reset</button>
-      <button type="button" disabled={resetFilters.isPending} onClick={() => setConfirming(false)}>Cancel</button></div>
-  </div>
-  return <button type="button" disabled={disabled || busy} className="text-xs text-muted-foreground underline disabled:opacity-50"
-    onClick={() => setConfirming(true)}>Reset all sample filters</button>
+  return <>
+    <Button type="button" variant="outline" size="icon-sm" className="rounded-full"
+      title="Reset all sample filters" aria-label="Reset all sample filters" aria-haspopup="dialog"
+      disabled={disabled || busy} onClick={() => setConfirming(true)}>
+      <icon.rotateCcw className="size-4" aria-hidden="true" />
+    </Button>
+    <ConfirmationDialog open={confirming} title="Reset all sample filters" confirmLabel="Confirm reset"
+      description="Restore assay defaults for every analysis on this sample?"
+      isPending={resetFilters.isPending} confirmDisabled={disabled || busy}
+      onConfirm={() => resetFilters.mutate()} onCancel={() => setConfirming(false)} />
+  </>
 }
 
 export function FiltersSidebar({
@@ -390,33 +396,12 @@ export function FiltersSidebar({
     )
   }
 
-  const Panel = sectionHeading ? "section" : "aside"
-  return (
-    <Panel ref={inline ? undefined : fitFindingFilters} aria-label={onClose ? undefined : sectionHeading} className={sectionHeading
-      ? "space-y-2"
-      : `flex ${inline ? "w-full" : "finding-filter-drawer sticky top-1 w-64 shrink-0"} flex-col overflow-hidden rounded-lg border border-primary/10 bg-card/95 shadow-sm`}>
-      <div className={sectionHeading ? undefined : "flex items-center justify-between border-b border-primary/10 bg-gradient-to-r from-dna/10 via-card/80 to-rna/10 px-3 py-2"}>
-        <div>
-          {!onClose && !sectionHeading && <h3 className="text-sm font-semibold">{sectionHeading || "Filters"}</h3>}
-          {!sectionHeading && <p className="type-label font-semibold uppercase tracking-wider text-muted-foreground">{filterLabel}</p>}
-          {context?.aspc_update?.current_aspc_id && (
-            <p className="mt-0.5 type-label text-muted-foreground">
-              Configuration: <span className="font-semibold text-foreground">{context.aspc_update.current_aspc_id}</span>
-              {context.aspc_update.current_version ? ` v${context.aspc_update.current_version}` : ""}
-            </p>
-          )}
-        </div>
-        {!inline && (
-          <button onClick={() => setIsCollapsed(true)} className="filter-collapse-button" title="Collapse filters" aria-label="Collapse filters">
-            <icon.chevronRight className="size-5" />
-          </button>
-        )}
-      </div>
-
+  const controls = (
+    <>
       {!sharedEditor && <DocumentEditorNotice editor={documentEditor} />}
       <fieldset disabled={!canEdit || busy} className={sectionHeading
         ? "min-w-0 space-y-2"
-        : `${inline ? "max-h-[34rem]" : "flex-1"} min-h-0 min-w-0 space-y-3 overflow-y-auto p-2.5 scrollbar-thin scrollbar-thumb-border`}>
+        : "min-w-0 space-y-3 p-2.5"}>
         {showConfigurationUpdate && context?.aspc_update?.available && (
           <section className="rounded-lg border border-primary/25 bg-primary/5 p-2.5">
             <p className="text-xs font-semibold text-foreground">A newer assay configuration is available.</p>
@@ -437,7 +422,7 @@ export function FiltersSidebar({
               <FilterInput label="Max population freq" step="0.001" value={filters.max_popfreq} onChange={(value) => setValue("max_popfreq", value)} />
             </Section>
             <Section title="Consequences">
-              <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+              <div className="filter-options max-h-56 space-y-1 overflow-y-auto pr-1">
                 {consequences.map(([id, label]) => (
                   <label key={id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-muted/70">
                     <input
@@ -550,9 +535,42 @@ export function FiltersSidebar({
           </Section>
         )}
       </fieldset>
+    </>
+  )
 
-      <div className={sectionHeading ? "flex gap-2" : "flex gap-2 border-t border-primary/10 bg-muted/25 p-2.5"}>
-        <button
+  const Panel = sectionHeading ? "section" : "aside"
+  return (
+    <Panel ref={inline ? undefined : fitFindingFilters} aria-label={onClose ? undefined : sectionHeading} className={sectionHeading
+      ? "space-y-2"
+      : `flex ${inline ? "w-full" : "finding-filter-drawer sticky top-1 w-64 shrink-0"} flex-col overflow-hidden rounded-lg border border-primary/10 bg-card/95 shadow-sm`}>
+      <div className={sectionHeading ? undefined : "flex shrink-0 items-center justify-between border-b border-primary/10 bg-gradient-to-r from-dna/10 via-card/80 to-rna/10 px-3 py-2"}>
+        <div>
+          {!onClose && !sectionHeading && <h3 className="text-sm font-semibold">Filters</h3>}
+          {!sectionHeading && <p className="type-label font-semibold uppercase tracking-wider text-muted-foreground">{filterLabel}</p>}
+          {context?.aspc_update?.current_aspc_id && (
+            <p className="mt-0.5 type-label text-muted-foreground">
+              Configuration: <span className="font-semibold text-foreground">{context.aspc_update.current_aspc_id}</span>
+              {context.aspc_update.current_version ? ` v${context.aspc_update.current_version}` : ""}
+            </p>
+          )}
+        </div>
+        {!inline && (
+          <button onClick={() => setIsCollapsed(true)} className="filter-collapse-button" title="Collapse filters" aria-label="Collapse filters">
+            <icon.chevronRight className="size-5" />
+          </button>
+        )}
+      </div>
+
+      {inline ? controls : (
+        <div role="region" aria-label="Filter controls" tabIndex={0}
+          className="modern-filter-controls min-h-0 overflow-y-auto overscroll-contain">
+          {controls}
+        </div>
+      )}
+      <div className={sectionHeading ? "flex items-center gap-2" : "flex shrink-0 items-center gap-2 border-t border-border bg-card p-2"}>
+        {(!sharedEditor || onClose) && <ResetSampleFilters sampleId={sampleId} sampleName={sampleName} editor={documentEditor}
+          disabled={!canEdit || busy} onClose={onClose} />}
+        <button type="button"
           onClick={() => updateFilters.mutate(filters)}
           disabled={!canEdit || busy}
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50"
@@ -563,10 +581,6 @@ export function FiltersSidebar({
         {onClose && <button type="button" disabled={updateFilters.isPending}
           className="rounded border border-border px-2 text-xs" onClick={onClose}>Cancel</button>}
       </div>
-      {(!sharedEditor || onClose) && <div className="px-2 pb-1">
-        <ResetSampleFilters sampleId={sampleId} sampleName={sampleName} editor={documentEditor}
-          disabled={!canEdit || busy} onClose={onClose} />
-      </div>}
     </Panel>
   )
 }
