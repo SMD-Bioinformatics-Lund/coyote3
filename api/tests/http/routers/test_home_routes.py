@@ -415,7 +415,7 @@ def test_edit_context_payload_includes_analysis_counts(monkeypatch):
     )
     monkeypatch.setattr(
         service.copy_number_variant_repository,
-        "get_sample_cnvs",
+        "sample_gene_fields",
         lambda query: [
             {"genes": [{"gene": "TP53"}]},
             {"genes": [{"gene": "RUNX1"}]},
@@ -423,7 +423,7 @@ def test_edit_context_payload_includes_analysis_counts(monkeypatch):
     )
     monkeypatch.setattr(
         service.translocation_repository,
-        "get_sample_translocations",
+        "sample_gene_fields",
         lambda sample_id: [
             {"INFO": [{"ANN": [{"Gene_Name": "TP53&ABL1"}]}]},
             {"INFO": [{"ANN": [{"Gene_Name": "RUNX1&ETV6"}]}]},
@@ -431,7 +431,7 @@ def test_edit_context_payload_includes_analysis_counts(monkeypatch):
     )
     monkeypatch.setattr(
         service.fusion_repository,
-        "get_sample_fusions",
+        "sample_gene_fields",
         lambda query: [],
     )
     monkeypatch.setattr(
@@ -455,6 +455,24 @@ def test_edit_context_payload_includes_analysis_counts(monkeypatch):
         "transloc": 1,
         "fusion": 0,
         "tmb": 1,
+    }
+
+    def unexpected_count(*args, **kwargs):
+        pytest.fail("The workspace requested aggregate finding counts")
+
+    monkeypatch.setattr(service.variant_repository, "get_variant_stats", unexpected_count)
+    monkeypatch.setattr(service, "_analysis_counts", unexpected_count)
+    workspace = service.edit_context_payload(sample=sample, include_counts=False)
+    assert workspace == {
+        key: value
+        for key, value in payload.items()
+        if key
+        not in {
+            "analysis_counts_raw",
+            "analysis_counts_filtered",
+            "variant_stats_raw",
+            "variant_stats_filtered",
+        }
     }
 
 
@@ -525,11 +543,13 @@ def test_edit_context_payload_uses_assay_merged_filters_for_counts(monkeypatch):
             "false_positives": 0,
         },
     )
-    monkeypatch.setattr(service.copy_number_variant_repository, "get_sample_cnvs", lambda query: [])
     monkeypatch.setattr(
-        service.translocation_repository, "get_sample_translocations", lambda sample_id: []
+        service.copy_number_variant_repository, "sample_gene_fields", lambda query: []
     )
-    monkeypatch.setattr(service.fusion_repository, "get_sample_fusions", lambda query: [])
+    monkeypatch.setattr(
+        service.translocation_repository, "sample_gene_fields", lambda sample_id: []
+    )
+    monkeypatch.setattr(service.fusion_repository, "sample_gene_fields", lambda query: [])
     monkeypatch.setattr(service.biomarker_repository, "get_sample_biomarkers", lambda sample_id: [])
 
     payload = service.edit_context_payload(sample=sample)

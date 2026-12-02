@@ -86,7 +86,7 @@ def build_fake_store() -> SimpleNamespace:
         ),
         variant_repository=FakeHandler(
             {
-                "get_variant": lambda var_id: variant,
+                "get_variant": lambda var_id, **kwargs: variant,
                 "get_case_variants": lambda query: [variant],
                 "get_variant_stats": lambda sample_id, genes=None: {
                     "variants": 1 if genes is None else 0,
@@ -95,13 +95,14 @@ def build_fake_store() -> SimpleNamespace:
                     "false_positives": 0,
                 },
                 "hidden_var_comments": lambda var_id: False,
-                "get_variant_in_other_samples": lambda var: [],
+                "get_variant_in_other_samples": lambda var, *, assay_access: [],
             }
         ),
         fusion_repository=FakeHandler(
             {
                 "get_fusion": lambda fusion_id: fusion,
                 "get_sample_fusions": lambda query: [fusion],
+                "sample_gene_fields": lambda sample_id: [fusion],
                 "mark_false_positive_fusion": lambda fusion_id: None,
                 "unmark_false_positive_fusion": lambda fusion_id: None,
                 "pick_fusion": lambda fusion_id, callidx, num_calls: None,
@@ -112,12 +113,20 @@ def build_fake_store() -> SimpleNamespace:
             }
         ),
         copy_number_variant_repository=FakeHandler(
-            {"get_sample_cnvs": lambda query: [fx.cnv_doc()]}
+            {
+                "get_sample_cnvs": lambda query: [fx.cnv_doc()],
+                "sample_gene_fields": lambda sample_id: [fx.cnv_doc()],
+            }
         ),
         biomarker_repository=FakeHandler(
             {"get_sample_biomarkers": lambda sample_id: [{"_id": "b1", "name": "TMB"}]}
         ),
-        translocation_repository=FakeHandler({"get_sample_translocations": lambda sample_id: []}),
+        translocation_repository=FakeHandler(
+            {
+                "get_sample_translocations": lambda sample_id: [],
+                "sample_gene_fields": lambda sample_id: [],
+            }
+        ),
         blacklist_repository=FakeHandler(
             {"add_blacklist_data": lambda variants, assay_group, *, asp_id: variants}
         ),

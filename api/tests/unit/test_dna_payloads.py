@@ -114,8 +114,11 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
         "reporting": {},
     }
     variants = [
-        {"_id": str(index), "GT": [{"type": "case", "AF": index / 100}]} for index in range(100)
+        {"_id": str(index), "GT": [{"type": "case", "AF": index / 10_000}]}
+        for index in range(10_000)
     ]
+    hydrated_ids = []
+    blacklist_ids = []
     enriched_counts: list[int] = []
     service = SimpleNamespace(
         query_rule_service=None,
@@ -125,10 +128,14 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
         ),
         variant_repository=SimpleNamespace(
             get_case_variants=lambda query: variants,
-            hydrate_finding_comments_many=lambda findings: findings,
+            hydrate_finding_comments_many=lambda findings: (
+                hydrated_ids.extend(row["_id"] for row in findings) or findings
+            ),
         ),
         blacklist_repository=SimpleNamespace(
-            add_blacklist_data=lambda rows, assay_group, *, asp_id: rows
+            add_blacklist_data=lambda rows, assay_group, *, asp_id: (
+                blacklist_ids.extend(row["_id"] for row in rows) or rows
+            )
         ),
         bam_record_repository=SimpleNamespace(get_bams=lambda sample_ids: {}),
         vep_metadata_repository=SimpleNamespace(
@@ -157,6 +164,8 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
     )
 
     assert len(payload["variants"]) == 50
+    assert hydrated_ids == blacklist_ids == [str(i) for i in range(9999, 9949, -1)]
+    assert payload["meta"]["count"] == 10_000
     assert enriched_counts == [50]
     assert payload["meta"]["tiered_count"] is None
 

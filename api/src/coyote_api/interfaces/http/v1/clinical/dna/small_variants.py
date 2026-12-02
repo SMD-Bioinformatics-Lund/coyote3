@@ -16,6 +16,8 @@ from coyote.contracts.dna import (
     DnaTieredVariantsPayload,
     DnaTranscriptSelectionRequest,
     DnaVariantContextPayload,
+    DnaVariantKnowledgePayload,
+    DnaVariantReviewPayload,
     DnaVariantsListPayload,
 )
 from coyote.contracts.samples import SampleChangePayload, SampleCommentSuggestionPayload
@@ -142,6 +144,51 @@ def show_dna_variant(
         JSON-serializable detail data conforming to DnaVariantContextPayload.
     """
     return convert_to_serializable(service.context(var_id))
+
+
+@router.get(
+    "/api/v1/samples/{sample_id}/small-variants/{var_id}/review",
+    response_model=DnaVariantReviewPayload,
+    dependencies=[Depends(RequireModules("dna_analysis"))],
+)
+def small_variant_review(
+    sample_id: str,
+    var_id: str,
+    user: ApiUser = Depends(require_access(permission="sample:view")),
+    service: SmallVariants = Depends(get_small_variants),
+):
+    """Read the owned finding, its classification, transcripts and comments."""
+    return convert_to_serializable(service.review(var_id))
+
+
+@router.get(
+    "/api/v1/samples/{sample_id}/small-variants/{var_id}/knowledge",
+    response_model=DnaVariantKnowledgePayload,
+    dependencies=[Depends(RequireModules("dna_analysis"))],
+)
+def small_variant_knowledge(
+    sample_id: str,
+    var_id: str,
+    user: ApiUser = Depends(require_access(permission="sample:view")),
+    service: SmallVariants = Depends(get_small_variants),
+):
+    """Load reference evidence for the selected small variant."""
+    return convert_to_serializable(service.knowledge(var_id))
+
+
+@router.get(
+    "/api/v1/samples/{sample_id}/small-variants/{var_id}/occurrences",
+    response_model=list[dict],
+    dependencies=[Depends(RequireModules("dna_analysis"))],
+)
+def small_variant_occurrences(
+    sample_id: str,
+    var_id: str,
+    user: ApiUser = Depends(require_access(permission="sample:view")),
+    service: SmallVariants = Depends(get_small_variants),
+):
+    """Find occurrences of the allele within the user’s permitted sample scope."""
+    return convert_to_serializable(service.occurrences(var_id))
 
 
 @router.get(

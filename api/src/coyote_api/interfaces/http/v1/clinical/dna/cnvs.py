@@ -57,11 +57,23 @@ def export_cnv_csv_context(
 def show_dna_cnv(
     sample_id: str,
     cnv_id: str,
+    include_cosmic: bool = True,
     user: ApiUser = Depends(require_access(permission="sample:view")),
     service: Findings = Depends(get_cnvs),
 ):
     """Return CNV detail payload."""
-    return convert_to_serializable(service.context(cnv_id))
+    return convert_to_serializable(service.context(cnv_id, include_cosmic=include_cosmic))
+
+
+@router.get("/api/v1/samples/{sample_id}/cnvs/{cnv_id}/cosmic", response_model=dict)
+def show_cnv_cosmic_evidence(
+    sample_id: str,
+    cnv_id: str,
+    user: ApiUser = Depends(require_access(permission="sample:view")),
+    service: Findings = Depends(get_cnvs),
+):
+    """Return COSMIC evidence for a CNV owned by the authorized sample."""
+    return convert_to_serializable(service.cnv_cosmic_evidence(cnv_id))
 
 
 @router.delete(

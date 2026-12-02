@@ -202,9 +202,10 @@ def sample_edit_context_read(
     sample_id: str,
     user: ApiUser = Depends(require_access(permission="sample:view")),
     service: Sample = Depends(get_sample),
+    include_counts: bool = True,
 ):
-    """Return sample workspace context; mutations require their own permissions."""
-    return convert_to_serializable(service.edit_context())
+    """Return workspace context. Set include_counts=false to omit aggregate finding statistics."""
+    return convert_to_serializable(service.edit_context(include_counts=include_counts))
 
 
 @router.put(

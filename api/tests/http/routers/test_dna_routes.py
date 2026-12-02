@@ -433,13 +433,15 @@ def test_show_dna_variant_handles_list_consequence_for_oncokb(monkeypatch):
 
     monkeypatch.setattr(sdk_fixtures, "load_sample", lambda sample_id, user: sample)
     monkeypatch.setattr(service, "configuration_resolver", lambda _sample: fx.assay_config_doc())
-    monkeypatch.setattr(store.variant_repository, "get_variant", lambda var_id: variant)
+    monkeypatch.setattr(store.variant_repository, "get_variant", lambda var_id, **kwargs: variant)
     monkeypatch.setattr(
         store.blacklist_repository,
         "add_blacklist_data",
         lambda variants, assay_group, *, asp_id: variants,
     )
-    monkeypatch.setattr(store.variant_repository, "get_variant_in_other_samples", lambda var: [])
+    monkeypatch.setattr(
+        store.variant_repository, "get_variant_in_other_samples", lambda var, *, assay_access: []
+    )
     monkeypatch.setattr(store.variant_repository, "hidden_var_comments", lambda var_id: False)
     monkeypatch.setattr(
         store.annotation_repository,
@@ -484,6 +486,28 @@ def test_show_dna_variant_handles_list_consequence_for_oncokb(monkeypatch):
 
     assert payload["variant"]["_id"] == "v1"
     assert captured["hgvsp"] == ["Truncating Mutations"]
+
+    ops = sdk_fixtures.finding_operations(service, "small_variant", fx.api_user())
+    captured["hgvsp"] = None
+    review = ops.review("v1")
+    assert captured["hgvsp"] is None
+    evidence = ops.knowledge("v1")
+    occurrences = ops.occurrences("v1")
+    assert payload == {
+        **review,
+        **evidence,
+        "in_other_samples": occurrences,
+        "in_other": occurrences,
+    }
+    monkeypatch.setattr(
+        store.variant_repository,
+        "get_variant",
+        lambda *args, **kwargs: {**variant, "SAMPLE_ID": "other"},
+    )
+    for read in (ops.review, ops.knowledge, ops.occurrences):
+        with pytest.raises(AppError) as exc:
+            read("v1")
+        assert exc.value.status_code == 404
 
 
 def test_list_dna_variants_does_not_require_report_path(monkeypatch):
