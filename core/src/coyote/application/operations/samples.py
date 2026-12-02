@@ -23,6 +23,7 @@ from coyote.application.operations.models import (
     TierChange,
 )
 from coyote.application.operations.runtime import ApplicationRuntime
+from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.domain.common.errors import api_error
 
 if TYPE_CHECKING:
@@ -445,6 +446,28 @@ class Sample:
             ("sample.comment:hide" if hidden else "sample.comment:unhide",),
             write,
             sample_id=self.id,
+        )
+
+    def complete_metadata(self, request: SampleMetadataCompletion) -> SampleMutation:
+        """Fill a missing value after checking current sample access and edit permission."""
+
+        def write(actor: Any, record: dict[str, Any] | None) -> SampleMutation:
+            sample = _sample(record)
+            if sample.get("version") != request.expected_version:
+                raise api_error(409, "Sample changed. Reload the sample before saving.")
+            validated = SampleMetadataCompletion.model_validate(request.model_dump())
+            self._services.catalog().sample_repository.complete_metadata(
+                str(sample["_id"]), validated
+            )
+            return SampleMutation(resource_id=str(sample["_id"]))
+
+        return self._runtime.execute(
+            "sample.complete_metadata",
+            ("sample:edit:own",),
+            write,
+            sample_id=self.id,
+            edit_resource=("samples", self.id),
+            editing_session_required=False,
         )
 
     def update_filters(self, filters: dict[str, Any] | None) -> SampleMutation:

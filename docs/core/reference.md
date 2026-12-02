@@ -4541,6 +4541,16 @@ Sample.clear_adhoc_genes(self, *, target: 'str | None' = None) -> 'dict[str, Any
 Remove target-specific ad hoc overrides under current sample edit access.
 ```
 
+#### `Sample.complete_metadata`
+
+```python
+Sample.complete_metadata(self, request: 'SampleMetadataCompletion') -> 'SampleMutation'
+```
+
+```text
+Fill a missing value after checking current sample access and edit permission.
+```
+
 #### `Sample.configuration`
 
 ```python
