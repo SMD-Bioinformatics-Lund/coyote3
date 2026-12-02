@@ -7,6 +7,17 @@ from pydantic import ValidationError
 pytestmark = pytest.mark.unit
 
 
+@pytest.mark.parametrize(
+    "label,expected",
+    [("hg19", "GRCh37"), (" hg38 ", "GRCh38"), ("GRCh38.p13", "GRCh38"), ("37", "GRCh37")],
+)
+def test_manifest_stores_the_base_assembly_label(manifest_payload, label, expected):
+    manifest = SampleManifest.model_validate(
+        {**manifest_payload, "database_versions": {"assembly": label, "gencode": "37"}}
+    )
+    assert manifest.database_versions == {"assembly": expected, "gencode": "37"}
+
+
 def test_manifest_normalizes_shared_structure_and_preserves_host_metadata(manifest_payload) -> None:
     manifest = SampleManifest.model_validate(
         {

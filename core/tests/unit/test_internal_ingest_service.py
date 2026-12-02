@@ -35,12 +35,14 @@ def test_ingest_reads_vep_version_from_full_vcf_header_and_honors_manifest(tmp_p
     assert result["database_versions"] == {"vep": "103", "dbsnp": "154"}
 
 
-def test_conflicting_vcf_assembly_is_rejected_before_a_vault_write(tmp_path):
+@pytest.mark.parametrize(
+    "declared", [{"genome_build": 38}, {"database_versions": {"assembly": "hg38"}}]
+)
+def test_conflicting_vcf_assembly_is_rejected_before_a_vault_write(tmp_path, declared):
     path = tmp_path / "variant.vcf"
     path.write_text('##fileformat=VCFv4.2\n##VEP="v103" assembly="GRCh37.p13"\n#CHROM\tPOS\n')
     payload = {
-        "genome_build": 38,
-        "database_versions": {"assembly": "GRCh38.p14"},
+        **declared,
         "_runtime_files": {"vcf_files": str(path)},
     }
     with pytest.raises(ValueError, match="Reference assembly conflict"):
@@ -48,7 +50,7 @@ def test_conflicting_vcf_assembly_is_rejected_before_a_vault_write(tmp_path):
     result = ingest_helpers.normalize_sample_version_metadata(
         {**payload, "genome_build": 37, "database_versions": {}}
     )
-    assert result["database_versions"] == {"vep": "103", "assembly": "GRCh37.p13"}
+    assert result["database_versions"] == {"vep": "103", "assembly": "GRCh37"}
 
 
 class _Col:
@@ -181,7 +183,7 @@ def test_small_helpers_and_build_meta(tmp_path):
     assert meta["control"]["reads"] == 20
 
 
-def test_sample_meta_omits_unknown_ffpe_and_uses_contract_default():
+def test_sample_meta_persists_unknown_ffpe_as_null():
     payload = {
         "name": "RNA1",
         "asp_id": "fusion",
@@ -207,9 +209,9 @@ def test_sample_meta_omits_unknown_ffpe_and_uses_contract_default():
     assert "pipeline_version" not in validated
     meta = ingest.build_sample_meta_dict(validated)
 
-    assert meta["case"] == {"id": "RNA1", "bam": "", "bai": "", "ffpe": False}
+    assert meta["case"] == {"id": "RNA1", "bam": "", "bai": ""}
     final_sample = ingest.SamplesDoc.model_validate(meta)
-    assert final_sample.case.ffpe is False
+    assert final_sample.to_persistence_document()["case"]["ffpe"] is None
     assert final_sample.case.sequencing_run is None
     assert final_sample.case.reads is None
     assert final_sample.case.purity is None
@@ -533,7 +535,7 @@ def test_sample_meta_extracts_vep_database_versions_from_vcf_header(tmp_path):
         }
     )
     assert meta["database_versions"] == {
-        "assembly": "GRCh38.p13",
+        "assembly": "GRCh38",
         "clinvar": "202008",
         "cosmic": "92",
         "dbsnp": "154",
@@ -619,7 +621,7 @@ def test_float_and_af_helpers():
     assert out["INFO"]["CSQ"][0]["CADD_PHRED"] == 3.4
 
     assert ingest_parsers._parse_allele_freq("A:0.1&C:0.2", "C") == 0.2
-    assert ingest_parsers._parse_allele_freq(None, "A") == 0.0
+    assert ingest_parsers._parse_allele_freq(None, "A") is None
 
     assert ingest_parsers._max_gnomad("0.1&0.2") == 0.2
     assert ingest_parsers._max_gnomad(None) is None
@@ -639,7 +641,7 @@ def test_float_and_af_helpers():
     }
     af = ingest_parsers._pick_af_fields(var)
     assert af["gnomad_frequency"] == 0.05
-    assert af["gnomad_max"] == "0.06"
+    assert af["gnomad_max"] == 0.06
     assert af["exac_frequency"] == 0.01
 
 

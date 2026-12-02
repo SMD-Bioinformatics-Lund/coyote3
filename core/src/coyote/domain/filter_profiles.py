@@ -63,12 +63,12 @@ class SnvFiltersDoc(SnvFlagFiltersDoc):
     max_control_freq: float = Field(
         default=factory_value("filters.snv.max_control_freq"),
         ge=0.0,
-        le=0.5,
+        allow_inf_nan=False,
     )
     max_popfreq: float = Field(
         default=factory_value("filters.snv.max_popfreq"),
         ge=0.0,
-        le=0.5,
+        allow_inf_nan=False,
     )
     min_depth: int = Field(default=factory_value("filters.snv.min_depth"), ge=0)
     min_alt_reads: int = Field(default=factory_value("filters.snv.min_alt_reads"), ge=0)
@@ -111,7 +111,7 @@ class GermlineSnvFiltersDoc(SnvFlagFiltersDoc):
     max_popfreq: float = Field(
         default=factory_value("filters.snv.max_popfreq"),
         ge=0.0,
-        le=0.5,
+        allow_inf_nan=False,
     )
     min_depth: int = Field(
         default=factory_value("filters.snv.min_depth"),

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import gzip
 import io
-import shlex
 from typing import Any, Callable
 
 from coyote.application.common.assay_context import build_assay_context
@@ -20,9 +19,9 @@ from coyote.config.constants import (
     primary_analysis_file_key,
 )
 from coyote.contracts.database_versions import (
-    canonical_vcf_header_database_version_key,
     normalize_database_versions,
     vep_genome_build,
+    vep_header_versions,
 )
 from coyote.contracts.manifests import normalize_null_placeholders
 from coyote.domain.common.sample_filters import normalize_sample_filters
@@ -83,38 +82,10 @@ def extract_vcf_database_versions(payload: dict[str, Any]) -> dict[str, Any]:
                     if not line.startswith("##"):
                         break
                     if line.startswith("##VEP="):
-                        return _parse_vep_header_line(line.strip())
+                        return dict(vep_header_versions(line.strip()))
     except (OSError, EOFError):
         return {}
     return {}
-
-
-def _parse_vep_header_line(line: str) -> dict[str, Any]:
-    """Parse quoted database-version assignments from a VEP metadata header.
-
-    Args:
-        line: Header text beginning with ##; the first two characters are removed.
-
-    Returns:
-        Canonical version keys with nonempty values. Leading v/V characters are
-        removed only from VEP versions; later assignments overwrite earlier ones.
-
-    Raises:
-        ValueError: Shell-style tokenization encounters malformed quoting or escapes.
-    """
-    raw = line[2:]
-    parts = shlex.split(raw)
-    versions: dict[str, str] = {}
-    for part in parts:
-        if "=" not in part:
-            continue
-        key, value = part.split("=", 1)
-        clean_key = canonical_vcf_header_database_version_key(key)
-        clean_value = value.strip().strip('"')
-        if not clean_key or not clean_value:
-            continue
-        versions[clean_key] = clean_value.lstrip("vV") if clean_key == "vep" else clean_value
-    return versions
 
 
 def _sample_path_value(payload: dict[str, Any], key: str) -> str | None:

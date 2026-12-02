@@ -16,7 +16,7 @@ from coyote.contracts.schemas.base import (
     _FindingDocBase,
     _StrictDataDocBase,
 )
-from coyote.contracts.schemas.normalizers import normalize_ampersand_terms
+from coyote.contracts.schemas.normalizers import normalize_ampersand_terms, optional_variant_number
 from coyote.domain.dna.allele_frequency import allele_fraction
 from coyote.domain.dna.cnv_metrics import normalize_copy_number_ratio
 from coyote.domain.dna.variant_identity import build_simple_id_hash_from_simple_id
@@ -202,26 +202,14 @@ class VariantsDoc(_FindingDocBase):
             )
         )
 
-    @field_validator(
+    _normalize_optional_number = field_validator(
+        "QUAL",
         "gnomad_frequency",
         "gnomad_max",
         "exac_frequency",
         "thousandG_frequency",
         mode="before",
-    )
-    @classmethod
-    def _normalize_optional_frequency(cls, value: Any) -> Any:
-        """Translate supported missing-frequency markers to null.
-
-        Args:
-            value: Frequency or missing marker: empty string, one space, NA, N/A, or None.
-
-        Returns:
-            None for a missing marker; otherwise the input for numeric validation.
-        """
-        if value in ("", " ", "NA", "N/A", None):
-            return None
-        return value
+    )(optional_variant_number)
 
     @model_validator(mode="after")
     def _validate_simple_id_and_hash(self) -> "VariantsDoc":
@@ -304,6 +292,12 @@ class CnvsDoc(_FindingDocBase):
     nprobes: int = 0
     genes: list[CnvGeneDoc] = Field(default_factory=list)
     callers: list[str] = Field(default_factory=list)
+    interesting: bool | None = Field(
+        default=None,
+        strict=True,
+        exclude_if=lambda value: value is None,
+        description="Recorded CNV report-selection flag. Omitted when unrecorded.",
+    )
 
     _ratio_validator = field_validator("ratio", mode="before")(normalize_copy_number_ratio)
 

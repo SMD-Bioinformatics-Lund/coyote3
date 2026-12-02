@@ -11,6 +11,8 @@ but API/YAML input must use the canonical keys verbatim.
 from __future__ import annotations
 
 import re
+import shlex
+from collections.abc import Iterator
 from typing import Any, Literal, Mapping
 
 SAMPLE_DATABASE_VERSION_LABELS: dict[str, str] = {
@@ -68,8 +70,15 @@ def normalize_database_versions(value: Any) -> dict[str, str]:
         if raw_value is None:
             continue
         clean_value = str(raw_value).strip()
-        if clean_value.lower() not in _NULL_VERSION_VALUES:
-            normalized[key] = clean_value.lstrip("vV") if key == "vep" else clean_value
+        if clean_value.lower() in _NULL_VERSION_VALUES:
+            continue
+        if key == "assembly":
+            build = vep_genome_build(clean_value)
+            if build is not None:
+                clean_value = f"GRCh{build}"
+        elif key == "vep":
+            clean_value = clean_value.lstrip("vV")
+        normalized[key] = clean_value
     return normalized
 
 
@@ -79,12 +88,21 @@ def canonical_vcf_header_database_version_key(value: object) -> str | None:
     return normalized if normalized in SAMPLE_DATABASE_VERSION_LABELS else None
 
 
+def vep_header_versions(line: str) -> Iterator[tuple[str, str]]:
+    """Yield canonical database-version assignments from one VCF VEP header line."""
+    for token in shlex.split(line.removeprefix("##")):
+        name, sep, value = token.partition("=")
+        key = canonical_vcf_header_database_version_key(name)
+        if sep and key:
+            yield from normalize_database_versions({key: value}).items()
+
+
 def vep_genome_build(value: object) -> Literal[37, 38] | None:
     """Return the recorded human reference build as a number, or None if unverified."""
     label = str(value).strip().lower()
-    if label == "37" or re.fullmatch(r"grch37(?:\.p[0-9]+)?", label):
+    if label in {"37", "hg19"} or re.fullmatch(r"grch37(?:\.p[0-9]+)?", label):
         return 37
-    if label == "38" or re.fullmatch(r"grch38(?:\.p[0-9]+)?", label):
+    if label in {"38", "hg38"} or re.fullmatch(r"grch38(?:\.p[0-9]+)?", label):
         return 38
     return None
 
