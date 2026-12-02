@@ -68,8 +68,8 @@ class NotificationFeed:
             self._stop.wait(delay)
             delay = min(30, delay * 2)
 
-    async def events(self, username: str) -> AsyncIterator[str]:
-        """Send content-free refresh signals. Reconnect periodically to recheck authentication."""
+    def start(self) -> None:
+        """Subscribe once per API process so committed activity is handled between browser visits."""
         loop = asyncio.get_running_loop()
         if not self._threads:
             service = self._service_factory()
@@ -82,6 +82,11 @@ class NotificationFeed:
                 )
                 thread.start()
                 self._threads.append(thread)
+
+    async def events(self, username: str) -> AsyncIterator[str]:
+        """Send content-free refresh signals. Reconnect periodically to recheck authentication."""
+        self.start()
+        loop = asyncio.get_running_loop()
         queue: asyncio.Queue[None] = asyncio.Queue(maxsize=1)
         self._listeners[queue] = username.strip().lower()
         deadline = loop.time() + 120

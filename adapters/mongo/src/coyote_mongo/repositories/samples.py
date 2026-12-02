@@ -502,18 +502,34 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
         Raises:
             PyMongoError: MongoDB is unavailable; notification delivery must retry.
         """
-        if not ObjectId.is_valid(sample_id):
-            return None
-        sample = self.get_collection().find_one(
-            {"_id": ObjectId(sample_id)},
-            {"name": 1, "asp_id": 1, "environment": 1},
-        )
-        if sample is not None:
-            assay = self.adapter.asp_collection.find_one(
-                {"asp_id": sample.get("asp_id"), "is_active": True}, {"asp_group": 1}
+        return self.get_notification_samples([sample_id]).get(sample_id)
+
+    def get_notification_samples(self, sample_ids: list[str]) -> dict[str, dict]:
+        """Resolve current sample scope for one inbox page using two indexed reads."""
+        ids = [ObjectId(value) for value in sample_ids if ObjectId.is_valid(value)]
+        if not ids:
+            return {}
+        samples = {
+            str(row["_id"]): row
+            for row in self.get_collection().find(
+                {"_id": {"$in": ids}}, {"name": 1, "asp_id": 1, "environment": 1}
             )
-            sample["asp_group"] = (assay or {}).get("asp_group")
-        return sample
+        }
+        assays = {sample["asp_id"] for sample in samples.values() if sample.get("asp_id")}
+        groups = (
+            {
+                row["asp_id"]: row.get("asp_group")
+                for row in self.adapter.asp_collection.find(
+                    {"asp_id": {"$in": list(assays)}, "is_active": True},
+                    {"asp_id": 1, "asp_group": 1},
+                )
+            }
+            if assays
+            else {}
+        )
+        for sample in samples.values():
+            sample["asp_group"] = groups.get(sample.get("asp_id"))
+        return {key: samples[key.lower()] for key in sample_ids if key.lower() in samples}
 
     def get_sample_by_id(self, id: str) -> dict | None:
         """

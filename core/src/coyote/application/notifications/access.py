@@ -73,32 +73,27 @@ class SampleNotificationAccess:
             and policy.permission_allowed(user, "sample:view", context=sample)
         )
 
-    def inbox_predicate(self, user: Any) -> Callable[[dict[str, Any]], bool]:
-        """Authorize clinical messages using current records, caching only within this request.
-
-        Missing or deleted samples hide their notices. Administrative and account messages
-        retain their recipient-based visibility. Database errors propagate instead of granting access.
-
-        Args:
-            user: Current authenticated principal with role and scope assignments.
-
-        Returns:
-            Predicate checking each referenced sample at most once during this request.
-        """
+    def inbox_filter(self, user: Any) -> Callable[[list[dict]], list[dict]]:
+        """Filter inbox pages using current sample scopes cached within this request."""
         allowed = self.sample_predicate(user)
         decisions: dict[str, bool] = {}
 
-        def visible(document: dict[str, Any]) -> bool:
-            """Check a sample-linked notice without exposing its stored resource or message."""
-            resource = document.get("resource") or {}
-            if resource.get("type") != "sample":
-                return True
-            identity = str(resource.get("id") or "")
-            if not identity:
-                return False
-            if identity not in decisions:
-                sample = self.samples.get_notification_sample(identity)
-                decisions[identity] = bool(sample) and allowed(sample)
-            return decisions[identity]
+        def visible(rows: list[dict]) -> list[dict]:
+            resources = [row.get("resource") or {} for row in rows]
+            ids = {
+                str(resource["id"])
+                for resource in resources
+                if resource.get("type") == "sample" and resource.get("id")
+            }.difference(decisions)
+            if ids:
+                samples = self.samples.get_notification_samples(list(ids))
+                for identity in ids:
+                    sample = samples.get(identity)
+                    decisions[identity] = bool(sample) and allowed(sample)
+            return [
+                row
+                for row, resource in zip(rows, resources, strict=True)
+                if resource.get("type") != "sample" or decisions.get(str(resource.get("id")), False)
+            ]
 
         return visible

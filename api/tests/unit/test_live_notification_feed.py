@@ -41,9 +41,10 @@ async def test_selected_and_broadcast_changes_wake_only_their_addressed_browsers
         )
     )
     feed = NotificationFeed(factory)
+    feed.start()
+    factory.assert_called_once()
     alice = feed.events("Alice")
     bob = feed.events("bob")
-    factory.assert_not_called()
 
     async def receive(stream):
         return await asyncio.wait_for(anext(stream), 2)
