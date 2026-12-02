@@ -24,7 +24,7 @@ The sample detail page is organized around a persistent sample header and a sele
 | Coverage | Gene, exon, and probe coverage context. |
 | Reports | Temporary report preview and save/export workflow. |
 
-In Classic, use the **Filters** button beside a finding section to open the right filter panel and connect it to that section. Select the same button again to collapse that section's filter panel. When collapsed, the right rail keeps a separate vertical tab visible for every filterable finding section; selecting one opens that section's controls. Filter choices and table state remain analysis-specific; selecting the CNV filter panel does not apply SNV filters to CNVs.
+In Classic, **Jump to** moves directly to a finding section. Use **Filters** beside the table heading to open its group in the shared sidebar. Expand other groups to review their settings together. **Apply** saves that group. **Reset all sample filters** restores the sample’s assay defaults after confirmation.
 
 ## Small Variants
 

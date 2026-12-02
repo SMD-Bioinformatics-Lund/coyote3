@@ -17,9 +17,13 @@ SNV, CNV, translocation, or coverage tabs.
 The available analysis areas are derived from the recorded ASPC revision's analysis types, ingested
 resources, application module controls, and the user's permissions.
 
-Classic places Fusions and Expression & Classification together on the
-Findings page when both are enabled. Modern presents them separately in tabs. The
-same account preference controls DNA and RNA workspaces.
+Classic places Fusions and Expression & Classification on the same Findings page.
+Use **Jump to** to move between the enabled sections. The Expression & Classification
+count includes both gene rows and classifier results. Bookmark up to five rows
+across the RNA tables to compare them while searching or paging. A pinned fusion
+links to its detail page. Each pinned row also has a **Back to row** action.
+Modern presents the analyses in separate tabs. Both layouts offer page sizes of
+25, 50, 100, 200 (the default), and **All**.
 
 > **Info: Analysis availability**
 >

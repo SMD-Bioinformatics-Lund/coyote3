@@ -205,7 +205,7 @@ The default **Classic** layout shows the live and reported worklists on the same
 
 The layout preferences and default table page size are available from the authenticated user's **Profile** page. Administrators with user-view or user-edit access can inspect or update the same preferences in the **Users** resource under **User settings**. These controls update the structured `ui_settings` object; administrators do not need to edit JSON.
 
-`users.ui_settings.table_page_size` controls the default page size for application tables. The supported values are `25`, `50`, `100`, and `200`; the default is `200`. Existing account preferences and explicit URL page sizes remain in effect. Changing a page-size selector in a table also saves the new account preference. Local tables paginate their filtered rows in the browser, while clinical result tables request the selected page from the API. CSV export is not restricted to the visible browser page when the full filtered result is already available locally.
+`users.ui_settings.table_page_size` controls the default page size for application tables. The supported values are `25`, `50`, `100`, and `200`; the default is `200`. Existing account preferences and explicit URL page sizes remain in effect. Changing a standard table’s page size saves the new account preference. Findings use the per-table choices described under Sample Detail. Local tables paginate their filtered rows in the browser, while clinical result tables request the selected page from the API. CSV export is not restricted to the visible browser page when the full filtered result is already available locally.
 
 | User setting | Allowed values | Default | Effect |
 | --- | --- | --- | --- |
@@ -238,16 +238,18 @@ An analysis that is not applicable to a sample is omitted rather than shown as f
 
 Route: `/samples/:id`
 
-The sample detail page is the main review workspace. Analysis areas are shown from the ASPC revision recorded on the sample, so a sample only exposes analyses enabled when that configuration was applied. The current location is represented by the `tab` URL parameter; refresh, browser history, and return navigation therefore restore the same review area. Availability is validated only after the sample context has loaded.
+The sample detail page is the main review workspace. Analysis areas are shown from the ASPC revision recorded on the sample, so a sample only exposes analyses enabled when that configuration was applied. Findings opens at `/findings/:id`. Other sample views use `/samples/:id`. The URL retains the selected analysis and table settings on refresh. Availability is validated only after the sample context has loaded.
 
 The **Analysis layout** control provides two account-wide presentation modes:
 
 | Layout | Behavior |
 | --- | --- |
-| Classic | Presents the enabled clinical finding sections together under **Findings**. DNA can include somatic SNVs, germline SNVs, CNVs, and translocations. RNA can include fusions and the expression/classification section. Each section keeps its own table state and query. Selecting **Filters** opens that section's controls; selecting it again collapses them. The collapsed right rail shows one persistent tab for every available filterable analysis, and selecting a rail tab opens that analysis's controls. |
+| Classic | Shows all enabled findings on one page at `/findings/:id`. Use **Jump to** to move between sections. Use the bookmark beside a finding to compare up to five complete rows while reviewing the tables. Each analysis keeps its own column headings. Use the bookmark again to remove a row. Each table’s **Filters** button opens its group in the shared sidebar. Several groups can stay expanded. |
 | Modern | Presents each enabled analysis as an individual tab. This is useful when a reviewer wants the maximum horizontal and vertical space for one table. |
 
 Classic is the default. The selected value is stored once as `ui_settings.analysis_layout`, using `classic` or `modern`, in the authenticated user's document. It applies to both DNA and RNA workspaces and is restored on later sessions. An informational banner offers Modern until it has been selected once. The `analysis_modern_view_tried` acknowledgement keeps the banner dismissed after the user returns to Classic. Changing the layout does not modify the sample, ASPC, filters, findings, or report state. Coverage and Reports remain separate tabs in either layout because they are supporting workflows rather than finding tables.
+
+Each findings table starts at 200 rows. Choose **25**, **50**, **100**, **200**, or **All** above that table. With **All**, server-paged findings load in batches of up to 200 as you reach the end of the loaded rows. Search and sort apply to the full result set. The footer shows how many matches have loaded and offers a retry if a batch fails.
 
 ### Sample Header
 
@@ -351,9 +353,9 @@ ISGLs but does not inherit the RNA fusion or SNV selection.
 
 #### CNV Profile Review
 
-When a DNA sample includes an ingested CNV profile image, the CNV tab presents the calls table and profile in one review workspace. On desktop displays, drag the divider to allocate more width to either the table or image; the selected split is retained in the browser for later reviews. The divider also supports the arrow, Home, and End keys. On narrower displays the panes stack vertically.
+When a DNA sample includes an ingested CNV profile image, the CNV tab presents the calls table and profile in one review workspace. On desktop displays, drag the divider to allocate more width to either the table or image; the selected split is retained in the browser for later reviews. The divider also supports the arrow, Home, and End keys. The profile stays in view as its table scrolls, and its background extends the height of the table. Use **Hide profile** for more table space. In a narrow workspace, **View profile** opens the image in a dialog.
 
-The rotate control switches the profile between its original `0°` orientation and a clockwise `90°` orientation. The image scales with the available pane width as the divider moves, and the profile card expands to the complete rotated image height. Selecting the image opens the original profile in a separate browser tab.
+The rotate control switches the profile between its original `0°` orientation and a clockwise `90°` orientation. The image keeps its proportions as the divider moves. If the rotated profile is taller than the viewport, scroll within the image pane to see the rest. Selecting the image opens the original profile in a separate browser tab.
 
 ### Fusions Tab
 
@@ -538,10 +540,10 @@ preview.
 
 Routes:
 
-* `/samples/:id/variant/:varId`
-* `/samples/:id/cnv/:varId`
-* `/samples/:id/fusion/:varId`
-* `/samples/:id/translocation/:varId`
+* `/findings/:id/snv/:varId`
+* `/findings/:id/cnv/:varId`
+* `/findings/:id/fusion/:varId`
+* `/findings/:id/translocation/:varId`
 
 Detail pages put the review decision, comments, and evidence around the finding.
 
