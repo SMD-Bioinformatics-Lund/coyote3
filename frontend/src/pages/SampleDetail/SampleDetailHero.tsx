@@ -174,31 +174,24 @@ export function SampleDetailHero({ sample, context }: { sample: any; context: an
       title={sample?.name || sample?.case_id || sample?._id || "Sample"}
       chips={metricBadges.length > 0 ? metricBadges : undefined}
       actions={
-        <div className="flex min-w-52 flex-col items-end gap-2">
-          <dl className="type-meta grid gap-1 text-muted-foreground md:text-right">
-            {caseId && (
-              <div className="flex gap-1.5 md:justify-end">
-                <dt className="font-medium text-foreground">Case</dt>
-                <dd>{caseId}</dd>
-              </div>
-            )}
-
-            {controlId && (
-              <div className="flex gap-1.5 md:justify-end">
-                <dt className="font-medium text-foreground">Control</dt>
-                <dd>{controlId}</dd>
-              </div>
-            )}
-
-            {sample?.time_added && (
-              <div className="flex gap-1.5 md:justify-end">
-                <dt className="font-medium text-foreground">Added</dt>
-                <dd>
-                  <TimeDisplay value={sample.time_added} mode="full" />
-                </dd>
-              </div>
-            )}
-          </dl>
+        <div className="flex min-w-0 max-w-full flex-col items-start gap-1.5 md:items-end">
+          {(caseId || controlId) && (
+            <dl className="grid max-w-full grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1">
+              {caseId && <>
+                <dt className="type-label text-muted-foreground">Case</dt>
+                <dd className="type-body font-semibold text-foreground [overflow-wrap:anywhere]">{caseId}</dd>
+              </>}
+              {controlId && <>
+                <dt className="type-label text-muted-foreground">Control</dt>
+                <dd className="type-body font-semibold text-foreground [overflow-wrap:anywhere]">{controlId}</dd>
+              </>}
+            </dl>
+          )}
+          {sample?.time_added && (
+            <p className="type-meta flex items-center gap-1.5 text-muted-foreground">
+              Added <TimeDisplay value={sample.time_added} mode="full" />
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
             <StatusBadge tone={sample?.paired ? "success" : "warning"} appearanceClassName={sample?.paired ? "badge-paired" : "badge-unpaired"}>

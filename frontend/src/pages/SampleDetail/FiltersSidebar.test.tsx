@@ -237,7 +237,7 @@ describe("FiltersSidebar", () => {
         germline: sample.filters.germline,
       }),
     }, editSessionOptions)
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["sample", "CASE_001"] })
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["sample"], predicate: expect.any(Function) })
     expect(queryClient.refetchQueries).toHaveBeenCalledWith({ queryKey: ["sample-variants", "CASE_001"], type: "active" })
     expect(mocks.success).toHaveBeenCalledWith(
       "Filters applied",

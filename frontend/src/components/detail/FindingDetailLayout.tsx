@@ -88,14 +88,15 @@ export function DetailHero({
               {eyebrow}
             </p>
           )}
-          <h1 className="type-page-title min-w-0">
+          <h1 className="type-page-title min-w-0 [overflow-wrap:anywhere]">
             <span className="brand-gradient-text">{title}</span>
           </h1>
           {chips && <div className="detail-hero-callers mt-2 flex flex-wrap items-center gap-2">{chips}</div>}
         </div>
 
         {(actions || statValue) && (
-          <div className="flex shrink-0 flex-col items-start gap-3 md:ml-auto md:self-start md:items-end">
+          <div className={cn("flex shrink-0 flex-col items-start gap-3 md:ml-auto md:self-start md:items-end",
+            density === "compact" && "min-w-0 max-w-full md:max-w-[45%]")}>
             {statValue && (
               <div className="flex flex-col items-start md:items-end">
                 {statLabel && (
@@ -111,7 +112,7 @@ export function DetailHero({
             )}
 
             {actions && (
-              <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center justify-start gap-2 md:justify-end">
                 {actions}
               </div>
             )}

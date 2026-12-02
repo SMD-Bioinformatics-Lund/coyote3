@@ -12,6 +12,7 @@ export function displayValue(value: unknown) {
 }
 
 export function formatFileSize(value: unknown) {
+  if (value == null || String(value).trim() === "") return null
   const size = Number(value)
   if (!Number.isFinite(size) || size < 0) return null
   const units = ["B", "KB", "MB", "GB", "TB"]
@@ -26,6 +27,7 @@ export function formatFileSize(value: unknown) {
 }
 
 export function numericBiomarkerValue(value: unknown) {
+  if (value == null || String(value).trim() === "") return null
   const numeric = Number(value)
   return Number.isFinite(numeric) ? numeric : null
 }
@@ -150,7 +152,7 @@ export function overviewFilterGroups(sample: any, context?: any): OverviewFilter
   if (omics !== "dna") return []
   const groups: OverviewFilterGroup[] = []
   if (include("snv", "snvs", "small_variant", "small_variants")) {
-    const intents = new Set<string>(sample?.analysis_intents?.length
+    const intents = new Set<string>(context?.snv_filter_intents?.length ? context.snv_filter_intents : sample?.analysis_intents?.length
       ? sample.analysis_intents
       : Object.keys(sample?.filters || {}).filter(intent => sample.filters[intent]?.snv))
     if (!intents.size) intents.add("somatic")

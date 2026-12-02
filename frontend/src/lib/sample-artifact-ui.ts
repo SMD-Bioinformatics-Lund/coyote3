@@ -42,10 +42,11 @@ export function sampleArtifactPresentation(analysisType: unknown, fileKey?: unkn
 }
 
 export function sampleArtifactCountLabel(analysisType: unknown, count: unknown): string | null {
+  if (count == null || count === false || String(count).trim() === "") return null
   const numericCount = Number(count)
-  if (!Number.isFinite(numericCount) || numericCount <= 0) return null
+  if (!Number.isFinite(numericCount) || numericCount < 0) return null
   const presentation = sampleArtifactPresentation(analysisType)
-  if (!presentation.countSuffix) return null
+  if (!presentation.countSuffix || (presentation.countIsStatus && !numericCount)) return null
   return presentation.countIsStatus
     ? presentation.countSuffix
     : `${numericCount.toLocaleString()} ${presentation.countSuffix}`

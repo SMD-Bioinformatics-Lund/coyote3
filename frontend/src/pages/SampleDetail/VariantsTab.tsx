@@ -116,17 +116,7 @@ export function VariantsTab({
   const variantCount = Number(data?.meta?.count ?? variants.length);
   const hasNext = Boolean(data?.meta?.has_next);
   const hasPrevious = Boolean(data?.meta?.has_previous);
-  const firstGt = variants?.[0]?.GT || [];
-  const samplePayload = data?.sample || {};
-  const caseSample =
-    firstGt.find((gt: any) => gt.type === "case")?.sample ||
-    samplePayload.case_id ||
-    samplePayload.case?.id;
-  const controlSample =
-    firstGt.find((gt: any) => gt.type === "control")?.sample ||
-    samplePayload.control_id ||
-    samplePayload.control?.id;
-  const hasControlColumn = samplePayload.paired === true;
+  const hasControlColumn = data?.sample?.paired === true;
   const assayGroup = String(data?.assay_group || "").trim();
 
   const columns: ColumnDef<any, any>[] = [
@@ -375,7 +365,7 @@ export function VariantsTab({
     },
     {
       id: "case_vaf",
-      header: caseSample ? `Case % (${caseSample})` : "Case %",
+      header: "Case %",
       accessorFn: (row) => {
         const caseGt = row.GT?.find((gt: any) => gt.type === "case");
         return caseGt ? caseGt.AF : 0;
@@ -411,7 +401,7 @@ export function VariantsTab({
       ? [
           {
             id: "control_vaf",
-            header: controlSample ? `Control % (${controlSample})` : "Control %",
+            header: "Control %",
             accessorFn: (row: any) => {
               const ctrlGt = row.GT?.find((gt: any) => gt.type === "control");
               return ctrlGt ? ctrlGt.AF : 0;

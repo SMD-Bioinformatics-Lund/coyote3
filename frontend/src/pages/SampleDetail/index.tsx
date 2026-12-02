@@ -168,16 +168,15 @@ export function SampleDetail() {
     }
     return compactTabs
   }, [analysisLayout, findingSections.length, tabs])
-  const defaultTab = analysisLayout === "classic"
-    ? (findingSections.length > 0 ? "findings" : "overview")
-    : sampleReportType === "rna" && tabs.some((tab) => tab.id === "fusions")
-      ? "fusions"
-      : tabs.some((tab) => tab.id === "snvs")
-        ? "snvs"
-        : "overview"
-  const canonicalRequestedTab = requestedTab === "snvs" && requestedIntent === "germline"
-    ? "germline-snvs"
-    : requestedTab && ["expression", "classification"].includes(requestedTab) ? "rna-analysis" : (requestedTab || defaultTab)
+  const modernDefaultTab = sampleReportType === "rna" && tabs.some((tab) => tab.id === "fusions")
+    ? "fusions"
+    : tabs.some((tab) => tab.id === "snvs") ? "snvs" : "overview"
+  const modernFindingsTab = modernDefaultTab === "overview" ? findingSections[0]?.id ?? "overview" : modernDefaultTab
+  const defaultTab = analysisLayout === "modern" ? modernDefaultTab : (findingSections.length ? "findings" : "overview")
+  let canonicalRequestedTab = requestedTab || defaultTab
+  if (requestedTab === "findings" && analysisLayout === "modern") canonicalRequestedTab = modernFindingsTab
+  if (requestedTab === "snvs" && requestedIntent === "germline") canonicalRequestedTab = "germline-snvs"
+  if (requestedTab === "expression" || requestedTab === "classification") canonicalRequestedTab = "rna-analysis"
   const requestedFindingTab = findingSections.some(section => section.id === canonicalRequestedTab) ? canonicalRequestedTab : null
   const activeTab = analysisLayout === "classic" && requestedFindingTab
     ? "findings"
@@ -241,11 +240,8 @@ export function SampleDetail() {
         params.set("tab", "findings")
         params.delete("intent")
       } else if (layout === "modern" && activeTab === "findings") {
-        const target = sampleReportType === "rna" && findingSections.some((section) => section.id === "fusions")
-          ? "fusions"
-          : findingSections.find((section) => section.id === "snvs")?.id || findingSections[0]?.id || "overview"
-        params.set("tab", target)
-        if (target === "germline-snvs") params.set("intent", "germline")
+        params.set("tab", modernFindingsTab)
+        if (modernFindingsTab === "germline-snvs") params.set("intent", "germline")
         else params.delete("intent")
       }
       return params
@@ -266,7 +262,7 @@ export function SampleDetail() {
   }
 
   return (
-    <PageFrame className="flex-1">
+    <PageFrame className="flex-1 [--space-section:0.375rem]">
       <SampleDetailHero sample={sample} context={data} />
 
       <nav className="sample-workspace-navigation" aria-label="Sample workspace">
@@ -300,23 +296,23 @@ export function SampleDetail() {
         )}
       </nav>
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-1.5">
           {/* Main Content Area */}
           <div className="flex-1 min-w-0">
             <div className={activeTab === "overview" ? undefined : "rounded-xl overflow-hidden"}>
               {!data?.overview_warning && activeTab !== "reports" && analysisLayout === "classic" && !modernViewTried && (
-                <div className="mb-3">
+                <div className="mb-1.5">
                   <LayoutDiscoveryBanner onTryModern={() => selectAnalysisLayout("modern")} />
                 </div>
               )}
 
-              <div className="space-y-3">
+              <div className="space-y-1.5">
                 {activeTab !== "overview" && activeTab !== "coverage" && activeTab !== "biomarkers" && activeTab !== "reports" && (
                   <PanelSummary sample={sample} context={data} />
                 )}
 
                 {activeTab === "overview" && (
-                  <OverviewTab sampleId={sampleRouteKey} sample={sample} context={data} />
+                  <OverviewTab key={sampleRouteKey} sampleId={sampleRouteKey} sample={sample} context={data} />
                 )}
                 {activeTab === "snvs" && <VariantsTab sampleId={sampleRouteKey} intent="somatic" />}
                 {activeTab === "germline-snvs" && (
@@ -340,7 +336,7 @@ export function SampleDetail() {
               </div>
             </div>
             {showComments && (
-              <div className="mt-3">
+              <div className="mt-1.5">
                 <CommentsPanel
                   sampleId={sampleRouteKey}
                   title="Sample Comments"
