@@ -14,6 +14,7 @@ It is part of the MongoDB infrastructure layer.
 # Imports
 # -------------------------------------------------------------------------
 from collections.abc import Iterator, Mapping
+from itertools import batched
 from typing import Any
 
 from bson.objectid import ObjectId
@@ -25,7 +26,7 @@ from coyote.domain.dna.variant_identity import (
 )
 from coyote.domain.selection import Selection
 
-from coyote_mongo.assay_access import finding_scope_query
+from coyote_mongo.assay_access import finding_scope_query, restrict_assay_access
 from coyote_mongo.persistence import require_object_id
 from coyote_mongo.records import application_record
 from coyote_mongo.repositories.base import BaseRepository
@@ -58,7 +59,7 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
 
     @staticmethod
     def _case_af_value(sample_info: Mapping[str, Any]) -> float:
-        """Extract case AF used to sort cross-sample matches."""
+        """Extract case AF for a cross-sample match."""
         for gt in sample_info.get("GT") or []:
             if str(gt.get("type") or "").strip().lower() != "case":
                 continue
@@ -159,7 +160,7 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
             "simple_id": normalized,
         }
 
-    def get_variant(self, id: str) -> dict[str, Any] | None:
+    def get_variant(self, id: str, *, include_comments: bool = True) -> dict[str, Any] | None:
         """
         Retrieve a variant by its unique ID.
 
@@ -168,15 +169,13 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
 
         Args:
             id (str): The unique identifier of the variant.
+            include_comments: Attach review comments when preparing the full finding.
 
         Returns:
             Application record with string identities, or None when not found.
         """
-        return application_record(
-            self._hydrate_finding_comments(
-                self.get_collection().find_one({"_id": require_object_id(id)})
-            )
-        )
+        row = self.get_collection().find_one({"_id": require_object_id(id)})
+        return application_record(self._hydrate_finding_comments(row) if include_comments else row)
 
     def update_selected_transcript(
         self,
@@ -206,100 +205,89 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
             self.invalidate_dashboard_metrics()
         return operation
 
-    def get_variant_in_other_samples(self, variant: dict) -> list:
+    def get_variant_in_other_samples(
+        self, variant: dict, *, assay_access: list[dict] | None = None
+    ) -> list:
+        """Return the newest 25 distinct other samples, ordered by collection time_added.
+
+        Scan the variant identity index for sample references. Each bounded sample
+        lookup retains the newest 25 from all batches seen so far. Fetch genotype
+        and review flags only for those samples, using the earliest finding ID
+        when a sample has duplicate records for the same allele.
         """
-        Retrieve the same variant from other samples using a fast 2-query method.
+        if assay_access == []:
+            return []
+        canonical = ensure_variant_identity_fields(variant)
+        identity = {key: canonical[key] for key in ("simple_id_hash", "simple_id")}
+        current = str(canonical["SAMPLE_ID"])
+        references = self.get_collection().find(identity, {"SAMPLE_ID": 1, "_id": 0})
+        projection = dict.fromkeys(
+            (
+                "name",
+                "asp_id",
+                "diagnosis_id",
+                "environment",
+                "asp_category",
+                "analysis_intents",
+                "genome_build",
+                "current_aspc_id",
+                "time_added",
+            ),
+            1,
+        )
+        newest: list[dict] = []
+        for batch in batched(references, 1000):
+            ids = {
+                ObjectId(sid)
+                for row in batch
+                if ObjectId.is_valid(sid := row.get("SAMPLE_ID")) and str(sid) != current
+            }
+            if ids:
+                ids.update(sample["_id"] for sample in newest)
+                newest = list(
+                    self.adapter.samples_collection.find(
+                        restrict_assay_access({"_id": {"$in": list(ids)}}, assay_access), projection
+                    )
+                    .sort([("time_added", -1), ("_id", -1)])
+                    .limit(25)
+                )
 
-        This method identifies variants with the same `simple_id` but from different samples
-        and includes the canonical sample identity, assay scope, and genotype for
-        each match.
-
-        Returns:
-            list: A list of dictionaries, each containing details about the variant
-                and its associated sample, including `sample_name`, `assay`,
-                `diagnosis`, `GT`, and curation flags.
-        """
-        canonical_variant = ensure_variant_identity_fields(variant)
-        current_sample_id = canonical_variant["SAMPLE_ID"]
-        simple_id = canonical_variant["simple_id"]
-        simple_id_hash = canonical_variant["simple_id_hash"]
-
-        # Hash-first identity prefilter. Filter current sample in-memory to avoid
-        # poor plans on SAMPLE_ID != value (which can trigger near full-index scans).
-        variants_cursor = (
+        if not newest:
+            return []
+        links = [key for sample in newest for key in (str(sample["_id"]), sample["_id"])]
+        findings = (
             self.get_collection()
             .find(
-                {
-                    "simple_id_hash": simple_id_hash,
-                    "simple_id": simple_id,
-                },
-                {
-                    "_id": 1,
-                    "SAMPLE_ID": 1,
-                    "simple_id_hash": 1,
-                    "simple_id": 1,
-                    "GT": 1,
-                    "fp": 1,
-                    "interesting": 1,
-                    "irrelevant": 1,
-                },
+                {**identity, "SAMPLE_ID": {"$in": links}},
+                {"SAMPLE_ID": 1, "GT": 1, "fp": 1, "interesting": 1, "irrelevant": 1},
             )
-            .limit(100)
+            .sort("_id", 1)
         )
-        variants = [
-            row
-            for row in variants_cursor
-            if str(row.get("SAMPLE_ID", "")) != str(current_sample_id)
-        ][:20]
+        by_sample: dict[str, dict] = {}
+        for finding in findings:
+            by_sample.setdefault(str(finding["SAMPLE_ID"]), finding)
 
-        # Collect only the sample ObjectIds we need
-        sample_ids = {ObjectId(v["SAMPLE_ID"]) for v in variants}
-
-        # Step 3: Map sample_id -> canonical sample identity and assay scope.
-        sample_map = {
-            str(s["_id"]): {
-                "sample_name": s.get("name", "unknown"),
-                "assay": s.get("asp_id"),
-                "diagnosis": s.get("diagnosis_id"),
-                "configuration_sample": s,
-            }
-            for s in self.adapter.samples_collection.find(
-                {"_id": {"$in": list(sample_ids)}},
-                {
-                    "_id": 1,
-                    "name": 1,
-                    "asp_id": 1,
-                    "diagnosis_id": 1,
-                    "environment": 1,
-                    "asp_category": 1,
-                    "analysis_intents": 1,
-                    "genome_build": 1,
-                    "current_aspc_id": 1,
-                },
-            )
-        }
-
-        # Attach GT to each sample_info
         results = []
-        for v in variants:
-            sid = str(v["SAMPLE_ID"])
-            info = dict(
-                sample_map.get(
-                    sid,
-                    {"sample_name": "unknown", "assay": None, "diagnosis": None},
-                )
+        for sample in newest:
+            finding = by_sample.get(str(sample["_id"]))
+            if finding is None:
+                continue
+            results.append(
+                {
+                    "sample_name": sample.get("name", "unknown"),
+                    "assay": sample.get("asp_id"),
+                    "diagnosis": sample.get("diagnosis_id"),
+                    "time_added": sample.get("time_added"),
+                    "configuration_sample": sample,
+                    "GT": finding.get("GT"),
+                    "vaf": self._case_af_value(finding),
+                    **{
+                        flag: finding.get(flag, False)
+                        for flag in ("fp", "interesting", "irrelevant")
+                    },
+                }
             )
-            info["GT"] = v.get("GT")
-            info["vaf"] = self._case_af_value(info)
-            info["fp"] = v.get("fp", False)  # Add fp status if available
-            info["interesting"] = v.get("interesting", False)  # Add interesting status if available
-            info["irrelevant"] = v.get("irrelevant", False)  # Add irrelevant status if available
-            results.append(info)
-
-        return sorted(
-            results,
-            key=lambda item: (-self._case_af_value(item), str(item.get("sample_name") or "")),
-        )
+        return results
 
     def get_variants_by_identity(
         self, *, simple_id: str, sample_id: str | None = None, limit: int | None = None

@@ -104,6 +104,10 @@ class TranslocsRepository(FindingCommentOwnerMixin, BaseRepository):
             normalized["INFO"] = {}
         return normalized
 
+    def sample_gene_fields(self, sample_id: str) -> Iterable[dict[str, Any]]:
+        """Apply the same INFO normalization as a full translocation read."""
+        return (self._normalize_info_shape(row) for row in super().sample_gene_fields(sample_id))
+
     def get_sample_translocations(
         self,
         sample_id: str | Selection,

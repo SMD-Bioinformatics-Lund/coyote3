@@ -359,6 +359,13 @@ class AnnotationsRepository(AnnotationStatisticsMixin, BaseRepository):
         else:
             annotations = []
 
+        all_annotations = list(annotations)
+        if not all_annotations:
+            classification: dict[str, Any] = {"class": 999}
+            if include_history:
+                classification["history"] = []
+            return [], classification, [], {}
+
         group_path = [assay_group]
         group = self.adapter.assay_groups_collection.find_one({"group_id": assay_group})
         while isinstance(group, dict) and group.get("parent_group_id"):
@@ -371,7 +378,6 @@ class AnnotationsRepository(AnnotationStatisticsMixin, BaseRepository):
             group_path.append(parent)
 
         match_context = {**(sample_context or {}), "transcript": selected_CSQ.get("Feature")}
-        all_annotations = list(annotations)
         annotations = AnnotationsRepository._sample_annotation_versions(
             self,
             all_annotations,

@@ -203,6 +203,8 @@ class CosmicRepository(BaseRepository):
             if product not in self._availability_cache
             or now - self._availability_cache[product][0] >= _AVAILABILITY_TTL_SECONDS
         ]
+        if not expired:
+            return {product: self._availability_cache[product][1] for product in products}
         sources = [f"cosmic_{product}" for product in expired]
         active = {
             str(row["source"])

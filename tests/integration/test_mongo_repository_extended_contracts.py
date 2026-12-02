@@ -1101,6 +1101,50 @@ def test_samples_repository_lifecycle_scope_counts_versions_and_delegates(monkey
     assert repository.delete_sample(str(live_id)).deleted_count == 1
 
 
+def test_seen_in_other_samples_returns_newest_distinct_authorized_samples() -> None:
+    adapter = _adapter()
+    repository = VariantsRepository(adapter)
+    identity = repository._simple_id_identity_query("1_101_A_C")
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    ids = [ObjectId() for _ in range(32)]
+    adapter.samples_collection.insert_many(
+        [
+            {
+                "_id": sample_id,
+                "name": f"example-{index}",
+                "time_added": start + timedelta(days=index // 2),
+                "asp_id": "panel",
+                "environment": "staging" if index == 30 else "production",
+            }
+            for index, sample_id in enumerate(ids)
+        ]
+    )
+    # The most recent samples occur after the first page of identity matches.
+    adapter.variants_collection.insert_many(
+        [
+            {**identity, "SAMPLE_ID": str(ids[0]), "GT": [{"type": "case", "AF": 0.99}]}
+            for _ in range(1000)
+        ]
+    )
+    adapter.variants_collection.insert_many(
+        [
+            {
+                **identity,
+                "SAMPLE_ID": sample_id if index % 2 else str(sample_id),
+                "GT": [{"type": "case", "AF": 0}],
+            }
+            for index, sample_id in enumerate(ids)
+        ]
+    )
+    current = {**identity, "SAMPLE_ID": str(ids[-1])}
+    matches = repository.get_variant_in_other_samples(
+        current, assay_access=[{"asp_id": "panel", "environments": ["production"]}]
+    )
+    assert [row["sample_name"] for row in matches] == [f"example-{i}" for i in range(29, 4, -1)]
+    assert matches[0]["vaf"] == 0
+    assert repository.get_variant_in_other_samples(current, assay_access=[]) == []
+
+
 def test_variants_repository_identity_cross_sample_mutations_metrics_and_stats(monkeypatch) -> None:
     adapter = _adapter()
     repository = VariantsRepository(adapter)
