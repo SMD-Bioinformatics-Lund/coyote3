@@ -18,8 +18,9 @@ from scripts.bootstrap.bootstrap_database import (
     build_seed_documents,
 )
 from tests.fixtures.mongo_settings import audit_context, mongo_runtime
+from tests.support.mongo_indexes import mongo_index_cursor, prepare_governance_indexes  # noqa: F401
 
-pytestmark = pytest.mark.usefixtures("repository_writes")
+pytestmark = pytest.mark.usefixtures("repository_writes", "mongo_index_cursor")
 
 
 @pytest.mark.parametrize("roles", [[], ["viewer"], ["demo_installer"], ["SUPERUSER"]])
@@ -174,6 +175,7 @@ def fresh_installation(monkeypatch):
     """Keep initial-account creation real while isolating endpoints and large reference files."""
     client = mongomock.MongoClient()
     databases = {name: client[name] for name in ("primary", "identity", "knowledgebase", "bam")}
+    prepare_governance_indexes(databases["identity"])
     args = Namespace(
         superuser_username="emergency",
         superuser_email="emergency@example.org",
@@ -303,7 +305,12 @@ def test_skipping_users_can_disable_all_bootstrap_writes(fresh_installation):
     databases, args, loader = fresh_installation
     args.skip_users = args.skip_application = args.skip_knowledgebase = True
     assert bootstrap_database.main() == 0
-    assert all(not database.list_collection_names() for database in databases.values())
+    assert set(databases["identity"].list_collection_names()) == {"users", "permissions", "roles"}
+    assert all(
+        database[name].count_documents({}) == 0
+        for database in databases.values()
+        for name in database.list_collection_names()
+    )
     loader.assert_not_called()
 
 

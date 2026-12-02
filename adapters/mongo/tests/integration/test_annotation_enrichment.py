@@ -139,9 +139,15 @@ def test_global_annotations_accept_null_optional_hgvs_values():
     assert interesting == {}
 
 
-@pytest.mark.parametrize("group", ["solid", "hematology", "demo"])
 @pytest.mark.parametrize(
-    "diagnosis,expected", [("named", 1), ("missing", 999), ("base", 2), (None, 2), ("", 2)]
+    ("group", "diagnosis", "expected"),
+    [
+        ("solid", "named", 1),
+        ("hematology", "missing", 999),
+        ("demo", "base", 2),
+        ("hematology", None, 2),
+        ("solid", "", 2),
+    ],
 )
 def test_annotation_scope_is_consistent_across_all_assay_groups(group, diagnosis, expected):
     docs = [

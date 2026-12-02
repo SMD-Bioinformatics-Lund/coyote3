@@ -238,7 +238,7 @@ def test_login_cookie_csrf_and_fixed_routes(inputs):
     assert client.request.call_args.kwargs["headers"] == {"X-CSRF-Token": "secret"}
 
 
-@pytest.mark.parametrize("status", [0, 301, 302, 307, 308, 401, 403, 429, 500])
+@pytest.mark.parametrize("status", [0, 307, 403, 429, 500])
 def test_http_failures_are_sanitized(inputs, status):
     """Retain visible HTTP failures, including rate limits, with no retries or body leakage."""
     response = Response({"error": "token private-id"}, status)

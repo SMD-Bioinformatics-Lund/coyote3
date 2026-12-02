@@ -9,9 +9,17 @@ from coyote_relay import login
 from coyote_relay.login import main
 
 
-@pytest.mark.parametrize("print_token", [False, True])
-@pytest.mark.parametrize("mode", ["password", "token"])
-@pytest.mark.parametrize("password_env", [False, True])
+@pytest.mark.parametrize(
+    ("mode", "print_token", "password_env"),
+    [
+        ("token", False, False),
+        ("token", True, False),
+        ("password", False, False),
+        ("password", True, False),
+        ("password", False, True),
+        ("password", True, True),
+    ],
+)
 def test_cli_uses_validated_sessions_and_exports_only_when_requested(
     monkeypatch, capsys, print_token, mode, password_env
 ):

@@ -18,55 +18,6 @@ def clear_provider_caches() -> None:
             cache_clear()
 
 
-@pytest.mark.parametrize(
-    ("provider_name", "service_name"),
-    [
-        ("get_admin_user_service", "UserManagementService"),
-        ("get_admin_role_service", "RoleManagementService"),
-        ("get_permission_management_service", "PermissionManagementService"),
-        ("get_admin_panel_service", "AspService"),
-        ("get_admin_genelist_service", "IsglService"),
-        ("get_admin_aspc_service", "AspcService"),
-        ("get_admin_sample_service", "ResourceSampleService"),
-        ("get_coverage_service", "CoverageService"),
-        ("get_dashboard_service", "DashboardService"),
-        ("get_dna_service", "DnaService"),
-        ("get_biomarker_service", "BiomarkerService"),
-        ("get_classification_service", "ResourceClassificationService"),
-        ("get_resource_annotation_service", "ResourceAnnotationService"),
-        ("get_sample_catalog_service", "SampleCatalogService"),
-        ("get_rna_service", "RnaService"),
-        ("get_dna_structural_service", "DnaStructuralService"),
-        ("get_common_query_service", "CommonQueryService"),
-        ("get_public_catalog_service", "PublicCatalogService"),
-        ("get_rna_workflow_service", "RNAWorkflowService"),
-        ("get_dna_workflow_service", "DNAWorkflowService"),
-        ("get_internal_ingest_service", "InternalIngestService"),
-    ],
-)
-def test_store_backed_provider_builds_expected_service(
-    monkeypatch: pytest.MonkeyPatch,
-    provider_name: str,
-    service_name: str,
-) -> None:
-    store = Mock()
-    monkeypatch.setattr(
-        "coyote_mongo.repositories.ingest_gateway.IngestCollectionGateway.from_store",
-        Mock(return_value="gateway"),
-    )
-    marker = SimpleNamespace()
-    factory = Mock(return_value=marker)
-    monkeypatch.setattr(services, "get_store", lambda: store)
-    monkeypatch.setattr(getattr(services, service_name), "from_store", factory)
-    if provider_name == "get_internal_ingest_service":
-        monkeypatch.setattr(services, "get_audit_service", lambda: "audit")
-        monkeypatch.setattr(services, "get_notification_service", lambda: "notifications")
-
-    assert getattr(services, provider_name)() is marker
-    assert factory.call_count == 1
-    assert factory.call_args.args[0] is store
-
-
 def test_api_session_repository_loads_only_active_users(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

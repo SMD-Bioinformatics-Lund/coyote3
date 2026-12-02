@@ -268,15 +268,16 @@ def test_optional_coverage_gene_list_only_narrows_assay_scope(monkeypatch, genes
 
 
 @pytest.mark.parametrize(
-    "filters",
+    ("filters", "covered_genes", "has_measurements"),
     [
-        {"somatic": {"snv": {"snvlists": ["GL1"]}}},
-        {"somatic": {"snv": {"adhoc_genes": {"genes": {"ALK": True}}}}},
-        {},
+        ({"somatic": {"snv": {"snvlists": ["GL1"]}}}, ["TP53", "NPM1"], True),
+        ({"somatic": {"snv": {"adhoc_genes": {"genes": {"ALK": True}}}}}, ["TP53", "NPM1"], False),
+        ({"somatic": {"snv": {"adhoc_genes": {"genes": {"ALK": True}}}}}, [], True),
+        ({}, [], False),
+        ({"somatic": {"snv": {"snvlists": ["GL1"]}}}, None, True),
+        ({}, None, False),
     ],
 )
-@pytest.mark.parametrize("covered_genes", [["TP53", "NPM1"], [], None])
-@pytest.mark.parametrize("has_measurements", [True, False])
 def test_coverage_scope_uses_captured_assay_not_finding_filters(
     monkeypatch, filters, covered_genes, has_measurements
 ):

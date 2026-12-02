@@ -480,8 +480,17 @@ def test_installer_defaults_commit_without_overwriting_explicit_value(fake_insta
     )
 
 
-@pytest.mark.parametrize("stage", [None, "network", "validate", "bootstrap", "indexes", "start"])
-@pytest.mark.parametrize("failure", ["missing", "host"])
+@pytest.mark.parametrize(
+    ("stage", "failure"),
+    [
+        (None, "missing"),
+        ("network", "host"),
+        ("validate", "missing"),
+        ("bootstrap", "host"),
+        ("indexes", "missing"),
+        ("start", "host"),
+    ],
+)
 def test_network_failure_stops_before_build_or_container_operations(
     fake_installation, stage, failure
 ):

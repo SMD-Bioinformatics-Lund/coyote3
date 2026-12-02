@@ -11,7 +11,6 @@ from pathlib import Path
 from packaging.requirements import Requirement
 
 IMPORT_APP_PATTERN = re.compile(r"^\s*(from|import)\s+coyote_api\.app\b")
-HTTP_FRAMEWORK_IMPORT_PATTERN = re.compile(r"^\s*(from|import)\s+(fastapi|starlette)\b")
 PYMONGO_RESULT_PATTERN = re.compile(
     r"\bpymongo\.results\b|"
     r"\b(from\s+pymongo\.results\s+import|"
@@ -42,17 +41,6 @@ def _imported_modules(path: Path) -> list[tuple[int, str]]:
     return imports
 
 
-def test_installable_library_never_imports_the_api_application() -> None:
-    """Every library module must be importable without the source-deployed API."""
-    offenders = [
-        f"{path}:{line}: {module}"
-        for path in _python_files(Path("core/src/coyote"))
-        for line, module in _imported_modules(path)
-        if module == "coyote_api" or module.startswith("coyote_api.")
-    ]
-    assert not offenders, "Library imports API application:\n" + "\n".join(offenders)
-
-
 def test_installable_library_has_no_database_or_server_framework_imports() -> None:
     """Persistence codecs and database/framework implementations belong to consuming hosts."""
     forbidden = {
@@ -64,6 +52,7 @@ def test_installable_library_has_no_database_or_server_framework_imports() -> No
         "celery",
         "redis",
         "coyote_mongo",
+        "coyote_api",
     }
     offenders = [
         f"{path}:{line}: {module}"
@@ -387,34 +376,6 @@ def test_audit_and_ingest_use_repository_operations_not_mongo_handles() -> None:
                     if node.func.attr in forbidden:
                         offenders.append(f"{path}:{node.lineno}:{node.func.attr}")
     assert not offenders, "Use repository operations:\n" + "\n".join(offenders)
-
-
-def test_domain_and_application_do_not_import_app_layer() -> None:
-    """Domain/application code must not depend on app composition/runtime modules."""
-    offenders: list[str] = []
-    for root in (Path("core/src/coyote/domain"), Path("core/src/coyote/application")):
-        for path in _python_files(root):
-            for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-                if IMPORT_APP_PATTERN.search(line):
-                    offenders.append(f"{path.as_posix()}:{line_no}: {line.strip()}")
-
-    assert not offenders, (
-        "coyote.domain/coyote.application must not import coyote_api.app:\n" + "\n".join(offenders)
-    )
-
-
-def test_domain_and_application_do_not_import_http_frameworks() -> None:
-    """Domain/application code must not depend on FastAPI/Starlette."""
-    offenders: list[str] = []
-    for root in (Path("core/src/coyote/domain"), Path("core/src/coyote/application")):
-        for path in _python_files(root):
-            for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-                if HTTP_FRAMEWORK_IMPORT_PATTERN.search(line):
-                    offenders.append(f"{path.as_posix()}:{line_no}: {line.strip()}")
-
-    assert not offenders, (
-        "coyote.domain/coyote.application must not import HTTP frameworks:\n" + "\n".join(offenders)
-    )
 
 
 def test_api_boundaries_do_not_expose_pymongo_result_types() -> None:

@@ -97,18 +97,16 @@ and CSS. Docker backend processes require explicit restarts. See
 
 ## Development Loop
 
-For most code changes:
-
-1. **Feature Modification**: Update contracts, service logic, routes, or templates.
-2. **Focused Validation**: Execute targeted unit tests matching the modified domain.
-3. **Static Correction**: Run full repository linting and format verification.
-4. **Quality Gate Evaluation**: Run the coverage and contract checks before commit.
+Run the test for the behavior you changed first. For backend changes, run the
+routine suite from the repository root. For UI changes, run frontend coverage.
 
 ```bash
-# Example: contract and coverage checks
-PYTHON_BIN="$(command -v python)" PYTHONPATH=. bash scripts/quality/run_family_coverage_gates.sh
-PYTHON_BIN="$(command -v python)" bash scripts/quality/check_contract_integrity.sh
+make test-routine
+npm --prefix frontend run test:coverage
 ```
+
+The [test strategy](../testing/test-strategy-and-quality-gates.md) lists the
+package, contract, clinical coverage and release checks.
 
 ## Git Hooks
 
