@@ -21,6 +21,7 @@ def _sample_catalog_service() -> SampleCatalogService:
         sample_repository=store.sample_repository,
         gene_list_repository=store.gene_list_repository,
         assay_panel_repository=store.assay_panel_repository,
+        assay_diagnosis_repository=SimpleNamespace(get_display_name=lambda _id: None),
         assay_configuration_repository=SimpleNamespace(
             get_aspc_no_meta=lambda *args: fx.assay_config_doc(),
             intake_scope_available=lambda *_: True,

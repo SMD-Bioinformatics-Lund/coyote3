@@ -62,6 +62,10 @@ class HomeEditContextPayload(BaseModel):
     """Represent the home edit context payload."""
 
     sample: dict[str, Any]
+    diagnosis_display_name: str | None = Field(
+        default=None,
+        description="Current display name of the sample's saved diagnosis, if registered.",
+    )
     overview_warning: str | None = None
     comments: list[dict[str, Any]] = Field(default_factory=list)
     asp: dict[str, Any]

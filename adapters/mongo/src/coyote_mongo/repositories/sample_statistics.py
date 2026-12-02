@@ -143,7 +143,12 @@ class SampleStatisticsMixin:
                                 "asp_id": 1,
                                 "diagnosis_id": 1,
                                 "environment": 1,
-                                "reported": 1,
+                                "reported": {
+                                    "$or": [
+                                        "$reported",
+                                        {"$ne": [{"$ifNull": ["$latest_report_id", ""]}, ""]},
+                                    ]
+                                },
                                 "ingest_status": 1,
                                 "asp_category": 1,
                                 "time_added": 1,

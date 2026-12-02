@@ -55,6 +55,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             sample_repository=store.sample_repository,
             gene_list_repository=store.gene_list_repository,
             assay_panel_repository=store.assay_panel_repository,
+            assay_diagnosis_repository=store.assay_diagnosis_repository,
             assay_configuration_repository=store.assay_configuration_repository,
             variant_repository=store.variant_repository,
             copy_number_variant_repository=store.copy_number_variant_repository,
@@ -73,6 +74,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         sample_repository: Any,
         gene_list_repository: Any,
         assay_panel_repository: Any,
+        assay_diagnosis_repository: Any,
         assay_configuration_repository: Any,
         variant_repository: Any,
         copy_number_variant_repository: Any,
@@ -88,6 +90,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         self.sample_repository = sample_repository
         self.gene_list_repository = gene_list_repository
         self.assay_panel_repository = assay_panel_repository
+        self.assay_diagnosis_repository = assay_diagnosis_repository
         self.assay_configuration_repository = assay_configuration_repository
         self.variant_repository = variant_repository
         self.copy_number_variant_repository = copy_number_variant_repository

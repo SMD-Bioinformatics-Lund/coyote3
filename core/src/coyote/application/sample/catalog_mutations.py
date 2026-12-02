@@ -96,11 +96,11 @@ class SampleCatalogMutationsMixin:
     def edit_context_payload(self, *, sample: dict) -> dict[str, Any]:
         """Return the stored overview when configuration-dependent review is unavailable."""
         try:
-            return self._configured_edit_context(sample)
+            context = self._configured_edit_context(sample)
         except AppError as exc:
             if exc.category != "setup":
                 raise
-            return {
+            context = {
                 "sample": sample,
                 "asp": {},
                 "overview_warning": exc.message,
@@ -108,6 +108,11 @@ class SampleCatalogMutationsMixin:
                     sample, {"expected_files": list(sample.get("files") or {})}
                 ),
             }
+        diagnosis_id = sample.get("diagnosis_id")
+        context["diagnosis_display_name"] = (
+            self.assay_diagnosis_repository.get_display_name(diagnosis_id) if diagnosis_id else None
+        )
+        return context
 
     def _configured_edit_context(self, sample: dict) -> dict[str, Any]:
         assay = sample.get("asp_id")

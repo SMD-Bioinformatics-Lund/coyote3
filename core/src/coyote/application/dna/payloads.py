@@ -895,6 +895,17 @@ def variant_context_payload(
     raw_transcripts = [
         dict(csq) for csq in (transcript_vault or {}).get("CSQ") or [] if isinstance(csq, dict)
     ]
+    selected_csq = variant.get("INFO", {}).get("selected_CSQ") or {}
+    if selected_csq:
+        feature = selected_csq.get("Feature")
+        selected_row = next(
+            (row for row in raw_transcripts if feature and row.get("Feature") == feature), {}
+        )
+        # Include the stored selection even when the versioned vault has no matching row.
+        raw_transcripts = [
+            {**selected_row, **selected_csq},
+            *(row for row in raw_transcripts if not feature or row.get("Feature") != feature),
+        ]
     hgnc_repository = getattr(service, "hgnc_repository", None)
     get_hgnc_records = getattr(hgnc_repository, "get_metadata_by_ids_and_symbols", None)
     if callable(get_hgnc_records):
@@ -924,7 +935,6 @@ def variant_context_payload(
         tier = classification_tier(classification)
         if tier is not None:
             transcript["tier"] = tier
-    selected_csq = variant.get("INFO", {}).get("selected_CSQ", {})
     csq_terms = consequence_terms(selected_csq.get("Consequence"))
     variant_desc = "NOTHING_IN_HERE"
     if (

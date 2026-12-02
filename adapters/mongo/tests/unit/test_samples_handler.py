@@ -22,6 +22,20 @@ def _handler_with_docs(*docs: dict) -> SampleRepository:
     return SampleRepository(adapter)
 
 
+def test_recent_samples_are_reported_with_a_flag_or_a_linked_report() -> None:
+    handler = _handler_with_docs(
+        {"name": "issued", "reported": True, "ingest_status": "ready"},
+        {"name": "linked", "latest_report_id": "report-1", "ingest_status": "ready"},
+        {"name": "pending", "reported": False, "latest_report_id": None, "ingest_status": "ready"},
+    )
+    rows = {row["name"]: row for row in handler.get_dashboard_sample_rollup()["recent_samples"]}
+
+    assert rows["issued"]["reported"] is True
+    assert rows["linked"]["reported"] is True
+    assert rows["pending"]["reported"] is False
+    assert rows["pending"]["ingest_status"] == "ready"
+
+
 def test_get_samples_returns_only_ready_docs() -> None:
     handler = _handler_with_docs(
         {

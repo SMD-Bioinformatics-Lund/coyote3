@@ -6021,6 +6021,12 @@ export type HomeEditContextPayload = {
         [key: string]: unknown;
     }>;
     /**
+     * Diagnosis Display Name
+     *
+     * Current display name of the sample's saved diagnosis, if registered.
+     */
+    diagnosis_display_name?: string | null;
+    /**
      * Fusion Annotation Metadata
      */
     fusion_annotation_metadata?: {
@@ -6036,6 +6042,10 @@ export type HomeEditContextPayload = {
     fusionlist_options?: Array<{
         [key: string]: unknown;
     }>;
+    /**
+     * Overview Warning
+     */
+    overview_warning?: string | null;
     /**
      * Sample
      */
@@ -9829,7 +9839,7 @@ export type SampleCaseControlDoc = {
     /**
      * Ffpe
      */
-    ffpe?: boolean;
+    ffpe?: boolean | null;
     /**
      * Id
      */

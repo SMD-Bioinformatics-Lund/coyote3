@@ -59,6 +59,9 @@ def flow():
 
     old, candidate = configuration(1, 30), configuration(2, 50)
     service = object.__new__(SampleCatalogService)
+    service.assay_diagnosis_repository = SimpleNamespace(
+        get_display_name={"breast": "Breast cancer"}.get
+    )
     service._get_formatted_assay_config = lambda sample, use_sample_revision=True: (
         old if use_sample_revision else candidate
     )
@@ -200,6 +203,7 @@ def test_germline_workspace_uses_its_enabled_defaults_and_saves_lists_to_the_sam
     service.biomarker_repository = Mock(get_sample_biomarkers=Mock(return_value=[]))
     service.sample_comment_repository = None
     context = service.edit_context_payload(sample=sample)
+    assert context["diagnosis_display_name"] == "Breast cancer"
     filters = context["sample"]["filters"]
     assert set(filters) == {"germline"}
     assert filters["germline"]["snv"]["min_depth"] == 75
@@ -279,6 +283,7 @@ def test_overview_retains_saved_settings_when_review_cannot_resolve_resources(fl
     before = deepcopy(sample)
     context = service.edit_context_payload(sample=sample)
     assert context["sample"] == before and context["overview_warning"]
+    assert context["diagnosis_display_name"] == "Breast cancer"
     assert "analysis_counts_filtered" not in context
     service.sample_repository.update_sample_filters.assert_not_called()
 
