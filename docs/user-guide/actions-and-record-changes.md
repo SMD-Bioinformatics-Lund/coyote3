@@ -6,6 +6,7 @@ This reference maps UI controls to backend endpoints, persistent state changes, 
 
 | Action | Workspace | API endpoint | Stored change | Result |
 |---|---|---|---|---|
+| **Pencil on a missing value** | Sample Overview | `PATCH /api/v1/samples/{id}/metadata` | Fills one sample or specimen value, updates attribution and records an audit event. | Requires `sample:edit:own` and the displayed sample revision. Recorded values, including zero and false, are read-only here. |
 | **Apply selected** | Sample Overview Gene Settings | `PUT /api/v1/samples/{id}/genelists/selection?target={snv,cnv,fusion}` | `samples.filters.somatic.snv.snvlists`, `samples.filters.somatic.cnv.cnvlists`, or `samples.filters.somatic.fusion.fusionlists` | Update of the selected analysis scope, its table query, report preview snapshots, and sample summaries. Lists never cross analysis boundaries. |
 | **Save Ad-Hoc** | Sample Overview Gene Settings | `PUT /api/v1/samples/{id}/adhoc-genes?target={snv,cnv,fusion}` | the selected intent/analysis profile’s `adhoc_genes` | Insertion of targeted gene inclusions for the selected analysis domain. |
 | **Clear Ad-Hoc** | Sample Overview Gene Settings | `DELETE /api/v1/samples/{id}/adhoc-genes?target={snv,cnv,fusion}` | Removes the selected intent/analysis profile’s `adhoc_genes` | Reversion of the selected target to ISGL/ASPC-defined gene scope. |
@@ -15,8 +16,8 @@ This reference maps UI controls to backend endpoints, persistent state changes, 
 
 | Action | Workspace | API endpoint | Stored change | Result |
 |---|---|---|---|---|
-| **Apply (Filters)** | Discovery Sidebar | `PUT /api/v1/samples/{id}/filters` | `samples.filters` (DNA) | Recalculation of findings within active review tables. |
-| **Reset** | Discovery Sidebar | `DELETE /api/v1/samples/{id}/filters` | `samples.filters` (Defaults) | Re-initialization of assay-original thresholds. |
+| **Apply (Filters)** | Findings filters or Sample Overview | `PUT /api/v1/samples/{id}/filters` | `samples.filters` (DNA) | Recalculation of findings within active review tables. |
+| **Reset** | Findings filters or Sample Overview | `DELETE /api/v1/samples/{id}/filters` | `samples.filters` (Defaults) | Re-initialization of assay-original thresholds. |
 | **Apply (Bulk)** | Bulk Action Panel | `PATCH /api/v1/samples/{id}/classifications/tier` | Classification annotations and optional generated text for supported Tier I–III assignments | Update the selected findings without changing report-rule configuration. |
 | **Finalize Report** | Report Preview | Report creation endpoint | `reported_variants` snapshots | Generation of immutable clinical report record. |
 

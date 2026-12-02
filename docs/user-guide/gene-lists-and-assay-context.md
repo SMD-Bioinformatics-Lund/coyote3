@@ -41,7 +41,7 @@ shared ISGL is an administrative operation with a wider scope and its own permis
 The sample records its resolved configuration context; saved reports preserve their
 reporting evidence rather than being regenerated from current configuration.
 
-The filters sidebar and **Sample Gene Settings** on **Overview** show when a newer
+The filters sidebar and **Sample Meta** on **Overview** show when a newer
 active configuration revision is available. For example, if the sample uses a panel list
 at v1 and the list editor saves v2, the sample continues using v1 until updated.
 

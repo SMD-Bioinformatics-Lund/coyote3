@@ -58,8 +58,8 @@ as [future work](../project/future-work.md#shared-findings-with-separate-somatic
 | Tier | Current clinical tier. Clicking an assigned tier opens reported-variant context when available. |
 | Chr:Pos | Neutral chromosome coordinate link for IGV. |
 | Flags | Configured filter flag badges from the VCF `FILTER` field. |
-| Case % (sample) | Case VAF percentage followed by alternate/total read depth `(VD/DP)`. The heading includes the sample identifier when available. |
-| Control % (sample) | Control VAF percentage and depth. Hidden for unpaired samples. |
+| Case % | Case VAF percentage followed by alternate/total read depth `(VD/DP)`. The sample header shows the case and control identifiers. |
+| Control % | Control VAF percentage and depth. Hidden for unpaired samples. |
 | Unlabeled detail column | Opens the variant detail page. |
 
 ### Status And Knowledgebase Markers

@@ -219,7 +219,7 @@ Date, profile, live/reported, assay, search, rows-per-page, page, and sort selec
 
 | Column | Data shown | Badges and symbols |
 | --- | --- | --- |
-| Sample | Clickable sample name. Opens the sample detail page. | Document icon |
+| Sample | Select the name to open Findings or the document icon to open Overview. | Document icon |
 | Case ID | Case sample identifier from the sample document. | Plain text |
 | Case Clarity | Case Clarity/LIMS identifier. | Plain text |
 | Control | Control sample identifier when paired. | `-` when unavailable |
@@ -259,10 +259,13 @@ The overview tab mirrors the sample settings and sample-level context needed bef
 
 | Card | Information shown |
 | --- | --- |
-| Overview | Case and control identifiers, Clarity IDs, pool IDs, run, reads, FFPE, purity, and the recorded ASPC identifier/version when present. A newer active revision can be applied explicitly after confirmation. |
-| Files and QC | Expected input files, whether each file path is present, and file availability/size when the backend can inspect the mounted path. |
-| Gene settings | Selected SNV/CNV gene lists, ad-hoc gene lists, and effective gene scope. |
-| HRD, MSI, TMB | Independent configured measurements with separate availability. |
+| Sample Meta | Analysis, assay, diagnosis, pipeline and configuration revision. **Update configuration** opens a preview when a newer revision is available. |
+| Case and Control | Specimen IDs, Clarity and pool IDs, sequencing runs, reads, alignment files, FFPE and purity. A pencil beside a missing value opens an editor for users with `sample:edit:own`. Enter purity as a percentage. |
+| Files & QC | Required and optional files, paths, availability, recorded checksums and registration dates, known sizes and analysis counts. |
+| Record history and database versions | Creation and update attribution and the recorded reference database versions. |
+| Sample Gene Settings | Selected lists and ad-hoc genes by analysis, effective gene count and assay coverage. **View genes** expands the searchable list. |
+| Configured Filters | Sample filter values by analysis and intent. The pencil opens the Findings filter editor in place. |
+| Saved Reports | View and download links for reports included in the sample overview. |
 
 > **Caution: Raw payloads**
 >
@@ -290,8 +293,8 @@ Route: `/samples/:id` in the Small Variants tab or the corresponding Findings se
 | Tier | Current classification tier. | Tier badge; opens reported context when available |
 | Chr:Pos | Chromosome coordinate. | Neutral coordinate link for IGV |
 | Flags | Filter flags from VCF/filter metadata. | PASS/WARN/FAIL/PON/LOD badges |
-| Case % (sample) | Case VAF percentage and depth; the heading includes the sample identifier when available. | VAF percentage followed by `(VD/DP)` |
-| Control % (sample) | Control VAF percentage and depth. Hidden for unpaired samples. | VAF percentage followed by `(VD/DP)` |
+| Case % | Case VAF percentage and depth. The sample header shows the specimen identifiers. | VAF percentage followed by `(VD/DP)` |
+| Control % | Control VAF percentage and depth. Hidden for unpaired samples. | VAF percentage followed by `(VD/DP)` |
 | Unlabeled detail column | Opens variant detail. | Detail icon |
 
 Bulk actions include assigning or removing tiers, marking or unmarking a review
