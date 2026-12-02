@@ -265,6 +265,7 @@ export type ApiOperations = {
   "PUT /samples/{sample_id}/genelists/selection": { request: T.Request_sampleApplyGenelistsChangeApiV1SamplesSampleIdGenelistsSelectionPut; response: T.Response_sampleApplyGenelistsChangeApiV1SamplesSampleIdGenelistsSelectionPut }
   "GET /samples/{sample_id}/hrd": { request: T.Request_listDnaHrdApiV1SamplesSampleIdHrdGet; response: T.Response_listDnaHrdApiV1SamplesSampleIdHrdGet }
   "GET /samples/{sample_id}/metadata": { request: T.Request_sampleMetadataReadApiV1SamplesSampleIdMetadataGet; response: T.Response_sampleMetadataReadApiV1SamplesSampleIdMetadataGet }
+  "PATCH /samples/{sample_id}/metadata": { request: T.Request_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch; response: T.Response_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch }
   "GET /samples/{sample_id}/msi": { request: T.Request_listDnaMsiApiV1SamplesSampleIdMsiGet; response: T.Response_listDnaMsiApiV1SamplesSampleIdMsiGet }
   "GET /samples/{sample_id}/reports/{report_id}/context": { request: T.Request_sampleReportContextReadApiV1SamplesSampleIdReportsReportIdContextGet; response: T.Response_sampleReportContextReadApiV1SamplesSampleIdReportsReportIdContextGet }
   "POST /samples/{sample_id}/reports/{report_type}": { request: T.Request_saveReportApiV1SamplesSampleIdReportsReportTypePost; response: T.Response_saveReportApiV1SamplesSampleIdReportsReportTypePost }

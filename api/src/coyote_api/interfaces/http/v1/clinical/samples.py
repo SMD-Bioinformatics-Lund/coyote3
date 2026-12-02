@@ -23,6 +23,7 @@ from coyote.contracts.home import (
 )
 from coyote.contracts.resource_fields import FieldValue, SampleField
 from coyote.contracts.resource_metadata import SampleMetadata
+from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.contracts.samples import (
     ConfigurationApplyRequest,
     ConfigurationPreviewPayload,
@@ -130,6 +131,23 @@ def sample_metadata_read(
 ):
     """Return permitted sample metadata; requires sample:view and sample scope."""
     return service.metadata()
+
+
+@router.patch("/api/v1/samples/{sample_id}/metadata", response_model=SampleChangePayload)
+def complete_sample_metadata(
+    sample_id: str,
+    payload: SampleMetadataCompletion,
+    user: ApiUser = Depends(require_access(permission="sample:edit:own")),
+    service: Sample = Depends(get_sample),
+):
+    """Fill one missing Overview value at the reviewed sample revision."""
+    mutation = service.complete_metadata(payload)
+    return change_payload(
+        sample_id=sample_id,
+        resource="sample_metadata",
+        resource_id=mutation.resource_id,
+        action="update",
+    )
 
 
 @router.get("/api/v1/samples/{sample_id}/fields/{field}", response_model=FieldValue)

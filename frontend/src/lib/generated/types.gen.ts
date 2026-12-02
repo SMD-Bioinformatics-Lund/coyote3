@@ -10024,6 +10024,30 @@ export type SampleMetadata = {
 };
 
 /**
+ * SampleMetadataCompletion
+ *
+ * Fill a sample or specimen field. Purity is a fraction between zero and one.
+ */
+export type SampleMetadataCompletion = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    /**
+     * Field
+     */
+    field: 'platform' | 'read_mode' | 'pipeline' | 'pipeline_version' | 'id' | 'clarity_id' | 'clarity_pool_id' | 'sequencing_run' | 'reads' | 'bam' | 'bai' | 'ffpe' | 'purity';
+    /**
+     * Section
+     */
+    section: 'sample' | 'case' | 'control';
+    /**
+     * Value
+     */
+    value: string | number | number | boolean | Array<string>;
+};
+
+/**
  * SampleNavigationCountsPayload
  *
  * Represent visible ready-sample counts grouped for assay navigation.
@@ -25718,6 +25742,62 @@ export type Responses_sampleMetadataReadApiV1SamplesSampleIdMetadataGet = {
 };
 
 export type Response_sampleMetadataReadApiV1SamplesSampleIdMetadataGet = Responses_sampleMetadataReadApiV1SamplesSampleIdMetadataGet[keyof Responses_sampleMetadataReadApiV1SamplesSampleIdMetadataGet];
+
+export type Request_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch = {
+    body: SampleMetadataCompletion;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/metadata';
+};
+
+export type CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchError = CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchErrors[keyof CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchErrors];
+
+export type Responses_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch = {
+    /**
+     * Successful Response
+     */
+    200: SampleChangePayload;
+};
+
+export type Response_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch = Responses_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch[keyof Responses_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch];
 
 export type Request_listDnaMsiApiV1SamplesSampleIdMsiGet = {
     body?: never;
