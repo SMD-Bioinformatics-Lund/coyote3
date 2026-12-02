@@ -2,6 +2,7 @@
 
 ## v1.0.0
 
+- Run a standalone mounted-directory watcher in Docker or natively. It resumes accepted API jobs and acknowledges manifests locally or through SSH.
 - Use core as the single owner of reusable models and manifest validation; the
   base install supports structural checks and `--clinical` without reporting or
   alignment dependencies.

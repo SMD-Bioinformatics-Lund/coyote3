@@ -1,0 +1,14 @@
+[Unit]
+Description=Coyote Relay sample directory watcher
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/coyote-relay/watch.env
+ExecStart=%h/.local/share/coyote-relay/venv/bin/coyote-relay-watch --directory ${RELAY_WATCH_DIRECTORY} --state-dir %h/.local/state/coyote-relay --token-file %h/.config/coyote-relay/token
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

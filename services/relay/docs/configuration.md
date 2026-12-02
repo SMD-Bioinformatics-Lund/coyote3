@@ -34,6 +34,12 @@ HTTP and HTTPS application URLs are supported. URLs containing credentials, quer
 strings or fragments are rejected. HTTPS certificate verification remains enabled;
 `--ca-bundle` supplies trusted certificates rather than disabling verification.
 
+## Standalone watcher configuration
+
+`coyote-relay-watch` uses bearer authentication. Select the input and state directories,
+API endpoint and, for read-only mounts, the SSH marker account as described in the
+[directory service guide](directory-service.md). The settings below apply to the server worker and beat.
+
 ## Worker configuration
 
 The optional worker uses the server configuration loader and its existing

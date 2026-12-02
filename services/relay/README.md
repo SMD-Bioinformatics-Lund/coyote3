@@ -37,6 +37,7 @@ Core and the server in this workspace.
 
 - [Getting started](docs/getting-started.md): install submission tools or the worker.
 - [Usage](docs/usage.md): submit bundles and monitor durable results.
+- [Directory service](docs/directory-service.md): watch mounted files in Docker or as a native service.
 - [Configuration](docs/configuration.md): provide credentials and host settings.
 - [Reference](docs/reference.md): commands, messages and workflow ownership.
 - [Development](docs/development.md): editable installation, tests and coverage.

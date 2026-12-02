@@ -27,7 +27,7 @@ ignored.
 | Owner | Responsibility |
 | --- | --- |
 | Core | Reusable data models, manifest normalization, clinical validation, parsers, ingestion rules, clinical writes, durable job lifecycle and stable manifest acknowledgement. |
-| Relay | CLI connection configuration, ingestion HTTP routes, Celery entry points, scan locking and worker composition. |
+| Relay | Directory discovery, HTTP uploads and job polling, local or SSH marker acknowledgement, ingestion routes and worker composition. |
 | API server | HTTP authentication, extension discovery, live task controls, host configuration and beat scheduling. |
 | MongoDB adapter | Durable job persistence, fenced leases and write transactions. |
 
@@ -40,7 +40,7 @@ transaction as the ingested data. Duplicate delivery recovers the stored result.
 `IngestJobRunner` depends on the `IngestJobRepository` protocol and injected host
 callbacks. It classifies failures using the host's classifier, retains failed
 input for retry, and removes staging only after a confirmed successful result.
-`ManifestWatcher` receives explicit immutable settings and parsing, submission,
+The optional server-side beat scanner uses Core’s `ManifestWatcher`. It receives explicit immutable settings and parsing, submission,
 execution and audit callbacks. It leaves changed, busy, disabled or temporarily
 failed manifests available for another scan. The host owns filesystem locking;
 the core owns the acknowledgement decision.

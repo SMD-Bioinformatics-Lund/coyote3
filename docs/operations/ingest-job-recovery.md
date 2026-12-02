@@ -44,8 +44,11 @@ and [audit and logging](audit-and-logging.md) for correlated operational evidenc
 
 ## Watched manifests and corrected submissions
 
-Watched manifests derive their job identity from the absolute path, modification
-time, and bytes. Producers must publish complete manifests atomically and leave
+The built-in beat scanner derives its job identity from the absolute path,
+modification time and manifest bytes. The standalone directory watcher saves the
+API-issued job ID in its private state directory. A local `pending` receipt means
+Relay cannot confirm whether the upload reached the API. A server-side `pending`
+job has already been accepted. Follow the [directory watcher recovery procedure](../../services/relay/docs/directory-service.md#recovery) for a missing ID or marker. Producers must publish complete manifests atomically and leave
 them unchanged until acknowledgement. Editing or replacing one represents a new
 submission, not a harmless way to retry the original delivery.
 

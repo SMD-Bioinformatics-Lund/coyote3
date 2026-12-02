@@ -4,10 +4,10 @@ import sys
 
 import pytest
 
-from coyote_relay import login, submit, validate
+from coyote_relay import login, submit, validate, watch
 
 
-@pytest.mark.parametrize("command", [login, submit, validate])
+@pytest.mark.parametrize("command", [login, submit, validate, watch])
 def test_console_entry_point_accepts_process_arguments(command, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["coyote-relay", "--help"])
 

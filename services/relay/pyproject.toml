@@ -24,6 +24,7 @@ test = ["pytest==9.0.3", "pytest-cov==7.1.0", "mongomock==4.3.0", "pip==26.2.1",
 
 [project.scripts]
 coyote-relay-submit = "coyote_relay.submit:main"
+coyote-relay-watch = "coyote_relay.watch:main"
 coyote-relay-validate = "coyote_relay.validate:main"
 coyote-relay-login = "coyote_relay.login:main"
 coyote-relay-worker = "coyote_relay.worker:main"
@@ -46,7 +47,7 @@ coyote_relay = "src/coyote_relay"
 build_py = "relay_build.CleanRelayBuildPy"
 
 [tool.setuptools.package-data]
-coyote_relay = ["py.typed", "assets/*.svg"]
+coyote_relay = ["py.typed", "assets/*.svg", "assets/*.service"]
 
 [tool.ruff]
 line-length = 100

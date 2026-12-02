@@ -1,4 +1,6 @@
-# Submit a sample from a pipeline
+# Submit one sample and follow its job
+
+For unattended submission from a mounted directory, see the [Relay directory service](../../services/relay/docs/directory-service.md).
 
 Use this procedure to validate a local sample manifest, upload its files, and wait
 for confirmed ingestion. Coyote Relay supplies the commands. For a custom HTTP
@@ -7,7 +9,7 @@ integration, use the [ingestion API reference](sample-ingestion.md).
 ## Before you start
 
 - Install the [Relay submission tools](../../services/relay/docs/README.md)
-  on the pipeline host. In a development checkout, use the environment prepared
+  on the submission host. In a development checkout, use the environment prepared
   by the [uv development guide](../core/uv-development.md).
 - Confirm that the destination API has Relay installed and an ingestion worker
   running. The standard application deployment includes both.
@@ -16,7 +18,7 @@ integration, use the [ingestion API reference](sample-ingestion.md).
 - Obtain a [managed service credential](sample-ingestion.md#managed-service-credentials)
   scoped to that assay and environment, with **Upload a background sample bundle**
   and **Read status and results of jobs submitted with this token** enabled.
-  Store the credential in your pipeline's secret store or a protected file.
+  Store the credential in the service account’s secret store or a protected file.
 
 The commands below use synthetic paths and an example API address. Replace them
 with the intended deployment and input locations. Include the application's URL
@@ -29,7 +31,7 @@ sample and lists its analysis files. The manifest's `assay`, `diagnosis` and
 `profile` select its clinical configuration. Each file must follow its
 [input format](../reference/ingest-files/README.md).
 
-Validate it on the pipeline host:
+Validate it on the submission host:
 
 ```bash
 coyote-relay-validate --yaml /path/to/sample/coyote4.yaml --check-files

@@ -1,0 +1,26 @@
+services:
+  relay-watch:
+    image: coyote4-relay-watch:${COYOTE4_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.relay-watch
+      args:
+        RELAY_WATCH_UID: ${RELAY_WATCH_UID:-10001}
+        RELAY_WATCH_GID: ${RELAY_WATCH_GID:-10001}
+    restart: unless-stopped
+    networks: [app]
+    environment:
+      COYOTE_RELAY_API_URL: ${COYOTE_RELAY_API_URL:?Set the Coyote4 application URL reachable from Relay}
+      COYOTE_RELAY_CA_BUNDLE: ${COYOTE_RELAY_CA_BUNDLE:-}
+      COYOTE_RELAY_WATCH_REMOTE: ${COYOTE_RELAY_WATCH_REMOTE:-}
+      COYOTE_RELAY_WATCH_REMOTE_ROOT: ${COYOTE_RELAY_WATCH_REMOTE_ROOT:-}
+      COYOTE_RELAY_WATCH_IDENTITY_FILE: ${COYOTE_RELAY_WATCH_IDENTITY_FILE:-}
+      COYOTE_RELAY_WATCH_KNOWN_HOSTS_FILE: ${COYOTE_RELAY_WATCH_KNOWN_HOSTS_FILE:-}
+    volumes:
+      - "${RELAY_WATCH_DIRECTORY:?Set the host input directory}:${RELAY_WATCH_DIRECTORY}:${RELAY_WATCH_ACCESS:-rw}"
+      - "${RELAY_WATCH_STATE:?Set the private host state directory}:/var/lib/coyote-relay"
+      - "${RELAY_WATCH_CREDENTIALS:?Set the host credential directory}:/run/relay-credentials:ro"
+    command: ["--directory", "${RELAY_WATCH_DIRECTORY}", "--state-dir", "/var/lib/coyote-relay", "--token-file", "/run/relay-credentials/token"]
+
+networks:
+  app: {}

@@ -45,7 +45,9 @@ clinical writes completed. Retry an interrupted submission using the same input
 and receipt so accepted work is recovered instead of submitted again. Do not
 modify a manifest after submission.
 
-The configured directory watcher runs through beat and the ingestion worker. It
+For continuous submission from a mounted directory, see the [standalone directory service](directory-service.md).
+
+The optional server-side directory watcher runs through beat and the ingestion worker. It
 retains a durable job before executing a stable manifest, and renames the manifest
 only after confirmed completion. Busy, disabled and retryable jobs remain for a
 later scan. Changed manifests are left untouched. A failed acknowledgement does

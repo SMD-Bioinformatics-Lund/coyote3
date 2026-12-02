@@ -11,6 +11,7 @@ access are used.
 from __future__ import annotations
 
 import argparse
+import errno
 import fcntl
 import hashlib
 import json
@@ -170,6 +171,18 @@ def authorization_config(args: argparse.Namespace, token: str) -> str:
     return f'header = "{header}: {value}"\n'
 
 
+class UploadResponseError(ValueError):
+    """HTTP refusal or error response received while submitting an upload."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+class UploadConnectionError(ValueError):
+    """The client could not connect and sent no upload."""
+
+
 def upload(args: argparse.Namespace, manifest: Path, token: str) -> dict:
     """Upload multipart files and require terminal evidence or durable background acceptance.
 
@@ -220,6 +233,10 @@ def upload(args: argparse.Namespace, manifest: Path, token: str) -> dict:
             command, input=config, text=True, stdout=subprocess.PIPE, check=False
         )
     if result.returncode:
+        if result.returncode in {5, 6, 7, 60}:
+            raise UploadConnectionError(
+                f"Unable to connect to the API (curl exit {result.returncode})"
+            )
         raise ValueError(
             f"Upload transport failed (curl exit {result.returncode}); ingest outcome is unconfirmed"
         )
@@ -234,8 +251,9 @@ def upload(args: argparse.Namespace, manifest: Path, token: str) -> dict:
             parts = [error.get(key) for key in ("error", "message", "detail", "hint", "request_id")]
             reason = "; ".join(str(part)[:1000] for part in parts if isinstance(part, str) and part)
         detail = f": {reason}" if reason else ""
-        raise ValueError(
-            f"API returned HTTP {code or 'unknown'}{detail}; no terminal ingest acknowledgement"
+        raise UploadResponseError(
+            int(code) if code.isdigit() else 0,
+            f"API returned HTTP {code or 'unknown'}{detail}; no terminal ingest acknowledgement",
         )
     try:
         acknowledgement = json.loads(body)
@@ -332,31 +350,39 @@ def finish_accepted(
             print(f"Job {task_id}: {status['state']}", file=sys.stderr, flush=True)
             last_state = status["state"]
         if status["state"] in {"SUCCESS", "FAILURE"}:
-            result = status.get("result") or {}
-            if status["state"] == "SUCCESS" and (
-                not isinstance(result, dict) or not result.get("sample_id")
-            ):
-                raise ValueError("Successful job has no sample ID; reconcile the accepted job")
-            if not isinstance(result, dict):
-                result = {}
-            acknowledgement = {
-                "status": "ok" if status["state"] == "SUCCESS" else "failed",
-                "sample_id": result.get("sample_id"),
-                "sample_name": result.get("sample_name"),
-                "message": "Background sample ingestion completed"
-                if status["state"] == "SUCCESS"
-                else str(status.get("error") or "Background ingestion failed"),
-                "result": result,
-            }
-            receipt = {
-                **receipt,
-                "state": "terminal",
-                "acknowledgement": acknowledgement,
-                "task_id": task_id,
-            }
-            save_receipt(receipt_path, receipt)
-            return receipt
+            return record_terminal_status(receipt, receipt_path, status)
         time.sleep(min(args.poll_interval, max(0, deadline - time.monotonic())))
+
+
+def record_terminal_status(receipt: dict, receipt_path: Path, status: dict) -> dict:
+    """Persist the final API outcome before acknowledging a manifest."""
+    if status["state"] not in {"SUCCESS", "FAILURE"}:
+        raise ValueError("A terminal job status is required")
+    task_id = receipt["acknowledgement"]["task_id"]
+    result = status.get("result") or {}
+    if status["state"] == "SUCCESS" and (
+        not isinstance(result, dict) or not result.get("sample_id")
+    ):
+        raise ValueError("Successful job has no sample ID; reconcile the accepted job")
+    if not isinstance(result, dict):
+        result = {}
+    acknowledgement = {
+        "status": "ok" if status["state"] == "SUCCESS" else "failed",
+        "sample_id": result.get("sample_id"),
+        "sample_name": result.get("sample_name"),
+        "message": "Background sample ingestion completed"
+        if status["state"] == "SUCCESS"
+        else str(status.get("error") or "Background ingestion failed"),
+        "result": result,
+    }
+    receipt = {
+        **receipt,
+        "state": "terminal",
+        "acknowledgement": acknowledgement,
+        "task_id": task_id,
+    }
+    save_receipt(receipt_path, receipt)
+    return receipt
 
 
 def save_receipt(path: Path, receipt: dict) -> None:
@@ -452,8 +478,25 @@ def upload_once(
 def remote_connection(args: argparse.Namespace, program: str) -> list[str]:
     """Build noninteractive SSH/SCP options without disabling host-key verification."""
     command = [program, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15"]
+    if getattr(args, "strict_ssh", False):
+        command.extend(
+            [
+                "-o",
+                "StrictHostKeyChecking=yes",
+                "-o",
+                "ForwardAgent=no",
+                "-o",
+                "ServerAliveInterval=15",
+                "-o",
+                "ServerAliveCountMax=2",
+            ]
+        )
+        if args.known_hosts_file:
+            command.extend(["-o", f"UserKnownHostsFile={args.known_hosts_file}"])
     if args.identity_file:
         command.extend(["-i", args.identity_file])
+        if getattr(args, "strict_ssh", False):
+            command.extend(["-o", "IdentitiesOnly=yes"])
     command.extend(["-P" if program == "scp" else "-p", str(args.ssh_port)])
     return command
 
@@ -499,6 +542,14 @@ def finalize_remote(args: argparse.Namespace, receipt: dict) -> int:
     if acknowledgement.get("status") not in {"ok", "failed"}:
         raise ValueError("Saved acknowledgement has no terminal status")
     suffix = ".done" if acknowledgement["status"] == "ok" else ".failed"
+    mark_remote(args, args.yaml, suffix, receipt["sha256"])
+    print(f"{acknowledgement['status']}: {acknowledgement['message']}")
+    print(f"Remote manifest: {args.remote_host}:{args.yaml + suffix}")
+    return 0 if suffix == ".done" else 1
+
+
+def mark_remote(args: argparse.Namespace, source: str, suffix: str, digest: str) -> None:
+    """Acknowledge one previously read manifest through the selected SSH account."""
     remote_command(
         args,
         """set -eu
@@ -522,16 +573,13 @@ if [ -e "$destination" ] || [ -L "$destination" ]; then
     history=$(mktemp -d "$source.history.XXXXXX")
     mv -- "$destination" "$history/"
 fi
-ln -- "$source" "$destination"
-rm -- "$source"
+mv -nT -- "$source" "$destination"
+[ ! -e "$source" ] || fail "Could not acknowledge manifest without overwriting a marker"
 """,
-        args.yaml,
-        args.yaml + suffix,
-        receipt["sha256"],
+        source,
+        source + suffix,
+        digest,
     )
-    print(f"{acknowledgement['status']}: {acknowledgement['message']}")
-    print(f"Remote manifest: {args.remote_host}:{args.yaml + suffix}")
-    return 0 if suffix == ".done" else 1
 
 
 def submission_options(args: argparse.Namespace) -> dict:
@@ -593,6 +641,27 @@ def submit_remote(args: argparse.Namespace) -> int:
         return finalize_remote(args, receipt)
 
 
+def mark_local(manifest: Path, destination: Path) -> None:
+    """Preserve any previous marker and acknowledge the current source file."""
+    if destination.exists() or destination.is_symlink():
+        history = Path(tempfile.mkdtemp(prefix=manifest.name + ".history.", dir=manifest.parent))
+        destination.rename(history / destination.name)
+    # Link/unlink preserves the file and refuses to overwrite a racing destination.
+    try:
+        os.link(manifest, destination)
+    except OSError as exc:
+        if exc.errno not in {errno.EPERM, errno.EOPNOTSUPP, errno.EMLINK}:
+            raise
+        # Some mounted filesystems permit a rename but disallow hard links.
+        moved = subprocess.run(["mv", "-nT", "--", manifest, destination], capture_output=True)
+        if moved.returncode:
+            raise OSError("The watcher could not rename the manifest on this filesystem") from exc
+        if manifest.exists():
+            raise FileExistsError("A conflicting marker prevented acknowledgement")
+    else:
+        manifest.unlink()
+
+
 def submit(args: argparse.Namespace) -> int:
     """Submit a local YAML once or finish renaming it from its saved acknowledgement.
 
@@ -636,14 +705,7 @@ def submit(args: argparse.Namespace) -> int:
             )
         suffix = ".done" if acknowledgement["status"] == "ok" else ".failed"
         destination = manifest.with_name(manifest.name + suffix)
-        if destination.exists() or destination.is_symlink():
-            history = Path(
-                tempfile.mkdtemp(prefix=manifest.name + ".history.", dir=manifest.parent)
-            )
-            destination.rename(history / destination.name)
-        # Link/unlink preserves the file and refuses to overwrite a racing destination.
-        os.link(manifest, destination)
-        manifest.unlink()
+        mark_local(manifest, destination)
         print(f"{acknowledgement['status']}: {acknowledgement['message']}")
         print(f"Manifest: {destination}\nAcknowledgement: {receipt_path}")
         return 0 if suffix == ".done" else 1
