@@ -130,13 +130,18 @@ def delete_all_sample_traces(
         )
         if sample is None:
             raise AppError(404, "Sample no longer exists.")
-        artifact_count = enqueue_report_erasure(
+        artifact_count, historical_references = enqueue_report_erasure(
             report_repository.get_collection(),
             reference_key,
             context=sample_repository.audit_context,
             root=reports_root,
             sample_id=str(sample_id),
             session=session,
+            migrated_sample=(
+                sample.get("legacy") is True
+                and sample.get("legacy_source") in ("v2", "v3")
+                and sample.get("ingested_by") == "coyote_hop.migration_service"
+            ),
         )
         results = []
         for name, repository, selector in owned:
@@ -152,6 +157,7 @@ def delete_all_sample_traces(
             resource_id=oid,
             metadata={
                 "report_artifacts_queued": artifact_count,
+                "historical_report_file_references": historical_references,
                 "deleted_counts": [
                     {"collection": row["collection"], "deleted_count": row.get("deleted_count", 0)}
                     for row in results
@@ -162,6 +168,7 @@ def delete_all_sample_traces(
             "sample_name": sample.get("name"),
             "results": results,
             "report_artifacts_queued": artifact_count,
+            "historical_report_file_references": historical_references,
         }
 
     result = run_transaction(sample_repository.adapter.client, delete)

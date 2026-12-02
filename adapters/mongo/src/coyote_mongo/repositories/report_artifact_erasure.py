@@ -29,7 +29,8 @@ def enqueue_report_erasure(
     root: str | Path,
     sample_id: str,
     session: Any,
-) -> int:
+    migrated_sample: bool = False,
+) -> tuple[int, int]:
     """Capture owned HTML/PDF paths in the same transaction as sample deletion.
 
     Args:
@@ -39,32 +40,49 @@ def enqueue_report_erasure(
         sample_id: Deleted sample's internal identifier for audit correlation.
         session: Owning sample deletion transaction.
         context: Deployment identity owning the erasure queue and audit receipts.
+        migrated_sample: The sample was imported from v2 or v3 by HOP. A v4
+            report saved later on this sample still owns its generated files.
 
     Returns:
-        Number of distinct artifact paths queued, including already-missing files.
+        Counts of distinct generated paths queued and historical file references retained.
 
     Raises:
         AppError: A path escapes the report root, has an unexpected suffix, or is shared.
     """
+    fields = {"filepath": 1, "pdf_filepath": 1, "artifacts": 1, "sample_version": 1}
+    paths: set[str] = set()
+    historical: set[str] = set()
+    for report in reports.find(selector, fields, session=session):
+        final = {report[k] for k in ("filepath", "pdf_filepath") if report.get(k)}
+        artifacts = report.get("artifacts") or []
+        # HOP copied the report metadata only. Every v4 report save records the
+        # sample revision, including when a new report is saved on a migrated sample.
+        if migrated_sample and report.get("sample_version") is None and not artifacts:
+            historical.update(final)
+            continue
+        paths.update(final)
+        paths.update(
+            artifact[key]
+            for artifact in artifacts
+            for key in ("path", "staging_path")
+            if artifact.get(key)
+        )
+    if not paths:
+        return 0, len(historical)
+    if paths & historical:
+        raise AppError(
+            409,
+            "A generated report file is also referenced by a historical report.",
+            hint="Ask an administrator to verify which report owns the file.",
+        )
     base = Path(root).resolve()
-    documents = list(
-        reports.find(selector, {"filepath": 1, "pdf_filepath": 1, "artifacts": 1}, session=session)
-    )
-    paths = {
-        str(document[field])
-        for document in documents
-        for field in ("filepath", "pdf_filepath")
-        if document.get(field)
-    }
-    paths.update(
-        artifact["staging_path"]
-        for document in documents
-        for artifact in document.get("artifacts", [])
-        if artifact.get("staging_path")
-    )
     queue = reports.database[OPERATIONAL_COLLECTIONS.report_artifact_erasure]
-    if paths and not base.is_dir():
-        raise AppError(409, "Report storage must be available before sample deletion.")
+    if not base.is_dir():
+        raise AppError(
+            409,
+            "Report storage must be available before sample deletion.",
+            hint="Ask an administrator to check the report storage mount.",
+        )
     for path in sorted(paths):
         absolute = Path(path)
         if (
@@ -74,24 +92,26 @@ def enqueue_report_erasure(
             or not _report_artifact_path(absolute)
             or not absolute.resolve().is_relative_to(base)
         ):
-            raise AppError(409, "Report artifact requires reconciliation before sample deletion.")
+            raise AppError(
+                409,
+                "Report artifact requires reconciliation before sample deletion.",
+                hint="Ask an administrator to check the saved file path against the configured report directory.",
+            )
         if reports.find_one(
             {
                 "$and": [
                     {"$nor": [selector]},
-                    {
-                        "$or": [
-                            {"filepath": path},
-                            {"pdf_filepath": path},
-                            {"artifacts.staging_path": path},
-                        ]
-                    },
+                    _references_path(path),
                 ]
             },
             {"_id": 1},
             session=session,
         ):
-            raise AppError(409, "Report artifact is referenced by another sample.")
+            raise AppError(
+                409,
+                "Report artifact is referenced by another sample.",
+                hint="Ask an administrator to review the shared file reference.",
+            )
         # The owning deletion records these jobs in its sample.deleted receipt.
         queue.insert_one(
             {
@@ -106,7 +126,17 @@ def enqueue_report_erasure(
             },
             session=session,
         )
-    return len(paths)
+    return len(paths), len(historical)
+
+
+def _references_path(path: str) -> dict:
+    """Match saved and staged file references during deletion and worker retries."""
+    return {
+        "$or": [
+            {field: path}
+            for field in ("filepath", "pdf_filepath", "artifacts.path", "artifacts.staging_path")
+        ]
+    }
 
 
 def _report_artifact_path(path: Path) -> bool:
@@ -168,12 +198,7 @@ def erase_pending_reports(
                 reason = "storage_identity_changed"
                 raise ValueError("Report storage identity changed")
             if reports.find_one(
-                {
-                    "$or": [
-                        {"filepath": job["source_path"]},
-                        {"pdf_filepath": job["source_path"]},
-                    ]
-                },
+                _references_path(job["source_path"]),
                 {"_id": 1},
             ):
                 reason = "still_referenced"

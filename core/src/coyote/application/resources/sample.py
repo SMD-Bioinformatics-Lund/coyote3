@@ -217,4 +217,7 @@ class ResourceSampleService:
         payload["meta"]["report_artifacts_queued"] = deletion_summary.get(
             "report_artifacts_queued", 0
         )
+        payload["meta"]["historical_report_file_references"] = deletion_summary.get(
+            "historical_report_file_references", 0
+        )
         return payload

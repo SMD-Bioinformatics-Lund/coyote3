@@ -31,18 +31,102 @@ def reports(monkeypatch):
 def queue(reports, root, path):
     """Capture one generated synthetic report under the sample ownership predicate."""
     reports.insert_one({"sample_oid": "owned", "filepath": str(path)})
+    assert erasure.enqueue_report_erasure(
+        reports,
+        {"sample_oid": "owned"},
+        context=audit_context(),
+        root=root,
+        sample_id="owned",
+        session=None,
+    ) == (1, 0)
+    reports.delete_many({"sample_oid": "owned"})
+
+
+def test_archived_report_and_later_generated_report_on_same_sample(reports, tmp_path):
+    archived = tmp_path / "archived.pdf"
+    archived.write_text("original")
+    generated = tmp_path / "generated.pdf"
+    generated.write_text("new report")
+    reports.insert_many(
+        [
+            {
+                "sample_oid": "owned",
+                "filepath": "static/reports/archived.html",
+                "pdf_filepath": str(archived),
+            },
+            {"sample_oid": "owned", "sample_version": 2, "filepath": str(generated)},
+        ]
+    )
+    counts = erasure.enqueue_report_erasure(
+        reports,
+        {"sample_oid": "owned"},
+        context=audit_context(),
+        root=tmp_path,
+        sample_id="owned",
+        session=None,
+        migrated_sample=True,
+    )
+    assert counts == (1, 2)
+    reports.delete_many({"sample_oid": "owned"})
     assert (
+        erasure.erase_pending_reports(reports, context=audit_context(), root=tmp_path)["completed"]
+        == 1
+    )
+    assert archived.read_text() == "original"
+    assert not generated.exists()
+
+
+def test_imported_relative_report_does_not_require_mounted_storage(reports, tmp_path):
+    reports.insert_one({"sample_oid": "owned", "filepath": "static/reports/report.pdf"})
+    counts = erasure.enqueue_report_erasure(
+        reports,
+        {"sample_oid": "owned"},
+        context=audit_context(),
+        root=tmp_path / "unmounted",
+        sample_id="owned",
+        session=None,
+        migrated_sample=True,
+    )
+    assert counts == (0, 1)
+    assert reports.database.report_artifact_erasure.count_documents({}) == 0
+
+
+@pytest.mark.parametrize("markers", [{"sample_version": 1}, {"artifacts": [{"path": "bad.pdf"}]}])
+def test_invalid_generated_path_on_migrated_sample_still_blocks(reports, tmp_path, markers):
+    reports.insert_one({"sample_oid": "owned", "filepath": "static/reports/legacy.pdf", **markers})
+    with pytest.raises(AppError, match="reconciliation") as error:
         erasure.enqueue_report_erasure(
             reports,
             {"sample_oid": "owned"},
             context=audit_context(),
-            root=root,
+            root=tmp_path,
             sample_id="owned",
             session=None,
+            migrated_sample=True,
         )
-        == 1
+    assert error.value.hint
+    assert reports.database.report_artifact_erasure.count_documents({}) == 0
+
+
+def test_archive_and_generated_report_claiming_same_file_block_deletion(reports, tmp_path):
+    path = str(tmp_path / "shared.pdf")
+    reports.insert_many(
+        [
+            {"sample_oid": "owned", "filepath": path},
+            {"sample_oid": "owned", "filepath": path, "sample_version": 2},
+        ]
     )
-    reports.delete_many({"sample_oid": "owned"})
+    with pytest.raises(AppError, match="historical report"):
+        erasure.enqueue_report_erasure(
+            reports,
+            {"sample_oid": "owned"},
+            context=audit_context(),
+            root=tmp_path,
+            sample_id="owned",
+            session=None,
+            migrated_sample=True,
+        )
+    assert reports.database.report_artifact_erasure.count_documents({}) == 0
 
 
 def test_committed_erasure_is_idempotent_and_preserves_other_files(reports, tmp_path):
