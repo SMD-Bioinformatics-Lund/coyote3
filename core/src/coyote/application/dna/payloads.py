@@ -257,27 +257,12 @@ def _search_variants(variants: list[dict[str, Any]], query: str) -> list[dict[st
     terms = [term.lower() for term in str(query or "").split() if term.strip()]
     if not terms:
         return variants
-    return [
-        variant
-        for variant in variants
-        if all(term in _variant_search_text(variant).lower() for term in terms)
-    ]
-
-
-def _collect_oncokb_genes(service, variants: list[dict]) -> list[str]:
-    """Collect unique OncoKB gene symbols present in the variant list."""
-    oncokb_genes: list[str] = []
-    public_cache = getattr(service, "oncokb_public_cache_repository", None)
-    public_getter = getattr(public_cache, "get_gene_records", None)
-    symbols = [
-        symbol
-        for variant in variants
-        if (symbol := variant.get("INFO", {}).get("selected_CSQ", {}).get("SYMBOL"))
-    ]
-    if callable(public_getter):
-        public_records = public_getter(symbols)
-        oncokb_genes.extend(gene for gene in public_records if gene and gene not in oncokb_genes)
-    return oncokb_genes
+    matches = []
+    for variant in variants:
+        text = _variant_search_text(variant).lower()
+        if all(term in text for term in terms):
+            matches.append(variant)
+    return matches
 
 
 def _collect_oncokb_gene_map(service, genes: list[str]) -> dict[str, dict]:
@@ -440,7 +425,6 @@ def list_variants_payload(
         intent=intent,
         analysis_intents=analysis_intents,
     )
-    cnv_filters = merged_dna_cnv_filters(sample_filters)
     assay_group = assay_config.get("asp_group", "unknown")
     diagnosis = sample.get("diagnosis_id")
     analysis_sections = normalize_analysis_sections(assay_config.get("analysis_types", []))
@@ -454,20 +438,6 @@ def list_variants_payload(
         checked_snvlists_genes_dict,
         target="snv",
         intent=intent,
-    )
-    checked_cnvlists = cnv_filters.get("cnvlists", [])
-    checked_cnvlists_genes_dict = gene_list_resources(assay_config, checked_cnvlists)
-    cnv_scope = CnvGeneScope.resolve(sample, assay_panel_doc, checked_cnvlists_genes_dict)
-    cnv_filter_genes = list(cnv_scope.genes)
-    cnv_filters["restrict_to_genes"] = cnv_scope.restricted
-    translocation_filters = merged_dna_translocation_filters(sample_filters)
-    checked_translocation_lists = translocation_filters.get("fusionlists", [])
-    checked_translocation_docs = gene_list_resources(assay_config, checked_translocation_lists)
-    _translocation_covered, translocation_filter_genes = get_sample_effective_genes(
-        sample,
-        assay_panel_doc,
-        checked_translocation_docs,
-        target="translocation",
     )
     filter_conseq = get_filter_conseq_terms_fn(snv_filters.get("vep_consequences", []))
 
@@ -504,12 +474,7 @@ def list_variants_payload(
         ),
     )
 
-    variants = service.variant_repository.hydrate_finding_comments_many(
-        list(service.variant_repository.get_case_variants(finding_query))
-    )
-    variants = service.blacklist_repository.add_blacklist_data(
-        variants, assay_group, asp_id=sample["asp_id"]
-    )
+    variants = list(service.variant_repository.get_case_variants(finding_query))
     variants = hotspot_variant(variants)
     variants = sorted(variants, key=_variant_case_af_value, reverse=True)
     search_query = str(query_params.get("q", "")).strip()
@@ -521,7 +486,12 @@ def list_variants_payload(
     requires_full_annotation = include_report_context or any(
         sort_by == "tier" for sort_by, _direction in sort_specs
     )
+    if include_report_context:
+        variants = service.variant_repository.hydrate_finding_comments_many(variants)
     if requires_full_annotation:
+        variants = service.blacklist_repository.add_blacklist_data(
+            variants, assay_group, asp_id=sample["asp_id"]
+        )
         _annotated, tiered_variants = add_global_annotations_fn(
             variants,
             assay_group,
@@ -564,7 +534,12 @@ def list_variants_payload(
     # a 50-row page must not perform a classification lookup for every one of
     # several thousand filtered findings. Report and export requests, and a
     # tier sort, retain the full context required to remain correct.
+    if not include_report_context:
+        variants_page = service.variant_repository.hydrate_finding_comments_many(variants_page)
     if not requires_full_annotation:
+        variants_page = service.blacklist_repository.add_blacklist_data(
+            variants_page, assay_group, asp_id=sample["asp_id"]
+        )
         _annotated, tiered_variants = add_global_annotations_fn(
             variants_page,
             assay_group,
@@ -573,13 +548,13 @@ def list_variants_payload(
         )
 
     context_variants = variants if include_report_context else variants_page
-    oncokb_genes = _collect_oncokb_genes(service, context_variants)
-    oncokb_gene_map = _collect_oncokb_gene_map(service, oncokb_genes)
     variant_genes = [
         symbol
         for variant in context_variants
         if (symbol := variant.get("INFO", {}).get("selected_CSQ", {}).get("SYMBOL"))
     ]
+    variant_genes = list(dict.fromkeys(variant_genes))
+    oncokb_gene_map = _collect_oncokb_gene_map(service, variant_genes)
     oncokb_actionable_gene_map = _collect_oncokb_actionable_gene_map(
         service,
         variant_genes,
@@ -589,6 +564,21 @@ def list_variants_payload(
         getattr(service, "cosmic_repository", None), variant_genes
     )
     if include_report_context:
+        cnv_filters = merged_dna_cnv_filters(sample_filters)
+        checked_cnvlists = cnv_filters.get("cnvlists", [])
+        checked_cnvlists_genes_dict = gene_list_resources(assay_config, checked_cnvlists)
+        cnv_scope = CnvGeneScope.resolve(sample, assay_panel_doc, checked_cnvlists_genes_dict)
+        cnv_filter_genes = list(cnv_scope.genes)
+        cnv_filters["restrict_to_genes"] = cnv_scope.restricted
+        translocation_filters = merged_dna_translocation_filters(sample_filters)
+        checked_translocation_lists = translocation_filters.get("fusionlists", [])
+        checked_translocation_docs = gene_list_resources(assay_config, checked_translocation_lists)
+        _translocation_covered, translocation_filter_genes = get_sample_effective_genes(
+            sample,
+            assay_panel_doc,
+            checked_translocation_docs,
+            target="translocation",
+        )
         display_sections_data, summary_sections_data = _build_display_and_summary_sections(
             service,
             variants=variants,
@@ -603,7 +593,6 @@ def list_variants_payload(
             translocation_restricted=True,
             assay_group=assay_group,
         )
-        translocation_filters = merged_dna_translocation_filters(sample_filters)
         selected_list_ids = list(
             dict.fromkeys(
                 [
@@ -723,7 +712,7 @@ def list_variants_payload(
         "hidden_comments": has_hidden_comments,
         "vep_var_class_translations": vep_variant_class_meta,
         "vep_conseq_translations": vep_conseq_meta,
-        "oncokb_genes": oncokb_genes,
+        "oncokb_genes": list(oncokb_gene_map),
         "oncokb_gene_map": oncokb_gene_map,
         "oncokb_actionable_genes": list(oncokb_actionable_gene_map),
         "oncokb_actionable_gene_map": oncokb_actionable_gene_map,
@@ -776,11 +765,144 @@ def biomarkers_payload(*, service, sample: dict, assay_config_getter) -> dict[st
     return {"sample": sample, "meta": {"count": len(biomarkers)}, "biomarkers": biomarkers}
 
 
+def classification_tier(classification: dict[str, Any] | None) -> int | None:
+    """Extract a displayable tier from a scoped classification.
+
+    Args:
+        classification: Classification with a class value, or None.
+
+    Returns:
+        Integer tier from one through four, or None for missing, invalid,
+        or out-of-range values.
+    """
+    try:
+        tier = int((classification or {}).get("class"))
+    except (TypeError, ValueError):
+        return None
+    return tier if tier in {1, 2, 3, 4} else None
+
+
+def variant_occurrences(
+    *, service, variant: dict, assay_access, context: dict, assay_config_getter
+) -> list[dict]:
+    """Resolve the latest accessible occurrences and their sample-specific classifications."""
+    tier_by_scope: dict[tuple[str, ...], int | None] = {}
+    in_other = service.variant_repository.get_variant_in_other_samples(
+        variant, assay_access=assay_access
+    )
+    for match in in_other:
+        matched_sample = match.pop("configuration_sample", None)
+        match["tier"] = None
+        if not matched_sample:
+            continue
+        matched_context = assay_config_getter(matched_sample)["aspc_resolution"]["context"]
+        if matched_context.get("environment") != context.get("environment"):
+            continue
+        matched_group = matched_context.get("group_id")
+        matched_diagnosis = match.get("diagnosis")
+        match["assay_group"] = matched_group
+        if not matched_group:
+            continue
+        scope = (
+            matched_group,
+            matched_diagnosis,
+            matched_context.get("assay_id"),
+            matched_context.get("environment"),
+            str(matched_sample["_id"]),
+        )
+        if scope not in tier_by_scope:
+            _, matched_classification, _, _ = service.annotation_repository.get_global_annotations(
+                {**variant, "SAMPLE_ID": str(matched_sample["_id"])},
+                matched_group,
+                matched_diagnosis,
+                sample_context=matched_context,
+            )
+            tier_by_scope[scope] = classification_tier(matched_classification)
+        match["tier"] = tier_by_scope[scope]
+
+    return in_other
+
+
+def variant_knowledge(*, service, variant: dict, sample: dict) -> dict[str, Any]:
+    """Read installed knowledgebase evidence for the selected allele, transcript and assembly."""
+    selected_csq = _selected_csq(variant)
+    expression = service.expression_repository.get_expression_data(
+        list(dict.fromkeys(feature_without_version(t) for t in variant.get("transcripts", [])))
+    )
+    csq_terms = consequence_terms(selected_csq.get("Consequence"))
+    variant_desc = "NOTHING_IN_HERE"
+    if (
+        selected_csq.get("SYMBOL") == "CALR"
+        and selected_csq.get("EXON") == "9/9"
+        and "frameshift_variant" in csq_terms
+    ):
+        variant_desc = "EXON 9 FRAMESHIFT"
+    if (
+        selected_csq.get("SYMBOL") == "FLT3"
+        and "SVLEN" in variant.get("INFO", {})
+        and variant.get("INFO", {}).get("SVLEN", 0) > 10
+    ):
+        variant_desc = "ITD"
+
+    civic = service.civic_repository.get_civic_data(variant, variant_desc)
+    civic_gene = service.civic_repository.get_civic_gene_info(selected_csq.get("SYMBOL"))
+
+    oncokb_hgvsp = []
+    if selected_csq.get("HGVSp"):
+        hgvsp = one_letter_p(selected_csq.get("HGVSp")).replace("p.", "")
+        oncokb_hgvsp.append(hgvsp)
+    if csq_terms.intersection(
+        {
+            "frameshift_variant",
+            "stop_gained",
+            "frameshift_deletion",
+            "frameshift_insertion",
+        }
+    ):
+        oncokb_hgvsp.append("Truncating Mutations")
+
+    oncokb = service.oncokb_repository.get_oncokb_anno(variant, oncokb_hgvsp)
+    oncokb_action = service.oncokb_repository.get_oncokb_action(variant, oncokb_hgvsp)
+    public_cache = getattr(service, "oncokb_public_cache_repository", None)
+    public_gene_getter = getattr(public_cache, "get_gene_record", None)
+    oncokb_gene = (
+        public_gene_getter(selected_csq.get("SYMBOL")) if callable(public_gene_getter) else None
+    ) or service.oncokb_repository.get_oncokb_gene(selected_csq.get("SYMBOL"))
+    clinpgx_gene_getter = getattr(
+        getattr(service, "clinpgx_public_repository", None),
+        "get_gene_record",
+        None,
+    )
+    clinpgx_gene = (
+        clinpgx_gene_getter(selected_csq.get("SYMBOL")) if callable(clinpgx_gene_getter) else None
+    )
+    brca_exchange = service.brca_repository.get_brca_data(variant, sample.get("genome_build"))
+    iarc_tp53 = service.iarc_tp53_repository.find_iarc_tp53(variant)
+    cosmic = service.cosmic_repository.get_variant_evidence(
+        variant, genome_build=sample.get("genome_build")
+    )
+
+    return {
+        "expression": expression,
+        "civic": civic,
+        "civic_gene": civic_gene,
+        "oncokb": oncokb,
+        "oncokb_action": oncokb_action,
+        "oncokb_gene": oncokb_gene,
+        "clinpgx_gene": clinpgx_gene,
+        "brca_exchange": brca_exchange,
+        "iarc_tp53": iarc_tp53,
+        "cosmic": cosmic,
+    }
+
+
 def variant_context_payload(
     *,
     service,
     sample: dict,
     var_id: str,
+    assay_access: list[dict] | None = None,
+    include_evidence: bool = True,
     add_alt_class_fn,
     assay_config_getter,
 ) -> dict[str, Any]:
@@ -816,57 +938,6 @@ def variant_context_payload(
         )
     )
     assay_group_mappings = service.assay_panel_repository.get_asp_group_mappings()
-    tier_by_scope: dict[tuple[str, ...], int | None] = {}
-
-    def classification_tier(classification: dict[str, Any] | None) -> int | None:
-        """Extract a displayable tier from a scoped classification.
-
-        Args:
-            classification: Classification with a class value, or None.
-
-        Returns:
-            Integer tier from one through four, or None for missing, invalid,
-            or out-of-range values.
-        """
-        try:
-            tier = int((classification or {}).get("class"))
-        except (TypeError, ValueError):
-            return None
-        return tier if tier in {1, 2, 3, 4} else None
-
-    in_other = service.variant_repository.get_variant_in_other_samples(variant)
-    for match in in_other:
-        matched_sample = match.pop("configuration_sample", None)
-        match["tier"] = None
-        if not matched_sample:
-            continue
-        matched_context = assay_config_getter(matched_sample)["aspc_resolution"]["context"]
-        if matched_context.get("environment") != assay_config["aspc_resolution"]["context"].get(
-            "environment"
-        ):
-            continue
-        matched_group = matched_context.get("group_id")
-        matched_diagnosis = match.get("diagnosis")
-        match["assay_group"] = matched_group
-        if not matched_group:
-            continue
-        scope = (
-            matched_group,
-            matched_diagnosis,
-            matched_context.get("assay_id"),
-            matched_context.get("environment"),
-            str(matched_sample["_id"]),
-        )
-        if scope not in tier_by_scope:
-            _, matched_classification, _, _ = service.annotation_repository.get_global_annotations(
-                {**variant, "SAMPLE_ID": str(matched_sample["_id"])},
-                matched_group,
-                matched_diagnosis,
-                sample_context=matched_context,
-            )
-            tier_by_scope[scope] = classification_tier(matched_classification)
-        match["tier"] = tier_by_scope[scope]
-
     has_hidden_comments = service.variant_repository.hidden_var_comments(var_id)
     if not latest_classification or latest_classification.get("class") == 999:
         variant = add_alt_class_fn(
@@ -878,9 +949,6 @@ def variant_context_payload(
     else:
         variant["additional_classifications"] = None
 
-    expression = service.expression_repository.get_expression_data(
-        list(dict.fromkeys(feature_without_version(t) for t in variant.get("transcripts", [])))
-    )
     vep_version = require_sample_vep_version(sample)
     genome_build = vep_genome_build(sample.get("genome_build"))
     transcript_vault = (
@@ -935,61 +1003,8 @@ def variant_context_payload(
         tier = classification_tier(classification)
         if tier is not None:
             transcript["tier"] = tier
-    csq_terms = consequence_terms(selected_csq.get("Consequence"))
-    variant_desc = "NOTHING_IN_HERE"
-    if (
-        selected_csq.get("SYMBOL") == "CALR"
-        and selected_csq.get("EXON") == "9/9"
-        and "frameshift_variant" in csq_terms
-    ):
-        variant_desc = "EXON 9 FRAMESHIFT"
-    if (
-        selected_csq.get("SYMBOL") == "FLT3"
-        and "SVLEN" in variant.get("INFO", {})
-        and variant.get("INFO", {}).get("SVLEN", 0) > 10
-    ):
-        variant_desc = "ITD"
-
-    civic = service.civic_repository.get_civic_data(variant, variant_desc)
-    civic_gene = service.civic_repository.get_civic_gene_info(selected_csq.get("SYMBOL"))
-
-    oncokb_hgvsp = []
-    if selected_csq.get("HGVSp"):
-        hgvsp = one_letter_p(selected_csq.get("HGVSp")).replace("p.", "")
-        oncokb_hgvsp.append(hgvsp)
-    if csq_terms.intersection(
-        {
-            "frameshift_variant",
-            "stop_gained",
-            "frameshift_deletion",
-            "frameshift_insertion",
-        }
-    ):
-        oncokb_hgvsp.append("Truncating Mutations")
-
-    oncokb = service.oncokb_repository.get_oncokb_anno(variant, oncokb_hgvsp)
-    oncokb_action = service.oncokb_repository.get_oncokb_action(variant, oncokb_hgvsp)
-    public_cache = getattr(service, "oncokb_public_cache_repository", None)
-    public_gene_getter = getattr(public_cache, "get_gene_record", None)
-    oncokb_gene = (
-        public_gene_getter(selected_csq.get("SYMBOL")) if callable(public_gene_getter) else None
-    ) or service.oncokb_repository.get_oncokb_gene(selected_csq.get("SYMBOL"))
-    clinpgx_gene_getter = getattr(
-        getattr(service, "clinpgx_public_repository", None),
-        "get_gene_record",
-        None,
-    )
-    clinpgx_gene = (
-        clinpgx_gene_getter(selected_csq.get("SYMBOL")) if callable(clinpgx_gene_getter) else None
-    )
-    brca_exchange = service.brca_repository.get_brca_data(variant, sample.get("genome_build"))
-    iarc_tp53 = service.iarc_tp53_repository.find_iarc_tp53(variant)
-    cosmic = service.cosmic_repository.get_variant_evidence(
-        variant, genome_build=sample.get("genome_build")
-    )
-
     sample_ids = get_case_and_control_sample_ids(sample)
-    return {
+    review = {
         "sample": sample,
         "sample_summary": {
             "id": str(sample.get("_id")),
@@ -1004,20 +1019,8 @@ def variant_context_payload(
         "latest_classification": latest_classification,
         "other_classifications": other_classifications,
         "annotations_interesting": annotations_interesting,
-        "in_other_samples": in_other,
-        "in_other": in_other,
         "has_hidden_comments": has_hidden_comments,
         "hidden_comments": has_hidden_comments,
-        "expression": expression,
-        "civic": civic,
-        "civic_gene": civic_gene,
-        "oncokb": oncokb,
-        "oncokb_action": oncokb_action,
-        "oncokb_gene": oncokb_gene,
-        "clinpgx_gene": clinpgx_gene,
-        "brca_exchange": brca_exchange,
-        "iarc_tp53": iarc_tp53,
-        "cosmic": cosmic,
         "assay_group": assay_group,
         "diagnosis": diagnosis,
         "pon": format_pon(variant),
@@ -1036,3 +1039,14 @@ def variant_context_payload(
         ),
         "assay_group_mappings": assay_group_mappings,
     }
+    if include_evidence:
+        occurrences = variant_occurrences(
+            service=service,
+            variant=variant,
+            assay_access=assay_access,
+            context=assay_config["aspc_resolution"]["context"],
+            assay_config_getter=assay_config_getter,
+        )
+        review.update(in_other_samples=occurrences, in_other=occurrences)
+        review.update(variant_knowledge(service=service, variant=variant, sample=sample))
+    return review

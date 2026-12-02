@@ -156,7 +156,6 @@ def test_analysis_section_normalization_is_stable() -> None:
 
 
 def test_gene_enrichment_collectors_handle_configured_and_missing_repositories() -> None:
-    variants = [_selected_variant()]
     service = SimpleNamespace(
         oncokb_public_cache_repository=SimpleNamespace(
             get_gene_records=lambda genes: {gene: {"gene": gene} for gene in genes}
@@ -170,7 +169,6 @@ def test_gene_enrichment_collectors_handle_configured_and_missing_repositories()
             get_gene_records=lambda genes: {gene: {"pgx": True} for gene in genes}
         ),
     )
-    assert payloads._collect_oncokb_genes(service, variants) == ["TP53"]
     assert payloads._collect_oncokb_gene_map(service, ["TP53"])["TP53"]["gene"] == "TP53"
     assert payloads._collect_oncokb_actionable_gene_map(service, ["TP53"])["TP53"] == {
         "actionable": True
@@ -283,7 +281,7 @@ def _context_service(variant):
     return SimpleNamespace(
         variant_repository=SimpleNamespace(
             get_variant=lambda variant_id: variant,
-            get_variant_in_other_samples=lambda row: [
+            get_variant_in_other_samples=lambda row, *, assay_access: [
                 {
                     "sample_name": "OTHER_SAMPLE",
                     "assay": "demo-solid_gmsv3",

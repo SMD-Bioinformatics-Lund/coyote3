@@ -40,9 +40,9 @@ def test_analysis_counts_apply_assay_eligibility_even_when_all_panel_genes_are_s
     service._effective_genes_for_target = lambda **kwargs: (["TP53"], ["TP53"], group)
     stats = Mock(return_value={"variants": 1})
     service.variant_repository = SimpleNamespace(get_variant_stats=stats)
-    service.copy_number_variant_repository = SimpleNamespace(get_sample_cnvs=lambda _: [])
-    service.translocation_repository = SimpleNamespace(get_sample_translocations=lambda _: [])
-    service.fusion_repository = SimpleNamespace(get_sample_fusions=lambda _: [])
+    service.copy_number_variant_repository = SimpleNamespace(sample_gene_fields=lambda _: [])
+    service.translocation_repository = SimpleNamespace(sample_gene_fields=lambda _: [])
+    service.fusion_repository = SimpleNamespace(sample_gene_fields=lambda _: [])
     service.biomarker_repository = SimpleNamespace(get_sample_biomarkers=lambda _: [])
     raw, filtered, _ = service._analysis_counts(
         sample={"_id": "sample", "asp_category": "dna", "filters": {}},

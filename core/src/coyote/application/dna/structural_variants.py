@@ -13,6 +13,7 @@ from typing import Any
 from coyote.application.common.alignment_files import alignment_files_payload
 from coyote.application.common.analysis_query import AnalysisQuery
 from coyote.application.common.assay_config import get_formatted_assay_config
+from coyote.application.common.finding_access import require_sample_finding
 from coyote.application.common.pagination import query_pagination
 from coyote.application.common.release_resources import assay_resource, gene_list_resources
 from coyote.application.common.table_state import (
@@ -463,16 +464,17 @@ class DnaStructuralService:
             "cosmic_cancer_gene_map": cosmic_cancer_gene_map(self.cosmic_repository, page_genes),
         }
 
-    def show_cnv_payload(self, *, sample: dict, cnv_id: str) -> dict[str, Any]:
-        """Return the detail payload for a single CNV.
+    def cnv_cosmic_evidence(self, *, sample: dict, cnv_id: str) -> dict[str, Any]:
+        """Resolve COSMIC evidence against the owned CNV and the sample's genome build."""
+        cnv = require_sample_finding(
+            sample, cnv_id, self.copy_number_variant_repository.get_cnv_locus
+        )
+        return self.cosmic_repository.get_cnv_evidence(cnv, genome_build=sample.get("genome_build"))
 
-        Args:
-            sample: Sample payload owning the CNV.
-            cnv_id: CNV identifier to load.
-
-        Returns:
-            dict[str, Any]: CNV detail payload for the UI.
-        """
+    def show_cnv_payload(
+        self, *, sample: dict, cnv_id: str, include_cosmic: bool = True
+    ) -> dict[str, Any]:
+        """Return CNV review data, optionally deferring the COSMIC interval aggregation."""
         cnv = self.copy_number_variant_repository.get_cnv(cnv_id)
         if not cnv:
             raise api_error(404, "CNV not found")
@@ -483,8 +485,13 @@ class DnaStructuralService:
         assay_config = self._get_formatted_assay_config(sample)
         assay_group = assay_config.get("asp_group", "unknown") if assay_config else "unknown"
         sample_ids = get_case_and_control_sample_ids(sample)
-        cosmic = self.cosmic_repository.get_cnv_evidence(
-            cnv, genome_build=sample.get("genome_build")
+        hidden_comments = any(
+            comment.get("hidden") in (True, 1) for comment in cnv.get("comments") or []
+        )
+        cosmic = (
+            self.cosmic_repository.get_cnv_evidence(cnv, genome_build=sample.get("genome_build"))
+            if include_cosmic
+            else {}
         )
         _, classification, alternatives, _ = self.annotation_repository.get_global_annotations(
             {
@@ -518,16 +525,14 @@ class DnaStructuralService:
                 self.bam_record_repository.get_bams,
                 asp=assay_resource(assay_config),
             ),
-            "has_hidden_comments": self.copy_number_variant_repository.hidden_cnv_comments(cnv_id),
-            "hidden_comments": self.copy_number_variant_repository.hidden_cnv_comments(cnv_id),
+            "has_hidden_comments": hidden_comments,
+            "hidden_comments": hidden_comments,
             "assay_group": assay_group,
             "cosmic": cosmic,
         }
 
     def require_resource_for_sample(self, *, sample: dict, resource: str, resource_id: str) -> dict:
         """Require a CNV or translocation to belong to the authorized sample."""
-        from coyote.application.common.finding_access import require_sample_finding
-
         loaders = {
             "cnv": self.copy_number_variant_repository.get_cnv,
             "translocation": self.translocation_repository.get_transloc,
@@ -700,6 +705,7 @@ class DnaStructuralService:
             sample_context=assay_config["aspc_resolution"]["context"],
             include_history=True,
         )
+        has_hidden_comments = self.translocation_repository.hidden_transloc_comments(transloc_id)
         return {
             "latest_classification": classification,
             "other_classifications": alternatives,
@@ -723,10 +729,8 @@ class DnaStructuralService:
                 asp=assay_resource(assay_config),
             ),
             "snpeff_conseq_translations": snpeff_consequence_metadata([transloc]),
-            "has_hidden_comments": self.translocation_repository.hidden_transloc_comments(
-                transloc_id
-            ),
-            "hidden_comments": self.translocation_repository.hidden_transloc_comments(transloc_id),
+            "has_hidden_comments": has_hidden_comments,
+            "hidden_comments": has_hidden_comments,
             "assay_group": assay_group,
             "cosmic": cosmic,
         }

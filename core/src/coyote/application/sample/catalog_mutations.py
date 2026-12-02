@@ -15,7 +15,7 @@ from coyote.application.common.release_resources import (
 )
 from coyote.config.clinical_vocabulary import CLINICAL_VOCABULARY
 from coyote.config.loaders.filter_flags import filter_flag_options
-from coyote.domain.common.biomarkers import project_biomarkers
+from coyote.domain.common.biomarkers import biomarker_counts, project_biomarkers
 from coyote.domain.common.errors import api_error
 from coyote.domain.common.sample_filters import (
     merge_filter_defaults,
@@ -93,10 +93,10 @@ class SampleCatalogMutationsMixin:
             "target": target,
         }
 
-    def edit_context_payload(self, *, sample: dict) -> dict[str, Any]:
+    def edit_context_payload(self, *, sample: dict, include_counts: bool = True) -> dict[str, Any]:
         """Return the stored overview when configuration-dependent review is unavailable."""
         try:
-            context = self._configured_edit_context(sample)
+            context = self._configured_edit_context(sample, include_counts=include_counts)
         except AppError as exc:
             if exc.category != "setup":
                 raise
@@ -114,7 +114,7 @@ class SampleCatalogMutationsMixin:
         )
         return context
 
-    def _configured_edit_context(self, sample: dict) -> dict[str, Any]:
+    def _configured_edit_context(self, sample: dict, *, include_counts: bool) -> dict[str, Any]:
         assay = sample.get("asp_id")
         if not assay:
             raise api_error(400, "Sample is missing the 'asp_id' field")
@@ -123,24 +123,32 @@ class SampleCatalogMutationsMixin:
         lists = gene_list_resources(assay_config)
         sample = self._with_filter_defaults(sample, assay_config)
 
-        variant_stats_raw = self.variant_repository.get_variant_stats(str(sample.get("_id")))
-        analysis_counts_raw, analysis_counts_filtered, variant_stats_filtered = (
-            self._analysis_counts(
+        panels = self._selected_gene_panel_summary(sample=sample, asp=asp, released_lists=lists)
+        analysis_sections = list(assay_config.get("analysis_types") or [])
+        biomarker_rows = list(
+            self.biomarker_repository.get_sample_biomarkers(str(sample.get("_id"))) or []
+        )
+        statistics = {}
+        if include_counts:
+            variant_stats_raw = self.variant_repository.get_variant_stats(str(sample.get("_id")))
+            raw, filtered, variant_stats_filtered = self._analysis_counts(
                 sample=sample,
                 asp=asp,
                 variant_stats_raw=variant_stats_raw,
                 released_lists=lists,
             )
-        )
-        analysis_sections = list(assay_config.get("analysis_types") or [])
-        biomarker_rows = list(
-            self.biomarker_repository.get_sample_biomarkers(str(sample.get("_id"))) or []
-        )
+            marker_counts = {
+                k: v
+                for k, v in biomarker_counts(biomarker_rows).items()
+                if k.upper() in analysis_sections
+            }
+            statistics = {
+                "analysis_counts_raw": {**raw, **marker_counts},
+                "analysis_counts_filtered": {**filtered, **marker_counts},
+                "variant_stats_raw": variant_stats_raw,
+                "variant_stats_filtered": variant_stats_filtered,
+            }
         biomarker_rows = project_biomarkers(biomarker_rows, analysis_sections)
-        for analysis in ("hrd", "msi", "tmb"):
-            if analysis.upper() not in analysis_sections:
-                analysis_counts_raw.pop(analysis, None)
-                analysis_counts_filtered.pop(analysis, None)
         sample_comments = []
         if self.sample_comment_repository is not None:
             sample_comments = list(
@@ -163,9 +171,7 @@ class SampleCatalogMutationsMixin:
             "fusionlist_options": self._genelist_options_for_target(lists=lists, target="fusion"),
             "fusion_caller_options": list(CLINICAL_VOCABULARY.fusion_callers),
             "fusion_annotation_metadata": CLINICAL_VOCABULARY.fusion_annotation_metadata(),
-            "selected_gene_panels": self._selected_gene_panel_summary(
-                sample=sample, asp=asp, released_lists=lists
-            ),
+            "selected_gene_panels": panels,
             "analysis_sections": analysis_sections,
             "snv_filter_intents": (
                 snv_filter_intents(sample, assay_config)
@@ -175,10 +181,7 @@ class SampleCatalogMutationsMixin:
             "snv_filter_mode": (
                 snv_filter_mode(assay_config) if sample.get("asp_category") == "dna" else None
             ),
-            "analysis_counts_raw": analysis_counts_raw,
-            "analysis_counts_filtered": analysis_counts_filtered,
-            "variant_stats_raw": variant_stats_raw,
-            "variant_stats_filtered": variant_stats_filtered,
+            **statistics,
             "biomarkers": biomarker_rows,
             "aspc_update": {
                 "available": bool(latest_revision and latest_revision != current_revision),

@@ -100,8 +100,8 @@ class DnaTmbPayload(BaseModel):
     tmb: list[dict[str, Any]]
 
 
-class DnaVariantContextPayload(BaseModel):
-    """Represent the dna variant context payload."""
+class DnaVariantReviewPayload(BaseModel):
+    """Variant review data independent of knowledgebase and cross-sample lookups."""
 
     sample: dict[str, Any]
     sample_summary: dict[str, Any]
@@ -111,20 +111,8 @@ class DnaVariantContextPayload(BaseModel):
     latest_classification: dict[str, Any] | None = None
     other_classifications: list[dict[str, Any]]
     annotations_interesting: dict[str, Any]
-    in_other_samples: list[dict[str, Any]]
-    in_other: list[dict[str, Any]]
     has_hidden_comments: bool
     hidden_comments: bool
-    expression: Any
-    civic: Any
-    civic_gene: Any
-    oncokb: Any
-    oncokb_action: Any
-    oncokb_gene: Any
-    clinpgx_gene: Any = None
-    brca_exchange: Any
-    iarc_tp53: Any
-    cosmic: dict[str, Any]
     assay_group: str
     diagnosis: str | None = None
     pon: Any
@@ -135,6 +123,28 @@ class DnaVariantContextPayload(BaseModel):
     vep_var_class_translations: dict[str, Any]
     vep_conseq_translations: dict[str, Any]
     assay_group_mappings: dict[str, Any]
+
+
+class DnaVariantKnowledgePayload(BaseModel):
+    """Installed knowledgebase evidence for this finding."""
+
+    expression: Any
+    civic: Any
+    civic_gene: Any
+    oncokb: Any
+    oncokb_action: Any
+    oncokb_gene: Any
+    clinpgx_gene: Any = None
+    brca_exchange: Any
+    iarc_tp53: Any
+    cosmic: dict[str, Any]
+
+
+class DnaVariantContextPayload(DnaVariantReviewPayload, DnaVariantKnowledgePayload):
+    """Complete small-variant context for clients requesting a single response."""
+
+    in_other_samples: list[dict[str, Any]]
+    in_other: list[dict[str, Any]]
 
 
 class DnaCnvListPayload(BaseModel):

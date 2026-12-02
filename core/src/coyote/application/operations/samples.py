@@ -320,7 +320,7 @@ class Sample:
             sample_id=self.id,
         )
 
-    def edit_context(self) -> dict[str, Any]:
+    def edit_context(self, *, include_counts: bool = True) -> dict[str, Any]:
         """Read workspace context with sample:view and current assay/environment scope.
 
         Reading the workspace does not grant any of its separate mutation permissions.
@@ -329,7 +329,9 @@ class Sample:
             "sample.edit_context",
             ("sample:view",),
             lambda actor, record: dict(
-                self._services.catalog().edit_context_payload(sample=_sample(record))
+                self._services.catalog().edit_context_payload(
+                    sample=_sample(record), include_counts=include_counts
+                )
             ),
             sample_id=self.id,
         )

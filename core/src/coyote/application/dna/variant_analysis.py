@@ -387,12 +387,16 @@ class DnaService:
         *,
         sample: dict,
         var_id: str,
+        assay_access: list[dict] | None = None,
+        include_evidence: bool = True,
     ) -> dict[str, Any]:
         """Build single-variant context payload for DNA routes.
 
         Args:
             sample: Sample payload owning the variant.
             var_id: Variant identifier to load.
+            assay_access: Assay and environment grants for cross-sample evidence.
+            include_evidence: Load cross-sample and knowledgebase records for the full context.
 
         Returns:
             dict[str, Any]: Variant-context payload for DNA routes.
@@ -401,8 +405,33 @@ class DnaService:
             service=self,
             sample=sample,
             var_id=var_id,
+            assay_access=assay_access,
+            include_evidence=include_evidence,
             add_alt_class_fn=partial(
                 add_alt_class, annotation_repository=self.annotation_repository
             ),
+            assay_config_getter=self.configuration_resolver,
+        )
+
+    def variant_knowledge(self, *, sample: dict, var_id: str) -> dict[str, Any]:
+        """Read reference evidence for a finding belonging to the authorized sample."""
+        variant = variant_state.require_variant_for_sample(
+            self, sample=sample, var_id=var_id, include_comments=False
+        )
+        return payloads.variant_knowledge(service=self, variant=variant, sample=sample)
+
+    def variant_occurrences(
+        self, *, sample: dict, var_id: str, assay_access: list[dict] | None
+    ) -> list[dict]:
+        """Resolve other accessible samples in the current assay environment."""
+        variant = variant_state.require_variant_for_sample(
+            self, sample=sample, var_id=var_id, include_comments=False
+        )
+        config = self.configuration_resolver(sample)
+        return payloads.variant_occurrences(
+            service=self,
+            variant=variant,
+            assay_access=assay_access,
+            context=config["aspc_resolution"]["context"],
             assay_config_getter=self.configuration_resolver,
         )

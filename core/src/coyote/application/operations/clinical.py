@@ -14,6 +14,7 @@ from coyote.application.common.analysis_query import AnalysisQuery
 from coyote.application.operations.models import CsvExport, FindingPage, FlagChange
 from coyote.application.operations.runtime import ApplicationRuntime
 from coyote.domain.common.errors import api_error
+from coyote.domain.identity.assay_access import grants_for
 
 if TYPE_CHECKING:
     from coyote.application.biomarker.biomarker_lookup import BiomarkerService
@@ -175,11 +176,12 @@ class Findings:
             sample_id=self._sample_id,
         )
 
-    def context(self, resource_id: str) -> dict[str, Any]:
+    def context(self, resource_id: str, *, include_cosmic: bool = True) -> dict[str, Any]:
         """Build an owned finding's clinical detail context under current read access.
 
         Args:
             resource_id: Finding identifier that must belong to this sample.
+            include_cosmic: Include COSMIC evidence in the CNV context by default.
 
         Returns:
             Existing annotated detail context for this finding family.
@@ -190,11 +192,15 @@ class Findings:
             sample = _sample(record)
             if self._kind == "small_variant":
                 return dict(
-                    self._services.dna().variant_context_payload(sample=sample, var_id=resource_id)
+                    self._services.dna().variant_context_payload(
+                        sample=sample, var_id=resource_id, assay_access=grants_for(actor)
+                    )
                 )
             if self._kind == "cnv":
                 return dict(
-                    self._services.structural().show_cnv_payload(sample=sample, cnv_id=resource_id)
+                    self._services.structural().show_cnv_payload(
+                        sample=sample, cnv_id=resource_id, include_cosmic=include_cosmic
+                    )
                 )
             if self._kind == "translocation":
                 return dict(
@@ -208,6 +214,19 @@ class Findings:
 
         return self._runtime.execute(
             f"{self._kind}.context", ("sample:view",), read, sample_id=self._sample_id
+        )
+
+    def cnv_cosmic_evidence(self, resource_id: str) -> dict[str, Any]:
+        """Load reference evidence independently under the CNV detail access policy."""
+        if self._kind != "cnv":
+            raise ValueError("CNV evidence requires a copy-number finding")
+        return self._runtime.execute(
+            "cnv.cosmic_evidence",
+            ("sample:view",),
+            lambda actor, record: self._services.structural().cnv_cosmic_evidence(
+                sample=_sample(record), cnv_id=resource_id
+            ),
+            sample_id=self._sample_id,
         )
 
     def comment_suggestion(self, query: AnalysisQuery | None = None) -> dict[str, Any]:
@@ -530,6 +549,41 @@ class Findings:
 
 class SmallVariants(Findings):
     """Small-variant selection using the same clinical services as the HTTP API."""
+
+    def review(self, resource_id: str) -> dict[str, Any]:
+        """Read identity, classification and transcripts without waiting for supplemental evidence."""
+        return self._runtime.execute(
+            "small_variant.review",
+            ("sample:view",),
+            lambda actor, record: self._services.dna().variant_context_payload(
+                sample=_sample(record),
+                var_id=resource_id,
+                include_evidence=False,
+            ),
+            sample_id=self._sample_id,
+        )
+
+    def knowledge(self, resource_id: str) -> dict[str, Any]:
+        """Read knowledgebase evidence for the owned finding."""
+        return self._runtime.execute(
+            "small_variant.knowledge",
+            ("sample:view",),
+            lambda actor, record: self._services.dna().variant_knowledge(
+                sample=_sample(record), var_id=resource_id
+            ),
+            sample_id=self._sample_id,
+        )
+
+    def occurrences(self, resource_id: str) -> list[dict]:
+        """Read scoped occurrences of the owned finding in other accessible samples."""
+        return self._runtime.execute(
+            "small_variant.occurrences",
+            ("sample:view",),
+            lambda actor, record: self._services.dna().variant_occurrences(
+                sample=_sample(record), var_id=resource_id, assay_access=grants_for(actor)
+            ),
+            sample_id=self._sample_id,
+        )
 
     def tiered_variants(self, query: AnalysisQuery | None = None) -> list[dict[str, Any]]:
         """Return the complete tiered selection with existing filters and exclusions.

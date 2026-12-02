@@ -197,9 +197,9 @@ def test_germline_workspace_uses_its_enabled_defaults_and_saves_lists_to_the_sam
     sample.update(analysis_intents=["germline"], filters={"germline": {"snv": {"min_depth": 75}}})
     service._get_formatted_assay_config = lambda sample, **kwargs: release
     service.variant_repository = Mock(get_variant_stats=Mock(return_value={"variants": 0}))
-    service.copy_number_variant_repository = Mock(get_sample_cnvs=Mock(return_value=[]))
-    service.fusion_repository = Mock(get_sample_fusions=Mock(return_value=[]))
-    service.translocation_repository = Mock(get_sample_translocations=Mock(return_value=[]))
+    service.copy_number_variant_repository = Mock(sample_gene_fields=Mock(return_value=[]))
+    service.fusion_repository = Mock(sample_gene_fields=Mock(return_value=[]))
+    service.translocation_repository = Mock(sample_gene_fields=Mock(return_value=[]))
     service.biomarker_repository = Mock(get_sample_biomarkers=Mock(return_value=[]))
     service.sample_comment_repository = None
     context = service.edit_context_payload(sample=sample)
