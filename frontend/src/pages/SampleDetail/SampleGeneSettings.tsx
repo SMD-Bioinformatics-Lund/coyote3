@@ -13,7 +13,6 @@ import { api } from "@/lib/api"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { notifyActionError, notifySuccess } from "@/lib/notifications"
 import { isGermlineOnly, sampleFilterSection, type FilterSection } from "@/lib/sample-shape"
-import { appPath } from "@/lib/runtime-paths"
 import { invalidateSampleQueries } from "./sample-queries"
 
 function geneInputCount(value: string) {
@@ -177,22 +176,21 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
     <SettingsCard title="Sample Gene Settings" className="xl:col-span-2">
       {children}
       <div className="space-y-4">
-        <div className="gene-settings-targets" role="group" aria-label="Gene list analysis">
-          {options.map((option) => {
-            return <Button
+        <div role="group" aria-label="Gene list analysis" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg border border-border bg-muted p-0.5">
+          {options.map((option) => (
+            <Button
               key={option.value}
               type="button"
-              variant={target === option.value ? "default" : "ghost"}
+              variant="ghost"
+              size="xs"
               aria-pressed={target === option.value}
               onClick={() => setTarget(option.value)}
-              className="gene-settings-target"
+              className="h-auto min-h-7 max-w-full rounded-md py-1 text-start whitespace-normal text-muted-foreground aria-pressed:border-genelist aria-pressed:bg-genelist/25 aria-pressed:text-foreground focus-visible:border-genelist focus-visible:ring-genelist/50"
             >
-              <img src={appPath(icon.dataStack.src)} alt="" aria-hidden="true"
-                className={`size-4 shrink-0 object-contain ${target === option.value
-                  ? "brightness-0 invert dark:invert-0" : "dark:invert"}`} />
-              <span className="type-body font-semibold">{option.label}</span>
+              <icon.layers className="size-3" aria-hidden="true" />
+              {option.label}
             </Button>
-          })}
+          ))}
         </div>
 
         <div className="content-item p-3">

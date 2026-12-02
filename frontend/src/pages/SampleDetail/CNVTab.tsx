@@ -379,15 +379,17 @@ export function CNVTab({
   return (
     <div className="flex flex-col space-y-4 pb-4">
       {profilePane ? (
-        <ResizableSplitPane
-          primary={tablePane}
-          secondary={profilePane}
-          storageKey="coyote4:cnv-profile-split"
-          initialPrimarySize={65}
-          minPrimarySize={35}
-          maxPrimarySize={80}
-          separatorLabel="Resize CNV table and profile panes"
-        />
+        <Surface variant="inset" className="rounded-xl p-2">
+          <ResizableSplitPane
+            primary={tablePane}
+            secondary={profilePane}
+            storageKey="coyote4:cnv-profile-split"
+            initialPrimarySize={65}
+            minPrimarySize={35}
+            maxPrimarySize={80}
+            separatorLabel="Resize CNV table and profile panes"
+          />
+        </Surface>
       ) : (
         tablePane
       )}

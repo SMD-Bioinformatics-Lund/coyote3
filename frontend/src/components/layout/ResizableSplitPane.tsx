@@ -47,18 +47,11 @@ export function ResizableSplitPane({
   )
   const [dragging, setDragging] = useState(false)
   const primarySizeRef = useRef(primarySize)
-  const draggingRef = useRef(false)
+  const dragStart = useRef<{ pointerId: number; x: number; size: number; width: number } | null>(null)
 
   const updateSize = (value: number) => {
     primarySizeRef.current = value
     setPrimarySize(value)
-  }
-
-  const updateFromClientX = (clientX: number) => {
-    const bounds = containerRef.current?.getBoundingClientRect()
-    if (!bounds?.width) return
-    const next = ((clientX - bounds.left) / bounds.width) * 100
-    updateSize(Math.min(maxPrimarySize, Math.max(minPrimarySize, next)))
   }
 
   const persist = (value: number) => {
@@ -70,8 +63,8 @@ export function ResizableSplitPane({
   }
 
   const finishDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return
-    draggingRef.current = false
+    if (!dragStart.current || dragStart.current.pointerId !== event.pointerId) return
+    dragStart.current = null
     setDragging(false)
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
@@ -107,14 +100,18 @@ export function ResizableSplitPane({
         tabIndex={0}
         className={cn("resizable-split-handle group", dragging && "is-dragging")}
         onPointerDown={(event) => {
-          if (event.pointerType === "mouse" && event.button !== 0) return
+          if (dragStart.current || (event.pointerType === "mouse" && event.button !== 0)) return
+          const width = containerRef.current?.getBoundingClientRect().width
+          if (!width) return
           event.currentTarget.setPointerCapture(event.pointerId)
-          draggingRef.current = true
+          dragStart.current = { pointerId: event.pointerId, x: event.clientX, size: primarySizeRef.current, width }
           setDragging(true)
-          updateFromClientX(event.clientX)
         }}
         onPointerMove={(event) => {
-          if (draggingRef.current) updateFromClientX(event.clientX)
+          const start = dragStart.current
+          if (!start || start.pointerId !== event.pointerId) return
+          const next = start.size + ((event.clientX - start.x) / start.width) * 100
+          updateSize(Math.min(maxPrimarySize, Math.max(minPrimarySize, next)))
         }}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
