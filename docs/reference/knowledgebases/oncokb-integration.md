@@ -194,12 +194,8 @@ OncoKB evidence.
 - Show historical local `oncokb_actionable` as a distinct actionable/drug-evidence
   marker in dense tables and as supplemental center-specific evidence in
   knowledgebase cards.
-- In variant detail pages, keep OncoKB inside the single Knowledge Bases card.
-  Use collapsible sections to combine prefilled public cache data
-  (`oncokb_cancer_genes_public` and `oncokb_genes_public`) with the explicit
-  public API lookup button. The cached fields provide stable review context; the
-  button lets the reviewer refresh public evidence on demand without making table
-  rendering depend on external API calls.
+- The OncoKB section on a variant detail page groups the installed public
+  cancer-gene and gene-summary records, historical local actionable evidence and
+  the public API lookup. The reviewer can inspect local evidence immediately
+  and request public annotations with **Fetch public OncoKB**.
 - Do not add a dedicated OncoKB column to dense variant tables.
-- In detail pages, keep OncoKB evidence in the Knowledge Bases card and fetch
-  public API evidence only when the reviewer clicks the OncoKB API action.

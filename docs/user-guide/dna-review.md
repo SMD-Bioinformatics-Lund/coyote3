@@ -113,15 +113,15 @@ The variant detail page arranges decision-making cards around the finding.
 | Header | Gene, HGVS, sample link, caller badges, coordinate, and high-level status. |
 | Classification | Current tier and tier-changing controls. |
 | Add comment or annotation | Markdown editor with explicit preview. |
-| Sample comments | Comments attached to this sample/finding context. |
-| Global annotations | Reusable annotations for the same finding across samples. Clicking an annotation can use it as a draft. |
+| Sample comments | The newest visible sample comment opens first. Use the arrows to read older or newer entries. Long entries scroll inside the card. |
+| Global annotations | Reusable annotations for the same finding across samples. Each annotation has its own entry in the global carousel. Click its text to use it as a draft. |
 | Variant identity | Coordinate, class, transcript, HGVS, gene/HGNC context, selected consequence, exon and intron. VAF shows the case allele frequency here and in the header. |
 | Genotype/evidence | Case/control VAF, depth, and caller evidence. |
-| Transcript consequences | Selected and alternate transcripts show consequence, impact and the newest tier for the exact transcript in the current assay scope. RefSeq and Ensembl MANE badges identify matches to the current HGNC reference. |
-| Prediction and clinical signals | SIFT, PolyPhen, population frequency, germline risk, or other configured signals. |
+| Transcript consequences | The selected transcript appears first. Each transcript shows consequence, impact and the newest tier for the exact transcript in the current assay scope. RefSeq and Ensembl MANE badges identify matches to the current HGNC reference. |
+| Prediction and clinical signals | SIFT and PolyPhen display the prediction class in a badge and its recorded numeric score below. Population frequencies appear alongside external identifiers. |
 | PON evidence | Each tool has a row with the detection count and up to 20 recent frequencies. Each frequency badge is a percentage. |
-| Knowledgebase | Default-expanded responsive sections for COSMIC, CIViC, BRCA Exchange, IARC TP53, HPA, OncoKB, and ClinPGx where applicable. One search filters all loaded sections, and long tables show 10 rows before explicit expansion. |
-| Seen in other samples | Other samples with the same genomic finding, including assay group, case VAF, and the newest tier in that sample's assay scope. |
+| Knowledgebase | Search across database sections or expand a source to inspect its evidence. COSMIC tables appear one below the other. Release badges name their product or product family. Open **Installed products** for individual releases. The sample annotation version comes from the sample record. HPA opens in **Chord** view, which uses ribbon width and a color scale from zero to the selected transcript’s highest tissue expression. Hover over a ribbon for the tissue and exact value, or click it to select that tissue. **Dot density** shows the distribution across transcripts and highlights one transcript with a line. Both plots open with transcript values for the selected tissue expanded. Longer tables support search by transcript ID. |
+| Seen in other samples | The 10 newest accessible samples with the same genomic finding, ordered by date added. **Show more** expands the list to at most 25. Each row includes the assay group, case VAF and tier in that sample’s scope. |
 
 ## CNVs, Fusions, And Translocations
 
@@ -132,6 +132,22 @@ These tabs use the same review model as small variants: status/evidence badges, 
 | CNVs | Genes, region, gain/loss/effect, size, copy-number metrics, tier, and CNV detail context. |
 | Fusions | Fusion partners, breakpoints, read support, callers, tier, and fusion detail context. |
 | Translocations | Partner genes, breakpoints, structural type, HGVS/notation, panel context, tier, and translocation detail context. |
+
+The findings workspace gets result counts from each filtered table. The sample
+`edit-context` API includes aggregate statistics by default. Clients that only
+need workspace settings can skip the count queries with `?include_counts=false`.
+
+Small-variant details show the finding, its classification, comments and transcripts first.
+Knowledgebases and **Seen In Other Samples** load independently. A failed lookup can be
+retried in its section. API clients can request each section at `/review`, `/knowledge`
+or `/occurrences` under the small-variant detail URL. The detail URL itself returns
+the complete response.
+
+The CNV detail page loads COSMIC evidence separately. You can review the CNV, comments,
+classification and overlapping genes while the evidence loads. If the lookup fails,
+select **Retry** in Knowledgebases. API clients receive COSMIC evidence with the CNV
+by default. To load it separately, request the CNV with `?include_cosmic=false`
+and use `GET /api/v1/samples/{sample_id}/cnvs/{cnv_id}/cosmic` for the evidence.
 
 ### Select a translocation transcript combination
 
