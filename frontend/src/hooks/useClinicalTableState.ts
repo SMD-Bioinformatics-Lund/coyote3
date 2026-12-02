@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { SortingState } from "@tanstack/react-table"
 import { useUrlTableState } from "@/hooks/useUrlTableState"
-import { useTablePreferences } from "@/components/data-table/table-preferences"
+import { DEFAULT_TABLE_PAGE_SIZE } from "@/lib/defaults"
 
 export const CLINICAL_TABLE_STALE_MS = 2 * 60 * 1000
 export const CLINICAL_TABLE_CACHE_MS = 15 * 60 * 1000
@@ -21,10 +21,10 @@ export function useClinicalTableState({
   searchDebounceMs = 250,
   ...options
 }: UseClinicalTableStateOptions) {
-  const { pageSize } = useTablePreferences()
   const tableState = useUrlTableState({
     ...options,
-    defaultPerPage: options.defaultPerPage ?? pageSize,
+    allowAll: true,
+    defaultPerPage: options.defaultPerPage ?? DEFAULT_TABLE_PAGE_SIZE,
   })
   const [debouncedSearchText, setDebouncedSearchText] = useState(() => tableState.searchText.trim())
 
@@ -39,25 +39,10 @@ export function useClinicalTableState({
     sortingState: tableState.sorting,
     manualSorting: true,
     searchValue: tableState.searchText,
-    onPageChange: (page: number) => {
-      tableState.setPage(page)
-      tableState.updateTableSearchParams({ page })
-    },
-    onPerPageChange: (perPage: number) => {
-      tableState.setPerPage(perPage)
-      tableState.setPage(1)
-      tableState.updateTableSearchParams({ perPage, page: 1 })
-    },
-    onSortingChange: (sorting: SortingState) => {
-      tableState.setSorting(sorting)
-      tableState.setPage(1)
-      tableState.updateTableSearchParams({ sorting, page: 1 })
-    },
-    onSearchChange: (search: string) => {
-      tableState.setSearchText(search)
-      tableState.setPage(1)
-      tableState.updateTableSearchParams({ search, page: 1 })
-    },
+    onPageChange: (page: number) => tableState.updateTableSearchParams({ page }),
+    onPerPageChange: (perPage: number) => tableState.updateTableSearchParams({ perPage, page: 1 }),
+    onSortingChange: (sorting: SortingState) => tableState.updateTableSearchParams({ sorting, page: 1 }),
+    onSearchChange: (search: string) => tableState.updateTableSearchParams({ search, page: 1 }),
   }), [tableState])
 
   return {

@@ -104,7 +104,7 @@ describe("Samples page", () => {
     const user = userEvent.setup()
     renderWithRouter(<Samples />, "/samples")
     expect(screen.getByRole("heading", { name: "Samples" })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "DNA_CASE_001" })).toHaveAttribute("href", "/samples/DNA_CASE_001?tab=findings")
+    expect(screen.getByRole("link", { name: "DNA_CASE_001" })).toHaveAttribute("href", "/findings/DNA_CASE_001")
     expect(screen.getByRole("link", { name: "Open overview for DNA_CASE_001" })).toHaveAttribute("href", "/samples/DNA_CASE_001?tab=overview")
     const pill = screen.getByRole("button", { name: /SNV: Available \(2,100\)/ })
     await user.hover(pill)

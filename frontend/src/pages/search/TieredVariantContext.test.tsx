@@ -99,7 +99,7 @@ describe("TieredVariantContext", () => {
     expect(screen.getByTestId("reported-matches")).toHaveTextContent("2 matches")
     expect(screen.getByTestId("reported-cell-0-sample").querySelector("a")).toHaveAttribute("href", "/samples/SAMPLE_A")
     expect(screen.getByTestId("reported-cell-0-report").querySelector("a")).toHaveAttribute("href", "/samples/SAMPLE_A/reports/REPORT_1")
-    expect(screen.getByTestId("reported-cell-0-actions").querySelector("a")).toHaveAttribute("href", "/samples/SAMPLE_A/variant/VAR_OID_1")
+    expect(screen.getByTestId("reported-cell-0-actions").querySelector("a")).toHaveAttribute("href", "/findings/SAMPLE_A/snv/VAR_OID_1")
     expect(screen.getByTestId("reported-cell-0-hgvs")).toHaveTextContent("p.Arg175His")
     expect(screen.getByTestId("reported-cell-0-hgvs")).toHaveTextContent("c.524G>A")
     expect(screen.getByTestId("reported-cell-1-report")).toHaveTextContent("-")

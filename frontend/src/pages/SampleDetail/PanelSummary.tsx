@@ -17,50 +17,49 @@ export function PanelSummary({ sample, context }: { sample: any; context?: any }
     <Surface as="section" variant="panel" className="overflow-hidden">
       <button
         type="button"
+        aria-expanded={entries.length ? open : undefined}
+        disabled={!entries.length}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center justify-between gap-3 border-b border-border/70 bg-muted/45 px-4 py-3 text-left transition-colors duration-100 hover:bg-primary/8 dark:bg-muted/25 dark:hover:bg-primary/12"
+        className="flex w-full items-center justify-between gap-3 enabled:border-b enabled:border-border/70 bg-muted/45 px-2 py-1.5 text-left transition-colors duration-100 enabled:hover:bg-primary/8 dark:bg-muted/25 dark:enabled:hover:bg-primary/12"
       >
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           <h2 className="type-section-title text-foreground">{title}</h2>
-          <p className="type-meta mt-0.5 text-muted-foreground">
+          <p className="type-meta text-muted-foreground">
             {entries.length ? `${entries.length} selected list${entries.length === 1 ? "" : "s"}` : emptyText}
           </p>
         </div>
-        {open ? <icon.chevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <icon.chevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />}
+        {entries.length > 0 && <span className="ml-auto type-meta">{open ? "Hide genes" : "View genes"}</span>}
+        {entries.length > 0 && (open ? <icon.chevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <icon.chevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />)}
       </button>
 
-      <div className="px-4 py-3 text-sm font-medium">
-        {entries.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {entries.map((raw: any) => {
-              const covered = raw?.covered || []
-              const genes = raw?.genes || []
-              const name = raw?.name || raw?.id
-              return (
-                <span
-                  key={`${raw?.target || "GENE"}-${raw?.id || name}`}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold shadow-sm transition-colors duration-100 ${
-                    raw?.is_active === false
-                      ? "border-warn/35 bg-warn/10 text-warn hover:bg-warn/10"
-                      : raw?.adhoc
-                        ? "border-primary/25 bg-primary/8 text-primary hover:bg-primary/8"
-                        : "border-genelist/30 bg-genelist/10 text-genelist hover:bg-genelist/10"
-                  }`}
-                >
-                  <span className="font-semibold uppercase">{raw?.target || "GENE"}</span>
-                  <span className="text-foreground">{name}</span>
-                  {raw?.adhoc ? <span className="rounded bg-primary/10 px-1 type-label uppercase text-primary">Ad hoc</span> : null}
-                  <span className="text-muted-foreground">
-                    {Number(raw?.covered_count ?? covered.length)} / {Number(raw?.gene_count ?? genes.length)} covered
-                  </span>
+      {entries.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 px-2 py-1.5 text-sm font-medium">
+          {entries.map((raw: any) => {
+            const covered = raw?.covered || []
+            const genes = raw?.genes || []
+            const name = raw?.name || raw?.id
+            return (
+              <span
+                key={`${raw?.target || "GENE"}-${raw?.id || name}`}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold shadow-sm transition-colors duration-100 ${
+                  raw?.is_active === false
+                    ? "border-warn/35 bg-warn/10 text-warn hover:bg-warn/10"
+                    : raw?.adhoc
+                      ? "border-primary/25 bg-primary/8 text-primary hover:bg-primary/8"
+                      : "border-genelist/30 bg-genelist/10 text-genelist hover:bg-genelist/10"
+                }`}
+              >
+                <span className="font-semibold uppercase">{raw?.target || "GENE"}</span>
+                <span className="text-foreground">{name}</span>
+                {raw?.adhoc ? <span className="rounded bg-primary/10 px-1 type-label uppercase text-primary">Ad hoc</span> : null}
+                <span className="text-muted-foreground">
+                  {Number(raw?.covered_count ?? covered.length)} / {Number(raw?.gene_count ?? genes.length)} covered
                 </span>
-              )
-            })}
-          </div>
-        ) : (
-          <span className="font-bold text-muted-foreground">{emptyText}</span>
-        )}
-      </div>
+              </span>
+            )
+          })}
+        </div>
+      )}
 
       {open && entries.length > 0 && (
         <div className="space-y-2 px-3 pb-3">

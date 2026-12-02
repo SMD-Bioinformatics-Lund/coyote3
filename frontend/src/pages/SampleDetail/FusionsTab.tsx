@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { api } from "@/lib/api";
 import { icon } from "@/lib/assets"
 import { DataTable } from "@/components/data-table/DataTable";
 import { DetailNavigationButton } from "@/components/data-table/DetailNavigationButton";
-import { DETAIL_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
+import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
 import { AppLoader } from "@/components/layout/AppLoader";
@@ -28,11 +26,10 @@ import { useBulkFindingAction } from "@/hooks/useFindingActions";
 import { findingBulkActionOptions, previewBulkAnnotationText } from "@/lib/finding-actions";
 import { tieringIsEnabled, useApplicationModules } from "@/lib/app-module-state";
 import { tieredVariantSearchPath } from "@/lib/variant-routing";
-import {
-  CLINICAL_TABLE_CACHE_MS,
-  CLINICAL_TABLE_STALE_MS,
-  useClinicalTableState,
-} from "@/hooks/useClinicalTableState";
+import { findingDetailPath } from "@/lib/sample-routing";
+import { PinFinding } from "./PinFinding";
+import { useFindingCount } from "./finding-comparison";
+import { useFindingResults } from "@/hooks/useFindingResults";
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control";
 import { AnalysisTableCard } from "./AnalysisTableCard";
 import { createRowSelectionColumn } from "@/components/data-table/row-selection-column";
@@ -55,26 +52,9 @@ export function FusionsTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "fusion:manage");
   const location = useLocation();
-  const { page, perPage, sortParam, debouncedSearchText, tableProps } = useClinicalTableState({
-    prefix: "fusion",
-    tab: "fusions",
-  });
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["sample-fusions", sampleId, page, perPage, debouncedSearchText, sortParam],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-      });
-      if (debouncedSearchText) params.set("q", debouncedSearchText);
-      if (sortParam) params.set("sort", sortParam);
-      return api.get(`/samples/${sampleId}/fusions?${params.toString()}`).then((res) => res.data);
-    },
-    placeholderData: (previousData) => previousData,
-    staleTime: CLINICAL_TABLE_STALE_MS,
-    gcTime: CLINICAL_TABLE_CACHE_MS,
-  });
+  const { page, perPage, tableProps, data, isLoading, error } = useFindingResults(sampleId, "fusions");
 
+  useFindingCount("fusions", data?.meta?.count);
   if (isLoading) return <AppLoader label="Loading fusions" />;
   if (error)
     return (
@@ -218,12 +198,14 @@ export function FusionsTab({
     {
       id: "actions",
       header: "",
-      meta: DETAIL_NAVIGATION_COLUMN_META,
-      cell: ({ row }) => {
+      meta: FINDING_NAVIGATION_COLUMN_META,
+      cell: ({ row, table }) => {
+        const href = findingDetailPath(sampleId, "fusion", row.original._id);
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1.5">
+            <PinFinding row={row} table={table} label={"fusion"} href={href} />
             <DetailNavigationButton
-              to={`/samples/${sampleId}/fusion/${row.original._id}`}
+              to={href}
               state={{ from: `${location.pathname}${location.search}` }}
               label="View fusion details"
               description="Open the complete fusion record, evidence, comments, and classification controls."
@@ -242,7 +224,7 @@ export function FusionsTab({
         rowLabel="fusions"
         totalCount={fusionCount}
         page={Number(data?.meta?.page ?? page)}
-        perPage={Number(data?.meta?.per_page ?? perPage)}
+        perPage={perPage === 0 ? 0 : Number(data?.meta?.per_page ?? perPage)}
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}

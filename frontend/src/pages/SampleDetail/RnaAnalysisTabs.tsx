@@ -3,14 +3,17 @@
 
 import { Surface } from "@/components/ui/surface"
 import { useQuery } from "@tanstack/react-query"
-import type { ReactNode } from "react"
+import { useContext, useMemo, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { icon } from "@/lib/assets"
 import { DataTable } from "@/components/data-table/DataTable"
+import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column"
 import { AppLoader } from "@/components/layout/AppLoader"
 import { ResizableSplitPane } from "@/components/layout/ResizableSplitPane"
 import { AppTooltip } from "@/components/ui/app-tooltip"
 import { api } from "@/lib/api"
+import { FindingsReview, useFindingCount } from "./finding-comparison"
+import { PinFinding } from "./PinFinding"
 
 type ExpressionRow = {
   hgnc_symbol?: string
@@ -26,6 +29,29 @@ type ClassificationRow = {
   score?: number
   true?: number
   total?: number
+}
+
+const expressionKey = (row: ExpressionRow) => JSON.stringify([row.ensembl_gene_id, row.hgnc_symbol])
+const classificationKey = (row: ClassificationRow) => row.class ?? row.class_ ?? ""
+
+/** Embedded RNA results have no document ID. Distinguish repeated labels in source order. */
+function useRnaPinColumn<T>(rows: T[], label: string, keyFor: (record: T) => string): ColumnDef<T, any>[] {
+  const enabled = useContext(FindingsReview) !== null
+  return useMemo(() => {
+    if (!enabled) return []
+    const occurrences = new Map<string, number>()
+    const keys = new Map<T, string>()
+    for (const record of rows) {
+      const key = keyFor(record)
+      const occurrence = occurrences.get(key) ?? 0
+      keys.set(record, `${encodeURIComponent(key)}:${occurrence}`)
+      occurrences.set(key, occurrence + 1)
+    }
+    return [{
+      id: "actions", header: "", meta: FINDING_NAVIGATION_COLUMN_META,
+      cell: ({ row, table }) => <PinFinding row={row} table={table} label={label} recordKey={keys.get(row.original)} />,
+    }]
+  }, [enabled, rows, label, keyFor])
 }
 
 function useRnaAnalysis(sampleId: string) {
@@ -153,7 +179,8 @@ function ClassificationScore({ row }: { row: ClassificationRow }) {
 }
 
 function ExpressionPanel({ rows, sampleId, header }: { rows: ExpressionRow[]; sampleId: string; header?: ReactNode }) {
-  const extent = Math.max(2, ...rows.map((row) => Math.abs(Number(row.z || 0))))
+  const pin = useRnaPinColumn(rows, "expression", expressionKey)
+  const extent = useMemo(() => rows.reduce((max, row) => Math.max(max, Math.abs(row.z ?? 0)), 2), [rows])
   const columns: ColumnDef<ExpressionRow, any>[] = [
     {
       id: "gene",
@@ -187,6 +214,7 @@ function ExpressionPanel({ rows, sampleId, header }: { rows: ExpressionRow[]; sa
       meta: { headerClassName: "min-w-52", cellClassName: "min-w-52" },
       cell: ({ getValue }) => <SignedScoreBar value={Number(getValue())} extent={extent} />,
     },
+    ...pin,
   ]
 
   return (
@@ -209,7 +237,7 @@ function ExpressionPanel({ rows, sampleId, header }: { rows: ExpressionRow[]; sa
         </div>
       </div>
       <div className="flex min-h-72 min-w-0 flex-col bg-muted/10 p-3">
-        <DataTable
+        <DataTable findingPageSizes
           columns={columns}
           data={rows}
           filename={`${sampleId}.rna-expression.csv`}
@@ -223,7 +251,8 @@ function ExpressionPanel({ rows, sampleId, header }: { rows: ExpressionRow[]; sa
 }
 
 function ClassificationPanel({ rows, sampleId, header }: { rows: ClassificationRow[]; sampleId: string; header?: ReactNode }) {
-  const orderedRows = [...rows].sort((left, right) => Number(right.score || 0) - Number(left.score || 0))
+  const pin = useRnaPinColumn(rows, "classification", classificationKey)
+  const orderedRows = useMemo(() => [...rows].sort((left, right) => Number(right.score || 0) - Number(left.score || 0)), [rows])
   const columns: ColumnDef<ClassificationRow, any>[] = [
     {
       id: "class",
@@ -238,6 +267,7 @@ function ClassificationPanel({ rows, sampleId, header }: { rows: ClassificationR
       meta: { headerClassName: "min-w-48", cellClassName: "min-w-48" },
       cell: ({ row }) => <ClassificationScore row={row.original} />,
     },
+    ...pin,
   ]
 
   return (
@@ -254,7 +284,7 @@ function ClassificationPanel({ rows, sampleId, header }: { rows: ClassificationR
         </div>
       </div>
       <div className="flex min-h-72 min-w-0 flex-col bg-muted/10 p-3">
-        <DataTable
+        <DataTable findingPageSizes
           columns={columns}
           data={orderedRows}
           filename={`${sampleId}.rna-classification.csv`}
@@ -269,12 +299,13 @@ function ClassificationPanel({ rows, sampleId, header }: { rows: ClassificationR
 
 export function RnaAnalysisTab({ sampleId, header }: { sampleId: string; header?: ReactNode }) {
   const query = useRnaAnalysis(sampleId)
-  if (query.isLoading || query.error) {
-    return <AnalysisState isLoading={query.isLoading} error={query.error} empty="No RNA analysis result was ingested for this sample." />
-  }
-
   const expressionRows = (query.data?.expression?.sample || []) as ExpressionRow[]
   const classificationRows = (query.data?.classification?.classifier_results || []) as ClassificationRow[]
+  useFindingCount("rna-analysis", query.isSuccess ? expressionRows.length + classificationRows.length : undefined)
+  if (query.isLoading || query.error) {
+    return <>{header}<AnalysisState isLoading={query.isLoading} error={query.error} empty="No RNA analysis result was ingested for this sample." /></>
+  }
+
   const expressionPanel = expressionRows.length
     ? <ExpressionPanel rows={expressionRows} sampleId={sampleId} header={header} />
     : null
@@ -283,7 +314,7 @@ export function RnaAnalysisTab({ sampleId, header }: { sampleId: string; header?
     : null
 
   if (!expressionPanel && !classificationPanel) {
-    return <AnalysisState isLoading={false} error={null} empty="No expression or expression-based classification result was ingested for this sample." />
+    return <>{header}<AnalysisState isLoading={false} error={null} empty="No expression or expression-based classification result was ingested for this sample." /></>
   }
 
   return (

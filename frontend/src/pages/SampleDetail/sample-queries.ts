@@ -5,7 +5,7 @@ import type { QueryClient } from "@tanstack/react-query"
 
 export function invalidateSampleQueries(queryClient: QueryClient, sampleId: string) {
   // The workspace can be opened by name or ObjectId. Refresh both cached aliases.
-  queryClient.invalidateQueries({ queryKey: ["sample"], predicate: query => {
+  const sampleRefresh = queryClient.invalidateQueries({ queryKey: ["sample"], predicate: query => {
     const record = (query.state.data as { sample?: { name?: string; _id?: string } } | undefined)?.sample
     return query.queryKey[1] === sampleId || [record?.name, record?._id].some(id => id && encodeURIComponent(id) === sampleId)
   } })
@@ -21,4 +21,5 @@ export function invalidateSampleQueries(queryClient: QueryClient, sampleId: stri
     queryClient.invalidateQueries({ queryKey: [key, sampleId] })
   }
   queryClient.invalidateQueries({ queryKey: ["samples"] })
+  return sampleRefresh
 }

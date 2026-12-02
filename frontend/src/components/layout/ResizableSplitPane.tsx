@@ -88,40 +88,42 @@ export function ResizableSplitPane({
   const style: SplitPaneStyle = { "--split-primary-size": `${primarySize}%` }
 
   return (
-    <div ref={containerRef} className={cn("resizable-split-pane", className)} style={style}>
-      <div className="resizable-split-primary min-w-0">{primary}</div>
-      <div
-        role="separator"
-        aria-label={separatorLabel}
-        aria-orientation="vertical"
-        aria-valuemin={minPrimarySize}
-        aria-valuemax={maxPrimarySize}
-        aria-valuenow={Math.round(primarySize)}
-        tabIndex={0}
-        className={cn("resizable-split-handle group", dragging && "is-dragging")}
-        onPointerDown={(event) => {
-          if (dragStart.current || (event.pointerType === "mouse" && event.button !== 0)) return
-          const width = containerRef.current?.getBoundingClientRect().width
-          if (!width) return
-          event.currentTarget.setPointerCapture(event.pointerId)
-          dragStart.current = { pointerId: event.pointerId, x: event.clientX, size: primarySizeRef.current, width }
-          setDragging(true)
-        }}
-        onPointerMove={(event) => {
-          const start = dragStart.current
-          if (!start || start.pointerId !== event.pointerId) return
-          const next = start.size + ((event.clientX - start.x) / start.width) * 100
-          updateSize(Math.min(maxPrimarySize, Math.max(minPrimarySize, next)))
-        }}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        onKeyDown={resizeWithKeyboard}
-      >
-        <span title="Drag to resize panes">
-          <icon.gripVertical aria-hidden="true" />
-        </span>
+    <div className="split-workspace w-full min-w-0">
+      <div ref={containerRef} className={cn("resizable-split-pane", className)} style={style}>
+        <div className="resizable-split-primary min-w-0">{primary}</div>
+        <div
+          role="separator"
+          aria-label={separatorLabel}
+          aria-orientation="vertical"
+          aria-valuemin={minPrimarySize}
+          aria-valuemax={maxPrimarySize}
+          aria-valuenow={Math.round(primarySize)}
+          tabIndex={0}
+          className={cn("resizable-split-handle group", dragging && "is-dragging")}
+          onPointerDown={(event) => {
+            if (dragStart.current || (event.pointerType === "mouse" && event.button !== 0)) return
+            const width = containerRef.current?.getBoundingClientRect().width
+            if (!width) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+            dragStart.current = { pointerId: event.pointerId, x: event.clientX, size: primarySizeRef.current, width }
+            setDragging(true)
+          }}
+          onPointerMove={(event) => {
+            const start = dragStart.current
+            if (!start || start.pointerId !== event.pointerId) return
+            const next = start.size + ((event.clientX - start.x) / start.width) * 100
+            updateSize(Math.min(maxPrimarySize, Math.max(minPrimarySize, next)))
+          }}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
+          onKeyDown={resizeWithKeyboard}
+        >
+          <span title="Drag to resize panes">
+            <icon.gripVertical aria-hidden="true" />
+          </span>
+        </div>
+        <div className="resizable-split-secondary min-w-0">{secondary}</div>
       </div>
-      <div className="resizable-split-secondary min-w-0">{secondary}</div>
     </div>
   )
 }

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { Surface } from "@/components/ui/surface"
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { api } from "@/lib/api";
 import { icon } from "@/lib/assets"
 import { DataTable } from "@/components/data-table/DataTable";
 import { DetailNavigationButton } from "@/components/data-table/DetailNavigationButton";
-import { DETAIL_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
+import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
 import { AppLoader } from "@/components/layout/AppLoader";
@@ -31,11 +31,10 @@ import {
   FilterFlagBadges,
   StatusBadges,
 } from "@/lib/variant-ui";
-import {
-  CLINICAL_TABLE_CACHE_MS,
-  CLINICAL_TABLE_STALE_MS,
-  useClinicalTableState,
-} from "@/hooks/useClinicalTableState";
+import { findingDetailPath } from "@/lib/sample-routing";
+import { PinFinding } from "./PinFinding";
+import { useFindingCount } from "./finding-comparison";
+import { useFindingResults } from "@/hooks/useFindingResults";
 import { AnalysisTableCard } from "./AnalysisTableCard";
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control";
 import { createRowSelectionColumn } from "@/components/data-table/row-selection-column";
@@ -86,27 +85,13 @@ export function CNVTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "cnv:manage");
   const location = useLocation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [hideProfile, setHideProfile] = useState(false);
   const [profileRotation, setProfileRotation] = useState(0);
-  const { page, perPage, sortParam, debouncedSearchText, tableProps } = useClinicalTableState({
-    prefix: "cnv",
-    tab: "cnvs",
-  });
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["sample-cnvs", sampleId, page, perPage, debouncedSearchText, sortParam],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-      });
-      if (debouncedSearchText) params.set("q", debouncedSearchText);
-      if (sortParam) params.set("sort", sortParam);
-      return api.get(`/samples/${sampleId}/cnvs?${params.toString()}`).then((res) => res.data);
-    },
-    placeholderData: (previousData) => previousData,
-    staleTime: CLINICAL_TABLE_STALE_MS,
-    gcTime: CLINICAL_TABLE_CACHE_MS,
-  });
+  const { page, perPage, tableProps, data, isLoading, error } = useFindingResults(sampleId, "cnvs");
 
+  useFindingCount("cnvs", data?.meta?.count);
   if (isLoading) return <AppLoader label="Loading CNVs" />;
   if (error)
     return (
@@ -164,10 +149,10 @@ export function CNVTab({
         const cnv = row.original;
         const region = `${cnv.chr}:${cnv.start}-${cnv.end}`;
         return (
-          <div className="flex flex-col gap-0.5 leading-tight">
-            <span className="type-table-value w-max rounded bg-muted px-1.5 py-0.5">{region}</span>
+          <div className="flex flex-col items-start gap-0.5 text-left leading-tight tabular-nums">
+            <span className="type-table-value font-medium whitespace-nowrap">{region}</span>
             <span className="type-table-value text-muted-foreground">
-              {Math.abs(cnv.size).toLocaleString()} bp
+              {cnv.size == null ? "-" : `${Math.abs(cnv.size).toLocaleString()} bp`}
             </span>
           </div>
         );
@@ -260,12 +245,14 @@ export function CNVTab({
     {
       id: "actions",
       header: "",
-      meta: DETAIL_NAVIGATION_COLUMN_META,
-      cell: ({ row }) => {
+      meta: FINDING_NAVIGATION_COLUMN_META,
+      cell: ({ row, table }) => {
+        const href = findingDetailPath(sampleId, "cnv", row.original._id);
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1.5">
+            <PinFinding row={row} table={table} label={"CNV"} href={href} />
             <DetailNavigationButton
-              to={`/samples/${sampleId}/cnv/${row.original._id}`}
+              to={href}
               state={{ from: `${location.pathname}${location.search}` }}
               label="View CNV details"
               description="Open the complete CNV record, evidence, comments, and classification controls."
@@ -277,14 +264,20 @@ export function CNVTab({
   ];
 
   const tablePane = (
-    <AnalysisTableCard header={header} filterPanel={filterPanel}>
+    <AnalysisTableCard header={<div className="flex flex-wrap items-center gap-2">
+      {header || <h2 className="type-card-title">CNVs</h2>}
+      {hasCnvImage && <button type="button" className="cnv-profile-open link-text text-xs" aria-haspopup="dialog"
+        onClick={() => { setDialogOpen(true); dialog.current?.showModal() }}>View profile</button>}
+      {hasCnvImage && <button type="button" className="cnv-profile-toggle link-text text-xs" aria-expanded={!hideProfile}
+        onClick={() => setHideProfile(value => !value)}>{hideProfile ? "Show profile" : "Hide profile"}</button>}
+    </div>} filterPanel={filterPanel}>
       <DataTable
         columns={columns}
         data={cnvs}
         rowLabel="CNVs"
         totalCount={cnvCount}
         page={Number(data?.meta?.page ?? page)}
-        perPage={Number(data?.meta?.per_page ?? perPage)}
+        perPage={perPage === 0 ? 0 : Number(data?.meta?.per_page ?? perPage)}
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}
@@ -325,61 +318,67 @@ export function CNVTab({
   );
 
   const profilePane = hasCnvImage ? (
-    <Surface variant="card" className="flex h-full w-full min-w-0 flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border/50 bg-muted/50 p-3">
-        <h4 className="flex items-center gap-2 text-sm font-semibold">
-          <icon.image className="size-4" /> CNV Profile
-        </h4>
-        <div className="flex items-center gap-2">
-          <span className="text-xs type-numeric text-muted-foreground">{profileRotation}°</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            title={
-              profileRotation === 0 ? "Rotate profile 90 degrees" : "Restore original orientation"
-            }
-            aria-label={
-              profileRotation === 0
-                ? "Rotate CNV profile 90 degrees"
-                : "Restore CNV profile orientation"
-            }
-            onClick={() => setProfileRotation((rotation) => (rotation === 0 ? 90 : 0))}
-          >
-            <icon.rotateCw aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-      <div className="flex min-h-72 flex-1 flex-col bg-muted/10 p-3">
-        <RotatableImage
-          key={cnvProfileName}
-          src={apiPath(`/samples/${sampleId}/plots/${cnvProfileName}`)}
-          href={apiPath(`/samples/${sampleId}/plots/${cnvProfileName}`)}
-          alt={`CNV profile for ${sample.name || sampleId}`}
-          rotation={profileRotation}
-          fit="width"
-          className="p-2"
-        />
-        {gensUrl ? (
-          <div className="mt-3 flex justify-center">
-            <a
-              href={gensUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
+    <Surface variant="card" className="cnv-profile-column w-full min-w-0">
+      <div className="cnv-profile-sticky">
+        <div className="flex items-center justify-between border-b border-border/50 bg-muted/50 p-2">
+          <h4 className="flex items-center gap-2 text-sm font-semibold">
+            <icon.image className="size-4" /> CNV Profile
+          </h4>
+          <div className="flex items-center gap-2">
+            <span className="text-xs type-numeric text-muted-foreground">{profileRotation}°</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              title={
+                profileRotation === 0 ? "Rotate profile 90 degrees" : "Restore original orientation"
+              }
+              aria-label={
+                profileRotation === 0
+                  ? "Rotate CNV profile 90 degrees"
+                  : "Restore CNV profile orientation"
+              }
+              onClick={() => setProfileRotation((rotation) => (rotation === 0 ? 90 : 0))}
             >
-              Open in GENS
-            </a>
+              <icon.rotateCw aria-hidden="true" />
+            </Button>
           </div>
-        ) : null}
+        </div>
+        <div className="flex min-w-0 flex-col p-1">
+          <RotatableImage
+            key={cnvProfileName}
+            src={apiPath(`/samples/${sampleId}/plots/${cnvProfileName}`)}
+            href={apiPath(`/samples/${sampleId}/plots/${cnvProfileName}`)}
+            alt={`CNV profile for ${sample.name || sampleId}`}
+            rotation={profileRotation}
+            fit="width"
+            className="p-2"
+          />
+          {gensUrl ? (
+            <div className="mt-3 flex justify-center">
+              <a
+                href={gensUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
+              >
+                Open in GENS
+              </a>
+            </div>
+          ) : null}
+        </div>
       </div>
     </Surface>
   ) : null;
 
   return (
-    <div className="flex flex-col space-y-4 pb-4">
-      {profilePane ? (
-        <Surface variant="inset" className="rounded-xl p-2">
+    <div className="cnv-findings">
+      {hasCnvImage && <dialog ref={dialog} onClose={() => setDialogOpen(false)} className="cnv-profile-dialog" aria-label="CNV profile">
+        <button type="button" className="link-text m-2" onClick={() => dialog.current?.close()}>Close profile</button>
+        {dialogOpen && profilePane}
+      </dialog>}
+      {profilePane && !hideProfile ? (
+        <Surface variant="inset" className="rounded-xl p-1">
           <ResizableSplitPane
             primary={tablePane}
             secondary={profilePane}

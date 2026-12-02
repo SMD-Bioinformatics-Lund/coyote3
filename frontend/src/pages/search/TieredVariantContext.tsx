@@ -14,7 +14,7 @@ import { PageShell } from "@/components/layout/PageShell"
 import { TimeDisplay } from "@/components/ui/time-display"
 import { TierBadge } from "@/lib/variant-ui"
 import { displayValue } from "@/lib/detail-formatters"
-import { sampleDetailPath } from "@/lib/sample-routing"
+import { sampleDetailPath, sampleFindingPath } from "@/lib/sample-routing"
 import { DetailNavigationButton } from "@/components/data-table/DetailNavigationButton"
 
 function selectedCsq(variant: any) {
@@ -140,7 +140,7 @@ export function TieredVariantContext() {
         const varOid = row.original.var_oid || row.original.variant_oid
         return id && varOid ? (
           <DetailNavigationButton
-            to={`${sampleDetailPath(samplePayload(row.original), id)}/variant/${varOid}`}
+            to={sampleFindingPath(samplePayload(row.original), id, "variant", varOid)}
             label="View variant details"
             description="Open this reported finding in its sample context."
           />

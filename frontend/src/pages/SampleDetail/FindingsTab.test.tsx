@@ -10,6 +10,8 @@ vi.mock("@/lib/access-control", async (original) => ({ ...await original<typeof 
 import { ClassicAnalysisFiltersSidebar, FindingsTab } from "./FindingsTab"
 
 vi.mock("./FiltersSidebar", () => ({
+  ResetSampleFilters: () => null,
+  filterGroupSummary: () => "",
   CollapsedFiltersRail: ({
     label,
     onExpand,
@@ -67,8 +69,11 @@ describe("FindingsTab", () => {
     expect(screen.queryByTestId("filters-snvs")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Expand finding filters" }))
     expect(screen.getByTestId("filters-snvs")).toBeVisible()
+    expect(screen.getByTestId("filters-cnvs")).not.toBeVisible()
+    await user.click(screen.getByRole("button", { name: "CNVs" }))
     expect(screen.getByTestId("filters-cnvs")).toBeVisible()
-    expect(screen.getByTestId("filters-coverage")).toBeVisible()
+    expect(screen.getByTestId("filters-snvs")).toBeVisible()
+    expect(screen.getByTestId("filters-coverage")).not.toBeVisible()
     await user.click(screen.getByRole("button", { name: "Collapse finding filters" }))
     expect(screen.queryByTestId("filters-snvs")).not.toBeInTheDocument()
   })

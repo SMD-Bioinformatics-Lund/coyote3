@@ -17,12 +17,12 @@ describe("sample routing", () => {
   })
 
   it("builds tab and finding links with encoded values", () => {
-    const sample = { name: "sample-01" }
-    expect(sampleDetailTabPath(sample, undefined, "somatic snvs")).toBe(
-      "/samples/sample-01?tab=somatic%20snvs",
+    const sample = { name: "sample #01" }
+    expect(sampleDetailTabPath(sample, undefined, "findings")).toBe(
+      "/findings/sample%20%2301",
     )
     expect(sampleFindingPath(sample, undefined, "variant", "var/1")).toBe(
-      "/samples/sample-01/variant/var%2F1",
+      "/findings/sample%20%2301/snv/var%2F1",
     )
   })
 })

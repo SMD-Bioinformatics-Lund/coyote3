@@ -9,7 +9,7 @@ import { icon } from "@/lib/assets"
 import { DataTable } from "@/components/data-table/DataTable";
 import { DetailNavigationButton } from "@/components/data-table/DetailNavigationButton";
 import { GeneWithOncoKbBadge } from "@/components/knowledgebase/OncoKbGeneBadge";
-import { DETAIL_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
+import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
 import { AppLoader } from "@/components/layout/AppLoader";
@@ -31,11 +31,10 @@ import {
 import { useBulkFindingAction } from "@/hooks/useFindingActions";
 import { findingBulkActionOptions, previewBulkAnnotationText } from "@/lib/finding-actions";
 import { tieringIsEnabled, useApplicationModules } from "@/lib/app-module-state";
-import {
-  CLINICAL_TABLE_CACHE_MS,
-  CLINICAL_TABLE_STALE_MS,
-  useClinicalTableState,
-} from "@/hooks/useClinicalTableState";
+import { findingDetailPath } from "@/lib/sample-routing";
+import { PinFinding } from "./PinFinding";
+import { useFindingCount } from "./finding-comparison";
+import { useFindingResults } from "@/hooks/useFindingResults";
 import { AnalysisTableCard } from "./AnalysisTableCard";
 import { VepVersionBadge } from "@/components/ui/vep-version-badge";
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control";
@@ -64,28 +63,9 @@ export function TranslocationsTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "translocation:manage");
   const location = useLocation();
-  const { page, perPage, sortParam, debouncedSearchText, tableProps } = useClinicalTableState({
-    prefix: "transloc",
-    tab: "translocations",
-  });
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["sample-translocations", sampleId, page, perPage, debouncedSearchText, sortParam],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-      });
-      if (debouncedSearchText) params.set("q", debouncedSearchText);
-      if (sortParam) params.set("sort", sortParam);
-      return api
-        .get(`/samples/${sampleId}/translocations?${params.toString()}`)
-        .then((res) => res.data);
-    },
-    placeholderData: (previousData) => previousData,
-    staleTime: CLINICAL_TABLE_STALE_MS,
-    gcTime: CLINICAL_TABLE_CACHE_MS,
-  });
+  const { page, perPage, tableProps, data, isLoading, error } = useFindingResults(sampleId, "translocations");
 
+  useFindingCount("translocations", data?.meta?.count);
   if (isLoading) return <AppLoader label="Loading translocations" />;
   if (error)
     return (
@@ -225,12 +205,14 @@ export function TranslocationsTab({
     {
       id: "actions",
       header: "",
-      meta: DETAIL_NAVIGATION_COLUMN_META,
-      cell: ({ row }) => {
+      meta: FINDING_NAVIGATION_COLUMN_META,
+      cell: ({ row, table }) => {
+        const href = findingDetailPath(sampleId, "translocation", row.original._id);
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1.5">
+            <PinFinding row={row} table={table} label={"translocation"} href={href} />
             <DetailNavigationButton
-              to={`/samples/${sampleId}/translocation/${row.original._id}`}
+              to={href}
               state={{ from: `${location.pathname}${location.search}` }}
               label="View translocation details"
               description="Open the complete translocation record, evidence, comments, and classification controls."
@@ -249,7 +231,7 @@ export function TranslocationsTab({
         rowLabel="translocations"
         totalCount={translocationCount}
         page={Number(data?.meta?.page ?? page)}
-        perPage={Number(data?.meta?.per_page ?? perPage)}
+        perPage={perPage === 0 ? 0 : Number(data?.meta?.per_page ?? perPage)}
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}

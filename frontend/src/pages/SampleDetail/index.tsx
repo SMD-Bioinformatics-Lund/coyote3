@@ -4,8 +4,8 @@
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { api } from "@/lib/api"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo } from "react"
-import { useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { useEffect, useMemo, useState } from "react"
+import { useLocation, useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { icon } from "@/lib/assets"
 
 import { CommentsPanel } from "@/components/comments/CommentsPanel"
@@ -14,7 +14,7 @@ import { LayoutDiscoveryBanner } from "@/components/layout/LayoutDiscoveryBanner
 import { PageFrame } from "@/components/layout/PageFrame"
 import { useCurrentUserAccess } from "@/lib/access-control"
 import { moduleIsEnabled, useApplicationModules } from "@/lib/app-module-state"
-import { sampleDetailPath, sampleUrlKey } from "@/lib/sample-routing"
+import { isFindingSection, sampleDetailPath, sampleUrlKey, sampleWorkspacePath } from "@/lib/sample-routing"
 import { hasSampleFile } from "@/lib/sample-shape"
 import {
   analysisLayoutForUser,
@@ -33,7 +33,6 @@ import {
   FindingsTab,
   type AnalysisFilterSection,
   type FindingSection,
-  type FindingSectionId,
 } from "./FindingsTab"
 import { FusionsTab } from "./FusionsTab"
 import { OverviewTab } from "./OverviewTab"
@@ -56,15 +55,6 @@ const TABS = [
   { id: "biomarkers", label: "Biomarker analysis" },
   { id: "reports", label: "Reports" }
 ]
-
-const FINDING_TAB_IDS = new Set<FindingSectionId>([
-  "snvs",
-  "germline-snvs",
-  "cnvs",
-  "fusions",
-  "rna-analysis",
-  "translocations",
-])
 
 function visibleTabs(sample: any, context: any, modules?: any) {
   if (context?.overview_warning) return TABS.filter(tab => tab.id === "overview")
@@ -125,9 +115,12 @@ function visibleTabs(sample: any, context: any, modules?: any) {
 
 export function SampleDetail() {
   const { id } = useParams()
+  const [filterRequest, setFilterRequest] = useState<{ section: string } | null>(null)
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const requestedTab = searchParams.get("tab")
+  const location = useLocation()
+  const findingsRoute = useMatch("/findings/:id")
+  const requestedTab = searchParams.get("tab") ?? (findingsRoute ? "findings" : null)
   const requestedIntent = searchParams.get("intent") === "germline" ? "germline" : "somatic"
   const modulesQuery = useApplicationModules()
   const currentUserQuery = useCurrentUserAccess()
@@ -148,8 +141,8 @@ export function SampleDetail() {
   const modernViewTried = analysisModernViewTriedForUser(currentUserQuery.data)
   const findingSections = useMemo<FindingSection[]>(
     () => tabs.flatMap((tab) => (
-      FINDING_TAB_IDS.has(tab.id as FindingSectionId)
-        ? [{ id: tab.id as FindingSectionId, label: tab.label }]
+      isFindingSection(tab.id)
+        ? [{ id: tab.id, label: tab.label }]
         : []
     )),
     [tabs],
@@ -182,6 +175,7 @@ export function SampleDetail() {
     ? "findings"
     : navigationTabs.some((tab) => tab.id === canonicalRequestedTab) ? canonicalRequestedTab : "overview"
   const filterTab = activeTab
+  const viewingFindings = activeTab === "findings" || isFindingSection(activeTab)
   const activeIntent = filterTab === "germline-snvs" ? "germline" : "somatic"
   const showComments = activeTab === "findings" || ["snvs", "germline-snvs", "cnvs", "fusions", "translocations"].includes(activeTab)
   const modernFilterTab = ["snvs", "germline-snvs", "cnvs", "fusions", "translocations", "coverage"].includes(activeTab)
@@ -204,28 +198,16 @@ export function SampleDetail() {
     return String(result.data?.suggested_text || "")
   }
   useEffect(() => {
-    if (sample?.name && id && id !== sample.name) {
-      const query = searchParams.toString()
-      navigate(`/samples/${encodeURIComponent(sample.name)}${query ? `?${query}` : ""}`, { replace: true })
+    if (!id || !data || currentUserQuery.isLoading || modulesQuery.isLoading) return
+    const tab = requestedTab === "findings" && findingSections.length ? "findings" : activeTab
+    const canonical = sampleWorkspacePath(sampleRouteKey, tab, searchParams)
+    if (location.pathname + location.search !== canonical) {
+      navigate(canonical + location.hash, { replace: true, state: location.state })
     }
-  }, [id, navigate, sample?.name, searchParams])
-  useEffect(() => {
-    if (!data || navigationTabs.some((tab) => tab.id === canonicalRequestedTab) || (analysisLayout === "classic" && requestedFindingTab)) return
-    setSearchParams((current) => {
-      const params = new URLSearchParams(current)
-      params.set("tab", defaultTab)
-      return params
-    }, { replace: true })
-  }, [analysisLayout, canonicalRequestedTab, data, defaultTab, navigationTabs, requestedFindingTab, setSearchParams])
+  }, [activeTab, currentUserQuery.isLoading, data, findingSections.length, id, location, modulesQuery.isLoading, navigate, requestedTab, sampleRouteKey, searchParams])
 
   const selectTab = (tabId: string) => {
-    setSearchParams((current) => {
-      const params = new URLSearchParams(current)
-      params.set("tab", tabId)
-      if (tabId === "germline-snvs") params.set("intent", "germline")
-      else params.delete("intent")
-      return params
-    }, { replace: true })
+    navigate(sampleWorkspacePath(sampleRouteKey, tabId, searchParams), { replace: true })
   }
 
   const selectAnalysisLayout = (layout: AnalysisLayout) => {
@@ -236,7 +218,7 @@ export function SampleDetail() {
     })
     setSearchParams((current) => {
       const params = new URLSearchParams(current)
-      if (layout === "classic" && FINDING_TAB_IDS.has(activeTab as FindingSectionId)) {
+      if (layout === "classic" && isFindingSection(activeTab)) {
         params.set("tab", "findings")
         params.delete("intent")
       } else if (layout === "modern" && activeTab === "findings") {
@@ -262,7 +244,7 @@ export function SampleDetail() {
   }
 
   return (
-    <PageFrame className="flex-1 [--space-section:0.375rem]">
+    <PageFrame className="flex-1">
       <SampleDetailHero sample={sample} context={data} />
 
       <nav className="sample-workspace-navigation" aria-label="Sample workspace">
@@ -299,7 +281,7 @@ export function SampleDetail() {
       <div className="flex items-start gap-1.5">
           {/* Main Content Area */}
           <div className="flex-1 min-w-0">
-            <div className={activeTab === "overview" ? undefined : "rounded-xl overflow-hidden"}>
+            <div className={activeTab === "overview" || viewingFindings ? undefined : "rounded-xl overflow-clip"}>
               {!data?.overview_warning && activeTab !== "reports" && analysisLayout === "classic" && !modernViewTried && (
                 <div className="mb-1.5">
                   <LayoutDiscoveryBanner onTryModern={() => selectAnalysisLayout("modern")} />
@@ -307,7 +289,7 @@ export function SampleDetail() {
               )}
 
               <div className="space-y-1.5">
-                {activeTab !== "overview" && activeTab !== "coverage" && activeTab !== "biomarkers" && activeTab !== "reports" && (
+                {viewingFindings && (
                   <PanelSummary sample={sample} context={data} />
                 )}
 
@@ -319,7 +301,8 @@ export function SampleDetail() {
                   <VariantsTab sampleId={sampleRouteKey} intent="germline" />
                 )}
                 {activeTab === "findings" && (
-                  <FindingsTab
+                  <FindingsTab key={sampleRouteKey}
+                    onFilters={section => setFilterRequest({ section })}
                     sampleId={sampleRouteKey}
                     sections={findingSections}
                   />
@@ -350,7 +333,8 @@ export function SampleDetail() {
           </div>
 
           {showClassicAnalysisFilters && (
-            <ClassicAnalysisFiltersSidebar
+            <ClassicAnalysisFiltersSidebar key={sampleRouteKey}
+              request={filterRequest}
               sampleId={sampleRouteKey}
               sample={sample}
               context={data}

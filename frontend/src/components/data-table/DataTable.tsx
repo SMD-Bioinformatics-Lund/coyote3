@@ -25,6 +25,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Button } from "@/components/ui/button";
 import { shortCount } from "@/lib/detail-formatters";
 import { cn } from "@/lib/utils";
+import { DEFAULT_TABLE_PAGE_SIZE } from "@/lib/defaults";
 import { csvCellText, escapeCsvCell } from "@/lib/csv-export";
 import { TableBadge } from "@/components/ui/table-badge";
 import { useTablePreferences } from "@/components/data-table/table-preferences";
@@ -32,6 +33,7 @@ import {
   resolveTableDensity,
   resolveTableMinimumWidth,
 } from "@/components/data-table/table-density";
+import { columnAlign, defaultColumnClass, tableCellClass } from "./table-column-style";
 import { PageSizeSelect } from "@/components/data-table/PageSizeSelect";
 import { downloadText } from "@/lib/browser-download";
 
@@ -75,6 +77,8 @@ interface DataTableProps<TData, TValue> {
   manualSorting?: boolean;
   stateKey?: string;
   enablePagination?: boolean;
+  findingPageSizes?: boolean;
+  progressive?: { hasMore: boolean; busy: boolean; failed: boolean; load: () => void };
   exportColumns?: CsvExportColumn<TData>[];
 }
 
@@ -105,13 +109,27 @@ export function DataTable<TData, TValue>({
   manualSorting = false,
   stateKey,
   enablePagination = true,
+  findingPageSizes = false,
+  progressive,
   exportColumns,
 }: DataTableProps<TData, TValue>) {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const [tableContainerWidth, setTableContainerWidth] = useState(0);
   const { pageSize: preferredPageSize, setPageSize: persistPageSize } = useTablePreferences();
   const serverPaginated = Boolean(onPageChange);
-  const effectivePageSize = perPage ?? preferredPageSize;
+  const [localFindingSize, setLocalFindingSize] = useState<number>(DEFAULT_TABLE_PAGE_SIZE);
+  const chosenSize = perPage ?? (findingPageSizes ? localFindingSize : preferredPageSize);
+  const effectivePageSize = chosenSize || Math.max(1, data.length);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = moreRef.current;
+    if (!target || !progressive?.hasMore || progressive.busy || progressive.failed || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) progressive.load();
+    }, { rootMargin: "0px 0px 160px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [progressive]);
   const tableStateKey = `coyote4.table.${stateKey || filename}`;
   const [internalSorting, setInternalSorting] = useState<SortingState>(() => {
     if (typeof window === "undefined" || sortingState) return [];
@@ -128,10 +146,14 @@ export function DataTable<TData, TValue>({
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [selectionState, setSelectionState] = useState<{ data: TData[]; selection: RowSelectionState }>({ data, selection: {} });
-  const rowSelection = selectionState.data === data ? selectionState.selection : {};
+  // Appending an All batch keeps the preceding rows and their selection indices intact.
+  const selectionStillApplies = (previous: TData[]) => previous === data || (
+    progressive && previous.length < data.length && previous.every((row, index) => row === data[index])
+  );
+  const rowSelection = selectionStillApplies(selectionState.data) ? selectionState.selection : {};
   const setRowSelection: OnChangeFn<RowSelectionState> = updater => {
     setSelectionState(current => {
-      const previous = current.data === data ? current.selection : {};
+      const previous = selectionStillApplies(current.data) ? current.selection : {};
       return { data, selection: typeof updater === "function" ? updater(previous) : updater };
     });
   };
@@ -253,13 +275,6 @@ export function DataTable<TData, TValue>({
     downloadText(csvContent, downloadFilename, "text/csv;charset=utf-8");
   };
 
-  const columnAlign = (columnId: string) =>
-    columnId === "tier" || columnId === "select" ? "center" : "left";
-  const defaultColumnClass = (columnId: string) => {
-    if (columnId === "badges") return "w-14 min-w-14 max-w-14";
-    if (columnId === "tier") return "w-14 min-w-14";
-    return "";
-  };
   const visibleColumnCount = table.getVisibleLeafColumns().length;
   const tableDensity = resolveTableDensity(visibleColumnCount, tableContainerWidth);
   const tableMinimumWidth = resolveTableMinimumWidth(visibleColumnCount, tableDensity);
@@ -342,6 +357,11 @@ export function DataTable<TData, TValue>({
           <TableBadge className="border-border bg-muted/70 font-semibold text-foreground shadow-none">
             {shortCount(returnedCount)} {rowLabel}
           </TableBadge>
+          {findingPageSizes && <PageSizeSelect value={chosenSize} allowAll showPageSuffix
+            onValueChange={size => {
+              if (onPerPageChange) onPerPageChange(size);
+              else setLocalFindingSize(size);
+            }} />}
           {renderToolbar && renderToolbar(table)}
           {showColumnFilters && columnFilters.length > 0 && <Button variant="outline" size="sm" onClick={() => setColumnFilters([])}>Clear column filters</Button>}
         </div>
@@ -460,18 +480,12 @@ export function DataTable<TData, TValue>({
                     className={getRowClassName?.(row.original)}
                   >
                     {row.getVisibleCells().map((cell) => {
-                      const align = columnAlign(cell.column.id);
                       const meta = cell.column.columnDef.meta as DataTableColumnMeta<TData> | undefined;
                       return (
                         <TableCell
                           key={cell.id}
                           data-column-id={cell.column.id}
-                          className={cn(
-                            "min-w-0 overflow-hidden align-middle",
-                            align === "center" ? "text-center" : "text-left",
-                            defaultColumnClass(cell.column.id),
-                            meta?.cellClassName,
-                          )}
+                          className={tableCellClass(cell.column.id, meta?.cellClassName)}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </TableCell>
@@ -498,15 +512,23 @@ export function DataTable<TData, TValue>({
         </div>
         <div className="data-table-footer flex min-h-11 flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-card px-2 py-2 text-xs font-medium text-muted-foreground">
           <span>
-            {serverPaginated
+            {progressive
+              ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${rowLabel} loaded`
+              : serverPaginated
               ? `Showing ${rangeStart}-${rangeEnd} of ${shortCount(returnedCount)} ${rowLabel}`
               : paginated
                 ? `Showing ${clientPagination.pageIndex * clientPagination.pageSize + 1}-${Math.min((clientPagination.pageIndex + 1) * clientPagination.pageSize, allFilteredRows.length)} of ${allFilteredRows.length} row(s)`
                 : `Showing ${visibleRows.length} of ${allFilteredRows.length} row(s)`}
           </span>
-          {serverPaginated && onPerPageChange && (
+          {progressive?.hasMore && <div ref={moreRef} className="flex items-center gap-1">
+            {progressive.failed && <span role="alert">Could not load more findings.</span>}
+            <Button type="button" size="sm" variant="outline" disabled={progressive.busy} onClick={progressive.load}>
+              {progressive.failed ? "Retry" : progressive.busy ? "Loading…" : "Load more"}
+            </Button>
+          </div>}
+          {serverPaginated && onPerPageChange && !findingPageSizes && (
             <PageSizeSelect
-              value={effectivePageSize}
+              value={chosenSize}
               onValueChange={(nextPageSize) => {
                 persistPageSize(nextPageSize);
                 onPerPageChange(nextPageSize);
@@ -514,7 +536,7 @@ export function DataTable<TData, TValue>({
               showPageSuffix
             />
           )}
-          {serverPaginated && (
+          {serverPaginated && !progressive && (
             <div className="flex items-center gap-1">
               <Button
                 type="button" size="sm" variant="outline"
@@ -535,14 +557,14 @@ export function DataTable<TData, TValue>({
           )}
           {!serverPaginated && paginated && (
             <>
-              <PageSizeSelect
+              {!findingPageSizes && <PageSizeSelect
                 value={clientPagination.pageSize}
                 onValueChange={(nextPageSize) => {
                   persistPageSize(nextPageSize);
                   setClientPagination({ pageIndex: 0, pageSize: nextPageSize });
                 }}
                 showPageSuffix
-              />
+              />}
               <Button
                 type="button" size="sm" variant="outline"
                 disabled={clientPage <= 1}

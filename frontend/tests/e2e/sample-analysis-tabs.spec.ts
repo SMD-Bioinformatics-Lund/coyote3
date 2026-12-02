@@ -170,6 +170,38 @@ test("RNA sample opens the configured fusion analysis by default", async ({ page
   expect(requests.some((path) => path.endsWith("/small-variants"))).toBe(false)
 })
 
+test("Classic compares fusions and embedded RNA results while filtering", async ({ page }) => {
+  const sample = { ...rnaContext.sample, data_counts: { fusions: 1, rna_expression: 2, rna_classification: 1 } }
+  await installApiFixtures(page, { sample, analysis_sections: ["FUSION", "EXPRESSION", "CLASSIFICATION"] }, "classic")
+  await page.route("**/api/v1/samples/RNA_001/fusions?**", route => route.fulfill({ json: {
+    sample, fusions: [{ _id: "fusion1", gene1: "GENE1", gene2: "GENE2" }], meta: { count: 1 },
+  } }))
+  await page.route("**/api/v1/samples/RNA_001/rna-analysis", route => route.fulfill({ json: {
+    expression: { sample: [
+      { ensembl_gene_id: "gene-1", hgnc_symbol: "GENE1", sample_expression: 8, reference_mean: 4, z: 2 },
+      { ensembl_gene_id: "gene-1", hgnc_symbol: "GENE1", sample_expression: 12, reference_mean: 4, z: 4 },
+    ] },
+    classification: { classifier_results: [{ class: "Class A", score: 0.9, true: 9, total: 10 }] },
+  } }))
+  await page.goto("/findings/RNA_001")
+  const jump = page.getByRole("navigation", { name: "Jump to finding section" })
+  await expect(jump.getByRole("button", { name: /Fusions\s*1/ })).toBeVisible()
+  await page.getByRole("button", { name: "Open Fusions filters" }).click()
+  await expect(page.getByRole("region", { name: "Filter controls" }).getByRole("button", { name: /^Fusions/ })).toHaveAttribute("aria-expanded", "true")
+  await page.getByRole("button", { name: "Collapse finding filters" }).click()
+  await page.getByRole("button", { name: "Pin fusion for comparison" }).click()
+  await jump.getByRole("button", { name: /Expression & Classification\s*3/ }).click()
+  const expression = page.getByRole("region", { name: "Expression of selected genes" })
+  await expression.getByRole("button", { name: "Pin expression for comparison" }).first().click()
+  await expression.getByRole("button", { name: "Pin expression for comparison" }).click()
+  await page.getByRole("button", { name: "Pin classification for comparison" }).click()
+  await expression.getByPlaceholder("Search expression genes...").fill("absent")
+  const pinned = page.getByRole("region", { name: "Pinned findings" })
+  await expect(pinned.getByRole("table", { name: "Pinned expression" }).locator("td[data-column-id=tpm]")).toHaveText(["8.00", "12.00"])
+  await expect(pinned.getByRole("table", { name: "Pinned classification" }).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "90")
+  await expect(pinned.getByRole("link", { name: "Open pinned fusion" })).toHaveAttribute("href", "/findings/RNA_001/fusion/fusion1")
+})
+
 test("germline SNVs use an isolated intent-specific request", async ({ page }) => {
   await installApiFixtures(page, dnaSomaticAndGermlineContext)
   const requests = sampleAnalysisRequests(page, "DNA_BOTH_001")
@@ -197,13 +229,13 @@ test("selected analysis tab survives a browser reload", async ({ page }) => {
 
   await page.goto("/samples/DNA_001")
   await page.getByRole("tab", { name: "CNVs" }).click()
-  await expect(page).toHaveURL(/samples\/DNA_001\?tab=cnvs/)
+  await expect(page).toHaveURL(/findings\/DNA_001\?tab=cnvs/)
   await expect(page.getByRole("tab", { name: "CNVs" })).toHaveAttribute("aria-selected", "true")
 
   await page.reload()
 
   await expect(page.getByRole("tab", { name: "CNVs" })).toHaveAttribute("aria-selected", "true")
-  await expect(page).toHaveURL(/samples\/DNA_001\?tab=cnvs/)
+  await expect(page).toHaveURL(/findings\/DNA_001\?tab=cnvs/)
 })
 
 test("analysis request failures remain on the selected tab", async ({ page }) => {
@@ -216,7 +248,7 @@ test("analysis request failures remain on the selected tab", async ({ page }) =>
 
   await expect(page.getByRole("tab", { name: "CNVs" })).toHaveAttribute("aria-selected", "true")
   await expect(page.getByText("Error loading CNVs")).toBeVisible()
-  await expect(page).toHaveURL(/samples\/DNA_001\?tab=cnvs/)
+  await expect(page).toHaveURL(/findings\/DNA_001\?tab=cnvs/)
 })
 
 test("combined layout presents enabled finding sections on one page", async ({ page }) => {
@@ -241,6 +273,9 @@ test("combined layout presents enabled finding sections on one page", async ({ p
   await expect.poll(() => requests.some((path) => path.endsWith("/translocations"))).toBe(true)
 
   await page.getByRole("button", { name: "Expand finding filters" }).click()
+  const groups = page.getByRole("region", { name: "Filter controls" })
+  await groups.getByRole("button", { name: /^CNVs/ }).click()
+  await groups.getByRole("button", { name: /^Translocations/ }).click()
   await expect(page.getByText("CNV Thresholds")).toBeVisible()
   await expect(page.getByText("Fusion/Translocation Gene Lists")).toBeVisible()
   await page.getByRole("button", { name: "Collapse finding filters" }).click()
@@ -256,7 +291,8 @@ test("classic filters reach the final Apply independently of the findings page",
 
   const main = page.getByRole("main")
   const controls = page.getByRole("region", { name: "Filter controls" })
-  const lastApply = controls.getByRole("button", { name: "Apply", exact: true }).last()
+  await controls.getByRole("button", { name: /^Coverage/ }).click()
+  const lastApply = controls.getByRole("button", { name: "Apply Coverage filters", exact: true })
   const scrollRange = await main.evaluate(el => el.scrollHeight - el.clientHeight)
   expect(scrollRange).toBeGreaterThan(1)
 
@@ -271,4 +307,52 @@ test("classic filters reach the final Apply independently of the findings page",
     await page.mouse.wheel(0, 500)
     await expect.poll(() => main.evaluate(el => el.scrollTop)).toBe(position)
   }
+})
+
+test("Classic compares five complete finding rows and retains them across table searches", async ({ page }) => {
+  await installApiFixtures(page, dnaContext, "classic")
+  const snvs = Array.from({ length: 6 }, (_, index) => ({
+    _id: `v${index}`, CHROM: "1", POS: 100 + index, variant_class: "substitution",
+    INFO: { selected_CSQ: { SYMBOL: `GENE${index}`, HGVSc: "c.10A>T", EXON: "2/5" } },
+    GT: [{ type: "case", AF: 0.25, VD: 20, DP: 80 }],
+  }))
+  await page.route("**/api/v1/samples/DNA_001/small-variants?**", async route => {
+    const matches = new URL(route.request().url()).searchParams.get("q") ? [] : snvs
+    await route.fulfill({ json: { display_sections_data: { snvs: matches },
+      sample: dnaContext.sample, meta: { count: matches.length, page: 1, per_page: 200 } } })
+  })
+  await page.route("**/api/v1/samples/DNA_001/cnvs?**", route => route.fulfill({ json: {
+    cnvs: [{ _id: "cnv1", chr: "2", start: 101, end: 175, size: 75 }],
+    sample: dnaContext.sample, meta: { count: 1, page: 1, per_page: 200 },
+  } }))
+  await page.goto("/samples/DNA_001?tab=findings")
+  await expect(page).toHaveURL(/\/findings\/DNA_001$/)
+  const section = page.locator("#findings-snvs")
+  const source = section.locator("tbody tr").first()
+  const originals = source.locator("td:not([data-column-id=select]):not([data-column-id=actions])")
+  await expect(originals.first()).toBeVisible()
+  const cellValues = await originals.allTextContents()
+  for (let i = 0; i < 5; i++) {
+    await section.getByRole("button", { name: "Pin somatic SNV for comparison" }).first().click()
+  }
+  const comparison = page.getByRole("region", { name: "Pinned findings" })
+  const rows = comparison.locator("tbody tr")
+  await expect(rows).toHaveCount(5)
+  await expect(rows.first().locator("td[data-column-id]")).toHaveText(cellValues)
+  await expect(section.getByRole("button", { name: "Unpin a finding to compare another" })).toBeDisabled()
+  await section.getByRole("textbox", { name: "Search variants, genes, HGVS, flags..." }).fill("no matches")
+  await expect(section.getByText("No findings match the current filters.")).toBeVisible()
+  await expect(rows).toHaveCount(5)
+  await expect(rows.first().locator("td[data-column-id]")).toHaveText(cellValues)
+  await expect(rows.first().getByRole("link", { name: "Open pinned somatic SNV" }))
+    .toHaveAttribute("href", "/findings/DNA_001/snv/v0")
+  await rows.first().getByRole("button", { name: "Unpin somatic SNV" }).click()
+  await expect(rows).toHaveCount(4)
+  const cnv = page.locator("#findings-cnvs")
+  await page.getByRole("navigation", { name: "Jump to finding section" }).getByRole("button", { name: /CNVs/ }).click()
+  await cnv.getByRole("button", { name: "Pin CNV for comparison" }).click()
+  const pinnedCnv = comparison.getByRole("table", { name: "Pinned CNV" })
+  await expect(pinnedCnv.getByRole("columnheader", { name: "Region & Size" })).toBeVisible()
+  await expect(pinnedCnv.locator("td[data-column-id=region]")).toHaveText(await cnv.locator("td[data-column-id=region]").innerText(), { useInnerText: true })
+  await expect(comparison.getByRole("table", { name: "Pinned somatic SNV" }).locator("tbody tr")).toHaveCount(4)
 })

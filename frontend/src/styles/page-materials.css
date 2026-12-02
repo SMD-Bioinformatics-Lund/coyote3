@@ -117,3 +117,113 @@
     }
   }
 }
+
+/* Apply the application rhythm between sibling cards, leaving form and table spacing local. */
+main :is(.grid, .flex-col):not([class*="space-y-"]):has(> :is(
+  .glass-card, .glass-panel, .surface-panel, .content-section, .chart-panel,
+  .detail-hero, .detail-card, .detail-card-accent, .detail-card-info, .detail-card-success,
+  .admin-category, .static-page-section, .static-info-card, .static-metric,
+  .dashboard-panel, .dashboard-subcard, .dashboard-snapshot-card, .metric-card, .knowledgebase-block
+)) {
+  gap: var(--space-section);
+}
+main [class*="space-y-"] > :is(
+  .glass-card, .glass-panel, .surface-panel, .content-section, .chart-panel,
+  .detail-hero, .detail-card, .detail-card-accent, .detail-card-info, .detail-card-success,
+  .admin-category, .static-page-section, .static-info-card, .static-metric,
+  .dashboard-panel, .dashboard-subcard, .dashboard-snapshot-card, .metric-card, .knowledgebase-block
+):not(:last-child) {
+  margin-block-end: var(--space-section);
+}
+.cnv-profile-column {
+  background: var(--paper-inset);
+}
+@container split-workspace (min-width: 52rem) {
+  .cnv-profile-sticky {
+    position: sticky;
+    top: calc(var(--findings-jump-height, 0px) + 0.375rem);
+    max-height: calc(100dvh - var(--findings-jump-height, 0px) - 7rem);
+    overflow: auto;
+  }
+}
+.finding-jump-bar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  padding: 0.25rem;
+  background: color-mix(in srgb, var(--primary) 4%, var(--paper-raised));
+  border: 1px solid var(--content-card-border);
+  border-radius: var(--content-card-radius);
+}
+.finding-jump-link, .finding-filter-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: var(--text-sm);
+}
+.finding-jump-link {
+  border: 1px solid transparent;
+  color: var(--foreground);
+  font-weight: 500;
+}
+.finding-jump-link:hover, .finding-filter-link:hover { background: var(--surface-hover); }
+.finding-jump-link[aria-current="location"] {
+  color: var(--foreground);
+  background: var(--surface-selected);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--paper-edge));
+  font-weight: 600;
+}
+.finding-jump-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.finding-table-header > div:has(.finding-filter-link) { flex: 1; }
+.finding-table-header .finding-filter-link { order: 1; margin-inline-start: auto; }
+.pinned-findings { margin-top: 0.25rem; border-top: 1px solid var(--content-card-border); }
+.pinned-findings table { background: var(--card); }
+.finding-pin-button, .filter-collapse-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 50%;
+  color: var(--link); background: var(--badge-info-background); border: 1px solid var(--badge-info-border);
+}
+.finding-pin-button[aria-pressed="true"], .filter-collapse-button:hover, .finding-pin-button:hover:enabled {
+  background: var(--link); color: var(--card);
+}
+.finding-pin-button:disabled { opacity: 0.5; }
+.filter-collapse-button { width: 2rem; height: 2rem; }
+.finding-review-section { scroll-margin-block-start: calc(var(--findings-jump-height, 2.5rem) + 0.375rem); }
+@media (max-width: 48rem) {
+  .finding-filter-drawer {
+    position: fixed;
+    z-index: 40;
+    top: var(--app-header-height, 4rem);
+    right: 0;
+    bottom: var(--app-footer-height, 2rem);
+    max-width: 90vw;
+    max-height: none !important;
+  }
+}
+.cnv-findings { container: cnv-section / inline-size; }
+.cnv-profile-dialog {
+  margin: auto;
+  width: min(94vw, 56rem);
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--content-card-radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+.cnv-profile-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.cnv-profile-toggle { display: none; }
+@container cnv-section (min-width: 53rem) {
+  .cnv-profile-open { display: none; }
+  .cnv-profile-toggle { display: inline-flex; }
+}
+@container cnv-section (width < 53rem) {
+  .cnv-findings .resizable-split-secondary, .cnv-findings .resizable-split-handle { display: none; }
+  .cnv-findings .resizable-split-primary { flex: 1 1 100%; }
+}

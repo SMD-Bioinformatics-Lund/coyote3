@@ -143,7 +143,7 @@ function CurrentPath() {
   return <output data-testid="path">{useLocation().pathname}</output>
 }
 
-function renderDetail(path = "/samples/legacy-id/variant/variant-1") {
+function renderDetail(path = "/findings/legacy-id/snv/variant-1") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
@@ -152,7 +152,7 @@ function renderDetail(path = "/samples/legacy-id/variant/variant-1") {
       <MemoryRouter initialEntries={[{ pathname: path, state: { from: "/samples/CASE_001/snvs" } }]}>
         <CurrentPath />
         <Routes>
-          <Route path="/samples/:id/variant/:varId" element={<VariantDetail />} />
+          <Route path="/findings/:id/snv/:varId" element={<VariantDetail />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -162,7 +162,7 @@ function renderDetail(path = "/samples/legacy-id/variant/variant-1") {
 describe("VariantDetail", () => {
   it("encodes decoded route identifiers before requesting finding data", async () => {
     vi.mocked(api.get).mockImplementation(() => new Promise(() => undefined) as never)
-    renderDetail("/samples/CASE%20%231/variant/variant%3F1")
+    renderDetail("/findings/CASE%20%231/snv/variant%3F1")
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/samples/CASE%20%231/small-variants/variant%3F1"))
   })
   beforeEach(() => {
@@ -190,7 +190,7 @@ describe("VariantDetail", () => {
     })
     renderDetail()
 
-    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/samples/CASE_001/variant/variant-1"))
+    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/findings/CASE_001/snv/variant-1"))
     expect((await screen.findAllByRole("link", { name: "SRSF2" }))[0]).toBeVisible()
     expect(screen.getAllByText("p.Met89Val").length).toBeGreaterThan(0)
     expect(screen.getAllByText("SRSF2").length).toBeGreaterThan(0)
@@ -249,7 +249,7 @@ describe("VariantDetail", () => {
       return { data: detailPayload } as never
     })
     vi.mocked(api.patch).mockResolvedValue({ data: { ok: true } } as never)
-    renderDetail("/samples/CASE_001/variant/variant-1")
+    renderDetail("/findings/CASE_001/snv/variant-1")
 
     const selectButton = await screen.findByRole("button", { name: "Use transcript" })
     fireEvent.click(selectButton)
@@ -289,7 +289,7 @@ describe("VariantDetail", () => {
       }
       return { data: detailPayload } as never
     })
-    renderDetail("/samples/CASE_001/variant/variant-1")
+    renderDetail("/findings/CASE_001/snv/variant-1")
 
     fireEvent.click(await screen.findByRole("button", { name: "Fetch public OncoKB" }))
     expect(await screen.findByText("SRSF2 summary")).toBeVisible()
