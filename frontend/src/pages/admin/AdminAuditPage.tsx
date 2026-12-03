@@ -25,6 +25,9 @@ type TimeWindow = "24h" | "7d" | "30d" | "all"
 
 type AuditEvent = {
   _id?: string
+  domain_event?: string
+  audit_class?: string
+  change_set?: Record<string, unknown>
   occurred_at?: string
   expires_at?: string
   severity?: Severity
@@ -45,6 +48,9 @@ type AuditEvent = {
   }
   source?: {
     environment?: string
+    correlation_id?: string | null
+    task_name?: string | null
+    task_id?: string | null
     request_id?: string | null
     client_ip?: string | null
     method?: string | null
@@ -221,20 +227,7 @@ export function AdminAuditPage() {
       header: "Context",
       enableSorting: false,
       cell: ({ row }) => (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-primary">View details</summary>
-          <div className="mt-2 w-80 space-y-1 rounded-lg bg-muted/60 p-2 type-meta">
-            <Detail label="Request ID" value={row.original.source?.request_id} />
-            <Detail label="Request" value={row.original.source?.method && row.original.source?.path ? `${row.original.source.method} ${row.original.source.path}` : null} />
-            <Detail label="Resource name" value={row.original.resource?.name} />
-            <Detail label="Resource ID" value={row.original.resource?.id} />
-            <Detail label="Provider" value={row.original.actor?.provider} />
-            <Detail label="Expires" value={row.original.expires_at ? localDate(row.original.expires_at) : null} />
-            {row.original.metadata && Object.keys(row.original.metadata).length > 0 && (
-              <pre className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded bg-background p-2">{JSON.stringify(row.original.metadata, null, 2)}</pre>
-            )}
-          </div>
-        </details>
+        <AuditContextDetails event={row.original} />
       ),
     },
   ], [])
@@ -404,5 +397,35 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
       <span className="text-muted-foreground">{label}</span>
       <span className="break-all ">{value}</span>
     </div>
+  )
+}
+
+function AuditContextDetails({ event }: { event: AuditEvent }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="text-xs" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-primary">View details</summary>
+      {open && <div className="mt-2 w-80 space-y-1 rounded-lg bg-muted/60 p-2 type-meta">
+        <Detail label="Audit class" value={event.audit_class} />
+        <Detail label="Decision" value={event.domain_event} />
+        <Detail label="Task" value={event.source?.task_name} />
+        <Detail label="Task ID" value={event.source?.task_id} />
+        <Detail label="Correlation" value={event.source?.correlation_id} />
+        <Detail label="Request ID" value={event.source?.request_id} />
+        <Detail label="Request" value={event.source?.method && event.source?.path ? `${event.source.method} ${event.source.path}` : null} />
+        <Detail label="Resource name" value={event.resource?.name} />
+        <Detail label="Resource ID" value={event.resource?.id} />
+        <Detail label="Provider" value={event.actor?.provider} />
+        <Detail label="Expires" value={event.expires_at ? localDate(event.expires_at) : null} />
+        {event.change_set && (
+          <details><summary className="cursor-pointer">Document changes</summary>
+            <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all">{JSON.stringify(event.change_set, null, 2)}</pre>
+          </details>
+        )}
+        {event.metadata && Object.keys(event.metadata).length > 0 && (
+          <pre className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded bg-background p-2">{JSON.stringify(event.metadata, null, 2)}</pre>
+        )}
+      </div>}
+    </details>
   )
 }

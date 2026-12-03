@@ -125,13 +125,11 @@ MongoDB transaction as their data changes:
   editing leases, finding reviews/comments, notifications and application settings.
 - Reference-cache writes and reference publication, bootstrap and RBAC installation.
 
-Repositories without a more specific business receipt use `database.*` events in
-the `database_mutation` category. These retain counts, field names and up to 50
-matching document IDs, with a truncation indicator for larger or bulk operations.
-Counts distinguish matched records from modified records. Document values and query
-values are excluded; session and credential keys are also excluded. Existing
-business receipts retain their domain-specific meaning. Ordinary query reads do
-not create mutation receipts; existing security and access events remain in place.
+Repositories without a business receipt use the `database_mutation` category.
+Schema 2 keeps the original database operation and adds a policy-projected change
+manifest. Known decisions also carry a `domain_event`. Inspect **View details →
+Document changes** in the audit browser. The resource policy, disclosure rules and
+historical compatibility are described in [Configuration identity and audit](../architecture/configuration-identity-and-audit.md#mutation-evidence).
 
 Every endpoint that accepts writes, including the identity and knowledgebase
 endpoints, must support MongoDB transactions. There is no standalone-server fallback.
@@ -207,6 +205,70 @@ HTTP diagnostics, notification delivery and other events emitted outside these
 transactions use the operational recorder described below. New business write paths
 must explicitly stage their audit receipt before commit; middleware alone is not
 a substitute for transactional auditing.
+
+### Investigating maintenance receipts
+
+Use a read-only account. In `mongosh`, select the configured identity database for
+the first queries. Replace the environment and time window. The examples return
+counts and timestamps and omit document contents. Clearing the time bounds gives
+lifetime totals and can require a collection scan. Run that wider investigation
+during a suitable read window.
+
+```javascript
+const environment = "development"
+const start = ISODate("2026-12-01T00:00:00Z")
+const end = ISODate("2026-12-02T00:00:00Z")
+const scope = {
+  "source.environment": environment,
+  occurred_at: { $gte: start, $lt: end },
+  category: "database_mutation"
+}
+const checkpoint = { ...scope, "resource.type": "notification_activity_progress" }
+db.audit_events.countDocuments(checkpoint)
+db.audit_events.aggregate([
+  { $match: { ...scope, "actor.username": "celery-maintenance" } },
+  { $group: { _id: "$resource.type", events: { $sum: 1 } } },
+  { $sort: { events: -1 } }
+])
+db.audit_events.aggregate([
+  { $match: checkpoint },
+  { $group: {
+      _id: { hour: { $dateTrunc: { date: "$occurred_at", unit: "hour", timezone: "UTC" } },
+             actor: "$actor.username", retention: "$retention_class" },
+      events: { $sum: 1 }, first: { $min: "$occurred_at" }, last: { $max: "$occurred_at" }
+  } },
+  { $sort: { "_id.hour": 1 } }
+])
+```
+
+Select each configured application, identity and knowledgebase database in turn
+for the queue query. Each owning database can reside on a separate server.
+
+```javascript
+db.audit_outbox.aggregate([
+  { $match: { "event.source.environment": environment } },
+  { $group: {
+      _id: { destination: "$route", resource: "$event.resource.type",
+             category: "$event.category" },
+      pending: { $sum: 1 }, oldest: { $min: "$event.occurred_at" }
+  } },
+  { $sort: { pending: -1 } }
+])
+```
+
+Compare periods of stable source activity with the checkpoint series. The
+scheduled worker polls every 30 seconds. Distinct checkpoint event IDs at that
+cadence are consistent with cyclic scanning. Duplicate deliveries of one ID
+produce one retained event. A cadence alone cannot establish that an event was
+consumed as input. The reader excludes `database_mutation` in both its polling
+predicate and its change stream. After upgrading all workers and draining existing
+queues, new cursor insertions and advancements should contribute zero receipts.
+An older receipt can arrive later. Use its occurrence time for attribution.
+
+Existing immutable records and pending deliveries keep their original contents
+and chain positions. Historical counts can be filtered in analytics. Physical
+remediation would require a separately approved retention or archive procedure
+with chain verification and an independent checkpoint.
 
 ## Operational audit delivery during outages
 
@@ -485,13 +547,13 @@ is not included in command arguments or persistent service settings. The upgrade
 must succeed before normal state validation proceeds. Already-hardened deployments
 can continue using the original installer command without the additional option.
 
-Installation checks warn and continue when a MongoDB connection is unauthenticated
-or its authorization probe shows that audit protection is not enforced. This permits
-operation without database authentication; application login and role permissions
-remain enforced. These deployments do not provide database-level protection against
-audit mutation. Authenticated runtime grants that explicitly permit audit mutation
-or role administration still fail validation. Adding a custom role while retaining
-broad `readWrite` access does not remove the broad grant.
+Production installation and startup checks require authenticated identity storage with
+enforced append-only grants. A successful authorization probe for updating retained
+history, an anonymous identity connection, or destructive runtime privileges fail the
+production gate. Other profiles warn about anonymous or unenforced storage and reject
+destructive authenticated grants. A deployment running without MongoDB authorization
+cannot guarantee storage immutability. Combining the restricted role with broad
+`readWrite` access retains the broad grant.
 An empty `IDENTITY_MONGO_URI` inherits `COYOTE4_MONGO_URI`; an explicitly anonymous
 identity URI does not inherit credentials from the shared URI. To enable database-level
 protection, configure an authenticated runtime connection and provision MongoDB
@@ -500,7 +562,7 @@ existing MongoDB user authenticates; it does not create that user or enable serv
 authorization. The identity maintenance option upgrades existing role assignments;
 it does not create runtime credentials or enable MongoDB authentication.
 The check also explains an impossible update in query-planner mode and expects
-an authorization denial; a successful probe produces a warning. Explain does not modify documents; this detects a server
+an authorization denial. A successful probe blocks production deployments. Explain does not modify documents; this detects a server
 that accepts credentials while authorization enforcement is disabled.
 External MongoDB deployments must provision the corresponding role and indexes;
 the normal installer cannot grant itself database administration privileges.
