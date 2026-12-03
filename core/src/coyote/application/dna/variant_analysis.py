@@ -63,6 +63,7 @@ class DnaService:
             query=query,
             sample=sample,
             paginate=False,
+            include_alignments=False,
         )
 
     @classmethod
@@ -334,6 +335,7 @@ class DnaService:
         query: AnalysisQuery,
         sample: dict,
         paginate: bool = True,
+        include_alignments: bool = True,
     ) -> dict[str, Any]:
         """Return the small-variant list payload for a sample."""
         return payloads.list_variants_payload(
@@ -352,6 +354,7 @@ class DnaService:
             ),
             assay_config_getter=self.configuration_resolver,
             paginate=paginate,
+            include_alignments=include_alignments,
         )
 
     def plot_context_payload(self, *, sample: dict) -> dict[str, Any]:
@@ -389,6 +392,7 @@ class DnaService:
         var_id: str,
         assay_access: list[dict] | None = None,
         include_evidence: bool = True,
+        include_alignments: bool = True,
     ) -> dict[str, Any]:
         """Build single-variant context payload for DNA routes.
 
@@ -407,6 +411,7 @@ class DnaService:
             var_id=var_id,
             assay_access=assay_access,
             include_evidence=include_evidence,
+            include_alignments=include_alignments,
             add_alt_class_fn=partial(
                 add_alt_class, annotation_repository=self.annotation_repository
             ),

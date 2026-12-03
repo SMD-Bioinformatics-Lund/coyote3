@@ -4621,6 +4621,16 @@ Sample.effective_genes(self, *, target: 'str | None' = None) -> 'dict[str, Any]'
 Read the established target-aware gene scope from the applied configuration and overrides.
 ```
 
+#### `Sample.export_coverage`
+
+```python
+Sample.export_coverage(self, selection: 'CoverageExportSelection') -> 'CsvExport'
+```
+
+```text
+Export current scoped coverage measurements for the selected table rows in order.
+```
+
 #### `Sample.field`
 
 ```python

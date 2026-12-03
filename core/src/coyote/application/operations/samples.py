@@ -16,6 +16,7 @@ from coyote.application.operations.clinical import (
     _sample,
 )
 from coyote.application.operations.models import (
+    CsvExport,
     FileArtifact,
     SampleMutation,
     SampleRecord,
@@ -27,6 +28,7 @@ from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.domain.common.errors import api_error
 
 if TYPE_CHECKING:
+    from coyote.contracts.coverage import CoverageExportSelection
     from coyote.contracts.dna import BiomarkerAssessmentRequest
     from coyote.contracts.resource_fields import SampleField
     from coyote.contracts.resource_metadata import SampleMetadata
@@ -358,7 +360,9 @@ class Sample:
                 },
             }
 
-        return self._runtime.execute("sample.bam_files", ("sample:view",), read, sample_id=self.id)
+        return self._runtime.execute(
+            "sample.bam_files", ("sample:view", "igv:view"), read, sample_id=self.id
+        )
 
     def apply_genelists(
         self, payload: dict[str, Any], *, target: str | None = None
@@ -616,6 +620,21 @@ class Sample:
             return self._services.artifacts().plot(str(profile["path"]), filename)
 
         return self._runtime.execute("sample.plot", ("sample:view",), read, sample_id=self.id)
+
+    def export_coverage(self, selection: CoverageExportSelection) -> CsvExport:
+        """Export current scoped coverage measurements for the selected table rows in order."""
+        return self._runtime.execute(
+            "sample.export_coverage",
+            ("sample:view", "coverage.low:download"),
+            lambda actor, record: CsvExport(
+                filename=f"coverage_{self.id}.csv",
+                content=self._services.coverage().export_csv(
+                    sample=_sample(record), selection=selection
+                ),
+                row_count=len(selection.rows),
+            ),
+            sample_id=self.id,
+        )
 
     def coverage(self, *, cutoff: int = 500, gene_list_id: str | None = None) -> dict[str, Any]:
         """Read legacy v2 intervals or D4 coverage in the captured assay scope.

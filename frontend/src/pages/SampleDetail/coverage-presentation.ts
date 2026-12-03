@@ -13,6 +13,7 @@ export function flattenCoverageTable(covTable: any) {
       gene,
       region,
       ...row,
+      exportKey: [gene, region],
     })),
   )
 }

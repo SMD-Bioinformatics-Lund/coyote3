@@ -185,3 +185,16 @@ def test_asp_igv_allows_empty_optional_subfolder_and_bed():
         "bam_subfolder": "",
         "design_bed": "",
     }
+
+
+def test_withheld_alignment_tracks_skip_lookup_and_omit_configured_paths():
+    lookup = Mock()
+    tracks = alignment_files_payload(
+        {"case": {"bam": "case.bam", "bai": "case.bai"}},
+        {"case": "C"},
+        lookup,
+        asp={"igv": {"base_folder": "panel", "design_bed": "design.bed"}},
+        include_alignments=False,
+    )
+    assert tracks == {"bam_id": {}, "bai_id": {}, "design_bed_paths": []}
+    lookup.assert_not_called()

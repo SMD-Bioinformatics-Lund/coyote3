@@ -154,12 +154,48 @@ to the account endpoint's permission. Omitting scope fields preserves existing s
 
 The complete shipped inventory is listed in the [system permission catalog](permission-catalog.md).
 
+## Grant one additional action
+
+Assign a small center-owned role alongside the account's existing role. Coyote
+combines grants from all active assigned roles. There is no per-user grant or
+deny list. Removing a role removes an action only if no remaining role grants it.
+
+For example, an external reviewer already reads RNA findings and now needs the
+fusion CSV download:
+
+1. In **Administration → Roles**, create a role named `fusion_exporter` and select
+   only `fusion:download`. Reuse it for other reviewers with the same duty.
+2. In **Administration → Users**, edit the account, keep its existing `external`
+   role and add `fusion_exporter`. Creating a role requires `role:create`.
+   Changing an existing account's roles requires both `user:edit` and `user:role:edit`.
+3. Verify that the reviewer can view and export an RNA sample in an assigned
+   assay/environment pair. An unassigned pair must remain inaccessible.
+4. To end the assignment, remove `fusion_exporter` from that account. The
+   original viewing role continues to apply.
+
+RNA fusion CSV export requires both `sample:view` and `fusion:download`.
+Deployments upgrading from the earlier view-only export check should review
+accounts that need this action. The existing grant can be assigned through a
+role without installing a new permission.
+
+Clinical grants share the account's assay/environment scope. A supplemental role
+cannot grant export for just one of several pairs where that user can read
+samples. A requirement for different actions per pair needs a change to the
+authorization model. To give someone fewer actions than a bundled role provides,
+assign a smaller replacement role and remove the broader assignment.
+
 ## Administrative responsibilities
 
-Routes enforce permissions and assay/environment scope, not a list of administrator
-role names. Roles bundle these permissions for assignment. The centralized
-superuser check is an explicit privileged exception; installed-record protection
-still applies after authorization.
+The [system role table](system-role-catalog.md) describes the duties and exact
+grants of every bundled role. It represents the shipped catalog. Existing
+installations may also have center-owned roles or additional stored grants.
+Review the active role definitions when investigating an individual account.
+Catalog sync adds missing grants to existing roles and preserves their stored
+descriptions, so older installations can still display earlier wording.
+
+Most routes enforce action permissions. Deployment-data installation and Atlas
+reference installation also restrict the caller to the `admin`, `sys_admin` or
+`superuser` role. Installed-record protections still apply after authorization.
 
 The bundled roles separate clinical governance from account and system operations:
 
@@ -191,13 +227,27 @@ constraint. Assign clinical roles separately when an operator also performs clin
 Permission granularity is not uniform: for example, `snv:manage` covers transcript,
 flag, blacklist, and bulk-tier operations. Splitting these grants requires updating
 routes, UI actions, role seeds, and existing memberships together. Creating a new
-permission document alone does not change authorization. Also review role grants
-rather than trusting labels: the bundled `viewer` includes comment operations and
-is not a strict read-only profile.
+permission document alone does not change authorization.
+
+For read-only clinical collaboration, consider `external`. The shipped `viewer`
+can add and moderate comments. The `tester` role can edit clinical configuration
+and issue reports, so explicitly limit its assigned environments. The `tester`,
+`developer` and `manager` roles already include the role- and scope-assignment
+grants. Combining any of them with account creation or editing also enables
+those assignment operations. Only a superuser may grant the superuser role.
 
 ## Enforcement path
 
-Protected FastAPI routes declare an exact permission through `require_access`:
+| Route or workflow | Access decision |
+| --- | --- |
+| Samples home, navigation counts and finding views | Require `sample:view` and filter clinical records by the account’s assay/environment pairs and group scope. A permitted request can legitimately return two empty queues. Check assignments and the selected profile before adding permissions. |
+| Findings CSV exports | Require the matching `snv:download`, `cnv:download`, `translocation:download` or `fusion:download` grant and sample scope. Fusion export also requires sample viewing. |
+| Personal tokens, profiles and notification inboxes | Authenticate the current account and apply token-owner, self-service or recipient checks. |
+| Generic resource reads and edit sessions | Authenticate first. The requested resource and operation determine the additional read or edit grants. |
+| Ingestion and job status | Use ingestion or job-access authentication with the applicable credential audience, job visibility and scope checks. |
+| Public catalog, health and login entry points | Deliberately expose the published read or session operation. Internal reference metadata and monitoring require internal credentials. |
+
+A route with a fixed action permission declares it through `require_access`:
 
 ```python
 @router.post("/api/v1/coverage/blacklist/entries")
@@ -220,6 +270,15 @@ Authorization follows this order:
 The `superuser` role bypasses ordinary permission and resource-scope checks. Authentication, input validation, and audit recording still apply.
 
 Frontend checks improve navigation and prevent unavailable controls from being presented, but they are not a security boundary. A caller cannot gain access by constructing a request manually because the API repeats the authorization check.
+
+### Catalog entries and current controls
+
+| Catalog entry | What the application currently enforces |
+| --- | --- |
+| `coverage.low:download` | Reading coverage requires `sample:view`. Exporting either the D4 low-region table or legacy intervals rechecks `coverage.low:download`, sample viewing and current assay/environment access on the server before generating a CSV from current stored measurements in the displayed order. |
+| `igv:view` | Finding views show IGV links only with this grant. The API withholds resolved alignment tracks from other readers. The sample BAM lookup requires both sample viewing and IGV access. The file service controls direct access to the underlying files. |
+| `variant.filter:apply` | Saving sample filters requires `sample:edit:own` and the sample edit lease. Granting filter application alone does not grant saved-filter editing. |
+| `snv:download`, `cnv:download`, `translocation:download` | Each findings table shows its export button only with the matching download grant. The server verifies that grant and the sample scope on the export request. |
 
 ## UI route audit
 
@@ -247,7 +306,11 @@ The registry documents and tests the frontend contract. It does not grant access
 the permission and role seed catalogs, verifies every role against every active permission, and
 executes every registered `require_access` dependency for every bundled role. Adding a protected
 endpoint, permission, or bundled role automatically expands that matrix; do not replace it with a
-manually curated list of high-risk endpoints.
+manually curated list of high-risk endpoints. The route-boundary check also reviews
+exceptions for public, session-only and internal operations. A matrix that compares
+a route with its declared permission cannot detect a route declaring the wrong
+valid permission. Test sensitive workflows separately with a user who can read
+the resource and lacks the action grant.
 
 A permission inserted only into MongoDB has no effect until application code requires that identifier. Conversely, code must not require an identifier that is absent from the shipped catalog.
 

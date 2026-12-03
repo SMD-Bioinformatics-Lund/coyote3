@@ -258,6 +258,20 @@ deployment does not upgrade Redis, and rebuilding Python packages alone cannot f
 an unsupported broker. Zero counters during failed inspection do not prove that no
 workers or queued tasks exist.
 
+## Both sample tables are empty
+
+The Samples page requires `sample:view`. If it shows **No sample access assigned**,
+open **Administration → Users**, edit the account, and check **Assay and environment
+access**. Select the permitted environment for each assay. If the account is
+restricted to biological groups, verify that the active assay belongs to a
+selected group. Accounts carrying only the legacy assay and environment lists
+need explicit assignments.
+
+If both tables show **No samples found**, clear search, date and assay filters and
+select **All profiles**. The tables list ready samples within the account’s
+assigned scope. A sample’s saved environment determines its profile, including
+on a staging deployment.
+
 ## Dashboard Metrics Do Not Refresh
 
 **Signature:**

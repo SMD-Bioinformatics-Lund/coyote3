@@ -20,14 +20,16 @@ function saveCsv(payload: any, fallbackFilename: string) {
 export function ServerCsvButton({
   endpoint,
   fallbackFilename,
+  postBody,
   label = "Export to CSV",
 }: {
   endpoint: string
   fallbackFilename: string
+  postBody?: () => Record<string, unknown>
   label?: string
 }) {
   const exportCsv = useMutation({
-    mutationFn: () => api.get(endpoint).then((res) => res.data),
+    mutationFn: () => (postBody ? api.post(endpoint, postBody()) : api.get(endpoint)).then((res) => res.data),
     onSuccess: (payload) => {
       saveCsv(payload, fallbackFilename)
       notifySuccess("CSV exported", `${payload?.filename || fallbackFilename} was downloaded.`, "Export")

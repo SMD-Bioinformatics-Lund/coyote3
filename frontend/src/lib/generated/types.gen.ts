@@ -4087,6 +4087,29 @@ export type CoverageBlacklistUpdateRequest = {
 };
 
 /**
+ * CoverageExportSelection
+ *
+ * Visible rows in table order. Use (gene, region) for D4 or (null, interval ID) for v2.
+ */
+export type CoverageExportSelection = {
+    /**
+     * Cov Cutoff
+     */
+    cov_cutoff?: number;
+    /**
+     * Gene List Id
+     */
+    gene_list_id?: string | null;
+    /**
+     * Rows
+     */
+    rows: Array<[
+        string | null,
+        string
+    ]>;
+};
+
+/**
  * CoverageFiltersDoc
  *
  * Read-depth thresholds for coverage warnings and errors.
@@ -6396,6 +6419,12 @@ export type HomeSamplesPayload = {
      * Has Next Live
      */
     has_next_live?: boolean;
+    /**
+     * Has Sample Assignments
+     *
+     * Whether the actor has any assay/environment access before list filters.
+     */
+    has_sample_assignments?: boolean | null;
     /**
      * Live Page
      */
@@ -24346,6 +24375,62 @@ export type Responses_coverageSampleReadApiV1SamplesSampleIdCoverageGet = {
 };
 
 export type Response_coverageSampleReadApiV1SamplesSampleIdCoverageGet = Responses_coverageSampleReadApiV1SamplesSampleIdCoverageGet[keyof Responses_coverageSampleReadApiV1SamplesSampleIdCoverageGet];
+
+export type Request_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost = {
+    body: CoverageExportSelection;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/coverage/exports/context';
+};
+
+export type ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostError = ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostErrors[keyof ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostErrors];
+
+export type Responses_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost = {
+    /**
+     * Successful Response
+     */
+    200: DnaCsvExportContextPayload;
+};
+
+export type Response_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost = Responses_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost[keyof Responses_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost];
 
 export type Request_sampleEditContextReadApiV1SamplesSampleIdEditContextGet = {
     body?: never;

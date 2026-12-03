@@ -103,6 +103,11 @@ class Findings:
         self._sample_id = sample_id
         self._kind = kind
 
+    def _can_open_igv(self, actor: Any) -> bool:
+        return actor.is_superuser or self._runtime.policy_factory(actor).permission_allowed(
+            actor, "igv:view"
+        )
+
     def _read_view(
         self,
         sample: dict[str, Any],
@@ -110,12 +115,16 @@ class Findings:
         *,
         paginate: bool,
         include_report_context: bool,
+        include_alignments: bool = False,
     ) -> dict[str, Any]:
         """Invoke the canonical clinical selection and enrichment implementation for this family."""
         if self._kind == "small_variant":
             return dict(
                 self._services.dna().list_variants_payload(
-                    query=query, sample=sample, paginate=paginate
+                    query=query,
+                    sample=sample,
+                    paginate=paginate,
+                    include_alignments=include_alignments,
                 )
             )
         if self._kind == "cnv":
@@ -172,6 +181,7 @@ class Findings:
                 query or AnalysisQuery(),
                 paginate=paginate,
                 include_report_context=include_report_context,
+                include_alignments=self._kind == "small_variant" and self._can_open_igv(actor),
             ),
             sample_id=self._sample_id,
         )
@@ -193,19 +203,27 @@ class Findings:
             if self._kind == "small_variant":
                 return dict(
                     self._services.dna().variant_context_payload(
-                        sample=sample, var_id=resource_id, assay_access=grants_for(actor)
+                        sample=sample,
+                        var_id=resource_id,
+                        assay_access=grants_for(actor),
+                        include_alignments=self._can_open_igv(actor),
                     )
                 )
             if self._kind == "cnv":
                 return dict(
                     self._services.structural().show_cnv_payload(
-                        sample=sample, cnv_id=resource_id, include_cosmic=include_cosmic
+                        sample=sample,
+                        cnv_id=resource_id,
+                        include_cosmic=include_cosmic,
+                        include_alignments=self._can_open_igv(actor),
                     )
                 )
             if self._kind == "translocation":
                 return dict(
                     self._services.structural().show_translocation_payload(
-                        sample=sample, transloc_id=resource_id
+                        sample=sample,
+                        transloc_id=resource_id,
+                        include_alignments=self._can_open_igv(actor),
                     )
                 )
             return dict(
@@ -386,14 +404,14 @@ class Findings:
                 row_count=len(rows),
             )
 
-        permission = {
-            "small_variant": "snv:download",
-            "cnv": "cnv:download",
-            "translocation": "translocation:download",
-            "fusion": "sample:view",
+        permissions = {
+            "small_variant": ("snv:download",),
+            "cnv": ("cnv:download",),
+            "translocation": ("translocation:download",),
+            "fusion": ("sample:view", "fusion:download"),
         }[self._kind]
         return self._runtime.execute(
-            f"{self._kind}.export_csv", (permission,), read, sample_id=self._sample_id
+            f"{self._kind}.export_csv", permissions, read, sample_id=self._sample_id
         )
 
     def select_translocation_transcript(
@@ -559,6 +577,7 @@ class SmallVariants(Findings):
                 sample=_sample(record),
                 var_id=resource_id,
                 include_evidence=False,
+                include_alignments=self._can_open_igv(actor),
             ),
             sample_id=self._sample_id,
         )
@@ -599,7 +618,10 @@ class SmallVariants(Findings):
             ("sample:view",),
             lambda actor, record: deepcopy(
                 self._services.dna().list_variants_payload(
-                    sample=_sample(record), query=query or AnalysisQuery(), paginate=False
+                    sample=_sample(record),
+                    query=query or AnalysisQuery(),
+                    paginate=False,
+                    include_alignments=False,
                 )["meta"]["tiered"]
             ),
             sample_id=self._sample_id,

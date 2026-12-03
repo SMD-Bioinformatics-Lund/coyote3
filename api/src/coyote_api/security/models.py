@@ -149,23 +149,32 @@ class UserModel(BaseModel):
         role_docs = [dict(item) for item in (role_docs or []) if isinstance(item, dict)]
         asp_docs = asp_docs or []
         user_doc = dict(user_doc)
+        grants = [
+            AssayAccessGrant.model_validate(row).model_dump()
+            for row in user_doc.get("assay_access") or []
+        ]
         groups = set(user_doc.get("asp_groups") or [])
         if groups and "*" not in groups:
-            allowed = {asp["asp_id"] for asp in asp_docs if asp.get("asp_group") in groups}
-            user_doc["assay_access"] = [
-                row for row in user_doc.get("assay_access") or [] if row["asp_id"] in allowed
-            ]
-        user_doc["asp_ids"], user_doc["environments"] = scope_projection(
-            user_doc.get("assay_access") or []
-        )
+            group_ids = {group.strip().lower() for group in groups if group.strip()}
+            allowed = {
+                asp["asp_id"].strip().lower()
+                for asp in asp_docs
+                if asp.get("asp_id")
+                and str(asp.get("asp_group") or "").strip().lower() in group_ids
+            }
+            grants = [row for row in grants if row["asp_id"] in allowed]
+        user_doc["assay_access"] = grants
+        user_doc["asp_ids"], user_doc["environments"] = scope_projection(grants)
         if "superuser" in (user_doc.get("roles") or []):
-            user_doc["asp_ids"] = [asp["asp_id"] for asp in asp_docs if asp.get("asp_id")]
+            user_doc["asp_ids"] = [
+                asp["asp_id"].strip().lower() for asp in asp_docs if asp.get("asp_id")
+            ]
 
         asp_map: dict[str, dict[str, dict[str, list[Any]]]] = {}
         for asp in asp_docs:
             asp_category = asp.get("asp_category", "NA")
             asp_group = asp.get("asp_group", "unassigned")
-            asp_name = asp.get("asp_id")
+            asp_name = str(asp.get("asp_id") or "").strip().lower()
 
             if asp_name not in user_doc.get("asp_ids", []):
                 continue

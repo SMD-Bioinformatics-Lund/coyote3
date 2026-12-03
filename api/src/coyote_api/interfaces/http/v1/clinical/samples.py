@@ -190,7 +190,7 @@ def sample_effective_genes_read(
 @router.get("/api/v1/samples/{sample_name}/bam-files", response_model=SampleBamFilesPayload)
 def sample_bam_files_read(
     sample_name: str,
-    user: ApiUser = Depends(require_access(permission="sample:view")),
+    user: ApiUser = Depends(require_access(permission="igv:view")),
     service: Sample = Depends(get_named_sample),
 ):
     """Return BAM-service file paths for the case/control IDs of a named sample."""

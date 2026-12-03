@@ -4,6 +4,7 @@
 import { useEffect } from "react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
+import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { api } from "@/lib/api"
 import { VariantActionButtons } from "@/components/detail/VariantActionButtons"
 import { ClassificationsCard } from "@/components/detail/FindingDetailCards"
@@ -59,6 +60,7 @@ function structuralEvidenceMetrics(cnv: any) {
 }
 
 export function CNVDetail() {
+  const access = useCurrentUserAccess()
   const { id, varId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -178,7 +180,7 @@ export function CNVDetail() {
             <div className="finding-support-row">
               <ExternalLinksCard
                 links={[
-                  ...igvAlignmentLinks(data.bam_id, region, data.design_bed_paths),
+                  ...(hasPermission(access.data, "igv:view") ? igvAlignmentLinks(data.bam_id, region, data.design_bed_paths) : []),
                   primaryGenes[0]
                     ? { label: `cBioPortal ${primaryGenes[0]}`, value: primaryGenes[0], href: cbioportalOncoprintUrl(primaryGenes[0]) }
                     : null,

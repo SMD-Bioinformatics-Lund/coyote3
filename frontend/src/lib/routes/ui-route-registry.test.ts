@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { describe, expect, it } from "vitest"
+import { createAppRouter } from "@/App"
 import {
   routeEmptyState,
   routeErrorState,
@@ -31,6 +32,22 @@ describe("UI route registry", () => {
     const paths = uiRouteRegistry.map((route) => route.path)
     expect(new Set(paths).size).toBe(paths.length)
     expect(uiRouteRegistry.every((route) => route.page && route.area)).toBe(true)
+  })
+
+  it("covers every registered application path, including finding redirects", () => {
+    const router = createAppRouter()
+    try {
+      const routes = [...router.routes]
+      const paths = new Set<string>()
+      while (routes.length) {
+        const route = routes.pop()!
+        if (route.path) paths.add(route.path)
+        if (route.children) routes.push(...route.children)
+      }
+      expect(new Set(uiRouteRegistry.map(route => route.path))).toEqual(paths)
+    } finally {
+      router.dispose()
+    }
   })
 
   it("documents all major application areas and the fallback route", () => {

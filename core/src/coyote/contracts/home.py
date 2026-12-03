@@ -16,6 +16,10 @@ from coyote.config.constants import DEFAULT_ENVIRONMENT
 class HomeSamplesPayload(BaseModel):
     """Represent the home samples payload."""
 
+    has_sample_assignments: bool | None = Field(
+        default=None,
+        description="Whether the actor has any assay/environment access before list filters.",
+    )
     live_samples: list[dict[str, Any]]
     done_samples: list[dict[str, Any]]
     live_total: int = Field(default=0, ge=0)

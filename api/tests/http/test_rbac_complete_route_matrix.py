@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from coyote.config.governance_catalog import load_governance_catalog
+from coyote.contracts.schemas.assay_access import AssayAccessGrant
 from coyote_api.app.main import app
 from coyote_api.security import access
 from coyote_api.security.access import ApiUser
@@ -57,11 +58,12 @@ def _require_access_dependencies(
     """Return the exact ``require_access`` dependencies installed on one route."""
     dependencies = list(route.dependant.dependencies)
     found: list[tuple[Callable[..., Any], str | None]] = []
+    guard_code = access.require_access().__code__
     while dependencies:
         dependency = dependencies.pop()
         dependencies.extend(dependency.dependencies)
         call = dependency.call
-        if getattr(call, "__name__", "") != "dep":
+        if getattr(call, "__code__", None) is not guard_code:
             continue
         permission = inspect.getclosurevars(call).nonlocals.get("permission")
         if permission is None or isinstance(permission, str):
@@ -117,6 +119,35 @@ def test_every_role_permission_decision_matches_the_seed_catalog() -> None:
             assert policy.permission_allowed(user, permission_id) is (permission_id in granted), (
                 f"Role '{role_id}' has an unexpected decision for '{permission_id}'"
             )
+
+
+def test_supplemental_export_role_preserves_sample_scope_and_can_be_revoked() -> None:
+    permissions, roles = _catalog()
+    user = _user(roles["external"])
+    user.assay_access = [AssayAccessGrant(asp_id="rna", environments=["validation"])]
+    roles["fusion_exporter"] = {"role_id": "fusion_exporter", "permissions": ["fusion:download"]}
+    assigned = {"asp_id": "rna", "environment": "validation"}
+    outside = {"asp_id": "rna", "environment": "production"}
+
+    def current_policy():
+        return build_access_policy(
+            user=user,
+            roles_repository=SimpleNamespace(get_all_roles=lambda: list(roles.values())),
+            permissions_repository=SimpleNamespace(
+                get_all_permissions=lambda **_: list(permissions.values())
+            ),
+        )
+
+    user.roles.append("fusion_exporter")
+    policy = current_policy()
+    assert policy.permission_allowed(user, "sample:view", assigned)
+    assert policy.permission_allowed(user, "fusion:download", assigned)
+    assert not policy.permission_allowed(user, "fusion:manage", assigned)
+    assert not policy.permission_allowed(user, "fusion:download", outside)
+    user.roles.remove("fusion_exporter")
+    policy = current_policy()
+    assert policy.permission_allowed(user, "sample:view", assigned)
+    assert not policy.permission_allowed(user, "fusion:download", assigned)
 
 
 def test_every_require_access_endpoint_enforces_the_complete_role_matrix(

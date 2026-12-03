@@ -749,14 +749,14 @@ export function clinpgxEvidenceColumns(kind: "annotation" | "object") {
   ]
 }
 
-export function externalVariantLinks(variant: any, csq: any, data: any) {
+export function externalVariantLinks(variant: any, csq: any, data: any, canOpenIgv: boolean) {
   const gene = csq?.SYMBOL
   const hgvsp = csq?.HGVSp
   const clinvar = variant?.INFO?.CLNACC
   const position = variant?.CHROM && variant?.POS ? `${variant.CHROM}:${variant.POS}` : ""
 
   return [
-    ...igvAlignmentLinks(data?.bam_id, position, data?.design_bed_paths),
+    ...(canOpenIgv ? igvAlignmentLinks(data?.bam_id, position, data?.design_bed_paths) : []),
     clinvar ? { label: `ClinVar ${clinvar}`, value: clinvar, href: clinvarSearchUrl(clinvar) } : null,
     gene ? { label: `cBioPortal ${gene}`, value: gene, href: cbioportalOncoprintUrl(gene) } : null,
     gene ? { label: `OncoKB ${gene}`, value: gene, href: oncokbGeneUrl(gene) } : null,

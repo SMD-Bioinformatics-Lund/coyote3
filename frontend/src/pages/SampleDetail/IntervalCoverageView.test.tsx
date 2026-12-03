@@ -6,8 +6,9 @@ import userEvent from "@testing-library/user-event"
 import { expect, it, vi } from "vitest"
 import { IntervalCoverageView } from "./IntervalCoverageView"
 
-const download = vi.hoisted(() => vi.fn())
-vi.mock("@/lib/browser-download", () => ({ downloadText: download }))
+const requestRows = vi.fn()
+const exportButton = (keys: () => [string | null, string][]) =>
+  <button onClick={() => requestRows(keys())}>Export to CSV</button>
 
 const intervals = [
   { id: "zero", chr: "7", start: 0, end: 9, avg_cov: 0, amplicon: "ZERO" },
@@ -16,7 +17,8 @@ const intervals = [
 ]
 
 it("shows stored intervals with inclusive lengths and distinct zero and missing depth", () => {
-  render(<IntervalCoverageView intervals={intervals} cutoff={500} sampleId="SYNTHETIC" />)
+  render(<IntervalCoverageView canExport={false} exportButton={exportButton} intervals={intervals} cutoff={500} sampleId="SYNTHETIC" />)
+  expect(screen.queryByRole("button", { name: /Export to CSV/i })).not.toBeInTheDocument()
   const zero = screen.getByRole("row", { name: /ZERO/ })
   expect(within(zero).getByText("7:0-9")).toBeVisible()
   expect(within(zero).getByText("10")).toBeVisible()
@@ -29,20 +31,16 @@ it("shows stored intervals with inclusive lengths and distinct zero and missing 
 
 it("searches and exports the visible legacy intervals without changing depth values", async () => {
   const user = userEvent.setup()
-  render(<IntervalCoverageView intervals={intervals} cutoff={500} sampleId="SYNTHETIC" />)
+  render(<IntervalCoverageView canExport exportButton={exportButton} intervals={intervals} cutoff={500} sampleId="SYNTHETIC" />)
   await user.type(screen.getByRole("textbox", { name: "Search all columns..." }), "ZERO")
   expect(screen.getByRole("row", { name: /ZERO/ })).toBeVisible()
   expect(screen.queryByRole("row", { name: /DEEP/ })).not.toBeInTheDocument()
   await user.click(screen.getByRole("button", { name: /Export to CSV/i }))
-  expect(download).toHaveBeenCalled()
-  const content = download.mock.calls.at(-1)?.find(value => typeof value === "string" && value.includes("ZERO"))
-  expect(content).toContain("7:0-9")
-  expect(content).toContain('"7:0-9","10","0","ZERO"')
-  expect(content).not.toContain("UNKNOWN")
+  expect(requestRows).toHaveBeenCalledWith([[null, "zero"]])
 })
 
 it("reports absent legacy measurements without implying zero coverage", () => {
-  render(<IntervalCoverageView intervals={[]} cutoff={500} sampleId="EMPTY" />)
+  render(<IntervalCoverageView canExport={false} exportButton={exportButton} intervals={[]} cutoff={500} sampleId="EMPTY" />)
   expect(screen.getByText("No legacy coverage intervals are stored for this sample.")).toBeVisible()
   expect(screen.queryByText("0.0")).not.toBeInTheDocument()
 })

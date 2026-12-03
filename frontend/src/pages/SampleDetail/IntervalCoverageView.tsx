@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import type { ReactNode } from "react"
 import { MetricCard, SurfacePanel } from "@/components/cards/Panel"
 import { DataTable } from "@/components/data-table/DataTable"
 import type { CoverageIntervalPayload } from "@/lib/generated"
@@ -8,7 +9,9 @@ import { shortCount } from "@/lib/detail-formatters"
 import type { ColumnDef } from "@tanstack/react-table"
 import { coord } from "./coverage-presentation"
 
-export function IntervalCoverageView({ intervals, cutoff, sampleId }: {
+export function IntervalCoverageView({ intervals, cutoff, sampleId, canExport, exportButton }: {
+  canExport: boolean
+  exportButton: (rowKeys: () => [string | null, string][]) => ReactNode
   intervals: CoverageIntervalPayload[]
   cutoff: number
   sampleId: string
@@ -37,7 +40,9 @@ export function IntervalCoverageView({ intervals, cutoff, sampleId }: {
       <MetricCard title={`Below ${cutoff}×`} value={shortCount(lowCount)} />
       <MetricCard title="Unknown depth" value={shortCount(unknownCount)} />
     </div>
-    <DataTable columns={columns} data={intervals} filename={`coverage_${sampleId}.csv`}
+    <DataTable hideExport={!canExport}
+      renderExportButton={table => exportButton(() => table.getPrePaginationRowModel().rows.map(row => [null, row.original.id]))}
+      columns={columns} data={intervals} filename={`coverage_${sampleId}.csv`}
       emptyMessage="No legacy coverage intervals are stored for this sample." />
   </SurfacePanel>
 }

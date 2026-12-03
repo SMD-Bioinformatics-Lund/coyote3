@@ -264,7 +264,7 @@ export function VariantDetail() {
             <div className="finding-review-references">
               <ExternalLinksCard
                 title="External Evidence and Identifiers"
-                links={externalVariantLinks(variant, csq, data)}
+                links={externalVariantLinks(variant, csq, data, hasPermission(access.data, "igv:view"))}
               >
                 <VariantIdentifierLinks variant={variant} />
               </ExternalLinksCard>

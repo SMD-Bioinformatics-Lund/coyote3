@@ -472,7 +472,12 @@ class DnaStructuralService:
         return self.cosmic_repository.get_cnv_evidence(cnv, genome_build=sample.get("genome_build"))
 
     def show_cnv_payload(
-        self, *, sample: dict, cnv_id: str, include_cosmic: bool = True
+        self,
+        *,
+        sample: dict,
+        cnv_id: str,
+        include_cosmic: bool = True,
+        include_alignments: bool = True,
     ) -> dict[str, Any]:
         """Return CNV review data, optionally deferring the COSMIC interval aggregation."""
         cnv = self.copy_number_variant_repository.get_cnv(cnv_id)
@@ -524,6 +529,7 @@ class DnaStructuralService:
                 sample_ids,
                 self.bam_record_repository.get_bams,
                 asp=assay_resource(assay_config),
+                include_alignments=include_alignments,
             ),
             "has_hidden_comments": hidden_comments,
             "hidden_comments": hidden_comments,
@@ -663,7 +669,9 @@ class DnaStructuralService:
             "cosmic_cancer_gene_map": cosmic_cancer_gene_map(self.cosmic_repository, page_genes),
         }
 
-    def show_translocation_payload(self, *, sample: dict, transloc_id: str) -> dict[str, Any]:
+    def show_translocation_payload(
+        self, *, sample: dict, transloc_id: str, include_alignments: bool = True
+    ) -> dict[str, Any]:
         """Return the detail payload for a single translocation.
 
         Args:
@@ -727,6 +735,7 @@ class DnaStructuralService:
                 sample_ids,
                 self.bam_record_repository.get_bams,
                 asp=assay_resource(assay_config),
+                include_alignments=include_alignments,
             ),
             "snpeff_conseq_translations": snpeff_consequence_metadata([transloc]),
             "has_hidden_comments": has_hidden_comments,

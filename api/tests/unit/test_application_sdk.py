@@ -1,3 +1,5 @@
+import csv
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -18,6 +20,8 @@ from coyote.application.operations.models import TierChange
 from coyote.application.operations.reporting import ReportingServices, Reports
 from coyote.application.operations.samples import Samples
 from coyote.application.reporting.presentation import ReportPresentation
+from coyote.application.sample.coverage import CoverageService
+from coyote.contracts.coverage import CoverageExportSelection
 from coyote.domain.exceptions import AppError
 
 
@@ -98,8 +102,75 @@ def test_tiered_selection_is_unpaginated_and_uses_the_existing_service(sdk):
     query = AnalysisQuery(parameters={"intent": "germline", "q": "GENE", "page": "9"})
     assert sample.variants.tiered_variants(query) == [sdk.finding]
     sdk.dna.list_variants_payload.assert_called_once_with(
-        sample=sdk.sample, query=query, paginate=False
+        sample=sdk.sample, query=query, paginate=False, include_alignments=False
     )
+
+
+def test_igv_track_resolution_requires_its_own_grant(sdk):
+    sample = sdk.samples.ref("demo")
+    sdk.sample["case_id"] = "case"
+    sdk.services.common_queries.return_value.bam_files_payload.return_value = {
+        "tracks": ["case.bam"]
+    }
+    sample.variants.view()
+    assert sdk.dna.list_variants_payload.call_args.kwargs["include_alignments"] is False
+    with pytest.raises(AppError) as denied:
+        sample.bam_files()
+    assert denied.value.status_code == 403
+    sdk.services.common_queries.assert_not_called()
+    sdk.grants.add("igv:view")
+    sample.variants.view()
+    assert sdk.dna.list_variants_payload.call_args.kwargs["include_alignments"] is True
+    assert sample.bam_files()["tracks"] == ["case.bam"]
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_coverage_export_checks_scope_and_grants_and_returns_only_stored_rows(sdk, legacy):
+    service = CoverageService.from_store(Mock())
+    if legacy:
+        keys = [(None, "b"), (None, "a")]
+        payload = {
+            "coverage_format": "interval",
+            "intervals": [
+                {"id": "a", "chr": "1", "start": 2, "end": 3, "avg_cov": None, "amplicon": None},
+                {"id": "b", "chr": "2", "start": 0, "end": 0, "avg_cov": 0, "amplicon": "=amp"},
+            ],
+        }
+        expected = [["2:0-0", "1", "0", "'=amp"], ["1:2-3", "2", "", ""]]
+    else:
+        keys = [("GENE", "2"), ("GENE", "1")]
+        payload = {
+            "coverage_format": "d4",
+            "cov_table": {
+                "GENE": {
+                    1: {"chr": "1", "start": 2, "end": 3, "cov": None, "nbr": 1},
+                    2: {"chr": "2", "start": 0, "end": 0, "cov": 0, "nbr": 2},
+                }
+            },
+        }
+        expected = [["GENE", "2", "2", "0", "0", "0", "2"], ["GENE", "1", "1", "2", "3", "", "1"]]
+    service.sample_payload = Mock(return_value=payload)
+    sdk.services.coverage.return_value = service
+    selection = CoverageExportSelection(rows=keys)
+    sample = sdk.samples.ref("demo")
+    for grant in ("coverage.low:download", "sample:view"):
+        sdk.grants.discard(grant)
+        with pytest.raises(AppError) as denied:
+            sample.export_coverage(selection)
+        assert denied.value.status_code == 403
+        sdk.grants.add(grant)
+    sdk.sample["environment"] = "production"
+    with pytest.raises(AppError):
+        sample.export_coverage(selection)
+    service.sample_payload.assert_not_called()
+    sdk.sample["environment"] = "testing"
+    result = sample.export_coverage(selection)
+    assert list(csv.reader(StringIO(result.content)))[1:] == expected
+    assert result.row_count == len(keys)
+    for invalid_keys in ([keys[0], keys[0]], [(None, "foreign")]):
+        with pytest.raises(AppError) as invalid:
+            sample.export_coverage(CoverageExportSelection(rows=invalid_keys))
+        assert invalid.value.status_code == 400
 
 
 @pytest.mark.parametrize("change", ["session", "permission", "scope", "group", "password"])
@@ -605,6 +676,7 @@ def test_provider_projection_happens_after_canonical_release_validation(sdk):
     "form,grant",
     [
         ({"roles": []}, "user:role:edit"),
+        ({"assay_access": []}, "user:group:edit"),
         ({"asp_ids": []}, "user:group:edit"),
         ({"asp_groups": []}, "user:group:edit"),
         ({"environments": []}, "user:group:edit"),
@@ -749,3 +821,30 @@ def test_maintenance_worker_cannot_invoke_interactive_resources(sdk, monkeypatch
         Samples(executor._runtime, sdk.services).get("demo")
     assert denied.value.status_code == 403
     sdk.lookup.assert_not_called()
+
+
+def test_fusion_csv_requires_download_read_and_an_assigned_sample(sdk):
+    sdk.sample["asp_category"] = "rna"
+    resource = sdk.samples.ref("demo").fusions
+    service = sdk.services.rna.return_value
+    service.list_fusions_payload.return_value = {"fusions": [{"gene": "GENE1"}]}
+    service.build_fusion_export_rows.return_value = [{"gene": "GENE1"}]
+    service.export_rows_to_csv.return_value = "gene\nGENE1\n"
+
+    def denied():
+        with pytest.raises(AppError) as failure:
+            resource.export_csv()
+        assert failure.value.status_code == 403
+        service.list_fusions_payload.assert_not_called()
+
+    denied()
+    sdk.grants.add("fusion:download")
+    sdk.grants.remove("sample:view")
+    denied()
+    sdk.grants.add("sample:view")
+    sdk.sample["environment"] = "production"
+    denied()
+    sdk.sample["environment"] = "testing"
+    result = resource.export_csv()
+    assert result.row_count == 1
+    assert result.content == "gene\nGENE1\n"

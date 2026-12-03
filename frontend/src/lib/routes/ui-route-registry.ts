@@ -139,6 +139,7 @@ export const uiRouteRegistry: UiRouteAudit[] = [
       "GET /samples/:id/fusions",
       "GET /samples/:id/translocations",
       "GET /samples/:id/coverage",
+      "POST /samples/:id/coverage/exports/context",
       "GET /samples/:id/biomarkers",
       "PATCH /samples/:id/biomarkers/:record_id/assessments/:method",
       "POST /samples/:id/comments",

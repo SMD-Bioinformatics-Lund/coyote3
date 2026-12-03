@@ -266,6 +266,7 @@ export function TranslocationsTab({
               )
             : undefined
         }
+        hideExport={!hasPermission(access.data, "translocation:download")}
         renderExportButton={() => (
           <ServerCsvButton
             endpoint={`/samples/${sampleId}/translocations/exports/context`}

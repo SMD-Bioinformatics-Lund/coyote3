@@ -380,6 +380,7 @@ def list_variants_payload(
     get_filter_conseq_terms_fn,
     assay_config_getter,
     paginate: bool = True,
+    include_alignments: bool = True,
     include_report_context: bool | None = None,
 ) -> dict[str, Any]:
     """Build a paginated DNA table payload or complete report-context payload."""
@@ -504,7 +505,11 @@ def list_variants_payload(
 
     sample_ids = get_case_and_control_sample_ids(sample)
     alignment_files = alignment_files_payload(
-        sample, sample_ids, service.bam_record_repository.get_bams, asp=assay_panel_doc
+        sample,
+        sample_ids,
+        service.bam_record_repository.get_bams,
+        asp=assay_panel_doc,
+        include_alignments=include_alignments,
     )
     vep_version = require_sample_vep_version(sample)
     vep_variant_class_meta = service.vep_metadata_repository.get_variant_class_translations(
@@ -903,6 +908,7 @@ def variant_context_payload(
     var_id: str,
     assay_access: list[dict] | None = None,
     include_evidence: bool = True,
+    include_alignments: bool = True,
     add_alt_class_fn,
     assay_config_getter,
 ) -> dict[str, Any]:
@@ -1030,6 +1036,7 @@ def variant_context_payload(
             sample_ids,
             service.bam_record_repository.get_bams,
             asp=assay_resource(assay_config),
+            include_alignments=include_alignments,
         ),
         "vep_var_class_translations": service.vep_metadata_repository.get_variant_class_translations(
             vep_version

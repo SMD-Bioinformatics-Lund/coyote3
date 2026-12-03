@@ -306,6 +306,7 @@ export function CNVTab({
               )
             : undefined
         }
+        hideExport={!hasPermission(access.data, "cnv:download")}
         renderExportButton={() => (
           <ServerCsvButton
             endpoint={`/samples/${sampleId}/cnvs/exports/context`}

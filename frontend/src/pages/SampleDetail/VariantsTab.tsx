@@ -303,7 +303,7 @@ export function VariantsTab({
       cell: ({ row }) => {
         const v = row.original;
         const loc = `${v.CHROM}:${v.POS}`;
-        const igvLinks = igvAlignmentLinks(data?.bam_id, loc, data?.design_bed_paths);
+        const igvLinks = hasPermission(access.data, "igv:view") ? igvAlignmentLinks(data?.bam_id, loc, data?.design_bed_paths) : [];
         return igvLinks.length ? (
           <span className="inline-flex flex-wrap gap-1">
             {igvLinks.map((link) => (
@@ -487,6 +487,7 @@ export function VariantsTab({
               )
             : undefined
         }
+        hideExport={!hasPermission(access.data, "snv:download")}
         renderExportButton={() => (
           <ServerCsvButton
             endpoint={`/samples/${sampleId}/small-variants/exports/snvs/context?intent=${intent}${

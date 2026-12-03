@@ -239,6 +239,7 @@ export type ApiOperations = {
   "DELETE /samples/{sample_id}/comments/{comment_id}/hidden": { request: T.Request_unhideSampleCommentApiV1SamplesSampleIdCommentsCommentIdHiddenDelete; response: T.Response_unhideSampleCommentApiV1SamplesSampleIdCommentsCommentIdHiddenDelete }
   "PATCH /samples/{sample_id}/comments/{comment_id}/hidden": { request: T.Request_hideSampleCommentApiV1SamplesSampleIdCommentsCommentIdHiddenPatch; response: T.Response_hideSampleCommentApiV1SamplesSampleIdCommentsCommentIdHiddenPatch }
   "GET /samples/{sample_id}/coverage": { request: T.Request_coverageSampleReadApiV1SamplesSampleIdCoverageGet; response: T.Response_coverageSampleReadApiV1SamplesSampleIdCoverageGet }
+  "POST /samples/{sample_id}/coverage/exports/context": { request: T.Request_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost; response: T.Response_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost }
   "GET /samples/{sample_id}/edit-context": { request: T.Request_sampleEditContextReadApiV1SamplesSampleIdEditContextGet; response: T.Response_sampleEditContextReadApiV1SamplesSampleIdEditContextGet }
   "GET /samples/{sample_id}/effective-genes": { request: T.Request_sampleEffectiveGenesReadApiV1SamplesSampleIdEffectiveGenesGet; response: T.Response_sampleEffectiveGenesReadApiV1SamplesSampleIdEffectiveGenesGet }
   "GET /samples/{sample_id}/fields/{field}": { request: T.Request_sampleFieldReadApiV1SamplesSampleIdFieldsFieldGet; response: T.Response_sampleFieldReadApiV1SamplesSampleIdFieldsFieldGet }

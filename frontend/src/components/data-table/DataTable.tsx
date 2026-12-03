@@ -62,6 +62,7 @@ interface DataTableProps<TData, TValue> {
   hasPrevious?: boolean;
   onPageChange?: (page: number) => void;
   onPerPageChange?: (perPage: number) => void;
+  toolbarHeading?: ReactNode;
   renderToolbar?: (table: ReactTable<TData>) => ReactNode;
   renderExportButton?: (table: ReactTable<TData>) => ReactNode;
   hideExport?: boolean;
@@ -94,6 +95,7 @@ export function DataTable<TData, TValue>({
   hasPrevious = false,
   onPageChange,
   onPerPageChange,
+  toolbarHeading,
   renderToolbar,
   renderExportButton,
   hideExport = false,
@@ -337,8 +339,9 @@ export function DataTable<TData, TValue>({
       data-table-density={tableDensity}
     >
       {/* Table Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-3 pt-1">
+      <div className={cn("flex flex-wrap items-center justify-between gap-2 px-1.5 pb-3 pt-1", toolbarHeading && "mb-2 rounded-md border border-border bg-muted/60 px-3 py-2")}>
         <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-center sm:gap-2">
+          {toolbarHeading}
           {!hideSearch && (
               <SearchInput
                 aria-label={searchPlaceholder}

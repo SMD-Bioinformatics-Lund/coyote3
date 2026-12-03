@@ -217,6 +217,7 @@ describe("sample analysis table tabs", () => {
       hasNext: false,
       hasPrevious: true,
       filename: "fusions_RNA_1.csv",
+      hideExport: true,
     }))
     expect(screen.getByLabelText("COSMIC Cancer Gene Census: ABL1")).toBeVisible()
     expect(screen.getAllByText("0")).toHaveLength(2)

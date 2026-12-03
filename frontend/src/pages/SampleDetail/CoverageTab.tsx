@@ -3,11 +3,13 @@
 
 import { Notice } from "@/components/ui/notice"
 import { MetricCard, SurfacePanel } from "@/components/cards/Panel"
+import { ServerCsvButton } from "@/components/data-table/ServerCsvButton"
 import { DataTable } from "@/components/data-table/DataTable"
 import { AppLoader } from "@/components/layout/AppLoader"
 import { SearchInput } from "@/components/ui/search-input"
 import { Select } from "@/components/ui/select"
 import type { CoverageGeneListOption, CoverageSamplePayload } from "@/lib/generated"
+import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { api } from "@/lib/api"
 import { shortCount } from "@/lib/detail-formatters"
 import { sampleFilterSection } from "@/lib/sample-shape"
@@ -24,6 +26,8 @@ type CoverageViewPayload = CoverageSamplePayload & {
 }
 
 export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: any }) {
+  const access = useCurrentUserAccess()
+  const canExport = hasPermission(access.data, "coverage.low:download")
   const legacyIntervals = usesLegacyIntervalCoverage(sample)
   const configuredCutoff = Number(sampleFilterSection(sample, "coverage").warn_cov)
   const cutoff = Number.isFinite(configuredCutoff) && configuredCutoff > 0 ? configuredCutoff : 500
@@ -37,6 +41,11 @@ export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: a
   }
   const geneListId = !legacyIntervals && selection?.sampleId === sampleId ? selection.id : ""
   const [listOptions, setListOptions] = useState<{ sampleId: string; lists: CoverageGeneListOption[] } | null>(null)
+  const exportButton = (rowKeys: () => [string | null, string][]) => <ServerCsvButton
+    endpoint={`/samples/${encodeURIComponent(sampleId)}/coverage/exports/context`}
+    fallbackFilename={`coverage_${sampleId}.csv`}
+    postBody={() => ({ cov_cutoff: cutoff, gene_list_id: geneListId || null, rows: rowKeys() })}
+  />
   const { data, isLoading, error } = useQuery({
     queryKey: ["sample-coverage", sampleId, cutoff, geneListId],
     queryFn: () => api.get<CoverageViewPayload>(`/samples/${sampleId}/coverage?cov_cutoff=${cutoff}${geneListId ? `&gene_list_id=${encodeURIComponent(geneListId)}` : ""}`).then((res) => res.data),
@@ -156,7 +165,7 @@ export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: a
   }
 
   if (data?.coverage_format === "interval") {
-    return <IntervalCoverageView intervals={data.intervals || []} cutoff={data.cov_cutoff} sampleId={sampleId} />
+    return <IntervalCoverageView canExport={canExport} exportButton={exportButton} intervals={data.intervals || []} cutoff={data.cov_cutoff} sampleId={sampleId} />
   }
 
   return (
@@ -225,7 +234,9 @@ export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: a
           </SurfacePanel>
 
           <SurfacePanel title="Low Regions">
-            <DataTable columns={columns} data={selectedRows} filename={`coverage_${sampleId}.csv`} />
+            <DataTable hideExport={!canExport}
+              renderExportButton={table => exportButton(() => table.getPrePaginationRowModel().rows.map(row => row.original.exportKey))}
+              columns={columns} data={selectedRows} filename={`coverage_${sampleId}.csv`} />
           </SurfacePanel>
         </aside>
 

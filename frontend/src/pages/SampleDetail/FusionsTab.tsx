@@ -253,6 +253,7 @@ export function FusionsTab({
               )
             : undefined
         }
+        hideExport={!hasPermission(access.data, "fusion:download")}
         renderExportButton={() => (
           <ServerCsvButton
             endpoint={`/samples/${sampleId}/fusions/exports/context`}
