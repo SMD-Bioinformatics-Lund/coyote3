@@ -292,6 +292,12 @@ class CnvsDoc(_FindingDocBase):
     nprobes: int = 0
     genes: list[CnvGeneDoc] = Field(default_factory=list)
     callers: list[str] = Field(default_factory=list)
+    fp: bool | None = Field(
+        default=None,
+        strict=True,
+        exclude_if=lambda value: value is None,
+        description="Recorded false-positive flag. Omitted when unrecorded.",
+    )
     interesting: bool | None = Field(
         default=None,
         strict=True,

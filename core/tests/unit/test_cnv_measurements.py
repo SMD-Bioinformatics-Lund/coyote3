@@ -36,15 +36,16 @@ def test_json_boolean_does_not_become_a_reportable_numeric_ratio():
         DnaIngestParser._parse_cnvs_only([incoming])
 
 
-def test_cnv_report_flag_preserves_explicit_false_and_omits_unrecorded_state():
+@pytest.mark.parametrize("flag", ["interesting", "fp"])
+def test_cnv_review_flags_preserve_explicit_false_and_omit_unrecorded_state(flag):
     interval = _row(0.5, SAMPLE_ID="SYNTHETIC")
     for selected in (True, False):
-        parsed = DnaIngestParser._parse_cnvs_only([{**interval, "interesting": selected}])[0]
-        assert normalize_collection_document("cnvs", parsed)["interesting"] is selected
-    for unrecorded in (interval, {**interval, "interesting": None}):
-        assert "interesting" not in normalize_collection_document("cnvs", unrecorded)
-    with pytest.raises(ValueError, match="interesting"):
-        normalize_collection_document("cnvs", {**interval, "interesting": "false"})
+        parsed = DnaIngestParser._parse_cnvs_only([{**interval, flag: selected}])[0]
+        assert normalize_collection_document("cnvs", parsed)[flag] is selected
+    for unrecorded in (interval, {**interval, flag: None}):
+        assert flag not in normalize_collection_document("cnvs", unrecorded)
+    with pytest.raises(ValueError, match=flag):
+        normalize_collection_document("cnvs", {**interval, flag: "false"})
 
 
 @pytest.mark.parametrize(
