@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 from api_test_support.sdk_runtime import sdk as sdk
 from coyote.application.common.execution_context import (
+    current_operation_audit,
     current_request_id,
     current_user,
     reset_current_user,
@@ -165,6 +166,7 @@ def test_context_is_bound_during_service_work_and_restored_on_failure(sdk):
 
     def fail(**kwargs):
         assert current_user() is sdk.actor
+        assert current_operation_audit.get()["sample_oid"] == sdk.sample["_id"]
         assert current_request_id() == "synthetic-correlation"
         raise ValueError("synthetic service failure")
 
@@ -174,6 +176,7 @@ def test_context_is_bound_during_service_work_and_restored_on_failure(sdk):
             sdk.samples.ref("demo").variants.tiered_variants()
         assert current_user() is outer
         assert current_request_id() != "synthetic-correlation"
+        assert current_operation_audit.get() is None
     finally:
         reset_current_user(token)
 

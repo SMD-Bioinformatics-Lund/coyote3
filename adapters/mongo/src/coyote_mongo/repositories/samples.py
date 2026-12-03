@@ -32,6 +32,7 @@ from coyote_mongo.assay_access import restrict_assay_access
 from coyote_mongo.persistence import restore_object_ids
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repositories.sample_statistics import SampleStatisticsMixin
 from coyote_mongo.repository_utils import generate_sample_cache_key
 from coyote_mongo.results import operation_from_delete, operation_from_update
@@ -696,13 +697,14 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
                 event_type="sample.configuration_applied" if aspc else "sample.filters_updated",
                 resource_type="sample",
                 resource_id=sample_id,
+                change_set=domain_change(
+                    self.get_collection(), session, previous["_id"], before=previous
+                ),
                 actor=current_username(),
                 metadata={
                     "reason": settings_reason,
                     "previous_version": previous["version"],
                     "new_version": previous["version"] + 1,
-                    "before": {key: previous.get(key) for key in update},
-                    "after": update,
                 },
             )
 
@@ -734,6 +736,9 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
                 event_type="sample.metadata_completed",
                 resource_type="sample",
                 resource_id=sample_id,
+                change_set=domain_change(
+                    self.get_collection(), session, previous["_id"], before=previous
+                ),
                 actor=actor,
                 metadata={
                     "previous_version": request.expected_version,

@@ -12,6 +12,7 @@ from pymongo.errors import DuplicateKeyError
 
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.transactions import run_transaction
 
 
@@ -75,6 +76,7 @@ class AssayGroupRepository(BaseRepository):
                 event_type="assay_group.status_changed",
                 resource_type="assay_group",
                 resource_id=group_id,
+                change_set=domain_change(collection, session, previous["_id"], before=previous),
                 actor=values.get("updated_by"),
                 metadata={"version": expected_version + 1, "is_active": values.get("is_active")},
             )
@@ -111,7 +113,7 @@ class AssayGroupRepository(BaseRepository):
                     session=session,
                 )
                 parent_id = parent.get("parent_group_id")
-            collection.insert_one(dict(document), session=session)
+            inserted = collection.insert_one(dict(document), session=session)
             enqueue_audit(
                 collection.database,
                 session,
@@ -119,6 +121,7 @@ class AssayGroupRepository(BaseRepository):
                 event_type="assay_group.created",
                 resource_type="assay_group",
                 resource_id=document["group_id"],
+                change_set=domain_change(collection, session, inserted.inserted_id, before=None),
                 actor=document.get("created_by"),
             )
 

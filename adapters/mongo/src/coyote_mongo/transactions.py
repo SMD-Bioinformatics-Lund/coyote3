@@ -4,7 +4,9 @@
 """Required MongoDB transaction boundaries for related document mutations."""
 
 from collections.abc import Callable
+from contextvars import ContextVar
 from typing import Any, TypeVar
+from uuid import uuid4
 
 from pymongo.client_session import ClientSession
 from pymongo.mongo_client import MongoClient
@@ -13,6 +15,9 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 T = TypeVar("T")
+transaction_reference: ContextVar[str | None] = ContextVar(
+    "mongo_transaction_reference", default=None
+)
 
 
 def run_transaction(
@@ -30,9 +35,18 @@ def run_transaction(
     Returns:
         The callback result after a successful majority-acknowledged commit.
     """
+    reference = uuid4().hex
+
+    def execute(session: ClientSession) -> T:
+        token = transaction_reference.set(reference)
+        try:
+            return operation(session)
+        finally:
+            transaction_reference.reset(token)
+
     with client.start_session() as session:
         return session.with_transaction(
-            operation,
+            execute,
             read_concern=ReadConcern("snapshot"),
             write_concern=WriteConcern("majority", j=True),
             read_preference=ReadPreference.PRIMARY,

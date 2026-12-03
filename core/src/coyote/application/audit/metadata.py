@@ -32,3 +32,35 @@ def safe_audit_metadata(value: Any, *, depth: int = 0) -> Any:
     if value is None or isinstance(value, (bool, int, float, datetime)):
         return value
     return redact_text(str(value))[:1000]
+
+
+def event_class(category: str, resource: str | None, event_type: str) -> str:
+    """Classify recorder events independently of their configured retention lifetime."""
+    if category in {"security", "authentication", "authorization"} or resource in {
+        "user",
+        "role",
+        "permission",
+        "service_token",
+        "api_session",
+    }:
+        return "security"
+    if category == "request" or event_type.startswith(("ingest.attempt.", "maintenance.")):
+        return "operational"
+    if category in {"clinical", "clinical_reporting"} or resource in {
+        "sample",
+        "variant",
+        "finding",
+        "report",
+        "assay",
+        "asp",
+        "aspc",
+        "assay_group",
+        "diagnosis",
+        "assay_diagnosis",
+        "genelist",
+        "clinical_rule_set",
+        "query_rule",
+        "knowledgebase",
+    }:
+        return "clinical_traceability"
+    return "operational"

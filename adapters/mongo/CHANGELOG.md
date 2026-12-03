@@ -2,6 +2,8 @@
 
 ## v1.0.0
 
+- Capture permitted before-and-after values in the owning MongoDB transaction. Advance
+  notification reconciliation checkpoints with a revision check and omit routine checkpoint receipts.
 - Apply library search and active-state filters to the latest revision of each
   assay, configuration or gene list. Return a conflict when another revision
   already occupies the scope being reactivated.

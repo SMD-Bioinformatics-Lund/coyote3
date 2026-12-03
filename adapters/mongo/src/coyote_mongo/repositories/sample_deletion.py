@@ -10,6 +10,7 @@ from coyote.domain.exceptions import AppError
 
 from coyote_mongo.persistence import to_provider_id
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repositories.report_artifact_erasure import enqueue_report_erasure
 from coyote_mongo.results import operation_from_delete
 from coyote_mongo.samples_cache import invalidate_samples_cache
@@ -155,6 +156,9 @@ def delete_all_sample_traces(
             event_type="sample.deleted",
             resource_type="sample",
             resource_id=oid,
+            change_set=domain_change(
+                sample_repository.get_collection(), session, oid, before=sample, deleted=True
+            ),
             metadata={
                 "report_artifacts_queued": artifact_count,
                 "historical_report_file_references": historical_references,

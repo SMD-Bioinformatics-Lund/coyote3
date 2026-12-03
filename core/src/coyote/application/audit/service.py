@@ -10,8 +10,9 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
-from coyote.application.audit.metadata import safe_audit_metadata
+from coyote.application.audit.metadata import event_class, safe_audit_metadata
 from coyote.application.audit.ports import AuditRepository, AuditRequestContext
+from coyote.application.common.execution_context import audit_origin, current_user
 from coyote.domain.common.diagnostics import redact_diagnostics, redact_text
 
 AuditSeverity = Literal["info", "warning", "error", "critical"]
@@ -90,7 +91,20 @@ class AuditService:
         now = datetime.now(timezone.utc)
         request = self.request_context() if self.request_context is not None else None
         actor_doc = self._actor_document(actor, provider=provider)
+        verified = current_user() if isinstance(actor, str) else actor
+        if isinstance(actor, str) and getattr(verified, "username", None) != actor:
+            verified = None
+        kind, origin = audit_origin(
+            request.request_id if request else None,
+            actor_doc["provider"] or getattr(verified, "auth_type", None),
+            authenticated=verified is not None,
+        )
+        actor_doc["type"] = kind
         document = {
+            "schema_version": 2,
+            "audit_class": event_class(
+                category.strip().lower(), resource_type, event_type.strip().lower()
+            ),
             "occurred_at": now,
             "retention_class": retention_class,
             "immutable": retention_class == "traceability",
@@ -108,7 +122,7 @@ class AuditService:
             "source": {
                 "application": "coyote4",
                 "environment": self.environment,
-                "request_id": request.request_id if request else None,
+                **origin,
                 "client_ip": request.client_ip if request else None,
                 "method": request.method if request else None,
                 "path": request.path if request else None,

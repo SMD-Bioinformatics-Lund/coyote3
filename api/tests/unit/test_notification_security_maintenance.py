@@ -242,3 +242,23 @@ def test_dashboard_refresh_task_deduplicates_equivalent_user_scopes(monkeypatch,
         ("one", "findings"),
         ("one", "samples"),
     ]
+
+
+def test_worker_binds_audit_identifiers_and_clears_them_after_failure():
+    from celery import Celery
+    from coyote.application.common.execution_context import current_task_audit
+    from coyote_api.infra import task_queue  # noqa: F401 - install the worker signal handlers
+
+    app = Celery("audit-test", broker="memory://", backend="cache+memory://")
+    seen = []
+
+    @app.task(name="coyote_api.tasks.audit_test", shared=False)
+    def failing():
+        seen.append(current_task_audit.get())
+        raise RuntimeError("synthetic failure")
+
+    result = failing.apply(task_id="task-2", throw=False)
+    assert result.failed()
+    assert seen[0]["id"] == "task-2" and seen[0]["name"] == failing.name
+    assert current_task_audit.get() is None
+    app.close()

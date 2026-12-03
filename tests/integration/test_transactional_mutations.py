@@ -202,3 +202,384 @@ def test_ingest_replacement_uses_same_transaction_as_its_receipt(database):
     assert result.modified_count == 1
     assert db.records.find_one()["value"] == "after"
     assert db.audit_outbox.find_one()["event"]["event_type"] == "database.replace_one"
+
+
+def test_reconciliation_of_retained_page_never_feeds_the_audit_outbox(database):
+    """Two retained source records repeatedly cycle a one-record reconciliation page."""
+    from datetime import datetime, timezone
+
+    from coyote_mongo.repositories.audit_outbox import AuditOutboxRepository
+    from coyote_mongo.repositories.notification_activity import NotificationActivityRepository
+
+    db, _, _ = database
+    context = audit_context()
+    since = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    db.audit_events.insert_many(
+        [
+            {
+                "occurred_at": since,
+                "source": {"environment": context.environment},
+                "category": "authentication",
+                "event_type": "auth.login",
+            }
+            for _ in range(2)
+        ]
+    )
+    activity = NotificationActivityRepository(
+        audit_collection=db.audit_events,
+        operational_collection=db.operational_audit_events,
+        versions_collection=db.versions,
+        notifications=db.notifications,
+        context=context,
+    )
+    delivered = []
+    for _ in range(6):
+        assert activity.pending(since=since, environment=context.environment, limit=6) == []
+        activity.acknowledge()
+        delivered.append(
+            AuditOutboxRepository(db).deliver(
+                db.audit_events, environment=context.environment, route=context.route
+            )
+        )
+    assert delivered == [0] * 6
+    assert db.audit_events.count_documents({}) == 2
+
+
+def test_clinical_worker_changes_capture_real_bson_images_and_context(database):
+    from datetime import datetime, timezone
+
+    from bson import ObjectId
+    from coyote.application.common.execution_context import current_task_audit
+
+    db, _, _ = database
+    oid = ObjectId()
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    db.variants.insert_one(
+        {
+            "_id": oid,
+            "SAMPLE_ID": "sample",
+            "genome_build": "GRCh38",
+            "classification": {"tier": 3},
+            "interesting": None,
+            "name": "withheld before",
+        }
+    )
+    token = current_task_audit.set(
+        {
+            "id": "task-2",
+            "name": "coyote_api.tasks.example",
+            "root_id": "task-1",
+            "parent_id": "task-1",
+        }
+    )
+    try:
+        write_with_audit(
+            db.variants,
+            "update_one",
+            {"_id": oid},
+            {
+                "$inc": {"classification.tier": -1},
+                "$unset": {"interesting": 1},
+                "$set": {"fp": None, "time_updated": now, "name": "withheld after"},
+            },
+            context=audit_context(),
+            actor="celery-maintenance",
+        )
+    finally:
+        current_task_audit.reset(token)
+    event = db.audit_outbox.find_one()["event"]
+    assert event["schema_version"] == 2 and event["audit_class"] == "clinical_traceability"
+    assert event["actor"]["type"] == "worker"
+    assert event["source"]["collection"] == "variants"
+    assert event["source"]["task_id"] == "task-2"
+    assert event["source"]["correlation_id"] == event["source"]["causation_id"] == "task-1"
+    (entry,) = event["change_set"]["documents"]
+    assert entry["id"] == str(oid) and entry["context"] == {
+        "SAMPLE_ID": "sample",
+        "genome_build": "GRCh38",
+    }
+    changes = {d["field"]: d for d in entry["changes"]}
+    assert changes["classification.tier"] == {
+        "field": "classification.tier",
+        "operation": "replace",
+        "before": 3,
+        "after": 2,
+    }
+    assert changes["interesting"] == {"field": "interesting", "operation": "remove", "before": None}
+    assert changes["fp"] == {"field": "fp", "operation": "add", "after": None}
+    assert changes["time_updated"]["after"]["$date"]["$numberLong"] == "1767225600000"
+    assert changes["name"]["before"] == changes["name"]["after"] == {"redacted": True}
+    assert "withheld" not in str(event)
+
+
+def test_security_arrays_noops_and_mixed_bulk_manifest(database):
+    from pymongo import DeleteOne, InsertOne, ReplaceOne, UpdateOne
+
+    db, _, _ = database
+    ctx = audit_context()
+    db.users.insert_many(
+        [{"_id": "existing", "roles": ["read"]}, {"_id": "remove", "is_active": False}]
+    )
+    result = write_with_audit(
+        db.users,
+        "bulk_write",
+        [
+            InsertOne({"_id": "transient", "password": "private-hash"}),
+            UpdateOne({"_id": "existing"}, {"$addToSet": {"roles": "curate"}}),
+            ReplaceOne({"_id": "created"}, {"is_active": True}, upsert=True),
+            DeleteOne({"_id": "remove"}),
+            DeleteOne({"_id": "transient"}),
+        ],
+        context=ctx,
+    )
+    assert result.modified_count == 1
+    write_with_audit(
+        db.users,
+        "find_one_and_update",
+        {"_id": "existing"},
+        {"$addToSet": {"roles": "curate"}},
+        context=ctx,
+    )
+    assert db.audit_outbox.count_documents({}) == 1
+    event = db.audit_outbox.find_one()["event"]
+    assert event["audit_class"] == "security" and "private-hash" not in str(event)
+    rows = {r["id"]: r for r in event["change_set"]["documents"]}
+    assert {k: v["operation"] for k, v in rows.items()} == {
+        "created": "insert",
+        "existing": "update",
+        "remove": "delete",
+    }
+    assert rows["existing"]["changes"] == [
+        {"field": "roles", "operation": "replace", "before": ["read"], "after": ["read", "curate"]}
+    ]
+
+
+def test_large_manifest_keeps_every_changed_id_and_omits_large_private_payload(database):
+    from bson import BSON
+
+    db, _, _ = database
+    ctx = audit_context()
+    result = write_with_audit(
+        db.variants,
+        "insert_many",
+        ({"_id": i, "GT": [{"private": "x" * 4000}], "tier": 3} for i in range(203)),
+        context=ctx,
+    )
+    assert len(result.inserted_ids) == 203
+    events = [r["event"] for r in db.audit_outbox.find().sort("_id", 1)]
+    parts = [event["change_set"] for event in events]
+    assert events[0]["metadata"]["document_ids_truncated"]
+    assert len(events[0]["metadata"]["document_ids"]) == 50
+    for part in parts[:2]:
+        assert {field["field"] for field in part["shared_changes"]} == {"tier", "GT"}
+        for row in part["documents"]:
+            assert not row["changes"]
+    assert [part["part"] for part in parts] == [1, 2, 3]
+    assert len({part["mutation_id"] for part in parts}) == 1
+    assert {d["id"] for p in parts for d in p["documents"]} == {str(i) for i in range(203)}
+    assert all(len(BSON.encode(e)) < 100_000 and "x" * 50 not in str(e) for e in events)
+
+
+def test_concurrent_increments_have_contiguous_committed_images(database):
+    from concurrent.futures import ThreadPoolExecutor
+
+    db, _, _ = database
+    db.samples.insert_one({"_id": "sample", "version": 1})
+    db.create_collection("audit_outbox")
+
+    def increment(_):
+        write_with_audit(
+            db.samples,
+            "update_one",
+            {"_id": "sample"},
+            {"$inc": {"version": 1}},
+            context=audit_context(),
+        )
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(increment, range(9)))
+    deltas = [
+        r["event"]["change_set"]["documents"][0]["changes"][0] for r in db.audit_outbox.find()
+    ]
+    assert sorted((c["before"], c["after"]) for c in deltas) == [(i, i + 1) for i in range(1, 10)]
+    assert db.samples.find_one()["version"] == 10
+
+
+def test_upserts_preserve_return_projection_and_falsy_ids(database):
+    from pymongo import ReturnDocument
+
+    db, _, _ = database
+    ctx = audit_context()
+    assert (
+        write_with_audit(
+            db.samples,
+            "find_one_and_update",
+            {"_id": 0},
+            {"$set": {"version": 2}},
+            upsert=True,
+            context=ctx,
+        )
+        is None
+    )
+    result = write_with_audit(
+        db.samples,
+        "find_one_and_replace",
+        {"_id": 1},
+        {"version": 3},
+        projection={"_id": 0, "version": 1},
+        return_document=ReturnDocument.AFTER,
+        upsert=True,
+        context=ctx,
+    )
+    assert result == {"version": 3}
+    write_with_audit(
+        db.users,
+        "update_one",
+        {"_id": 0},
+        {"$setOnInsert": {"roles": ["read"]}},
+        upsert=True,
+        context=ctx,
+    )
+    assert sorted(r["event"]["resource"]["id"] for r in db.audit_outbox.find()) == ["0", "0", "1"]
+
+
+def test_stale_checkpoint_cannot_rewind_and_idle_ack_performs_no_write(database):
+    from datetime import datetime, timedelta, timezone
+    from unittest.mock import patch
+
+    from coyote_mongo.repositories import notification_activity
+    from coyote_mongo.repositories.notification_activity import NotificationActivityRepository
+    from pymongo.errors import AutoReconnect
+
+    db, _, _ = database
+    ctx = audit_context()
+
+    def reader():
+        return NotificationActivityRepository(
+            audit_collection=db.audit_events,
+            operational_collection=db.op,
+            versions_collection=db.versions,
+            notifications=db.notifications,
+            context=ctx,
+        )
+
+    old, new = reader(), reader()
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    def poll(repo):
+        repo.pending(since=start, environment=ctx.environment, limit=60)
+
+    poll(new)
+    new.acknowledge()
+    assert db.notification_activity_progress.count_documents({}) == 0
+
+    def add(i):
+        db.audit_events.insert_one(
+            {
+                "_id": i,
+                "occurred_at": start + timedelta(seconds=i),
+                "source": {"environment": ctx.environment},
+            }
+        )
+
+    add(1)
+    poll(old)
+    add(2)
+    poll(new)
+    new.acknowledge()
+    old.acknowledge()
+    add(3)
+    poll(old)
+    add(4)
+    poll(new)
+    new.acknowledge()
+    old.acknowledge()
+    doc = db.notification_activity_progress.find_one()
+    assert doc["audit_forward"]["id"] == 4 and doc["revision"] == 2
+    with patch.object(notification_activity, "write_with_audit", wraps=write_with_audit) as writes:
+        poll(old)
+        old.acknowledge()
+        writes.assert_not_called()
+    add(5)
+    poll(old)
+    with patch.object(
+        notification_activity,
+        "write_with_audit",
+        side_effect=AutoReconnect("synthetic checkpoint outage"),
+    ):
+        with pytest.raises(AutoReconnect, match="checkpoint outage"):
+            old.acknowledge()
+    assert db.notification_activity_progress.find_one() == doc
+    old.acknowledge()
+    assert db.notification_activity_progress.find_one()["audit_forward"]["id"] == 5
+    assert db.audit_outbox.count_documents({}) == 0
+
+
+def test_long_permission_list_retains_changed_grant_beyond_summary(database):
+    db, _, _ = database
+    db.roles.insert_one({"_id": "reviewer", "permissions": [f"scope:{i}" for i in range(99)]})
+    write_with_audit(
+        db.roles,
+        "update_one",
+        {"_id": "reviewer"},
+        {"$push": {"permissions": "sample:edit"}},
+        context=audit_context(),
+    )
+    event = db.audit_outbox.find_one()["event"]
+    assert event["domain_event"] == "role.permissions.updated"
+    changes = {d["field"]: d for d in event["change_set"]["documents"][0]["changes"]}
+    assert changes["permissions"]["after"]["count"] == 100
+    assert changes["permissions[99]"] == {
+        "field": "permissions[99]",
+        "operation": "add",
+        "after": "sample:edit",
+    }
+
+
+def test_operational_job_receipt_preserves_transition_without_lease_material(database):
+    db, _, _ = database
+    db.ingest_jobs.insert_one({"_id": "bundle", "state": "pending", "attempts": 0})
+    write_with_audit(
+        db.ingest_jobs,
+        "find_one_and_update",
+        {"_id": "bundle", "state": "pending"},
+        {"$set": {"state": "running", "lease_token": "withheld-lease"}, "$inc": {"attempts": 1}},
+        context=audit_context(),
+        actor="celery-maintenance",
+    )
+    event = db.audit_outbox.find_one()["event"]
+    assert event["audit_class"] == "operational" and event["transaction_outcome"] == "committed"
+    changes = {d["field"]: d for d in event["change_set"]["documents"][0]["changes"]}
+    assert changes["state"]["before"] == "pending" and changes["state"]["after"] == "running"
+    assert changes["attempts"]["after"] == 1
+    assert "withheld-lease" not in str(event)
+
+
+def test_bootstrap_grants_keep_one_business_event_and_deliver_every_fragment(database):
+    from coyote_mongo.repositories.audit_integrity import verify_chain
+    from coyote_mongo.repositories.audit_outbox import AuditOutboxRepository
+    from coyote_mongo.repositories.deployment_data import DeploymentDataRepository
+
+    db, _, _ = database
+    ctx = audit_context()
+    repo = DeploymentDataRepository(db, db, db, context=ctx)
+    repo.install(
+        {"roles": [{"role_id": f"group-{i}", "permissions": ["sample:read"]} for i in range(165)]},
+        scope="identity",
+        actor="installer",
+    )
+    events = [r["event"] for r in db.audit_outbox.find().sort("_id", 1)]
+    assert [r["event_type"] for r in events] == [
+        "deployment.data.installed",
+        "database.change_manifest",
+    ]
+    assert {e["audit_class"] for e in events} == {"security"}
+    assert events[1]["source"]["causation_id"] == str(events[0]["_id"])
+    assert [len(r["change_set"]["documents"]) for r in events] == [100, 65]
+    assert (
+        AuditOutboxRepository(db).deliver(
+            db.audit_events, environment=ctx.environment, route=ctx.route
+        )
+        == 2
+    )
+    assert verify_chain(db.audit_events)["valid"]

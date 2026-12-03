@@ -12,12 +12,12 @@ _current_user: ContextVar[Any | None] = ContextVar("api_current_user", default=N
 _current_request_id: ContextVar[str | None] = ContextVar("api_current_request_id", default=None)
 
 
-def set_current_user(user: Any) -> Token:
+def set_current_user(user: Any) -> Token[Any]:
     """Bind the current authenticated user to this execution context."""
     return _current_user.set(user)
 
 
-def reset_current_user(token: Token) -> None:
+def reset_current_user(token: Token[Any]) -> None:
     """Reset the current authenticated user context."""
     try:
         _current_user.reset(token)
@@ -44,12 +44,12 @@ def current_user_is_superuser() -> bool:
     return bool(is_superuser)
 
 
-def set_current_request_id(request_id: str | None) -> Token:
+def set_current_request_id(request_id: str | None) -> Token[str | None]:
     """Bind the current request id to this execution context."""
     return _current_request_id.set(request_id)
 
 
-def reset_current_request_id(token: Token) -> None:
+def reset_current_request_id(token: Token[str | None]) -> None:
     """Reset the current request id context."""
     try:
         _current_request_id.reset(token)
@@ -61,3 +61,34 @@ def current_request_id(default: str = "-") -> str:
     """Return the current request id with a safe fallback."""
     request_id = _current_request_id.get()
     return str(request_id) if request_id else default
+
+
+# Each worker invocation has its own context, including nested eager tasks.
+current_operation_audit: ContextVar[dict[str, str] | None] = ContextVar(
+    "audit_operation", default=None
+)
+current_task_audit: ContextVar[dict[str, str] | None] = ContextVar("audit_task", default=None)
+
+
+def audit_origin(
+    request_id: str | None, provider: Any, *, authenticated: bool
+) -> tuple[str, dict[str, Any]]:
+    """Describe the executing principal and causal identifiers available at entry."""
+    task = current_task_audit.get() or {}
+    providers = [provider] if isinstance(provider, str) else provider or []
+    if task:
+        kind = "worker"
+    elif "service_token" in providers or "internal" in providers:
+        kind = "service"
+    elif authenticated:
+        kind = "human"
+    else:
+        kind = "unknown"
+    request_id = request_id or current_request_id("") or None
+    return kind, {
+        **(current_operation_audit.get() or {}),
+        "request_id": request_id,
+        "correlation_id": task.get("root_id") or request_id or task.get("id"),
+        "causation_id": task.get("parent_id") or request_id,
+        **({"task_id": task["id"], "task_name": task["name"]} if task else {}),
+    }

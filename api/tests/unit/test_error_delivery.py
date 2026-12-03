@@ -57,13 +57,19 @@ async def test_http_exception_preserves_protocol_headers():
 
 
 def test_logging_redacts_credentials_in_messages_exceptions_and_nested_fields():
+    pem_label = "PRIVATE KEY"
     record = logging.makeLogRecord(
         {
             "msg": "mongodb://synthetic-user:synthetic-password@mongo/db token=synthetic-token",
             "levelno": logging.ERROR,
             "levelname": "ERROR",
             "exc_text": "Authorization: Bearer synthetic-bearer",
-            "diagnostics": {"password": "synthetic-password"},
+            "diagnostics": {
+                "password": "synthetic-password",
+                "private_key": "synthetic-key-bytes",
+                "session_id": "synthetic-session",
+                "detail": f"-----BEGIN {pem_label}-----\nsynthetic-pem\n-----END {pem_label}-----",
+            },
             "failure": ValueError("password=synthetic-object-secret"),
         }
     )
@@ -72,6 +78,8 @@ def test_logging_redacts_credentials_in_messages_exceptions_and_nested_fields():
         assert secret not in rendered
     assert "[redacted]" in rendered
     assert "synthetic-object-secret" not in rendered
+    for private in ("synthetic-key-bytes", "synthetic-session", "synthetic-pem"):
+        assert private not in rendered
 
 
 @pytest.mark.parametrize("identity", ["x" * 129, "bad\nheader", "", "token=secret"])

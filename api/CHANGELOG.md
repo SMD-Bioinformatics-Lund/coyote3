@@ -2,6 +2,7 @@
 
 ## v1.0.0
 
+- Attach the executing Celery task and its correlation identifiers to audit events.
 - Share the branded integration guide across API reference and explorer pages;
   retain native Swagger UI and ReDoc endpoint styling and browser credential handling.
 - Release runtime connections and cached services after shutdown or failed startup;

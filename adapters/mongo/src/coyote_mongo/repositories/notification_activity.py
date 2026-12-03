@@ -3,13 +3,17 @@
 
 """Read committed activity for retry-safe notification delivery across database endpoints."""
 
+import logging
 from collections.abc import Callable
+from contextvars import ContextVar
 from datetime import datetime
 from hashlib import sha256
 from typing import Any
 
 from bson import ObjectId
 from pymongo.change_stream import CollectionChangeStream
+from pymongo.errors import DuplicateKeyError
+from pymongo.write_concern import WriteConcern
 
 from coyote_mongo.config.collections import load_collection_section
 from coyote_mongo.config.operational_collections import (
@@ -74,8 +78,10 @@ class NotificationActivityRepository:
         self.audit_context = context
         self.progress = notifications.database[
             OPERATIONAL_COLLECTIONS.notification_activity_progress
-        ]
-        self._pending_progress: dict[str, Any] | None = None
+        ].with_options(write_concern=WriteConcern("majority", j=True))
+        self._pending_progress: ContextVar[tuple[dict | None, dict] | None] = ContextVar(
+            "notification_pending_progress", default=None
+        )
 
     def pending(
         self, *, since: datetime, environment: str, limit: int = 100
@@ -100,7 +106,9 @@ class NotificationActivityRepository:
             "source.environment": environment,
             "category": {"$ne": "database_mutation"},
         }
-        state = self.progress.find_one({"_id": environment}) or {"_id": environment}
+        self._pending_progress.set(None)
+        previous = self.progress.find_one({"_id": environment})
+        state = dict(previous or {"_id": environment})
         result = []
         budget = max(1, limit // 6)
         events = self._scan_source(self.audit, query, "occurred_at", "audit", state, budget)
@@ -144,7 +152,8 @@ class NotificationActivityRepository:
             if event["_id"] not in seen:
                 result.append(event)
                 seen.add(event["_id"])
-        self._pending_progress = state
+        if any(state.get(key) != (previous or {}).get(key) for key in state if key != "_id"):
+            self._pending_progress.set((previous, state))
         return result
 
     @staticmethod
@@ -315,17 +324,32 @@ class NotificationActivityRepository:
         """Persist scan positions only after all returned events have been written.
 
         Retrying a failed write replays the page using stable notification identifiers.
-        Concurrent deliveries may move a cursor backwards, causing harmless replay;
-        no cursor advances past an unprocessed event.
+        Compare-and-swap prevents a stale scan from overwriting a newer checkpoint.
+        A lost race replays from the winner's position on the next poll.
         """
-        if self._pending_progress is not None:
-            state = self._pending_progress
-            write_with_audit(
+        pending = self._pending_progress.get()
+        if pending is None:
+            return
+        previous, state = pending
+        revision = (previous or {}).get("revision", 0)
+        state["revision"] = revision + 1
+        raced = False
+        if previous is None:
+            try:
+                write_with_audit(self.progress, "insert_one", state, context=self.audit_context)
+            except DuplicateKeyError as exc:
+                if (exc.details or {}).get("keyPattern") != {"_id": 1}:
+                    raise
+                raced = True
+        else:
+            result = write_with_audit(
                 self.progress,
                 "replace_one",
-                {"_id": state["_id"]},
+                {"_id": state["_id"], "revision": previous.get("revision")},
                 state,
-                upsert=True,
                 context=self.audit_context,
             )
-            self._pending_progress = None
+            raced = result.matched_count == 0
+        if raced:
+            logging.getLogger(__name__).debug("Notification checkpoint advanced by another worker")
+        self._pending_progress.set(None)
