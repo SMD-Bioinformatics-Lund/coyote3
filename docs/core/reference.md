@@ -1854,6 +1854,16 @@ Findings.analysis(self) -> 'dict[str, Any]'
 Read the RNA expression and quality context under current sample-view authorization.
 ```
 
+#### `Findings.cnv_cosmic_evidence`
+
+```python
+Findings.cnv_cosmic_evidence(self, resource_id: 'str') -> 'dict[str, Any]'
+```
+
+```text
+Load reference evidence independently under the CNV detail access policy.
+```
+
 #### `Findings.comment_suggestion`
 
 ```python
@@ -1873,7 +1883,7 @@ Returns:
 #### `Findings.context`
 
 ```python
-Findings.context(self, resource_id: 'str') -> 'dict[str, Any]'
+Findings.context(self, resource_id: 'str', *, include_cosmic: 'bool' = True) -> 'dict[str, Any]'
 ```
 
 ```text
@@ -1881,6 +1891,7 @@ Build an owned finding's clinical detail context under current read access.
 
 Args:
     resource_id: Finding identifier that must belong to this sample.
+    include_cosmic: Include COSMIC evidence in the CNV context by default.
 
 Returns:
     Existing annotated detail context for this finding family.
@@ -4541,6 +4552,16 @@ Sample.clear_adhoc_genes(self, *, target: 'str | None' = None) -> 'dict[str, Any
 Remove target-specific ad hoc overrides under current sample edit access.
 ```
 
+#### `Sample.complete_metadata`
+
+```python
+Sample.complete_metadata(self, request: 'SampleMetadataCompletion') -> 'SampleMutation'
+```
+
+```text
+Fill a missing value after checking current sample access and edit permission.
+```
+
 #### `Sample.configuration`
 
 ```python
@@ -4581,7 +4602,7 @@ Raises:
 #### `Sample.edit_context`
 
 ```python
-Sample.edit_context(self) -> 'dict[str, Any]'
+Sample.edit_context(self, *, include_counts: 'bool' = True) -> 'dict[str, Any]'
 ```
 
 ```text
@@ -4598,6 +4619,16 @@ Sample.effective_genes(self, *, target: 'str | None' = None) -> 'dict[str, Any]'
 
 ```text
 Read the established target-aware gene scope from the applied configuration and overrides.
+```
+
+#### `Sample.export_coverage`
+
+```python
+Sample.export_coverage(self, selection: 'CoverageExportSelection') -> 'CsvExport'
+```
+
+```text
+Export current scoped coverage measurements for the selected table rows in order.
 ```
 
 #### `Sample.field`
@@ -4984,6 +5015,26 @@ Returns:
     The existing blacklist mutation summary.
 ```
 
+#### `SmallVariants.knowledge`
+
+```python
+SmallVariants.knowledge(self, resource_id: 'str') -> 'dict[str, Any]'
+```
+
+```text
+Read knowledgebase evidence for the owned finding.
+```
+
+#### `SmallVariants.occurrences`
+
+```python
+SmallVariants.occurrences(self, resource_id: 'str') -> 'list[dict]'
+```
+
+```text
+Read scoped occurrences of the owned finding in other accessible samples.
+```
+
 #### `SmallVariants.override_blacklist`
 
 ```python
@@ -5051,6 +5102,16 @@ SmallVariants.remove_from_assay_blacklist(self, resource_id: 'str') -> 'Operatio
 
 ```text
 Remove only the authorized sample's assay entry for this allele.
+```
+
+#### `SmallVariants.review`
+
+```python
+SmallVariants.review(self, resource_id: 'str') -> 'dict[str, Any]'
+```
+
+```text
+Read identity, classification and transcripts without waiting for supplemental evidence.
 ```
 
 #### `SmallVariants.select_transcript`

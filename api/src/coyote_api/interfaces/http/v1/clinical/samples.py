@@ -23,6 +23,7 @@ from coyote.contracts.home import (
 )
 from coyote.contracts.resource_fields import FieldValue, SampleField
 from coyote.contracts.resource_metadata import SampleMetadata
+from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.contracts.samples import (
     ConfigurationApplyRequest,
     ConfigurationPreviewPayload,
@@ -132,6 +133,23 @@ def sample_metadata_read(
     return service.metadata()
 
 
+@router.patch("/api/v1/samples/{sample_id}/metadata", response_model=SampleChangePayload)
+def complete_sample_metadata(
+    sample_id: str,
+    payload: SampleMetadataCompletion,
+    user: ApiUser = Depends(require_access(permission="sample:edit:own")),
+    service: Sample = Depends(get_sample),
+):
+    """Fill one missing Overview value at the reviewed sample revision."""
+    mutation = service.complete_metadata(payload)
+    return change_payload(
+        sample_id=sample_id,
+        resource="sample_metadata",
+        resource_id=mutation.resource_id,
+        action="update",
+    )
+
+
 @router.get("/api/v1/samples/{sample_id}/fields/{field}", response_model=FieldValue)
 def sample_field_read(
     sample_id: str,
@@ -172,7 +190,7 @@ def sample_effective_genes_read(
 @router.get("/api/v1/samples/{sample_name}/bam-files", response_model=SampleBamFilesPayload)
 def sample_bam_files_read(
     sample_name: str,
-    user: ApiUser = Depends(require_access(permission="sample:view")),
+    user: ApiUser = Depends(require_access(permission="igv:view")),
     service: Sample = Depends(get_named_sample),
 ):
     """Return BAM-service file paths for the case/control IDs of a named sample."""
@@ -184,9 +202,10 @@ def sample_edit_context_read(
     sample_id: str,
     user: ApiUser = Depends(require_access(permission="sample:view")),
     service: Sample = Depends(get_sample),
+    include_counts: bool = True,
 ):
-    """Return sample workspace context; mutations require their own permissions."""
-    return convert_to_serializable(service.edit_context())
+    """Return workspace context. Set include_counts=false to omit aggregate finding statistics."""
+    return convert_to_serializable(service.edit_context(include_counts=include_counts))
 
 
 @router.put(

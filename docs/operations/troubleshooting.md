@@ -73,7 +73,7 @@ with new images or rerun bootstrap to repair a UI problem.
 | Bookworm image on an old Docker host reports `NO_PUBKEY` and an APT `Post-Invoke` failure | Old Docker/libseccomp versions can block system calls used by newer images. For the Ubuntu 16.04 / Docker 18.09 host, use the isolated Bullseye legacy build definitions. Updating Compose or adding archive keys does not update the container runtime. Keep repository signature checks enabled. |
 | `No module named tomllib` in a deployment command | Select Python 3.12+ with `PYTHON_BIN`. The shared selector is used by the installer, Compose wrapper, preflight and center check. Installing a similarly named package does not upgrade Python. |
 | Dashboard metrics fail with `No module named 'packaging'` in `kombu.transport.redis`, or Celery workers fail to start | Rebuild the API image with the current API dependency set, which selects `celery[redis]`, then recreate API, worker and beat services through the normal deployment procedure. Redis PING alone does not verify Celery's transport dependencies. The image build and installer Redis gate now check that transport import. Do not install packages manually into running containers. |
-| `MongoDB connection is unauthenticated; continuing` | This is a warning. Installation continues, with application login and role permissions still enforced. Database-level audit protection needs server authorization and the restricted runtime role; URI changes alone do not enable it. |
+| `MongoDB connection is unauthenticated; continuing` | Check which endpoint produced this warning. An unauthenticated identity endpoint blocks the production installation gate. Database-level audit protection needs server authorization and the restricted runtime role; URI changes alone do not enable it. |
 | `Partial or unrecognized installation` | Inspect the selected application/identity database pair and the failed stage. A previous bootstrap may have created governance before failing later. Preserve data; existing complete governance uses authenticated module maintenance. Do not drop or initialize databases to retry. |
 | `Container UID:GID cannot access ...` | Check the mounted source and paths inside the bind mount. Have a host administrator run the documented directory helper when ownership needs provisioning. Private host parents above the bind source need not be readable by the container UID. |
 | `PUBLIC_BASE_URL must be an http(s) origin` | Keep the scheme/host/port in `PUBLIC_BASE_URL`; put the path in `SCRIPT_NAME` only. The prefix must not be added twice. |
@@ -257,6 +257,20 @@ State**. The repository's Redis Compose definition selects Redis 7.4. Applicatio
 deployment does not upgrade Redis, and rebuilding Python packages alone cannot fix
 an unsupported broker. Zero counters during failed inspection do not prove that no
 workers or queued tasks exist.
+
+## Both sample tables are empty
+
+The Samples page requires `sample:view`. If it shows **No sample access assigned**,
+open **Administration → Users**, edit the account, and check **Assay and environment
+access**. Select the permitted environment for each assay. If the account is
+restricted to biological groups, verify that the active assay belongs to a
+selected group. Accounts carrying only the legacy assay and environment lists
+need explicit assignments.
+
+If both tables show **No samples found**, clear search, date and assay filters and
+select **All profiles**. The tables list ready samples within the account’s
+assigned scope. A sample’s saved environment determines its profile, including
+on a staging deployment.
 
 ## Dashboard Metrics Do Not Refresh
 

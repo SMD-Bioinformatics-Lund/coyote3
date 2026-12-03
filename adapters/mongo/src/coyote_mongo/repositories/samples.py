@@ -21,7 +21,9 @@ from typing import Any
 from bson.objectid import ObjectId
 from coyote.application.common.execution_context import current_username
 from coyote.application.common.record_attribution import attribute_record
+from coyote.application.sample.complete_metadata import metadata_changes
 from coyote.contracts.operations import OperationResult
+from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.contracts.schemas.samples import SampleAspcResolutionDoc
 from coyote.domain.common.errors import api_error
 from pymongo import ReturnDocument
@@ -30,6 +32,7 @@ from coyote_mongo.assay_access import restrict_assay_access
 from coyote_mongo.persistence import restore_object_ids
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repositories.sample_statistics import SampleStatisticsMixin
 from coyote_mongo.repository_utils import generate_sample_cache_key
 from coyote_mongo.results import operation_from_delete, operation_from_update
@@ -500,18 +503,34 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
         Raises:
             PyMongoError: MongoDB is unavailable; notification delivery must retry.
         """
-        if not ObjectId.is_valid(sample_id):
-            return None
-        sample = self.get_collection().find_one(
-            {"_id": ObjectId(sample_id)},
-            {"name": 1, "asp_id": 1, "environment": 1},
-        )
-        if sample is not None:
-            assay = self.adapter.asp_collection.find_one(
-                {"asp_id": sample.get("asp_id"), "is_active": True}, {"asp_group": 1}
+        return self.get_notification_samples([sample_id]).get(sample_id)
+
+    def get_notification_samples(self, sample_ids: list[str]) -> dict[str, dict]:
+        """Resolve current sample scope for one inbox page using two indexed reads."""
+        ids = [ObjectId(value) for value in sample_ids if ObjectId.is_valid(value)]
+        if not ids:
+            return {}
+        samples = {
+            str(row["_id"]): row
+            for row in self.get_collection().find(
+                {"_id": {"$in": ids}}, {"name": 1, "asp_id": 1, "environment": 1}
             )
-            sample["asp_group"] = (assay or {}).get("asp_group")
-        return sample
+        }
+        assays = {sample["asp_id"] for sample in samples.values() if sample.get("asp_id")}
+        groups = (
+            {
+                row["asp_id"]: row.get("asp_group")
+                for row in self.adapter.asp_collection.find(
+                    {"asp_id": {"$in": list(assays)}, "is_active": True},
+                    {"asp_id": 1, "asp_group": 1},
+                )
+            }
+            if assays
+            else {}
+        )
+        for sample in samples.values():
+            sample["asp_group"] = groups.get(sample.get("asp_id"))
+        return {key: samples[key.lower()] for key in sample_ids if key.lower() in samples}
 
     def get_sample_by_id(self, id: str) -> dict | None:
         """
@@ -678,13 +697,55 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
                 event_type="sample.configuration_applied" if aspc else "sample.filters_updated",
                 resource_type="sample",
                 resource_id=sample_id,
+                change_set=domain_change(
+                    self.get_collection(), session, previous["_id"], before=previous
+                ),
                 actor=current_username(),
                 metadata={
                     "reason": settings_reason,
                     "previous_version": previous["version"],
                     "new_version": previous["version"] + 1,
-                    "before": {key: previous.get(key) for key in update},
-                    "after": update,
+                },
+            )
+
+        run_transaction(self.adapter.client, persist)
+        invalidate_samples_cache(self.adapter)
+        self.invalidate_dashboard_metrics()
+
+    def complete_metadata(self, sample_id: str, request: SampleMetadataCompletion) -> None:
+        """Fill one missing value and enqueue its audit evidence in the same transaction."""
+        collection = self.get_collection()
+        selector = {"_id": ObjectId(sample_id), "version": request.expected_version}
+
+        def persist(session):
+            previous = collection.find_one(selector, session=session)
+            if previous is None:
+                raise api_error(409, "Sample changed. Reload the sample before saving.")
+            updates = metadata_changes(previous, request)
+            actor = current_username()
+            updates["updated_by"] = actor
+            result = collection.update_one(
+                selector, {"$set": updates, "$inc": {"version": 1}}, session=session
+            )
+            if not result.matched_count:
+                raise api_error(409, "Sample changed. Reload the sample before saving.")
+            enqueue_audit(
+                collection.database,
+                session,
+                context=self.audit_context,
+                event_type="sample.metadata_completed",
+                resource_type="sample",
+                resource_id=sample_id,
+                change_set=domain_change(
+                    self.get_collection(), session, previous["_id"], before=previous
+                ),
+                actor=actor,
+                metadata={
+                    "previous_version": request.expected_version,
+                    "new_version": request.expected_version + 1,
+                    "section": request.section,
+                    "field": request.field,
+                    "updated_fields": sorted(updates.keys() - {"updated_by"}),
                 },
             )
 

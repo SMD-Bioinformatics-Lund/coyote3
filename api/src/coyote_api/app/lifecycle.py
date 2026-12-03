@@ -136,6 +136,8 @@ def create_lifespan(*, testing: bool, development: bool):
                 _app.state.runtime = runtime
                 _app.state.notification_feed = feed
             initialize_storage_directories()
+            if not testing:
+                feed.start()
             yield
         finally:
             if acquired:

@@ -189,6 +189,13 @@ describe("SampleDetail", () => {
     expect(screen.getByText("somatic variants")).toBeVisible()
   })
 
+  it("opens CNVs from the Findings link when they are the only available findings", () => {
+    mocks.context = { ...sampleContext({ data_counts: { cnvs: 2 } }), analysis_sections: ["CNV"] }
+    renderWithRouter(<SampleDetail />, "/samples/DNA_001?tab=findings")
+
+    expect(screen.getByRole("tab", { name: "CNVs" })).toHaveAttribute("aria-selected", "true")
+  })
+
   it("does not expose germline or coverage tabs when intent and resources are absent", () => {
     mocks.context = sampleContext({ analysis_intents: ["somatic"], data_counts: { snvs: 2 } })
     renderWithRouter(<SampleDetail />, "/samples/DNA_001")

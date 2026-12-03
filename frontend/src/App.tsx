@@ -3,7 +3,7 @@
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Suspense, lazy, type ReactNode } from "react"
-import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider, useRouteError } from "react-router-dom"
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useLocation, useParams, useRouteError } from "react-router-dom"
 import { AppErrorBoundary } from "./components/errors/AppErrorBoundary"
 import { AdminPermissionBoundary } from "./components/admin/AdminPermissionBoundary"
 import { TablePreferencesProvider } from "./components/data-table/TablePreferencesProvider"
@@ -13,6 +13,7 @@ import { notify } from "./components/notifications/notification-store"
 import { ADMIN_UTILITY_PERMISSIONS } from "./lib/access-control"
 import type { ApplicationModuleKey } from "./lib/app-module-state"
 import { ApplicationModuleBoundary } from "./lib/app-modules"
+import { findingDetailPath, type FindingType } from "./lib/sample-routing"
 import { APP_BASENAME } from "./lib/runtime-paths"
 import { Login } from "./pages/auth/Login"
 
@@ -143,6 +144,12 @@ function RouteError(): never {
   throw useRouteError()
 }
 
+function PreviousFindingLink({ type }: { type: FindingType }) {
+  const { id, varId } = useParams()
+  const { search, hash, state } = useLocation()
+  return <Navigate replace to={{ pathname: findingDetailPath(encodeURIComponent(id!), type, varId), search, hash }} state={state} />
+}
+
 export function createAppRouter() {
   return createBrowserRouter(createRoutesFromElements(
     <Route element={<Outlet />} errorElement={<AppErrorBoundary><RouteError /></AppErrorBoundary>}>
@@ -154,10 +161,15 @@ export function createAppRouter() {
         <Route path="/" element={withRouteLoader(<Dashboard />)} />
         <Route path="/samples" element={withClinicalPermission(<Samples />, "sample:view")} />
         <Route path="/samples/:id" element={withClinicalPermission(<SampleDetail />, "sample:view")} />
-        <Route path="/samples/:id/variant/:varId" element={withClinicalPermission(withModule(<VariantDetail />, "dna_analysis"), "sample:view")} />
-        <Route path="/samples/:id/cnv/:varId" element={withClinicalPermission(withModule(<CNVDetail />, "dna_analysis"), "sample:view")} />
-        <Route path="/samples/:id/fusion/:varId" element={withClinicalPermission(withModule(<FusionDetail />, "rna_analysis"), "sample:view")} />
-        <Route path="/samples/:id/translocation/:varId" element={withClinicalPermission(withModule(<TranslocationDetail />, "dna_analysis"), "sample:view")} />
+        <Route path="/findings/:id" element={withClinicalPermission(<SampleDetail />, "sample:view")} />
+        <Route path="/findings/:id/snv/:varId" element={withClinicalPermission(withModule(<VariantDetail />, "dna_analysis"), "sample:view")} />
+        <Route path="/findings/:id/cnv/:varId" element={withClinicalPermission(withModule(<CNVDetail />, "dna_analysis"), "sample:view")} />
+        <Route path="/findings/:id/fusion/:varId" element={withClinicalPermission(withModule(<FusionDetail />, "rna_analysis"), "sample:view")} />
+        <Route path="/findings/:id/translocation/:varId" element={withClinicalPermission(withModule(<TranslocationDetail />, "dna_analysis"), "sample:view")} />
+        <Route path="/samples/:id/variant/:varId" element={<PreviousFindingLink type="variant" />} />
+        <Route path="/samples/:id/cnv/:varId" element={<PreviousFindingLink type="cnv" />} />
+        <Route path="/samples/:id/fusion/:varId" element={<PreviousFindingLink type="fusion" />} />
+        <Route path="/samples/:id/translocation/:varId" element={<PreviousFindingLink type="translocation" />} />
         <Route path="/samples/:id/reports/:reportId" element={withClinicalPermission(withModule(<SavedReportPage />, "reports"), "report:view")} />
         <Route path="/variants" element={withClinicalPermission(withModule(<TieredVariantSearch />, "variant_search"), "gene.annotation:view")} />
         <Route path="/variants/search" element={withClinicalPermission(withModule(<TieredVariantSearch />, "variant_search"), "gene.annotation:view")} />

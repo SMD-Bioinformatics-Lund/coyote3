@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { fireEvent, screen } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderWithRouter } from "@/test/render"
 import { buildPanelAnalysisCapabilityData, buildPanelGeneChartData } from "@/lib/dashboard-data"
@@ -170,13 +170,19 @@ describe("Dashboard page", () => {
         recent_samples: Array.from({ length: 6 }, (_, index) => ({
           name: `DNA_CASE_00${index + 1}`,
           asp_category: "dna",
-          ingest_status: "ready",
+          ingest_status: index === 3 ? "loading" : "ready",
+          reported: index === 0,
         })),
       },
     }
 
     renderWithRouter(<Dashboard />)
 
+    const reported = within(screen.getByRole("link", { name: /DNA_CASE_001/ }))
+    expect(reported.getByText("Reported")).toBeVisible()
+    expect(reported.queryByText("ready")).not.toBeInTheDocument()
+    expect(within(screen.getByRole("link", { name: /DNA_CASE_003/ })).getByText("ready")).toBeVisible()
+    expect(within(screen.getByRole("link", { name: /DNA_CASE_004/ })).getByText("loading")).toBeVisible()
     expect(screen.getByText("DNA_CASE_005")).toBeInTheDocument()
     expect(screen.queryByText("DNA_CASE_006")).not.toBeInTheDocument()
     expect(screen.getByText("Showing up to 5 most recent samples.")).toBeInTheDocument()

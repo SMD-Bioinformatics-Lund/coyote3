@@ -11,8 +11,7 @@ repository. Application upgrades reuse this directory. The files under
 > API, Celery worker, beat scheduler, and frontend-facing public endpoints
 > must use the same center configuration release. Compose mounts it read-only
 > at `/app/center-config`. Recreate these services together when changing releases;
-> clinical vocabulary is loaded at process startup. Documentation includes center
-> identity at build time, so rebuild the documentation image when contacts change.
+> clinical vocabulary is loaded at process startup.
 >
 
 ## Ownership Boundary
@@ -125,7 +124,7 @@ review before use at a laboratory.
 
 | File or setting | Required review | Deployment action |
 | --- | --- | --- |
-| `contact.toml` | Organization, department, support contacts, named recipients, and service hours. | Edit the external copy and keep `organization.name` aligned with `ORGANIZATION_NAME`. Rebuild documentation when identity changes. |
+| `contact.toml` | Organization, department, support contacts, named recipients, and service hours. | Edit the external copy and keep `organization.name` aligned with `ORGANIZATION_NAME`. |
 | `clinical_vocabulary.toml` | Fusion evidence terms and optional DNA caller metadata. | Review display effects and validate against the application's fixed capabilities. |
 | `adapters/mongo/src/coyote_mongo/config/collections.toml` | Application-owned physical collection mappings. | Do not edit for a center. Set database names and connection strings in the environment file. |
 | `filter_flag_metadata.yaml` | Labels, severity, descriptions, and hidden flags for the center's pipeline FILTER values. | Review explanations against actual pipeline output. These settings affect presentation, not finding admission. |
@@ -159,7 +158,7 @@ clinical workflow or a security rule.
 | Layer | Location | Owner | Typical contents | Change method |
 | --- | --- | --- | --- | --- |
 | Runtime settings | A copied `deploy/env/example.env` file | Platform administrator | Database connection, secrets, public mount, paths, resource limits, local timezone | Update the environment and recreate affected containers. Rebuild images when a changed value is also a build argument. |
-| Center configuration | External directory selected by `COYOTE4_CENTER_CONFIG_HOST_DIR` | Center clinical and technical owners | Clinical policy, contacts, DNA caller metadata, filter explanations | Validate a reviewed release and recreate API, worker, beat, and monitor. Rebuild documentation for changed contact content. |
+| Center configuration | External directory selected by `COYOTE4_CENTER_CONFIG_HOST_DIR` | Center clinical and technical owners | Clinical policy, contacts, DNA caller metadata, filter explanations | Validate a reviewed release and recreate API, worker, beat, and monitor. |
 | Software contract | Python modules under `core/src/coyote/config/` and typed contracts | Coyote4 maintainers | Implemented analysis types, authentication mechanisms, permission semantics, persistence schemas | Change code, tests, and release documentation. |
 
 The complete environment-variable table is maintained in
@@ -350,23 +349,18 @@ application behavior and changing them requires a software change.
 3. Review the diff with clinical and technical owners.
 4. Run configuration and contract validation in a non-production environment.
 5. Select the reviewed external directory and recreate API, worker, beat, and monitor together.
-   Rebuild and recreate documentation when center identity changes. Rebuild the
-   frontend when changing its environment-derived build arguments, including
+   Rebuild the frontend when changing its environment-derived build arguments, including
    organization name, URL prefix, or integration links.
 6. Verify one representative public page and one representative ingest or
    report workflow affected by the change.
 
 Center-file changes do not require rebuilding the API image. For the base
-production definition, rebuild documentation and recreate the affected services:
+production definition, recreate the affected services:
 
 ```bash
 bash install.sh compose \
   --env-file .coyote4_env \
-  -f deploy/compose/docker-compose.yml build docs
-
-bash install.sh compose \
-  --env-file .coyote4_env \
-  -f deploy/compose/docker-compose.yml up -d --force-recreate api worker beat monitor docs
+  -f deploy/compose/docker-compose.yml up -d --force-recreate api worker beat monitor
 ```
 
 Use the same project name and any reviewed overrides as the original deployment.

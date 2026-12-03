@@ -28,7 +28,8 @@ samples.
 
 **My Recent Samples** lists the latest samples visible to the account. Select a
 row to open the sample workspace. Each row includes the sample name, omics
-layer, ingest state, ASP, diagnosis, and relative ingest time when available.
+layer, ASP, diagnosis, and relative ingest time when available. The status badge
+shows **Reported** for samples with a report. Other samples show their ingest state.
 
 ## Sample Composition
 

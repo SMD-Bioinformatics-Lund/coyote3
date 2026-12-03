@@ -122,7 +122,7 @@ export function CommentCard({
           disabled={hidden}
           onClick={() => onUseAsDraft(text)}
           className={bodyClasses}
-          title={hidden ? undefined : "Load this comment into the editor"}
+          data-tooltip-disabled="true"
         >
           <MarkdownText text={text || "-"} />
           {!hidden && (
@@ -133,7 +133,7 @@ export function CommentCard({
           )}
         </button>
       ) : (
-        <div className={bodyClasses}>
+        <div className={bodyClasses} data-tooltip-disabled="true">
           <MarkdownText text={text || "-"} />
         </div>
       )}

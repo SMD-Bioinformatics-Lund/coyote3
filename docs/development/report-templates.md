@@ -1,6 +1,6 @@
 # Report templates and rendering
 
-DNA and RNA reports use `smd-reports==0.5.3` exclusively. Coyote4 supplies evaluated
+DNA and RNA reports use the `smd-reports` version pinned in Coyote Core’s reporting extra. Coyote4 supplies evaluated
 clinical content as JSON; the package owns HTML, styles, fonts, tables, detail
 cards and pagination. There are no bundled Jinja report templates or layout fallbacks.
 

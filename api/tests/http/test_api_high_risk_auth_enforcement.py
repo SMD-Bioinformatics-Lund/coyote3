@@ -62,6 +62,11 @@ def _request_for(path: str, method: str) -> Request:
 @pytest.mark.parametrize(
     ("method", "path", "required_permission"),
     [
+        ("GET", "/api/v1/samples", "sample:view"),
+        ("GET", "/api/v1/samples/navigation-counts", "sample:view"),
+        ("GET", "/api/v1/samples/{sample_id}/fusions/exports/context", "fusion:download"),
+        ("POST", "/api/v1/samples/{sample_id}/coverage/exports/context", "coverage.low:download"),
+        ("GET", "/api/v1/samples/{sample_name}/bam-files", "igv:view"),
         ("GET", "/api/v1/users", "user:list"),
         ("GET", "/api/v1/roles", "role:list"),
         ("GET", "/api/v1/permissions", "permission.policy:list"),

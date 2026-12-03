@@ -9,9 +9,15 @@ from coyote.contracts.operations import OperationResult
 from coyote.domain.common.errors import api_error
 
 
-def require_variant_for_sample(service, *, sample: dict, var_id: str) -> dict:
+def require_variant_for_sample(
+    service, *, sample: dict, var_id: str, include_comments: bool = True
+) -> dict:
     """Load a variant and assert it belongs to the provided sample."""
-    variant = service.variant_repository.get_variant(var_id)
+    variant = (
+        service.variant_repository.get_variant(var_id)
+        if include_comments
+        else service.variant_repository.get_variant(var_id, include_comments=False)
+    )
     if not variant or str(variant.get("SAMPLE_ID", "")) != str(sample.get("_id")):
         raise api_error(404, "Variant not found for sample")
     return variant

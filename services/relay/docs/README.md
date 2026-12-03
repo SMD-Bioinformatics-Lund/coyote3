@@ -15,6 +15,7 @@ Choose a guide for your task:
 
 - [Install the tools or worker](getting-started.md).
 - [Validate and submit a manifest](usage.md).
+- [Run a directory watcher in Docker or as a native service](directory-service.md).
 - [Configure authentication and worker hosting](configuration.md).
 - [Look up commands and message names](reference.md).
 - [Develop and test this package](development.md).

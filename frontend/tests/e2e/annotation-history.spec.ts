@@ -9,7 +9,9 @@ for (const theme of ["light", "dark"]) {
       if (path.endsWith("/auth/whoami")) return { json: {
         username: "synthetic.reviewer", roles: ["superuser"], permissions: [], ui_settings: { theme },
       } }
-      if (path.endsWith("/small-variants/finding-1")) return { json: {
+      if (path.endsWith("/small-variants/finding-1/knowledge")) return { json: {} }
+      if (path.endsWith("/small-variants/finding-1/occurrences")) return { json: [] }
+      if (path.endsWith("/small-variants/finding-1/review")) return { json: {
         sample: { _id: "sample-1", name: "SYNTHETIC", asp_id: "demo-panel", environment: "testing" },
         variant: { _id: "finding-1", SAMPLE_ID: "sample-1", CHROM: "17", POS: 1, REF: "A", ALT: ["G"], GT: [],
           INFO: { selected_CSQ: { SYMBOL: "TP53", Feature: "NM_1", HGVSp: "p.Arg1Gly" } } },

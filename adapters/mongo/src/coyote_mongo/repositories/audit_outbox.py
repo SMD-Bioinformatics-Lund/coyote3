@@ -8,7 +8,7 @@ from typing import Any
 
 from bson import ObjectId
 from coyote.application.audit.metadata import safe_audit_metadata
-from coyote.application.common.execution_context import current_user, current_username
+from coyote.application.common.execution_context import audit_origin, current_user, current_username
 from coyote.application.common.request_context import current_request_context
 from coyote.config.policy import get_runtime_environment
 from coyote.domain.common.diagnostics import redact_diagnostics
@@ -18,7 +18,13 @@ from coyote_mongo.config.endpoints import MongoEndpoint, mongo_uri
 from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
 from coyote_mongo.config.settings import AuditContext
 from coyote_mongo.repositories.audit_integrity import append_event
-from coyote_mongo.transactions import run_transaction
+from coyote_mongo.repositories.mutation_changes import (
+    domain_change,
+    manifest_fragments,
+    manifest_payload,
+)
+from coyote_mongo.repositories.mutation_policy import domain_action, mutation_class
+from coyote_mongo.transactions import run_transaction, transaction_reference
 
 
 def audit_route(config: Any) -> str:
@@ -62,6 +68,7 @@ def insert_audited(collection: Any, document: dict, *, context: AuditContext) ->
             event_type="configuration.created",
             resource_type=collection.name,
             resource_id=result.inserted_id,
+            change_set=domain_change(collection, session, result.inserted_id, before=None),
             actor=document.get("created_by"),
         )
         return result
@@ -89,8 +96,11 @@ def update_audited(collection: Any, selector: dict, update: dict, *, context: Au
 
     def change(session):
         """Resolve the resource identity inside the same transaction as its update."""
-        previous = collection.find_one(selector, {"_id": 1}, session=session)
-        result = collection.update_one(selector, update, session=session)
+        previous = collection.find_one(selector, session=session)
+        target = (
+            {"$and": [selector, {"_id": previous["_id"]}]} if previous is not None else selector
+        )
+        result = collection.update_one(target, update, session=session)
         if result.modified_count:
             enqueue_audit(
                 collection.database,
@@ -99,6 +109,7 @@ def update_audited(collection: Any, selector: dict, update: dict, *, context: Au
                 event_type="configuration.updated",
                 resource_type=collection.name,
                 resource_id=previous["_id"],
+                change_set=domain_change(collection, session, previous["_id"], before=previous),
                 metadata={"fields": sorted(update.get("$set", {}))},
             )
         return result
@@ -119,6 +130,7 @@ def enqueue_audit(
     category: str = "business_transaction",
     resource_name: str | None = None,
     outcome: str = "success",
+    change_set: dict | None = None,
 ) -> str:
     """Stage a traceability event in the transaction that owns the business write.
 
@@ -133,6 +145,7 @@ def enqueue_audit(
         metadata: Bounded diagnostic facts, not clinical document contents or credentials.
         category: Administrative audit filter category; defaults to business_transaction.
         resource_name: Optional display identity, without copying clinical narrative.
+        change_set: Policy-projected transaction images from the owning repository.
         outcome: Recorded operation result; maintenance intents use ``pending``.
 
     Returns:
@@ -153,9 +166,30 @@ def enqueue_audit(
     identity = ObjectId()
     username = actor or current_username()
     user = current_user() if username == current_username() else None
+    kind, origin = audit_origin(
+        request.request_id if request else None,
+        getattr(user, "auth_type", None),
+        authenticated=user is not None,
+    )
+    if kind == "unknown" and username in {"system", "api"}:
+        kind = "system"
+    origin["transaction_id"] = transaction_reference.get()
+    origin["correlation_id"] = (
+        origin["correlation_id"]
+        or origin["transaction_id"]
+        or (change_set or {}).get("mutation_id")
+        or str(identity)
+    )
+    action = domain_action(resource_type, change_set["documents"]) if change_set else None
     event = redact_diagnostics(
         {
             "_id": identity,
+            "schema_version": 2,
+            "transaction_outcome": "committed",
+            **({"domain_event": action} if action else {}),
+            "audit_class": mutation_class(
+                change_set["collection"] if change_set else resource_type, event_type
+            ),
             "occurred_at": datetime.now(timezone.utc),
             "retention_class": "traceability",
             "immutable": True,
@@ -165,6 +199,7 @@ def enqueue_audit(
             "message": f"Committed {event_type}",
             "outcome": outcome,
             "actor": {
+                "type": kind,
                 "username": username,
                 "fullname": getattr(user, "fullname", None),
                 "roles": list(getattr(user, "roles", []) or []),
@@ -175,7 +210,8 @@ def enqueue_audit(
                 "application": "coyote4",
                 "environment": context.environment,
                 "database": database.name,
-                "request_id": request.request_id if request else None,
+                **origin,
+                **({"collection": change_set["collection"]} if change_set else {}),
                 "method": request.method if request else None,
                 "path": request.path if request else None,
                 "client_ip": request.client_ip if request else None,
@@ -185,10 +221,31 @@ def enqueue_audit(
             "metadata": safe_audit_metadata(metadata or {}),
         }
     )
-    database[OPERATIONAL_COLLECTIONS.audit_outbox].insert_one(
-        {"_id": identity, "route": route, "event": event},
-        session=session,
-    )
+    queue = database[OPERATIONAL_COLLECTIONS.audit_outbox]
+    fragments = manifest_fragments(change_set["documents"]) if change_set else (None,)
+    for fragment, documents in enumerate(fragments, 1):
+        receipt = dict(event)
+        if change_set and documents is not None:
+            receipt["change_set"] = redact_diagnostics(
+                {
+                    "collection": change_set["collection"],
+                    "mutation_id": change_set["mutation_id"],
+                    "part": change_set["part"],
+                    "fragment": fragment,
+                    **manifest_payload(documents),
+                }
+            )
+        if fragment > 1:
+            # Only the primary event announces a business decision to subscribers.
+            receipt.update(
+                _id=ObjectId(),
+                category="database_mutation",
+                event_type="database.change_manifest",
+                message="Committed change manifest continuation",
+                metadata={"event_id": str(identity)},
+            )
+            receipt["source"] = {**receipt["source"], "causation_id": str(identity)}
+        queue.insert_one({"_id": receipt["_id"], "route": route, "event": receipt}, session=session)
     return str(identity)
 
 

@@ -55,7 +55,7 @@ Edit that file before running the following commands:
 | `COYOTE4_MONGO_KEYFILE_HOST_PATH` | Private file for member authentication; preserve an existing keyfile. |
 | `MONGO_REPLICA_SET_NAME` | `coyote4-rs` for this example. |
 | `MONGO_REPLICA_MEMBER_HOST` | `mongo-app:27017` for application clients on this Docker network. |
-| `COYOTE4_MONGO_BIND_ADDRESS`, `COYOTE4_MONGO_PORT` | `127.0.0.1` and an unused host port. Use `27018`, for example, when local MongoDB already occupies `27017`. Internal clients still use `mongo-app:27017`. |
+| `COYOTE4_MONGO_BIND_ADDRESS`, `COYOTE4_MONGO_PORT` | One or more comma-separated host IP addresses (default `127.0.0.1`) and one unused host port. Use `27018`, for example, when local MongoDB already occupies `27017`. Internal clients still use `mongo-app:27017`. |
 
 The single-instance path keeps four distinct logical databases on this server.
 Do not enable `mongo-kb` unless a separately operated knowledgebase instance is
@@ -82,29 +82,15 @@ The subshell keeps server settings out of the application environment:
 )
 ```
 
-**A3. Start only MongoDB and initialize its replica set.** The helper loads the
-server environment inside a subshell so exported application values cannot
-silently override server-file settings:
+**A3. Start only MongoDB and initialize its replica set.** The installer expands the addresses into Docker port bindings. For example, `COYOTE4_MONGO_BIND_ADDRESS='127.0.0.1,192.0.2.10'` with `COYOTE4_MONGO_PORT=8802` publishes port 8802 on both host interfaces. Replace the documentation address with an IP assigned to the host. For network access, restrict the port to authorized clients and use an encrypted connection.
 
 ```bash
-mongo_compose() (
-  set -a
-  . "$COYOTE_MONGO_ENV_FILE"
-  set +a
-  docker compose -p "$COYOTE_MONGO_PROJECT" --env-file "$COYOTE_MONGO_ENV_FILE" \
-    -f deploy/compose/docker-compose.mongo.yml --profile mongo "$@"
-)
-mongo_compose config --quiet
-mongo_compose up -d --wait --wait-timeout 180 mongo
-mongo_compose run --rm --no-deps mongo_init
-mongo_compose ps
+./install.sh mongo plan --mode docker --project "$COYOTE_MONGO_PROJECT" --env-file "$COYOTE_MONGO_ENV_FILE"
+./install.sh mongo start --mode docker --project "$COYOTE_MONGO_PROJECT" --env-file "$COYOTE_MONGO_ENV_FILE"
+./install.sh mongo status --mode docker --project "$COYOTE_MONGO_PROJECT" --env-file "$COYOTE_MONGO_ENV_FILE"
 ```
 
-Continue only when the initializer reports `[ok] replica set is writable`.
-The container health check confirms responsiveness; the initializer confirms
-primary election. On failure inspect `mongo_compose logs --tail=100 mongo`;
-do not delete storage to retry. The initializer preserves an existing replica
-configuration rather than force-reconfiguring it.
+Add `--legacy` to use the older-host definitions. After changing bindings, run `start` during a maintenance window so Compose can recreate the container using the same storage. A container restart does not apply port changes. The initializer preserves the existing replica-set configuration. Check startup failures with `./install.sh mongo logs` using the same options.
 
 **A4. Set the application URIs and prepare reference-data credentials.** For this
 single instance, all four application URI settings point to:
@@ -119,11 +105,10 @@ reserved characters in URI credentials. Database names remain the four separate
 
 The supplied runtime account has read/write access to application, identity and
 BAM databases, but read-only knowledgebase access. For initial reference installation,
-prepare a maintenance identity as described below. Open an administrative shell
-(password prompted):
+prepare a maintenance identity as described below. Open an administrative shell on the host using its published port and configured root username (password prompted):
 
 ```bash
-mongo_compose exec mongo sh -c 'exec gosu "$MONGO_UID:$MONGO_GID" mongosh "mongodb://127.0.0.1:27017/admin?directConnection=true" --username "$MONGO_INITDB_ROOT_USERNAME" --authenticationDatabase admin --password'
+mongosh 'mongodb://127.0.0.1:27017/admin?directConnection=true' --username coyote4_root --password
 ```
 
 Run the privilege commands under **Credentials for bootstrap** below,

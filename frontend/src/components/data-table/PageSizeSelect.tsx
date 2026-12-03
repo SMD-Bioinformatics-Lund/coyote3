@@ -8,6 +8,7 @@ type PageSizeSelectProps = {
   value: number
   onValueChange: (value: number) => void
   id?: string
+  allowAll?: boolean
   disabled?: boolean
   showPageSuffix?: boolean
   optionLabel?: (value: number) => string
@@ -20,12 +21,13 @@ export function PageSizeSelect({
   onValueChange,
   id,
   disabled = false,
+  allowAll = false,
   showPageSuffix = false,
   optionLabel,
   className,
   ariaLabel = "Rows per page",
 }: PageSizeSelectProps) {
-  const options = [...new Set<number>([...TABLE_PAGE_SIZE_OPTIONS, value])].sort((a, b) => a - b)
+  const options = [...new Set<number>([...TABLE_PAGE_SIZE_OPTIONS, ...(value > 0 ? [value] : [])])].sort((a, b) => a - b)
   return (
     <select
       id={id}
@@ -43,6 +45,7 @@ export function PageSizeSelect({
           {optionLabel?.(option) ?? `${option}${showPageSuffix ? " / page" : ""}`}
         </option>
       ))}
+      {allowAll && <option value={0}>All</option>}
     </select>
   )
 }

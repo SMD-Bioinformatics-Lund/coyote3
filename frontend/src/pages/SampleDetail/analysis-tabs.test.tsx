@@ -128,7 +128,7 @@ describe("sample analysis table tabs", () => {
     expect(await screen.findByText("Table with 201 rows")).toBeVisible()
     expect(mocks.get).toHaveBeenCalledWith(expect.stringMatching(
       /^\/samples\/S1\/small-variants\?page=1&per_page=200&intent=somatic$/,
-    ))
+    ), expect.objectContaining({ signal: expect.anything() }))
     expect(mocks.dataTable).toHaveBeenLastCalledWith(expect.objectContaining({
       rowLabel: "variants", totalCount: 201, hasNext: true, hasPrevious: false,
     }))
@@ -142,8 +142,8 @@ describe("sample analysis table tabs", () => {
 
     mount(<VariantsTab sampleId="S2" intent="germline" />, "/samples/S2?tab=germline-snvs&intent=germline")
     expect(await screen.findByText("Table with 0 rows")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith(expect.stringContaining("intent=germline"))
-    expect(mocks.get).not.toHaveBeenCalledWith(expect.stringContaining("intent=somatic"))
+    expect(mocks.get).toHaveBeenCalledWith(expect.stringContaining("intent=germline"), expect.objectContaining({ signal: expect.anything() }))
+    expect(mocks.get).not.toHaveBeenCalledWith(expect.stringContaining("intent=somatic"), expect.objectContaining({ signal: expect.anything() }))
   })
 
   it("renders CNV profile only when the sample declares the image resource", async () => {
@@ -164,7 +164,7 @@ describe("sample analysis table tabs", () => {
     expect(screen.getByText("CNV Profile")).toBeVisible()
     expect(screen.getByRole("img", { name: "CNV profile for S3" })).toBeVisible()
     expect(screen.getByLabelText("COSMIC Cancer Gene Census: TP53")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/S3/cnvs?page=1&per_page=200")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/S3/cnvs?page=1&per_page=200", expect.objectContaining({ signal: expect.anything() }))
   })
 
   it("uses the whole table width when no CNV profile exists", async () => {
@@ -209,7 +209,7 @@ describe("sample analysis table tabs", () => {
     mount(<FusionsTab sampleId="RNA_1" />, "/samples/RNA_1?tab=fusions&fusion_page=2")
 
     expect(await screen.findByText("Table with 71 rows")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_1/fusions?page=2&per_page=200")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_1/fusions?page=2&per_page=200", expect.objectContaining({ signal: expect.anything() }))
     expect(mocks.dataTable).toHaveBeenLastCalledWith(expect.objectContaining({
       rowLabel: "fusions",
       totalCount: 71,
@@ -217,6 +217,7 @@ describe("sample analysis table tabs", () => {
       hasNext: false,
       hasPrevious: true,
       filename: "fusions_RNA_1.csv",
+      hideExport: true,
     }))
     expect(screen.getByLabelText("COSMIC Cancer Gene Census: ABL1")).toBeVisible()
     expect(screen.getAllByText("0")).toHaveLength(2)
@@ -248,7 +249,7 @@ describe("sample analysis table tabs", () => {
     expect(typeBadge).toBeVisible()
     fireEvent.mouseEnter(typeBadge)
     expect(await screen.findByText("A transcript altered by a structural gene fusion.")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_1/translocations?page=1&per_page=200")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_1/translocations?page=1&per_page=200", expect.objectContaining({ signal: expect.anything() }))
     expect(mocks.dataTable).toHaveBeenLastCalledWith(expect.objectContaining({
       rowLabel: "translocations",
       filename: "translocations_DNA_1.csv",

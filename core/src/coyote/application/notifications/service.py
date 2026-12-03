@@ -95,26 +95,28 @@ class NotificationService:
         """
         normalized = self._username(user.username)
         visible = (
-            self.sample_access.inbox_predicate(user)
+            self.sample_access.inbox_filter(user)
             if self.sample_access is not None
-            else lambda row: (row.get("resource") or {}).get("type") != "sample"
+            else lambda rows: [
+                row for row in rows if (row.get("resource") or {}).get("type") != "sample"
+            ]
         )
         limit, offset = max(1, min(limit, 500)), max(0, offset)
         rows: list[dict[str, Any]] = []
         scanned = accepted = 0
+        page_size = min(500, limit + offset)
         while len(rows) < limit:
             batch = self.notification_repository.list_for_user(
-                normalized, limit=500, offset=scanned
+                normalized, limit=page_size, offset=scanned
             )
-            for row in batch:
-                if visible(row):
-                    if accepted >= offset:
-                        rows.append(row)
-                    accepted += 1
-                    if len(rows) == limit:
-                        break
+            for row in visible(batch):
+                if accepted >= offset:
+                    rows.append(row)
+                accepted += 1
+                if len(rows) == limit:
+                    break
             scanned += len(batch)
-            if len(batch) < 500:
+            if len(batch) < page_size:
                 break
         notifications = [self._serialize(item, username=normalized) for item in rows]
         return {

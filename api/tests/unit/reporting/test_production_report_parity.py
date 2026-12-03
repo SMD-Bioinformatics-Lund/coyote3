@@ -120,7 +120,7 @@ def test_governed_question_and_existing_summary_words_survive_compact_presentati
     )
     root = HTML(string=html).etree_element
     summary = root.find('.//section[@id="conclusion"]')
-    assert summary.find("h2").text == "Slutsats – <DIAGNOSIS>"
+    assert summary.find("h2").text == "Slutsats frågeställning <DIAGNOSIS>"
     narrative = summary.find("div")
     assert narrative.find(".//h2") is None
     assert narrative.find(".//strong").text == "Kopietalsprofil:"

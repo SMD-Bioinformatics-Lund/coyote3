@@ -9,11 +9,15 @@ import re
 from typing import Any
 
 SENSITIVE_KEY_RE = re.compile(
-    r"password|passwd|secret|token|cookie|authorization|api[_-]?key|sequence|report_body|file_content",
+    r"password|passwd|secret|token|cookie|authorization|api[_-]?key|private[_-]?key|session[_-]?(?:id|key|credential)|sequence|report_body|file_content",
     re.IGNORECASE,
 )
 _URL_CREDENTIALS = re.compile(r"([a-z][a-z0-9+.-]*://)[^\s/@]+(?::[^\s/@]*)?@", re.I)
 _BEARER = re.compile(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+", re.I)
+_PRIVATE_KEY = re.compile(
+    r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----.*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\Z)",
+    re.DOTALL,
+)
 _ASSIGNMENT = re.compile(
     r"(?i)(\b(?:password|passwd|secret|token|access_token|refresh_token|api[_-]?key|authorization|cookie)"
     r"[\"']?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,;&}]+)"
@@ -29,6 +33,7 @@ def redact_text(value: str) -> str:
     Returns:
         Scrubbed text. Arbitrary identifiers and unlabeled secrets cannot be recognized.
     """
+    value = _PRIVATE_KEY.sub("[redacted]", value)
     value = _URL_CREDENTIALS.sub(r"\1[redacted]@", value)
     value = _BEARER.sub(r"\1 [redacted]", value)
     return _ASSIGNMENT.sub(r"\1[redacted]", value)

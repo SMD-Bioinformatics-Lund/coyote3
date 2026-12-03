@@ -270,12 +270,14 @@ from importlib.metadata import distribution
 package = distribution('coyote-relay')
 assert package.version == '1.0.0'
 assert {e.name for e in package.entry_points if e.group == 'console_scripts'} == {
-    'coyote-relay-submit', 'coyote-relay-login', 'coyote-relay-validate', 'coyote-relay-worker'
+    'coyote-relay-submit', 'coyote-relay-login', 'coyote-relay-validate', 'coyote-relay-worker',
+    'coyote-relay-watch'
 }
 assert [(e.name, e.value) for e in package.entry_points if e.group == 'coyote.api.routers'] == [
     ('relay', 'coyote_relay.api:routers')
 ]
 assert (target/'coyote_relay/assets/coyote-relay-logo.svg').is_file()
+assert (target/'coyote_relay/assets/coyote-relay-watch.service').is_file()
 for entry in package.entry_points:
     if entry.group == 'console_scripts' and entry.name != 'coyote-relay-worker':
         sys.argv = [entry.name, '--help']

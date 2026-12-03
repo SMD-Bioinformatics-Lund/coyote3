@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 from celery import Celery
-from celery.signals import setup_logging
+from celery.signals import setup_logging, task_postrun, task_prerun
+from coyote.application.common.execution_context import current_task_audit
 
 from coyote_api.config.runtime_settings import DefaultConfig
 from coyote_api.infra.observability.logging import configure_json_logging
@@ -22,6 +23,34 @@ def configure_celery_logging(**kwargs) -> None:
         file_enabled=DefaultConfig.LOG_FILE_ENABLED,
         timezone_name=DefaultConfig.LOG_TIMEZONE,
     )
+
+
+@task_prerun.connect
+def bind_audit_task(sender=None, task_id=None, **kwargs) -> None:
+    """Bind task metadata for the lifetime of a Coyote worker invocation."""
+    if (
+        sender is not None
+        and sender.name.startswith(("coyote_api.", "coyote_relay.", "coyote."))
+        and task_id
+    ):
+        request = sender.request
+        request.coyote_audit_token = current_task_audit.set(
+            {
+                "id": task_id,
+                "name": sender.name,
+                "root_id": request.root_id,
+                "parent_id": request.parent_id,
+            }
+        )
+
+
+@task_postrun.connect
+def release_audit_task(sender=None, **kwargs) -> None:
+    """Restore the previous context, including for failed and nested eager tasks."""
+    token = getattr(sender.request, "coyote_audit_token", None) if sender is not None else None
+    if token is not None:
+        current_task_audit.reset(token)
+        del sender.request.coyote_audit_token
 
 
 def _redis_url() -> str:

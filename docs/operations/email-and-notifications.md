@@ -130,8 +130,10 @@ emits `notification.broadcast.withdrawn` in the audit log.
 An optional expiry is entered in the sender's local time and submitted as a
 timezone-aware timestamp. Past or timezone-less values are rejected. Without an
 expiry, a broadcast remains visible until the recipient dismisses it or its sender
-withdraws it. Withdrawal and expiry hide
-the message on inbox refresh, normally within 30 seconds, and stop new email claims.
+withdraws it. With a connected browser and MongoDB change streams available, a
+withdrawal triggers an immediate inbox refresh. The API starts its activity watchers
+at startup. The browser also refreshes on focus and every 30 seconds to recover
+missed events and remove expired notices. Withdrawal and expiry stop new email claims.
 Already accepted or in-flight SMTP delivery cannot be recalled.
 
 | Recipient operation | API |

@@ -10,6 +10,7 @@ import { api, ApiClientError } from "@/lib/api"
 import { Layout } from "./Layout"
 
 const navigate = vi.fn()
+const inboxActions = vi.hoisted(() => ({ markRead: vi.fn(), markUnread: vi.fn(), remove: vi.fn() }))
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/api")>(),
@@ -21,9 +22,11 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 
 vi.mock("@/components/notifications/use-notifications", () => ({
   useNotifications: () => ({
-    unreadCount: 7,
+    ...inboxActions,
+    unreadCount: 6,
     notifications: Array.from({ length: 7 }, (_, index) => ({
-      id: String(index), title: `Message ${7 - index}`, createdAt: `2026-10-0${7 - index}T12:00:00Z`, read: false,
+      id: String(index), title: `Message ${7 - index}`, createdAt: `2026-10-0${7 - index}T12:00:00Z`, read: index === 1,
+      tone: index === 0 ? "error" : "info", severity: index === 1 ? "critical" : "info",
     })),
   }),
 }))
@@ -116,7 +119,7 @@ describe("Layout", () => {
     renderLayout()
 
     expect(await screen.findByText("Avery")).toBeVisible()
-    expect(screen.getByLabelText("Notifications")).toHaveTextContent("7")
+    expect(screen.getByLabelText("Notifications")).toHaveTextContent("6")
     expect(screen.getByTitle("Workspace: Samples")).toBeVisible()
     expect(screen.getByTitle("Administration: Admin Settings")).toBeVisible()
     expect(screen.getByText("Route content")).toBeVisible()
@@ -130,6 +133,16 @@ describe("Layout", () => {
     const preview = screen.getByRole("region", { name: "Recent notifications" })
     expect(within(preview).getAllByRole("listitem").map(row => within(row).getByText(/^Message/).textContent))
       .toEqual(["Message 7", "Message 6", "Message 5", "Message 4", "Message 3"])
+    const [unread, read] = within(preview).getAllByRole("listitem")
+    expect(within(unread).getByText("error")).toBeInTheDocument()
+    expect(within(read).getByText("critical")).toBeInTheDocument()
+    fireEvent.click(within(unread).getByRole("button", { name: "Mark notification as read" }))
+    fireEvent.click(within(read).getByRole("button", { name: "Mark notification as unread" }))
+    fireEvent.click(within(read).getByRole("button", { name: "Remove notification from your inbox" }))
+    expect(inboxActions.markRead).toHaveBeenCalledWith("0")
+    expect(inboxActions.markUnread).toHaveBeenCalledWith("1")
+    expect(inboxActions.remove).toHaveBeenCalledWith("1")
+    expect(preview).toBeVisible()
     expect(within(preview).getByRole("link", { name: "Open notification center" })).toHaveAttribute("href", "/notifications")
     fireEvent.keyDown(bell, { key: "Escape" })
     expect(bell).toHaveFocus()

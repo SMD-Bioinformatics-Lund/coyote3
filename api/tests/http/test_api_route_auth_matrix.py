@@ -1,77 +1,120 @@
-"""Dynamic auth matrix tests for API routes.
-
-These tests iterate over registered FastAPI routes and verify protected endpoints
-fail closed when called without authentication.
-"""
+"""Require a reviewed access boundary for every registered v1 operation."""
 
 from __future__ import annotations
 
-from typing import Iterable
+import inspect
 
+from coyote_api.app.deps.application import get_internal_references
 from coyote_api.app.main import app
+from coyote_api.interfaces.http.v1.operations.internal import get_prometheus_metrics_internal
+from coyote_api.security.access import (
+    require_access,
+    require_ingest_job_access,
+    require_sample_ingest_access,
+)
 from fastapi.routing import APIRoute, iter_route_contexts
 
-_OPEN_EXACT = {
-    "/api/v1/health",
-    "/api/v1/auth/providers",
-    "/api/v1/auth/sessions",
-    "/api/v1/auth/sessions/current",
-    "/api/v1/auth/password/reset/request",
-    "/api/v1/auth/password/reset/confirm",
-    "/api/v1/docs",
-    "/api/v1/openapi.json",
-    "/api/v1/redoc",
-    "/api/v1/common/gene/{gene_id}/info",
+# A new unauthenticated method requires review even under /public or /internal.
+_PUBLIC = {
+    "GET /health",
+    "GET /auth/providers",
+    "POST /auth/sessions",
+    "DELETE /auth/sessions/current",
+    "POST /auth/password/reset/request",
+    "POST /auth/password/reset/confirm",
+    "GET /common/gene/{gene_id}/info",
+    "GET /public/contact",
+    "GET /public/modules",
+    "GET /public/about",
+    "GET /public/knowledgebases/status",
+    "GET /public/filter-flags/metadata",
+    "GET /public/vep",
+    "GET /public/vep/{release}",
+    "GET /public/vep/{release}/diagram",
+    "GET /public/genelists/{genelist_id}/view_context",
+    "GET /public/asp/{asp_id}/genes",
+    "GET /public/assay-catalog/genes/{isgl_key}/view_context",
+    "GET /public/assay-catalog-matrix/context",
+    "GET /public/assay-catalog/offerings",
+    "GET /public/assay-catalog/context",
+    "GET /public/assay-catalog/genes.csv/context",
 }
-_OPEN_PREFIX = ("/api/v1/public/", "/api/v1/internal/")
-_SKIP_METHODS = {"HEAD", "OPTIONS"}
+
+# These operations use self-service, recipient, dynamic resource, administrative
+# role or dashboard scope checks after authenticating the session.
+_SESSION = {
+    "GET /auth/personal-tokens",
+    "GET /auth/personal-tokens/options",
+    "POST /auth/personal-tokens",
+    "DELETE /auth/personal-tokens/{token_id}",
+    "GET /auth/whoami",
+    "GET /auth/session",
+    "PATCH /auth/profile",
+    "PATCH /users/me/ui-settings",
+    "POST /auth/password/change",
+    "POST /client-errors",
+    "POST /editing/{kind}/{identity}/{action}",
+    "POST /resources/read/{resource}/query",
+    "POST /admin/installation/data",
+    "GET /admin/references/plan",
+    "POST /admin/references/apply",
+    "GET /knowledgebases/cosmic/cancer-gene-census/summary",
+    "GET /knowledgebases/statistics",
+    "GET /dashboard/metrics/samples",
+    "GET /dashboard/metrics/findings",
+    "GET /dashboard/metrics/top-tiered-genes",
+    "GET /dashboard/metrics/panels",
+    "GET /dashboard/metrics/clinical-configuration",
+    "GET /dashboard/metrics/resources",
+    "POST /dashboard/metrics/refresh",
+    "GET /notifications",
+    "GET /notifications/events",
+    "PATCH /notifications/read-all",
+    "PATCH /notifications/{notification_id}/read",
+    "PATCH /notifications/{notification_id}/unread",
+    "PATCH /notifications/{notification_id}/dismiss",
+    "DELETE /notifications",
+    "DELETE /notifications/{notification_id}",
+}
 
 
-def _iter_api_routes() -> Iterable[tuple[str, str]]:
-    """Iter api routes."""
+def test_every_registered_operation_has_a_reviewed_access_boundary():
+    guard_code = require_access().__code__
+    operations = set()
     for route in iter_route_contexts(app.routes):
-        if not isinstance(route.original_route, APIRoute):
+        if not isinstance(route.original_route, APIRoute) or not route.path.startswith("/api/v1/"):
             continue
-        path = route.path
-        if not path.startswith("/api/v1/"):
-            continue
-        for method in sorted(route.methods or set()):
-            if method in _SKIP_METHODS:
-                continue
-            yield method, path
-
-
-def _is_open(path: str) -> bool:
-    """Is open."""
-    return path in _OPEN_EXACT or path.startswith(_OPEN_PREFIX)
-
-
-def test_protected_routes_fail_closed_without_auth():
-    unexpected: list[str] = []
-    routes = list(_iter_api_routes())
-    assert routes, "No API routes discovered for authorization verification"
-
-    for method, route_path in routes:
-        if _is_open(route_path):
-            continue
-
-        route = next(
-            (
-                entry
-                for entry in iter_route_contexts(app.routes)
-                if isinstance(entry.original_route, APIRoute)
-                and entry.path == route_path
-                and method in (entry.methods or set())
-            ),
-            None,
-        )
-        assert route is not None
-        dep_names = {
-            getattr(dep.call, "__name__", "")
-            for dep in getattr(route.dependant, "dependencies", [])
-            if getattr(dep, "call", None) is not None
+        dependencies = list(route.dependant.dependencies)
+        calls = set()
+        while dependencies:
+            dependency = dependencies.pop()
+            calls.add(dependency.call)
+            dependencies.extend(dependency.dependencies)
+        permissions = {
+            inspect.getclosurevars(call).nonlocals["permission"]
+            for call in calls
+            if getattr(call, "__code__", None) is guard_code
         }
-        if not dep_names.intersection({"dep", "_require_internal_token", "require_authenticated"}):
-            unexpected.append(f"{method} {route_path} -> dependencies={sorted(dep_names)}")
-
-    assert not unexpected, "Protected routes missing auth dependency:\n" + "\n".join(unexpected)
+        for method in route.methods:
+            operation = f"{method} {route.path.removeprefix('/api/v1')}"
+            operations.add(operation)
+            if operation in _PUBLIC or any(permissions):
+                continue
+            if operation in _SESSION:
+                assert None in permissions, operation
+            elif operation in {"GET /internal/roles/levels", "GET /internal/isgl/{isgl_id}/meta"}:
+                assert get_internal_references in calls, operation
+            elif operation == "GET /internal/metrics":
+                assert route.endpoint is get_prometheus_metrics_internal, operation
+            elif operation == "GET /internal/tasks/{task_id}":
+                assert require_ingest_job_access in calls, operation
+            elif operation in {
+                "POST /internal/ingest/sample-bundle",
+                "POST /internal/ingest/sample-bundle/upload",
+                "POST /internal/ingest/sample-bundle/async",
+                "POST /internal/ingest/sample-bundle/upload/async",
+            }:
+                assert require_sample_ingest_access in calls, operation
+            else:
+                raise AssertionError(f"No reviewed access boundary for {operation}")
+    assert "GET /samples" in operations

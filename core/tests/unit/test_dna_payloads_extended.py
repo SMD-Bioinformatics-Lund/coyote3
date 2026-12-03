@@ -156,7 +156,6 @@ def test_analysis_section_normalization_is_stable() -> None:
 
 
 def test_gene_enrichment_collectors_handle_configured_and_missing_repositories() -> None:
-    variants = [_selected_variant()]
     service = SimpleNamespace(
         oncokb_public_cache_repository=SimpleNamespace(
             get_gene_records=lambda genes: {gene: {"gene": gene} for gene in genes}
@@ -170,7 +169,6 @@ def test_gene_enrichment_collectors_handle_configured_and_missing_repositories()
             get_gene_records=lambda genes: {gene: {"pgx": True} for gene in genes}
         ),
     )
-    assert payloads._collect_oncokb_genes(service, variants) == ["TP53"]
     assert payloads._collect_oncokb_gene_map(service, ["TP53"])["TP53"]["gene"] == "TP53"
     assert payloads._collect_oncokb_actionable_gene_map(service, ["TP53"])["TP53"] == {
         "actionable": True
@@ -283,7 +281,7 @@ def _context_service(variant):
     return SimpleNamespace(
         variant_repository=SimpleNamespace(
             get_variant=lambda variant_id: variant,
-            get_variant_in_other_samples=lambda row: [
+            get_variant_in_other_samples=lambda row, *, assay_access: [
                 {
                     "sample_name": "OTHER_SAMPLE",
                     "assay": "demo-solid_gmsv3",
@@ -404,7 +402,8 @@ def test_variant_context_builds_transcript_and_knowledgebase_payload() -> None:
         ),
     )
     assert observed["sample_summary"]["name"] == "SAMPLE_1"
-    assert observed["transcripts"] == [{"Feature": "NM_000546.6", "tier": 3}]
+    (selected,) = observed["transcripts"]
+    assert (selected["Feature"], selected["SYMBOL"], selected["tier"]) == ("NM_000546.6", "TP53", 3)
     assert observed["expression"] == ["NM_000546"]
     assert observed["latest_classification"]["class"] == 2
     assert observed["in_other_samples"] == [
@@ -432,7 +431,21 @@ def test_variant_context_builds_transcript_and_knowledgebase_payload() -> None:
     assert observed["bai_id"] == {}
 
 
-def test_variant_context_derives_transcript_badges_from_current_hgnc() -> None:
+@pytest.mark.parametrize(
+    ("vault_rows", "hgnc_field", "designation", "tag"),
+    [
+        (
+            [{"Feature": "NM_000546.6"}],
+            "refseq_mane_plus_clinical",
+            ["NM_000546.6"],
+            "ncbi_mane_plus_clinical",
+        ),
+        ([], "refseq_mane_select", "NM_000546.6", "ncbi_mane_select"),
+    ],
+)
+def test_variant_context_derives_transcript_badges_from_current_hgnc(
+    vault_rows, hgnc_field, designation, tag
+) -> None:
     variant = _selected_variant()
     sample = {
         "_id": "sample-1",
@@ -444,22 +457,14 @@ def test_variant_context_derives_transcript_badges_from_current_hgnc() -> None:
     }
     service = _context_service(variant)
     service.anno_vep_repository = SimpleNamespace(
-        get_for_variant=lambda **kwargs: {
-            "CSQ": [
-                {
-                    "Feature": "NM_000546.6",
-                    "HGNC_ID": "HGNC:11998",
-                    "SYMBOL": "TP53",
-                }
-            ]
-        }
+        get_for_variant=lambda **kwargs: {"CSQ": vault_rows}
     )
     service.hgnc_repository = SimpleNamespace(
         get_metadata_by_ids_and_symbols=lambda _ids, _symbols: [
             {
                 "hgnc_id": "HGNC:11998",
                 "hgnc_symbol": "TP53",
-                "refseq_mane_plus_clinical": ["NM_000546.6"],
+                hgnc_field: designation,
             }
         ]
     )
@@ -472,8 +477,10 @@ def test_variant_context_derives_transcript_badges_from_current_hgnc() -> None:
         assay_config_getter=lambda value: _detail_configuration("solid"),
     )
 
-    transcript = observed["transcripts"][0]
-    assert transcript["transcript_tags"] == ["ncbi_mane_plus_clinical"]
+    (transcript,) = observed["transcripts"]
+    assert transcript["Feature"] == "NM_000546.6"
+    assert transcript["transcript_tags"] == [tag]
+    assert "transcript_tags" not in variant["INFO"]["selected_CSQ"]
     assert transcript["canonical_source"] is None
     assert transcript["is_canonical"] is False
     assert "HGNC_MATCHED" not in transcript

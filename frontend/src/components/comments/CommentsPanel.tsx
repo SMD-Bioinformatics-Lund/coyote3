@@ -13,6 +13,7 @@ import { FindingResourceType } from "@/lib/finding-actions"
 import { notifyActionError, notifySuccess } from "@/lib/notifications"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { cn } from "@/lib/utils"
+import { utcDate } from "@/lib/detail-formatters"
 
 const pathByResource: Record<FindingResourceType, string> = {
   small_variant: "small-variants",
@@ -90,6 +91,7 @@ export interface CommentsPanelProps {
   draftText?: string
   onDraftChange?: (value: string) => void
   onUseAsDraft?: (value: string) => void
+  carousel?: boolean
   fillHeight?: boolean
 }
 
@@ -114,6 +116,7 @@ export function CommentsPanel({
   draftText,
   onDraftChange,
   onUseAsDraft,
+  carousel = false,
   fillHeight = false,
 }: CommentsPanelProps) {
   const [internalText, setInternalText] = useState("")
@@ -121,6 +124,7 @@ export function CommentsPanel({
   const [mode, setMode] = useState<"edit" | "preview">("edit")
   const [isSuggestionLoading, setIsSuggestionLoading] = useState(false)
   const [showHiddenComments, setShowHiddenComments] = useState(false)
+  const [selectedCommentId, setSelectedCommentId] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const queryClient = useQueryClient()
   const currentUserQuery = useCurrentUserAccess()
@@ -145,6 +149,15 @@ export function CommentsPanel({
   const visibleComments = showHiddenComments && canViewHiddenComments
     ? comments
     : activeComments
+
+  const timestamp = (comment: any) => utcDate(comment.time_created || comment.created_at)?.getTime() ?? -Infinity
+  const ordered = carousel
+    ? [...visibleComments].sort((a, b) => timestamp(b) - timestamp(a))
+    : visibleComments
+  const commentKey = (comment: any) => String(comment._id ?? [comment.time_created, comment.author, comment.text])
+  const index = Math.max(0, ordered.findIndex(comment => commentKey(comment) === selectedCommentId))
+  const shown = carousel ? ordered.slice(index, index + 1) : ordered
+  const hasPages = carousel && ordered.length > 1
 
   const invalidate = () => {
     queryKeys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }))
@@ -266,7 +279,7 @@ export function CommentsPanel({
   ]
 
   return (
-    <section className={cn("glass-card p-2.5", !resourceType && "sample-comments", fillHeight && "flex h-full min-h-0 flex-col")}>
+    <section aria-label={carousel ? title : undefined} className={cn("glass-card p-2.5", !resourceType && "sample-comments", carousel && "finding-comment-carousel", fillHeight && "flex h-full min-h-0 flex-col")}>
       <div className="mb-2 flex items-center gap-2">
         <icon.messageSquare className="h-4 w-4 text-tier2" />
         <h3 className="type-card-title text-foreground">{title}</h3>
@@ -285,13 +298,22 @@ export function CommentsPanel({
                 {showHiddenComments ? "Hide hidden" : `Show hidden (${hiddenComments.length})`}
               </button>
             )}
-            <Badge variant="neutral">{activeComments.length}</Badge>
+            {hasPages
+              ? <Badge variant="neutral" aria-live="polite" aria-atomic="true">{index + 1} / {ordered.length}</Badge>
+              : <Badge variant="neutral">{carousel ? ordered.length : activeComments.length}</Badge>}
           </div>
         )}
       </div>
 
-      {showList && <div className="max-h-160 space-y-2 overflow-y-auto p-1">
-        {visibleComments.length ? visibleComments.map((comment, index) => (
+      {showList && <div className={carousel ? "finding-comment-slides" : "max-h-160 space-y-2 overflow-y-auto p-1"}>
+        {hasPages && <button type="button" className="finding-comment-arrow" aria-label="Previous comment"
+          disabled={index === 0} onClick={() => setSelectedCommentId(commentKey(ordered[index - 1]))}>
+          <icon.chevronLeft aria-hidden="true" />
+        </button>}
+        <div key={carousel && shown[0] ? commentKey(shown[0]) : "list"}
+          tabIndex={carousel && shown.length ? 0 : undefined}
+          className={carousel ? "finding-comment-scroll" : "space-y-2"}>
+        {shown.length ? shown.map((comment, index) => (
           <CommentCard
             key={comment._id || index}
             comment={comment}
@@ -313,6 +335,11 @@ export function CommentsPanel({
             No comments available.
           </div>
         )}
+        </div>
+        {hasPages && <button type="button" className="finding-comment-arrow" aria-label="Next comment"
+          disabled={index === ordered.length - 1} onClick={() => setSelectedCommentId(commentKey(ordered[index + 1]))}>
+          <icon.chevronRight aria-hidden="true" />
+        </button>}
       </div>}
 
       {showComposer && <div className={cn(
@@ -326,6 +353,7 @@ export function CommentsPanel({
               key={item.label}
               type="button"
               onClick={item.action}
+              aria-label={item.label}
               title={item.label}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >
@@ -337,6 +365,7 @@ export function CommentsPanel({
             <button
               type="button"
               onClick={() => document.execCommand("undo")}
+              aria-label="Undo"
               title="Undo"
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >
@@ -345,6 +374,7 @@ export function CommentsPanel({
             <button
               type="button"
               onClick={() => document.execCommand("redo")}
+              aria-label="Redo"
               title="Redo"
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >

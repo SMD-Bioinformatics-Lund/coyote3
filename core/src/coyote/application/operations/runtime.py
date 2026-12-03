@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from coyote.application.common.access import ScopePolicy, enforce_access, sample_scope_allowed
 from coyote.application.common.execution_context import (
+    current_operation_audit,
     reset_current_request_id,
     reset_current_user,
     set_current_request_id,
@@ -182,6 +183,12 @@ class ApplicationRuntime:
             raise
         user_token = set_current_user(actor)
         request_token = set_current_request_id(correlation_id)
+        scope = {"operation": operation}
+        if sample and sample.get("_id") is not None:
+            scope["sample_oid"] = str(sample["_id"])
+        if sample and sample.get("genome_build") in {"GRCh37", "GRCh38", "hg19", "hg38"}:
+            scope["genome_build"] = sample["genome_build"]
+        operation_token = current_operation_audit.set(scope)
         try:
             self.audit_access(
                 AccessEvent(
@@ -208,5 +215,6 @@ class ApplicationRuntime:
                 if release is not None:
                     release()
         finally:
+            current_operation_audit.reset(operation_token)
             reset_current_request_id(request_token)
             reset_current_user(user_token)

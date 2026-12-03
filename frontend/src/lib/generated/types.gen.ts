@@ -4087,6 +4087,29 @@ export type CoverageBlacklistUpdateRequest = {
 };
 
 /**
+ * CoverageExportSelection
+ *
+ * Visible rows in table order. Use (gene, region) for D4 or (null, interval ID) for v2.
+ */
+export type CoverageExportSelection = {
+    /**
+     * Cov Cutoff
+     */
+    cov_cutoff?: number;
+    /**
+     * Gene List Id
+     */
+    gene_list_id?: string | null;
+    /**
+     * Rows
+     */
+    rows: Array<[
+        string | null,
+        string
+    ]>;
+};
+
+/**
  * CoverageFiltersDoc
  *
  * Read-depth thresholds for coverage warnings and errors.
@@ -5059,7 +5082,7 @@ export type DnaTranslocationsPayload = {
 /**
  * DnaVariantContextPayload
  *
- * Represent the dna variant context payload.
+ * Complete small-variant context for clients requesting a single response.
  */
 export type DnaVariantContextPayload = {
     /**
@@ -5170,6 +5193,170 @@ export type DnaVariantContextPayload = {
      * Oncokb Gene
      */
     oncokb_gene: unknown;
+    /**
+     * Other Classifications
+     */
+    other_classifications: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Pon
+     */
+    pon: unknown;
+    /**
+     * Sample
+     */
+    sample: {
+        [key: string]: unknown;
+    };
+    /**
+     * Sample Ids
+     */
+    sample_ids: {
+        [key: string]: string;
+    };
+    /**
+     * Sample Summary
+     */
+    sample_summary: {
+        [key: string]: unknown;
+    };
+    /**
+     * Transcripts
+     */
+    transcripts: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Variant
+     */
+    variant: {
+        [key: string]: unknown;
+    };
+    /**
+     * Vep Conseq Translations
+     */
+    vep_conseq_translations: {
+        [key: string]: unknown;
+    };
+    /**
+     * Vep Var Class Translations
+     */
+    vep_var_class_translations: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * DnaVariantKnowledgePayload
+ *
+ * Installed knowledgebase evidence for this finding.
+ */
+export type DnaVariantKnowledgePayload = {
+    /**
+     * Brca Exchange
+     */
+    brca_exchange: unknown;
+    /**
+     * Civic
+     */
+    civic: unknown;
+    /**
+     * Civic Gene
+     */
+    civic_gene: unknown;
+    /**
+     * Clinpgx Gene
+     */
+    clinpgx_gene?: unknown;
+    /**
+     * Cosmic
+     */
+    cosmic: {
+        [key: string]: unknown;
+    };
+    /**
+     * Expression
+     */
+    expression: unknown;
+    /**
+     * Iarc Tp53
+     */
+    iarc_tp53: unknown;
+    /**
+     * Oncokb
+     */
+    oncokb: unknown;
+    /**
+     * Oncokb Action
+     */
+    oncokb_action: unknown;
+    /**
+     * Oncokb Gene
+     */
+    oncokb_gene: unknown;
+};
+
+/**
+ * DnaVariantReviewPayload
+ *
+ * Variant review data independent of knowledgebase and cross-sample lookups.
+ */
+export type DnaVariantReviewPayload = {
+    /**
+     * Annotations
+     */
+    annotations: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Annotations Interesting
+     */
+    annotations_interesting: {
+        [key: string]: unknown;
+    };
+    /**
+     * Assay Group
+     */
+    assay_group: string;
+    /**
+     * Assay Group Mappings
+     */
+    assay_group_mappings: {
+        [key: string]: unknown;
+    };
+    /**
+     * Bai Id
+     */
+    bai_id?: {
+        [key: string]: string;
+    };
+    /**
+     * Bam Id
+     */
+    bam_id: unknown;
+    /**
+     * Design Bed Paths
+     */
+    design_bed_paths?: Array<string>;
+    /**
+     * Diagnosis
+     */
+    diagnosis?: string | null;
+    /**
+     * Has Hidden Comments
+     */
+    has_hidden_comments: boolean;
+    /**
+     * Hidden Comments
+     */
+    hidden_comments: boolean;
+    /**
+     * Latest Classification
+     */
+    latest_classification?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Other Classifications
      */
@@ -6021,6 +6208,12 @@ export type HomeEditContextPayload = {
         [key: string]: unknown;
     }>;
     /**
+     * Diagnosis Display Name
+     *
+     * Current display name of the sample's saved diagnosis, if registered.
+     */
+    diagnosis_display_name?: string | null;
+    /**
      * Fusion Annotation Metadata
      */
     fusion_annotation_metadata?: {
@@ -6036,6 +6229,10 @@ export type HomeEditContextPayload = {
     fusionlist_options?: Array<{
         [key: string]: unknown;
     }>;
+    /**
+     * Overview Warning
+     */
+    overview_warning?: string | null;
     /**
      * Sample
      */
@@ -6222,6 +6419,12 @@ export type HomeSamplesPayload = {
      * Has Next Live
      */
     has_next_live?: boolean;
+    /**
+     * Has Sample Assignments
+     *
+     * Whether the actor has any assay/environment access before list filters.
+     */
+    has_sample_assignments?: boolean | null;
     /**
      * Live Page
      */
@@ -9829,7 +10032,7 @@ export type SampleCaseControlDoc = {
     /**
      * Ffpe
      */
-    ffpe?: boolean;
+    ffpe?: boolean | null;
     /**
      * Id
      */
@@ -10011,6 +10214,30 @@ export type SampleMetadata = {
      * Version
      */
     version?: number | null;
+};
+
+/**
+ * SampleMetadataCompletion
+ *
+ * Fill a sample or specimen field. Purity is a fraction between zero and one.
+ */
+export type SampleMetadataCompletion = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    /**
+     * Field
+     */
+    field: 'platform' | 'read_mode' | 'pipeline' | 'pipeline_version' | 'id' | 'clarity_id' | 'clarity_pool_id' | 'sequencing_run' | 'reads' | 'bam' | 'bai' | 'ffpe' | 'purity';
+    /**
+     * Section
+     */
+    section: 'sample' | 'case' | 'control';
+    /**
+     * Value
+     */
+    value: string | number | number | boolean | Array<string>;
 };
 
 /**
@@ -23253,7 +23480,12 @@ export type Request_showDnaCnvApiV1SamplesSampleIdCnvsCnvIdGet = {
          */
         cnv_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Include Cosmic
+         */
+        include_cosmic?: boolean;
+    };
     url: '/api/v1/samples/{sample_id}/cnvs/{cnv_id}';
 };
 
@@ -23422,6 +23654,70 @@ export type Responses_hideCnvCommentApiV1SamplesSampleIdCnvsCnvIdCommentsComment
 };
 
 export type Response_hideCnvCommentApiV1SamplesSampleIdCnvsCnvIdCommentsCommentIdHiddenPatch = Responses_hideCnvCommentApiV1SamplesSampleIdCnvsCnvIdCommentsCommentIdHiddenPatch[keyof Responses_hideCnvCommentApiV1SamplesSampleIdCnvsCnvIdCommentsCommentIdHiddenPatch];
+
+export type Request_showCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGet = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+        /**
+         * Cnv Id
+         */
+        cnv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/cnvs/{cnv_id}/cosmic';
+};
+
+export type ShowCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type ShowCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGetError = ShowCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGetErrors[keyof ShowCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGetErrors];
+
+export type Responses_showCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGet = {
+    /**
+     * Response Show Cnv Cosmic Evidence Api V1 Samples  Sample Id  Cnvs  Cnv Id  Cosmic Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type Response_showCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGet = Responses_showCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGet[keyof Responses_showCnvCosmicEvidenceApiV1SamplesSampleIdCnvsCnvIdCosmicGet];
 
 export type Request_unmarkFalsePositiveCnvApiV1SamplesSampleIdCnvsCnvIdFlagsFalsePositiveDelete = {
     body?: never;
@@ -24080,6 +24376,62 @@ export type Responses_coverageSampleReadApiV1SamplesSampleIdCoverageGet = {
 
 export type Response_coverageSampleReadApiV1SamplesSampleIdCoverageGet = Responses_coverageSampleReadApiV1SamplesSampleIdCoverageGet[keyof Responses_coverageSampleReadApiV1SamplesSampleIdCoverageGet];
 
+export type Request_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost = {
+    body: CoverageExportSelection;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/coverage/exports/context';
+};
+
+export type ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostError = ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostErrors[keyof ExportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPostErrors];
+
+export type Responses_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost = {
+    /**
+     * Successful Response
+     */
+    200: DnaCsvExportContextPayload;
+};
+
+export type Response_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost = Responses_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost[keyof Responses_exportCoverageContextApiV1SamplesSampleIdCoverageExportsContextPost];
+
 export type Request_sampleEditContextReadApiV1SamplesSampleIdEditContextGet = {
     body?: never;
     headers?: {
@@ -24094,7 +24446,12 @@ export type Request_sampleEditContextReadApiV1SamplesSampleIdEditContextGet = {
          */
         sample_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Include Counts
+         */
+        include_counts?: boolean;
+    };
     url: '/api/v1/samples/{sample_id}/edit-context';
 };
 
@@ -25709,6 +26066,62 @@ export type Responses_sampleMetadataReadApiV1SamplesSampleIdMetadataGet = {
 
 export type Response_sampleMetadataReadApiV1SamplesSampleIdMetadataGet = Responses_sampleMetadataReadApiV1SamplesSampleIdMetadataGet[keyof Responses_sampleMetadataReadApiV1SamplesSampleIdMetadataGet];
 
+export type Request_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch = {
+    body: SampleMetadataCompletion;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/metadata';
+};
+
+export type CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchError = CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchErrors[keyof CompleteSampleMetadataApiV1SamplesSampleIdMetadataPatchErrors];
+
+export type Responses_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch = {
+    /**
+     * Successful Response
+     */
+    200: SampleChangePayload;
+};
+
+export type Response_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch = Responses_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch[keyof Responses_completeSampleMetadataApiV1SamplesSampleIdMetadataPatch];
+
 export type Request_listDnaMsiApiV1SamplesSampleIdMsiGet = {
     body?: never;
     headers?: {
@@ -27276,6 +27689,130 @@ export type Responses_overrideVariantBlacklistApiV1SamplesSampleIdSmallVariantsV
 
 export type Response_overrideVariantBlacklistApiV1SamplesSampleIdSmallVariantsVarIdFlagsOverrideBlacklistPatch = Responses_overrideVariantBlacklistApiV1SamplesSampleIdSmallVariantsVarIdFlagsOverrideBlacklistPatch[keyof Responses_overrideVariantBlacklistApiV1SamplesSampleIdSmallVariantsVarIdFlagsOverrideBlacklistPatch];
 
+export type Request_smallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGet = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+        /**
+         * Var Id
+         */
+        var_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/small-variants/{var_id}/knowledge';
+};
+
+export type SmallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type SmallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGetError = SmallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGetErrors[keyof SmallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGetErrors];
+
+export type Responses_smallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGet = {
+    /**
+     * Successful Response
+     */
+    200: DnaVariantKnowledgePayload;
+};
+
+export type Response_smallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGet = Responses_smallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGet[keyof Responses_smallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdKnowledgeGet];
+
+export type Request_smallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGet = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+        /**
+         * Var Id
+         */
+        var_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/small-variants/{var_id}/occurrences';
+};
+
+export type SmallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type SmallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGetError = SmallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGetErrors[keyof SmallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGetErrors];
+
+export type Responses_smallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGet = {
+    /**
+     * Response Small Variant Occurrences Api V1 Samples  Sample Id  Small Variants  Var Id  Occurrences Get
+     *
+     * Successful Response
+     */
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type Response_smallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGet = Responses_smallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGet[keyof Responses_smallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarIdOccurrencesGet];
+
 export type Request_showDnaVariantPublicOncokbApiV1SamplesSampleIdSmallVariantsVarIdOncokbPublicGet = {
     body?: never;
     headers?: {
@@ -27335,6 +27872,66 @@ export type Responses_showDnaVariantPublicOncokbApiV1SamplesSampleIdSmallVariant
 };
 
 export type Response_showDnaVariantPublicOncokbApiV1SamplesSampleIdSmallVariantsVarIdOncokbPublicGet = Responses_showDnaVariantPublicOncokbApiV1SamplesSampleIdSmallVariantsVarIdOncokbPublicGet[keyof Responses_showDnaVariantPublicOncokbApiV1SamplesSampleIdSmallVariantsVarIdOncokbPublicGet];
+
+export type Request_smallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGet = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Edit-Session
+         */
+        'x-edit-session'?: string | null;
+    };
+    path: {
+        /**
+         * Sample Id
+         */
+        sample_id: string;
+        /**
+         * Var Id
+         */
+        var_id: string;
+    };
+    query?: never;
+    url: '/api/v1/samples/{sample_id}/small-variants/{var_id}/review';
+};
+
+export type SmallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ApiErrorPayload;
+    /**
+     * Forbidden
+     */
+    403: ApiErrorPayload;
+    /**
+     * Validation Error
+     */
+    422: ApiErrorPayload;
+    /**
+     * Wait before retrying. Follow Retry-After when provided.
+     */
+    429: ApiErrorPayload;
+    /**
+     * Check the operation status before retrying. Contact support with the reference ID.
+     */
+    500: ApiErrorPayload;
+    /**
+     * The service is temporarily unavailable. Check the operation status before retrying.
+     */
+    503: ApiErrorPayload;
+};
+
+export type SmallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGetError = SmallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGetErrors[keyof SmallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGetErrors];
+
+export type Responses_smallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGet = {
+    /**
+     * Successful Response
+     */
+    200: DnaVariantReviewPayload;
+};
+
+export type Response_smallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGet = Responses_smallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGet[keyof Responses_smallVariantReviewApiV1SamplesSampleIdSmallVariantsVarIdReviewGet];
 
 export type Request_selectDnaVariantTranscriptApiV1SamplesSampleIdSmallVariantsVarIdSelectedTranscriptPatch = {
     body: DnaTranscriptSelectionRequest;

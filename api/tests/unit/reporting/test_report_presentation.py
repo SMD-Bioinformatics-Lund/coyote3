@@ -338,7 +338,7 @@ def test_summary_table_fills_printable_width_and_wraps_long_cell_text(analyte):
 
 
 @pytest.mark.parametrize("analyte", ["dna", "rna"])
-def test_empty_enabled_sections_show_configured_text_without_tables(analyte):
+def test_empty_enabled_sections_show_only_their_configured_result(analyte):
     inputs = empty_context(analyte)
     original = deepcopy(inputs)
     defaults = ReportPresentation().empty_results.model_dump()
@@ -352,20 +352,24 @@ def test_empty_enabled_sections_show_configured_text_without_tables(analyte):
         presentation=ReportPresentation(empty_results=messages),
     )
     document = HTML(string=output).etree_element
-    assert all(
-        section.get("id") == "classification"
-        for section in document.findall(".//main/section")
-        if section.find("table") is not None
-    )
-    paragraphs = ["".join(node.itertext()) for node in document.findall('.//p[@class="empty"]')]
-    paragraphs.extend(
-        "".join(section.find("div").itertext())
-        for section in document.findall(".//section")
-        if section.get("id", "").startswith("empty-")
-    )
     expected_keys = defaults.keys() - {"FUSION"} if analyte == "dna" else {"FUSION", "PGX"}
-    assert set(paragraphs) == {messages[key] for key in expected_keys}
-    assert len(paragraphs) == len(expected_keys)
+    table_sections = (
+        {
+            "snvs": "SNV",
+            "germline_snvs": "GERMLINE_SNV",
+            "cnvs": "CNV",
+            "translocations": "TRANSLOCATION",
+            "pgx": "PGX",
+        }
+        if analyte == "dna"
+        else {"fusions": "FUSION", "pgx": "PGX"}
+    )
+    for section_id, key in table_sections.items():
+        rows = document.findall(f'.//section[@id="{section_id}"]/table/tbody/tr')
+        assert ["".join(row.itertext()).strip() for row in rows] == [messages[key]]
+    report_text = "".join(document.itertext())
+    for key, message in messages.items():
+        assert report_text.count(message) == (1 if key in expected_keys else 0)
     assert "<empty>" not in output
     assert "Detekterade fusioner" not in "".join(document.itertext())
     assert inputs == original

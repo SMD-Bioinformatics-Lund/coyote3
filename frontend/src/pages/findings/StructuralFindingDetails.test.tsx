@@ -32,7 +32,7 @@ describe("structural finding detail pages", () => {
 
   it.each(["DNA_001", "DNA #100%"])("refreshes the saved CNV classification for %s", async (name) => {
     let tier = 3
-    mocks.get.mockImplementation(async (path: string) => ({ data: path.endsWith("/cnvs/CNV1") ? {
+    mocks.get.mockImplementation(async (path: string) => ({ data: path.endsWith("/cnvs/CNV1?include_cosmic=false") ? {
       sample: { name },
       cnv: { _id: "CNV1", chr: "7", start: 0, end: 100, ratio: 1, genes: [] },
       latest_classification: { class: tier }, annotations: [],
@@ -90,6 +90,7 @@ describe("structural finding detail pages", () => {
         genes: [
           { gene: "EGFR", class: "panel", effect: "gain" },
           { gene: "LANCL2", effect: "overlap" },
+          ...Array.from({ length: 10 }, (_, index) => ({ gene: `SYNTHETIC${index}` })),
         ],
       },
       annotations: [],
@@ -103,9 +104,31 @@ describe("structural finding detail pages", () => {
     expect(screen.getAllByText("4.00").length).toBeGreaterThan(0)
     expect(screen.getByLabelText("False positive")).toBeVisible()
     expect(screen.getByLabelText("PON artefact frequency 12.0 percent")).toBeVisible()
-    expect(screen.getByText("LANCL2")).toBeVisible()
+    const genes = within(screen.getByRole("heading", { name: "Overlapping Genes" }).closest("section")!)
+    expect(within(genes.getByText("EGFR").closest("tr")!).getByText("In panel")).toBeVisible()
+    expect(within(genes.getByText("LANCL2").closest("tr")!).queryByText("In panel")).toBeNull()
+    expect(genes.queryByText("SYNTHETIC9")).toBeNull()
+    await userEvent.type(genes.getByRole("textbox"), "synthetic9")
+    expect(genes.getByText("SYNTHETIC9")).toBeVisible()
     expect(screen.getByText("CNVKIT")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_001/cnvs/CNV1")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_001/cnvs/CNV1?include_cosmic=false", expect.anything())
+  })
+
+  it("keeps CNV review available while COSMIC is pending or unavailable", async () => {
+    let failEvidence!: (error: Error) => void
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path.endsWith("/cosmic")) return new Promise((_resolve, reject) => { failEvidence = reject })
+      if (path.includes("?include_cosmic=false")) return { data: {
+        sample: { name: "DNA_001" }, cnv: { _id: "CNV1", chr: "7", start: 10, end: 100 },
+      } }
+      return { data: {} }
+    })
+    mount("/samples/DNA_001/cnv/CNV1", "/samples/:id/cnv/:varId", <CNVDetail />)
+    expect(await screen.findByText("Loading COSMIC evidence…")).toBeVisible()
+    expect(screen.getByText("CNV Identity")).toBeVisible()
+    failEvidence(new Error("Unavailable"))
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible()
+    expect(screen.getByText("CNV Identity")).toBeVisible()
   })
 
   it("preserves zero-based CNV coordinates and does not invent a missing log2 ratio", async () => {
@@ -123,7 +146,7 @@ describe("structural finding detail pages", () => {
 
   it("renders a selected fusion call and all caller alternatives", async () => {
     mocks.get.mockResolvedValue({ data: {
-      sample: { name: "RNA_001" }, assay_group: "fusion", diagnosis: "base",
+      sample: { name: "RNA_001", asp_category: "rna", case_id: "RNA-CASE", case: { purity: 0.75 } }, assay_group: "fusion", diagnosis: "base",
       fusion: {
         _id: "F1", genes: ["BCR", "ABL1"], gene1: "BCR", gene2: "ABL1", callers: ["ARRIBA", "STARFUSION"],
         calls: [
@@ -146,6 +169,9 @@ describe("structural finding detail pages", () => {
     expect(identity.getByText("7")).toBeVisible()
     expect(identity.getByText("0")).toBeVisible()
     expect(screen.queryByRole("heading", { name: "Read Support" })).not.toBeInTheDocument()
+    expect(screen.getByText("RNA-CASE")).toBeVisible()
+    expect(screen.getByText("Purity:").parentElement).toHaveTextContent("75%")
+    expect(mocks.get).not.toHaveBeenCalledWith("/samples/RNA_001/biomarkers")
     expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_001/fusions/F1")
   })
 

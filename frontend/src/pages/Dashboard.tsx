@@ -20,6 +20,7 @@ import { TimeDisplay } from "@/components/ui/time-display"
 import { shortCount } from "@/lib/detail-formatters"
 import { buildPanelAnalysisCapabilityData, buildPanelGeneChartData } from "@/lib/dashboard-data"
 import { sampleDetailPath } from "@/lib/sample-routing"
+import { sampleReported } from "@/lib/sample-shape"
 import { notifyActionError, notifySuccess, notifyWarning } from "@/lib/notifications"
 import { cn } from "@/lib/utils"
 import { KnowledgebaseOnline } from "@/components/knowledgebase/KnowledgebaseOnline"
@@ -360,7 +361,11 @@ export function Dashboard() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-semibold text-primary">{sample.name || sample.id}</p>
                     <Badge variant="outline" className={`uppercase  ${valueBadgeClass(sample.asp_category || "dna")}`}>{sample.asp_category || "dna"}</Badge>
-                    <Badge variant="outline" className="bg-muted uppercase text-muted-foreground">{sample.ingest_status || "unknown"}</Badge>
+                    {sampleReported(sample) ? (
+                      <Badge variant="outline" className="badge-reported uppercase">Reported</Badge>
+                    ) : (
+                      <Badge variant="outline" className="bg-muted uppercase text-muted-foreground">{sample.ingest_status || "unknown"}</Badge>
+                    )}
                   </div>
                   <p className="type-meta mt-0.5 flex min-w-0 items-center gap-1 truncate text-muted-foreground">
                     <span className="truncate">

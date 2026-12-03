@@ -73,7 +73,7 @@ def rna_sample_comment_suggestion(
 def export_rna_fusions_context(
     request: Request,
     sample_id: str,
-    user: ApiUser = Depends(require_access(permission="sample:view")),
+    user: ApiUser = Depends(require_access(permission="fusion:download")),
     service: Findings = Depends(get_fusions),
 ):
     """Return backend-generated CSV content for the current filtered fusion set."""

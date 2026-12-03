@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 from coyote_api.infra.observability.logging import JsonFormatter, request_context_from_request
-from coyote_api.interfaces.http.errors import ERROR_GUIDANCE, error_response
+from coyote_api.interfaces.http.errors import error_response
 from coyote_api.interfaces.http.v1.operations.auth import http_exception_handler
 from fastapi import HTTPException
 from starlette.requests import Request
@@ -17,13 +17,22 @@ def request(headers=()):
     return Request({"type": "http", "method": "GET", "path": "/synthetic", "headers": headers})
 
 
-@pytest.mark.parametrize("status", ERROR_GUIDANCE)
-def test_error_contract_has_actionable_hint_and_support_reference(status):
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [
+        (401, "authentication_required"),
+        (409, "conflict"),
+        (422, "validation_failed"),
+        (503, "service_unavailable"),
+        (599, "request_failed"),
+    ],
+)
+def test_error_contract_has_actionable_hint_and_support_reference(status, code):
     req = request()
     response = error_response(req, status, "Example", details="password=synthetic-secret")
     body = json.loads(response.body)
     assert response.status_code == body["status"] == status
-    assert body["code"] == ERROR_GUIDANCE[status][0]
+    assert body["code"] == code
     assert body["hint"]
     assert body["request_id"] == response.headers["x-request-id"]
     assert response.headers["cache-control"] == "no-store"
@@ -48,13 +57,19 @@ async def test_http_exception_preserves_protocol_headers():
 
 
 def test_logging_redacts_credentials_in_messages_exceptions_and_nested_fields():
+    pem_label = "PRIVATE KEY"
     record = logging.makeLogRecord(
         {
             "msg": "mongodb://synthetic-user:synthetic-password@mongo/db token=synthetic-token",
             "levelno": logging.ERROR,
             "levelname": "ERROR",
             "exc_text": "Authorization: Bearer synthetic-bearer",
-            "diagnostics": {"password": "synthetic-password"},
+            "diagnostics": {
+                "password": "synthetic-password",
+                "private_key": "synthetic-key-bytes",
+                "session_id": "synthetic-session",
+                "detail": f"-----BEGIN {pem_label}-----\nsynthetic-pem\n-----END {pem_label}-----",
+            },
             "failure": ValueError("password=synthetic-object-secret"),
         }
     )
@@ -63,6 +78,8 @@ def test_logging_redacts_credentials_in_messages_exceptions_and_nested_fields():
         assert secret not in rendered
     assert "[redacted]" in rendered
     assert "synthetic-object-secret" not in rendered
+    for private in ("synthetic-key-bytes", "synthetic-session", "synthetic-pem"):
+        assert private not in rendered
 
 
 @pytest.mark.parametrize("identity", ["x" * 129, "bad\nheader", "", "token=secret"])

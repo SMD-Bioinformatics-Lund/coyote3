@@ -16,6 +16,7 @@ from coyote.application.operations.clinical import (
     _sample,
 )
 from coyote.application.operations.models import (
+    CsvExport,
     FileArtifact,
     SampleMutation,
     SampleRecord,
@@ -23,9 +24,11 @@ from coyote.application.operations.models import (
     TierChange,
 )
 from coyote.application.operations.runtime import ApplicationRuntime
+from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.domain.common.errors import api_error
 
 if TYPE_CHECKING:
+    from coyote.contracts.coverage import CoverageExportSelection
     from coyote.contracts.dna import BiomarkerAssessmentRequest
     from coyote.contracts.resource_fields import SampleField
     from coyote.contracts.resource_metadata import SampleMetadata
@@ -319,7 +322,7 @@ class Sample:
             sample_id=self.id,
         )
 
-    def edit_context(self) -> dict[str, Any]:
+    def edit_context(self, *, include_counts: bool = True) -> dict[str, Any]:
         """Read workspace context with sample:view and current assay/environment scope.
 
         Reading the workspace does not grant any of its separate mutation permissions.
@@ -328,7 +331,9 @@ class Sample:
             "sample.edit_context",
             ("sample:view",),
             lambda actor, record: dict(
-                self._services.catalog().edit_context_payload(sample=_sample(record))
+                self._services.catalog().edit_context_payload(
+                    sample=_sample(record), include_counts=include_counts
+                )
             ),
             sample_id=self.id,
         )
@@ -355,7 +360,9 @@ class Sample:
                 },
             }
 
-        return self._runtime.execute("sample.bam_files", ("sample:view",), read, sample_id=self.id)
+        return self._runtime.execute(
+            "sample.bam_files", ("sample:view", "igv:view"), read, sample_id=self.id
+        )
 
     def apply_genelists(
         self, payload: dict[str, Any], *, target: str | None = None
@@ -445,6 +452,28 @@ class Sample:
             ("sample.comment:hide" if hidden else "sample.comment:unhide",),
             write,
             sample_id=self.id,
+        )
+
+    def complete_metadata(self, request: SampleMetadataCompletion) -> SampleMutation:
+        """Fill a missing value after checking current sample access and edit permission."""
+
+        def write(actor: Any, record: dict[str, Any] | None) -> SampleMutation:
+            sample = _sample(record)
+            if sample.get("version") != request.expected_version:
+                raise api_error(409, "Sample changed. Reload the sample before saving.")
+            validated = SampleMetadataCompletion.model_validate(request.model_dump())
+            self._services.catalog().sample_repository.complete_metadata(
+                str(sample["_id"]), validated
+            )
+            return SampleMutation(resource_id=str(sample["_id"]))
+
+        return self._runtime.execute(
+            "sample.complete_metadata",
+            ("sample:edit:own",),
+            write,
+            sample_id=self.id,
+            edit_resource=("samples", self.id),
+            editing_session_required=False,
         )
 
     def update_filters(self, filters: dict[str, Any] | None) -> SampleMutation:
@@ -591,6 +620,21 @@ class Sample:
             return self._services.artifacts().plot(str(profile["path"]), filename)
 
         return self._runtime.execute("sample.plot", ("sample:view",), read, sample_id=self.id)
+
+    def export_coverage(self, selection: CoverageExportSelection) -> CsvExport:
+        """Export current scoped coverage measurements for the selected table rows in order."""
+        return self._runtime.execute(
+            "sample.export_coverage",
+            ("sample:view", "coverage.low:download"),
+            lambda actor, record: CsvExport(
+                filename=f"coverage_{self.id}.csv",
+                content=self._services.coverage().export_csv(
+                    sample=_sample(record), selection=selection
+                ),
+                row_count=len(selection.rows),
+            ),
+            sample_id=self.id,
+        )
 
     def coverage(self, *, cutoff: int = 500, gene_list_id: str | None = None) -> dict[str, Any]:
         """Read legacy v2 intervals or D4 coverage in the captured assay scope.

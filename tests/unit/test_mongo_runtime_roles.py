@@ -197,6 +197,8 @@ def test_unauthenticated_identity_warns_and_proceeds_without_mutating_data(caplo
     verify_runtime_audit_permissions(client, "identity")
     assert "unauthenticated" in caplog.text
     assert "continuing" in caplog.text
+    with pytest.raises(ValueError, match="Production audit storage"):
+        verify_runtime_audit_permissions(client, "identity", require_enforcement=True)
     client.__getitem__.assert_not_called()
 
 

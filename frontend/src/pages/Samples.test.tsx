@@ -104,7 +104,8 @@ describe("Samples page", () => {
     const user = userEvent.setup()
     renderWithRouter(<Samples />, "/samples")
     expect(screen.getByRole("heading", { name: "Samples" })).toBeInTheDocument()
-    expect(screen.getByText("DNA_CASE_001")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "DNA_CASE_001" })).toHaveAttribute("href", "/findings/DNA_CASE_001")
+    expect(screen.getByRole("link", { name: "Open overview for DNA_CASE_001" })).toHaveAttribute("href", "/samples/DNA_CASE_001?tab=overview")
     const pill = screen.getByRole("button", { name: /SNV: Available \(2,100\)/ })
     await user.hover(pill)
     const tooltip = screen.getByRole("tooltip")
@@ -249,6 +250,13 @@ describe("Samples page", () => {
     queryState.data = { live_samples: [], done_samples: [], live_total: 0, done_total: 0 }
     renderWithRouter(<Samples />)
     expect(screen.getAllByText("No samples found.")).toHaveLength(2)
+  })
+
+  it("explains an empty assay assignment separately from a filtered result", () => {
+    queryState.data = { live_samples: [], done_samples: [], has_sample_assignments: false }
+    renderWithRouter(<Samples />)
+    expect(screen.getByRole("heading", { name: "No sample access assigned" })).toBeVisible()
+    expect(screen.queryByText("No samples found.")).not.toBeInTheDocument()
   })
 
   it("paginates the complete matching result set", async () => {

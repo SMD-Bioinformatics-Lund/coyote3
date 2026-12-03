@@ -79,7 +79,6 @@ function renderSidebar(props: Partial<React.ComponentProps<typeof FiltersSidebar
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined)
-  vi.spyOn(queryClient, "refetchQueries").mockResolvedValue(undefined)
   const result = render(
     <QueryClientProvider client={queryClient}>
       <FiltersSidebar sampleId="CASE_001" sample={sample} context={context} activeTab="snvs" {...props} />
@@ -153,7 +152,7 @@ describe("FiltersSidebar", () => {
     await expand(user)
 
     expect(screen.getByText(/Configuration:/)).toHaveTextContent("hema_gmsv1_hem_production v2")
-    await user.click(screen.getByRole("button", { name: "Review configuration update" }))
+    await user.click(screen.getByRole("button", { name: "Update configuration" }))
     const apply = await screen.findByRole("button", { name: "Apply configuration" })
     expect(await screen.findByText("Added genes: TP53")).toBeVisible()
     expect(screen.getByText("Removed genes: FLT3")).toBeVisible()
@@ -237,8 +236,8 @@ describe("FiltersSidebar", () => {
         germline: sample.filters.germline,
       }),
     }, editSessionOptions)
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["sample", "CASE_001"] })
-    expect(queryClient.refetchQueries).toHaveBeenCalledWith({ queryKey: ["sample-variants", "CASE_001"], type: "active" })
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["sample"], predicate: expect.any(Function) })
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["sample-variants", "CASE_001"] })
     expect(mocks.success).toHaveBeenCalledWith(
       "Filters applied",
       "snvs filters were saved for CASE_001.",
@@ -336,7 +335,9 @@ describe("FiltersSidebar", () => {
       expect.objectContaining({ sampleName: "CASE_001" }),
     ))
 
-    await user.click(screen.getByTitle("Reset filters"))
+    await user.click(screen.getByRole("button", { name: "Reset all sample filters" }))
+    expect(mocks.delete).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "Confirm reset" }))
     await waitFor(() => expect(mocks.delete).toHaveBeenCalledWith("/samples/CASE_001/filters", editSessionOptions))
     expect(mocks.success).toHaveBeenCalledWith(
       "Filters reset",

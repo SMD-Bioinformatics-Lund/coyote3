@@ -585,7 +585,7 @@ export function Layout() {
               <Button
                 type="button"
                 size="icon"
-                className="absolute bottom-3 right-5 z-40 rounded-full shadow-lg"
+                className="page-back-to-top absolute bottom-3 right-5 z-40 rounded-full shadow-lg"
                 aria-label="Back to top"
                 title="Back to top"
                 onClick={() => {

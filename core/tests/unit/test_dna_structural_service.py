@@ -25,12 +25,12 @@ class _CnvHandlerStub:
     def get_cnv(self, _cnv_id: str):
         return self.cnv_doc
 
+    def get_cnv_locus(self, cnv_id: str):
+        return self.get_cnv(cnv_id)
+
     def get_cnv_annotations(self, _cnv: dict, *, sample_context):
         assert sample_context["environment"] == "production"
         return [{"annotation": "x"}]
-
-    def hidden_cnv_comments(self, _cnv_id: str):
-        return [{"text": "hidden"}]
 
 
 class _TranslocHandlerStub:
@@ -188,10 +188,33 @@ def test_show_cnv_payload_returns_detail(monkeypatch):
         service_module, "get_formatted_assay_config", lambda _sample, **kwargs: _release(repo)
     )
 
+    repo.copy_number_variant_repository.cnv_doc["comments"] = [{"text": "Hidden", "hidden": True}]
     payload = service.show_cnv_payload(sample=_sample(), cnv_id="cnv1")
 
     assert payload["sample_summary"]["assay_group"] == "dna"
     assert payload["has_hidden_comments"]
+
+
+def test_cnv_review_can_defer_unavailable_cosmic_evidence(monkeypatch):
+    repo = _RepoStub()
+    service = _service_from_repo(repo)
+    monkeypatch.setattr(
+        service_module, "get_formatted_assay_config", lambda _sample, **kwargs: _release(repo)
+    )
+
+    def unavailable(*_args, **_kwargs):
+        raise TimeoutError("COSMIC unavailable")
+
+    monkeypatch.setattr(repo.cosmic_repository, "get_cnv_evidence", unavailable)
+    sample = _sample()
+    payload = service.show_cnv_payload(sample=sample, cnv_id="cnv1", include_cosmic=False)
+    assert payload["cnv"]["_id"] == "cnv1"
+    assert payload["cosmic"] == {}
+    with pytest.raises(TimeoutError):
+        service.cnv_cosmic_evidence(sample=sample, cnv_id="cnv1")
+    with pytest.raises(AppError) as exc:
+        service.cnv_cosmic_evidence(sample={**sample, "_id": "other"}, cnv_id="cnv1")
+    assert exc.value.status_code == 404
 
 
 def test_show_translocation_payload_rejects_cross_sample(monkeypatch):

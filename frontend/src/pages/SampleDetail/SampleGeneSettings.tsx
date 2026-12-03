@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { icon } from "@/lib/assets"
 import { Button } from "@/components/ui/button"
 import { SearchInput } from "@/components/ui/search-input"
@@ -13,7 +13,7 @@ import { api } from "@/lib/api"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { notifyActionError, notifySuccess } from "@/lib/notifications"
 import { isGermlineOnly, sampleFilterSection, type FilterSection } from "@/lib/sample-shape"
-import { appPath } from "@/lib/runtime-paths"
+import { StatusPill } from "./OverviewStatusPill"
 import { invalidateSampleQueries } from "./sample-queries"
 
 function geneInputCount(value: string) {
@@ -49,10 +49,11 @@ function filterKeyForTarget(target: string) {
   return "snvlists"
 }
 
-export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: string; sample: any; children?: ReactNode }) {
+export function SampleGeneSettings({ sampleId, sample, context }: { sampleId: string; sample: any; context?: any }) {
   const queryClient = useQueryClient()
   const access = useCurrentUserAccess()
-  const mayEdit = hasPermission(access.data, "sample:edit:own")
+  const configured = Boolean(context && !context.overview_warning)
+  const mayEdit = configured && hasPermission(access.data, "sample:edit:own")
   const sampleName = String(sample?.name || sample?.case_id || sampleId)
   const germlineOnly = isGermlineOnly(sample)
   const options = targetOptions(sample, germlineOnly)
@@ -65,26 +66,12 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
   const [listSearch, setListSearch] = useState("")
   const intent = germlineOnly ? "germline" : "somatic"
 
-  const selectedFromSample = useMemo(
-    () => sampleFilterSection(sample, target, intent)?.[filterKeyForTarget(target)] || [],
-    [sample, target, intent],
-  )
-  useEffect(() => {
-    setSelectedIds(Array.isArray(selectedFromSample) ? selectedFromSample.map(String) : [])
-    const adhoc = sampleFilterSection(sample, target, intent)?.adhoc_genes
-    setAdhocLabel(adhoc?.label || "adhoc")
-    setAdhocGenes(Array.isArray(adhoc?.genes) ? adhoc.genes.join("\n") : "")
-  }, [target, sample, selectedFromSample, intent])
-
-  const genelists = useQuery({
-    queryKey: ["sample-genelists", sampleId, target],
-    queryFn: () => api.get(`/samples/${sampleId}/genelists?target=${target}`).then((res) => res.data),
-  })
-  const effectiveGenes = useQuery({
-    queryKey: ["sample-effective-genes", sampleId, target],
-    queryFn: () => api.get(`/samples/${sampleId}/effective-genes?target=${target}`).then((res) => res.data),
-  })
-
+  const [editingAdhoc, setEditingAdhoc] = useState(false)
+  const [showGenes, setShowGenes] = useState(false)
+  const [geneSearch, setGeneSearch] = useState("")
+  const profile = sampleFilterSection(sample, target, intent)
+  const savedIds: string[] = profile?.[filterKeyForTarget(target)] || []
+  const savedAdhoc: string[] = profile?.adhoc_genes?.genes || []
   const invalidateSampleSettings = () => {
     invalidateSampleQueries(queryClient, sampleId)
   }
@@ -112,6 +99,7 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
   const saveAdhoc = useMutation({
     mutationFn: () => api.put(`/samples/${sampleId}/adhoc-genes?target=${target}`, { label: adhocLabel, genes: adhocGenes, list_type: target }),
     onSuccess: (result) => {
+      setEditingAdhoc(false)
       invalidateSampleSettings()
       notifySuccess(
         "Ad-hoc genes saved",
@@ -133,7 +121,7 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
     mutationFn: () => api.delete(`/samples/${sampleId}/adhoc-genes?target=${target}`),
     onSuccess: () => {
       invalidateSampleSettings()
-      setAdhocGenes("")
+      setEditingAdhoc(false)
       notifySuccess(
         "Ad-hoc genes cleared",
         `${target.toUpperCase()} ad-hoc genes were cleared for ${sampleName}.`,
@@ -151,11 +139,16 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
     },
   })
 
-  const items = genelists.data?.items || []
-  const effective = effectiveGenes.data?.items || []
+  const available = target === "snv" ? context?.snv_genelist_options
+    : target === "cnv" ? context?.cnvlist_options : context?.fusionlist_options
+  const items = available || []
+  const panel = context?.selected_gene_panels?.[target]
+  const effective: string[] = panel?.effective_genes || []
+  const assayCoveredCount = context?.asp?.covered_genes?.length
+  const outsideCoverage = Array.from(new Set<string>((panel?.lists || []).flatMap((list: { uncovered?: string[] }) => list.uncovered || [])))
   const isPending = saveLists.isPending || saveAdhoc.isPending || clearAdhoc.isPending
   const selectedSet = new Set(selectedIds)
-  const selectedItems = items.filter((item: any) => selectedSet.has(String(item.isgl_id)))
+  const listedGenes = showGenes ? effective.filter(gene => gene.toLowerCase().includes(geneSearch.trim().toLowerCase())) : []
   const filteredItems = items.filter((item: any) => {
     const needle = listSearch.trim().toLowerCase()
     if (!needle) return true
@@ -174,62 +167,100 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
   const applySelectedLists = () => saveLists.mutate(undefined, { onSuccess: () => setListPickerOpen(false) })
 
   return (
-    <SettingsCard title="Sample Gene Settings" className="xl:col-span-2">
-      {children}
-      <div className="space-y-4">
-        <div className="gene-settings-targets" role="group" aria-label="Gene list analysis">
-          {options.map((option) => {
-            return <Button
+    <SettingsCard title="Sample Gene Settings" className="sample-meta-card">
+      <div className="space-y-2">
+        <div role="group" aria-label="Gene list analysis" className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg border border-border bg-muted p-0.5">
+          {options.map((option) => (
+            <Button
               key={option.value}
               type="button"
-              variant={target === option.value ? "default" : "ghost"}
+              variant="ghost"
+              size="xs"
               aria-pressed={target === option.value}
-              onClick={() => setTarget(option.value)}
-              className="gene-settings-target"
+              disabled={isPending}
+              onClick={() => { setTarget(option.value); setEditingAdhoc(false); setShowGenes(false); setGeneSearch("") }}
+              className="h-auto min-h-7 max-w-full rounded-md py-1 text-start whitespace-normal text-muted-foreground aria-pressed:border-genelist aria-pressed:bg-genelist/25 aria-pressed:text-foreground focus-visible:border-genelist focus-visible:ring-genelist/50"
             >
-              <img src={appPath(icon.dataStack.src)} alt="" aria-hidden="true"
-                className={`size-4 shrink-0 object-contain ${target === option.value
-                  ? "brightness-0 invert dark:invert-0" : "dark:invert"}`} />
-              <span className="type-body font-semibold">{option.label}</span>
+              <icon.layers className="size-3" aria-hidden="true" />
+              {option.label}
             </Button>
-          })}
+          ))}
         </div>
 
-        <div className="content-item p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Selectable lists</h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {genelists.isLoading ? "Loading available lists..." : `${selectedIds.length} of ${items.length} selected`}
-              </p>
+        <dl className="sample-meta-fields overview-genes">
+          <div>
+            <dt>Selected lists</dt>
+            <dd>
+              <span>{Array.isArray(available) && configured ? `${savedIds.length} of ${items.length} selected` : `${savedIds.length} selected`}</span>
+              {savedIds.map(id => {
+                const item = configured && items.find((option: any) => option.isgl_id === id)
+                return <StatusPill key={id} tone="green">{item?.name || id}{item?.version ? ` v${item.version}` : ""}
+                  {item?.gene_count != null && ` · ${item.gene_count} genes`}</StatusPill>
+              })}
+              {mayEdit && <Button size="xs" variant="outline" className="ml-auto" disabled={!Array.isArray(available)}
+                onClick={() => { setSelectedIds([...savedIds]); setListSearch(""); setListPickerOpen(true) }}>Choose lists</Button>}
+            </dd>
+          </div>
+          <div>
+            <dt>Ad-hoc genes</dt>
+            <dd>
+              {profile?.adhoc_genes?.label && <strong>{profile.adhoc_genes.label}</strong>}
+              <span>{savedAdhoc.length} genes</span>
+              {savedAdhoc.map(gene => <StatusPill key={gene}>{gene}</StatusPill>)}
+              {mayEdit && !editingAdhoc && <Button size="icon-xs" variant="ghost" className="ml-auto" aria-label="Edit ad-hoc genes"
+                onClick={() => {
+                  setAdhocLabel(profile?.adhoc_genes?.label || "adhoc")
+                  setAdhocGenes(savedAdhoc.join("\n"))
+                  setEditingAdhoc(true)
+                }}><icon.pencilLine /></Button>}
+              {mayEdit && editingAdhoc && <div className="w-full space-y-1">
+                <input aria-label="Ad-hoc list name" className="w-full rounded border border-input bg-background px-2 py-1"
+                  value={adhocLabel} onChange={event => setAdhocLabel(event.target.value)} />
+                <textarea aria-label="Ad-hoc genes" placeholder="One gene per line, or separated by spaces/commas"
+                  className="w-full rounded border border-input bg-background px-2 py-1" rows={3}
+                  value={adhocGenes} onChange={event => setAdhocGenes(event.target.value)} />
+                <div className="flex flex-wrap gap-1">
+                  <Button size="xs" disabled={isPending} onClick={() => saveAdhoc.mutate()}>Save</Button>
+                  <Button size="xs" variant="outline" disabled={isPending || !savedAdhoc.length} onClick={() => clearAdhoc.mutate()}>Clear saved genes</Button>
+                  <Button size="xs" variant="ghost" disabled={isPending} onClick={() => setEditingAdhoc(false)}>Cancel</Button>
+                </div>
+              </div>}
+            </dd>
+          </div>
+          <div>
+            <dt>Effective genes</dt>
+            <dd>
+              {configured && Array.isArray(panel?.effective_genes) ? <>
+                <strong>{effective.length} effective genes</strong>
+                {assayCoveredCount != null && <span>· {assayCoveredCount} genes covered by assay</span>}
+                {outsideCoverage.length > 0 && <StatusPill tone="yellow">{outsideCoverage.length} outside assay coverage</StatusPill>}
+                {(effective.length > 0 || outsideCoverage.length > 0) && <Button variant="outline" size="xs" className="ml-auto" aria-expanded={showGenes}
+                  onClick={() => { setShowGenes(!showGenes); setGeneSearch("") }}>{showGenes ? "Hide genes" : "View genes"}</Button>}
+              </> : "Unavailable"}
+            </dd>
+          </div>
+        </dl>
+        {showGenes && configured && Array.isArray(panel?.effective_genes) && <section aria-label="Effective gene list" className="paper-inset space-y-2 rounded-lg p-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput aria-label="Search effective genes" placeholder="Search genes" value={geneSearch}
+              onChange={event => setGeneSearch(event.target.value)} />
+            <span className="type-meta">{listedGenes.length} of {effective.length} genes</span>
+          </div>
+          <div className="flex flex-wrap gap-1">{listedGenes.map(gene => <StatusPill key={gene} tone="green">{gene}</StatusPill>)}
+            {!listedGenes.length && <span>No matching genes.</span>}
+          </div>
+          {outsideCoverage.length > 0 && <div>
+            <h4 className="type-label mb-1">Selected genes outside assay coverage</h4>
+            <div className="flex flex-wrap gap-1">
+              {outsideCoverage.filter(gene => gene.toLowerCase().includes(geneSearch.trim().toLowerCase()))
+                .map(gene => <StatusPill key={gene} tone="yellow">{gene}</StatusPill>)}
             </div>
-            <button
-              type="button"
-              onClick={() => setListPickerOpen(true)}
-              disabled={!mayEdit || genelists.isLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm disabled:opacity-50"
-            >
-              <icon.chevronDown className="h-3.5 w-3.5" />
-              Choose lists
-            </button>
-          </div>
-          <div className="mt-3 min-h-10 rounded-lg border border-dashed border-border bg-card/70 p-2">
-            {selectedItems.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {selectedItems.map((item: any) => (
-                  <span key={String(item.isgl_id)} className="rounded-md bg-genelist/10 px-2 py-1 text-xs font-bold text-genelist">
-                    {item.name || item.isgl_id}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No {target.toUpperCase()} gene lists selected.</p>
-            )}
-          </div>
+          </div>}
+        </section>}
 
           {mayEdit && listPickerOpen && createPortal(
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-foreground/35 p-4">
-              <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
+              <div role="dialog" aria-modal="true" aria-label="Choose gene lists" className="flex max-h-[calc(100vh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
                 <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
                   <div>
                     <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Choose {target.toUpperCase()} gene lists</h3>
@@ -319,61 +350,6 @@ export function SampleGeneSettings({ sampleId, sample, children }: { sampleId: s
             </div>,
             document.body,
           )}
-        </div>
-
-        <div className="content-item p-3">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ad-hoc genes</h3>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => clearAdhoc.mutate()}
-                disabled={!mayEdit || isPending}
-                className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-bold text-destructive hover:bg-destructive/10 disabled:opacity-50"
-              >
-                <icon.trash2 className="h-3.5 w-3.5" />
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={() => saveAdhoc.mutate()}
-                disabled={!mayEdit || isPending}
-                className="inline-flex items-center gap-2 rounded-lg bg-pass px-3 py-1.5 text-xs font-semibold text-background disabled:opacity-50"
-              >
-                {saveAdhoc.isPending ? <LoadingIndicator className="h-3.5 w-3.5" /> : <icon.save className="h-3.5 w-3.5" />}
-                Save
-              </button>
-            </div>
-          </div>
-          <input
-            value={adhocLabel}
-            readOnly={!mayEdit}
-            onChange={(event) => setAdhocLabel(event.target.value)}
-            className="mb-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
-            placeholder="Label"
-          />
-          <textarea
-            value={adhocGenes}
-            readOnly={!mayEdit}
-            onChange={(event) => setAdhocGenes(event.target.value)}
-            className="min-h-28 w-full rounded-lg border border-input bg-background p-3 text-xs outline-none focus:ring-2 focus:ring-primary/40"
-            placeholder="One gene per line, or separated by spaces/commas"
-          />
-        </div>
-
-        <div className="content-item p-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Effective genes</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {effective.length} effective gene(s), {effectiveGenes.data?.asp_covered_genes_count ?? 0} covered by assay.
-          </p>
-          <div className="mt-2 max-h-36 overflow-auto rounded-lg border border-border bg-card/70 p-2">
-            <div className="flex flex-wrap gap-1">
-              {effective.length ? effective.map((gene: any) => (
-                <span key={String(gene)} className="rounded-md bg-genelist/10 px-1.5 py-0.5 text-xs font-semibold text-genelist">{String(gene)}</span>
-              )) : <span className="text-sm text-muted-foreground">No effective genes returned.</span>}
-            </div>
-          </div>
-        </div>
       </div>
     </SettingsCard>
   )

@@ -31,7 +31,7 @@ import {
 } from "@/components/detail/FindingDetailLayout"
 import { sampleDetailPath, sampleDetailTabPath, sampleFindingPath, sampleUrlKey } from "@/lib/sample-routing"
 import { cbioportalOncoprintUrl, EXTERNAL_LINK_BASES, pubmedSearchUrl } from "@/lib/external-links"
-import { CosmicKnowledgeBlock, KnowledgebaseExplorer } from "@/components/detail/VariantKnowledgebase"
+import { CosmicKnowledgeBlock, FindingKnowledgebases } from "@/components/detail/VariantKnowledgebase"
 
 function fusionName(fusion: any) {
   const genes = fusionGenes(fusion)
@@ -108,7 +108,8 @@ export function FusionDetail() {
         geneSeparator="::"
         identity={`${fusionName(fusion)}${selectedCall ? ` · ${fusionBreakpoint(selectedCall)}` : ""}`}
         sampleHref={sampleHref}
-        sampleName={sample?.name || id}
+        sample={sample}
+        status={<StatusBadges finding={fusion} />}
         callers={
           <FindingCallerMeta>
             <FusionCallerBadges callers={fusionCallers(fusion)} />
@@ -128,96 +129,86 @@ export function FusionDetail() {
 
       <FindingMainGrid
         main={
-          <>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <FindingIdentityCard title="Fusion Identity">
-                <DetailField label="Gene 1">{genes[0] || fusion?.gene1 || "-"}</DetailField>
-                <DetailField label="Gene 2">{genes[1] || fusion?.gene2 || "-"}</DetailField>
-                <DetailField label="Breakpoints">{fusionBreakpoint(selectedCall)}</DetailField>
-                <DetailField label="Effect"><FusionEffectBadge effect={selectedCall?.effect} /></DetailField>
-                <DetailField label="Caller"><FusionCallerBadges callers={selectedCall?.caller || fusionCallers(fusion)} /></DetailField>
-                <DetailField label="Evidence"><FusionEvidenceBadges description={selectedCall?.desc || fusion?.desc} metadata={data.fusion_annotation_metadata} /></DetailField>
-                <DetailField label="Spanning pairs">{displayValue(selectedCall?.spanpairs)}</DetailField>
-                <DetailField label="Spanning reads">{displayValue(selectedCall?.spanreads)}</DetailField>
-                <DetailField label="Longest anchor">{displayValue(selectedCall?.longestanchor)}</DetailField>
-                <DetailField label="Status">
-                  <div className="flex flex-wrap gap-1">
-                    <StatusBadges finding={fusion} />
-                    {selectedCall?.selected && <EvidenceBadge tone="success">Selected</EvidenceBadge>}
-                  </div>
-                </DetailField>
-              </FindingIdentityCard>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <FindingIdentityCard title="Fusion Identity">
+              <DetailField label="Gene 1">{genes[0] || fusion?.gene1 || "-"}</DetailField>
+              <DetailField label="Gene 2">{genes[1] || fusion?.gene2 || "-"}</DetailField>
+              <DetailField label="Breakpoints">{fusionBreakpoint(selectedCall)}</DetailField>
+              <DetailField label="Effect"><FusionEffectBadge effect={selectedCall?.effect} /></DetailField>
+              <DetailField label="Caller"><FusionCallerBadges callers={selectedCall?.caller || fusionCallers(fusion)} /></DetailField>
+              <DetailField label="Evidence"><FusionEvidenceBadges description={selectedCall?.desc || fusion?.desc} metadata={data.fusion_annotation_metadata} /></DetailField>
+              <DetailField label="Spanning pairs">{displayValue(selectedCall?.spanpairs)}</DetailField>
+              <DetailField label="Spanning reads">{displayValue(selectedCall?.spanreads)}</DetailField>
+              <DetailField label="Longest anchor">{displayValue(selectedCall?.longestanchor)}</DetailField>
+              {selectedCall?.selected && <DetailField label="Status"><EvidenceBadge tone="success">Selected</EvidenceBadge></DetailField>}
+            </FindingIdentityCard>
 
-              <FindingCommentComposer
-                sampleId={sampleRouteKey}
-                resourceType="fusion"
-                resource={fusion}
-                assayGroup={data.assay_group}
-                diagnosis={data.diagnosis}
-                queryKeys={[["fusion", id, varId]]}
-              />
-            </div>
-
-            <FindingCommentLists
+            <FindingCommentComposer
               sampleId={sampleRouteKey}
               resourceType="fusion"
               resource={fusion}
+              assayGroup={data.assay_group}
+              diagnosis={data.diagnosis}
               queryKeys={[["fusion", id, varId]]}
-              findingLabel="Fusion"
-              sampleComments={fusion?.comments || []}
-              globalComments={data.annotations || data.annotations_interesting || []}
             />
-
-            <DetailCard title="Knowledge Bases" tone="success">
-              <KnowledgebaseExplorer>
-                <CosmicKnowledgeBlock evidence={data.cosmic} />
-              </KnowledgebaseExplorer>
-            </DetailCard>
-
-            <DetailCard title="Fusion Calls From Callers">
-              <DetailDataTable
-                rows={calls}
-                empty="No per-caller fusion calls available."
-                columns={[
-                  { key: "selected", header: "", render: (row: any, index) => row.selected ? <EvidenceBadge tone="success">Selected</EvidenceBadge> : <button className="rounded-md border border-border bg-background px-2 py-1 type-label font-bold text-primary hover:bg-primary/10 disabled:opacity-50" disabled={pickCall.isPending} onClick={() => pickCall.mutate(index)}>Pick</button> },
-                  { key: "gene1", header: "Gene 1", render: () => genes[0] || fusion?.gene1 || "-" },
-                  { key: "gene2", header: "Gene 2", render: () => genes[1] || fusion?.gene2 || "-" },
-                  { key: "breakpoints", header: "Breakpoints", render: (row: any) => <span className="">{fusionBreakpoint(row)}</span> },
-                  { key: "effect", header: "Effect", render: (row: any) => <FusionEffectBadge effect={row.effect} /> },
-                  { key: "spanpairs", header: "Span pairs", render: (row: any) => displayValue(row.spanpairs) },
-                  { key: "spanreads", header: "Span reads", render: (row: any) => displayValue(row.spanreads) },
-                  { key: "anchor", header: "Anchor", render: (row: any) => displayValue(row.longestanchor) },
-                  { key: "caller", header: "Caller", render: (row: any) => <FusionCallerBadges callers={row.caller} /> },
-                  { key: "desc", header: "Description", render: (row: any) => <FusionEvidenceBadges description={row.desc} metadata={data.fusion_annotation_metadata} /> },
-                ]}
-              />
-            </DetailCard>
-          </>
+          </div>
         }
         aside={
-          <>
-            <ClassificationsCard
-              latest={latest_classification}
-              unavailableReason={fusionTierUnavailableReason(fusion)}
-              other={data.other_classifications || []}
-              sampleId={sampleRouteKey}
-              resourceType="fusion"
-              resourceId={String(fusion?._id || "")}
-              onUpdate={() => refetch()}
-            />
-
-            <ExternalLinksCard
-              links={[
-                genes[0] ? { label: `cBioPortal ${genes[0]}`, value: genes[0], href: cbioportalOncoprintUrl(genes[0]) } : null,
-                genes[1] ? { label: `cBioPortal ${genes[1]}`, value: genes[1], href: cbioportalOncoprintUrl(genes[1]) } : null,
-                genes.length >= 2 ? { label: "PubMed fusion", value: genes.join("::"), href: pubmedSearchUrl(`${genes[0]}::${genes[1]}`) } : null,
-                genes.length >= 2 ? { label: "Atlas of Genetics and Cytogenetics", value: genes.join(" "), href: pubmedSearchUrl(`${genes[0]} ${genes[1]} atlasgeneticsoncology.org`) } : null,
-                { label: "Mitelman Database", value: "Mitelman", href: EXTERNAL_LINK_BASES.mitelmanSearch },
-              ].filter(Boolean) as any[]}
-            />
-          </>
+          <ClassificationsCard
+            latest={latest_classification}
+            unavailableReason={fusionTierUnavailableReason(fusion)}
+            other={data.other_classifications || []}
+            sampleId={sampleRouteKey}
+            resourceType="fusion"
+            resourceId={String(fusion?._id || "")}
+            onUpdate={() => refetch()}
+          />
         }
-      />
+      >
+        <FindingCommentLists
+          sampleId={sampleRouteKey}
+          resourceType="fusion"
+          resource={fusion}
+          queryKeys={[["fusion", id, varId]]}
+          findingLabel="Fusion"
+          sampleComments={fusion?.comments || []}
+          globalComments={data.annotations || data.annotations_interesting || []}
+        />
+
+        <div className="finding-support-row finding-support-calls">
+          <ExternalLinksCard
+            links={[
+              genes[0] ? { label: `cBioPortal ${genes[0]}`, value: genes[0], href: cbioportalOncoprintUrl(genes[0]) } : null,
+              genes[1] ? { label: `cBioPortal ${genes[1]}`, value: genes[1], href: cbioportalOncoprintUrl(genes[1]) } : null,
+              genes.length >= 2 ? { label: "PubMed fusion", value: genes.join("::"), href: pubmedSearchUrl(`${genes[0]}::${genes[1]}`) } : null,
+              genes.length >= 2 ? { label: "Atlas of Genetics and Cytogenetics", value: genes.join(" "), href: pubmedSearchUrl(`${genes[0]} ${genes[1]} atlasgeneticsoncology.org`) } : null,
+              { label: "Mitelman Database", value: "Mitelman", href: EXTERNAL_LINK_BASES.mitelmanSearch },
+            ].filter(Boolean) as any[]}
+          />
+          <DetailCard title="Fusion Calls From Callers">
+            <DetailDataTable
+              rows={calls} initialRows={10} scrollOnExpand
+              empty="No per-caller fusion calls available."
+              columns={[
+                { key: "selected", header: "", render: (row: any, index) => row.selected ? <EvidenceBadge tone="success">Selected</EvidenceBadge> : <button className="rounded-md border border-border bg-background px-2 py-1 type-label font-bold text-primary hover:bg-primary/10 disabled:opacity-50" disabled={pickCall.isPending} onClick={() => pickCall.mutate(index)}>Pick</button> },
+                { key: "gene1", header: "Gene 1", render: () => genes[0] || fusion?.gene1 || "-" },
+                { key: "gene2", header: "Gene 2", render: () => genes[1] || fusion?.gene2 || "-" },
+                { key: "breakpoints", header: "Breakpoints", render: (row: any) => <span className="">{fusionBreakpoint(row)}</span> },
+                { key: "effect", header: "Effect", render: (row: any) => <FusionEffectBadge effect={row.effect} /> },
+                { key: "spanpairs", header: "Span pairs", render: (row: any) => displayValue(row.spanpairs) },
+                { key: "spanreads", header: "Span reads", render: (row: any) => displayValue(row.spanreads) },
+                { key: "anchor", header: "Anchor", render: (row: any) => displayValue(row.longestanchor) },
+                { key: "caller", header: "Caller", render: (row: any) => <FusionCallerBadges callers={row.caller} /> },
+                { key: "desc", header: "Description", render: (row: any) => <FusionEvidenceBadges description={row.desc} metadata={data.fusion_annotation_metadata} /> },
+              ]}
+            />
+          </DetailCard>
+        </div>
+
+        <FindingKnowledgebases sampleVersions={sample?.database_versions}>
+          <CosmicKnowledgeBlock evidence={data.cosmic} />
+        </FindingKnowledgebases>
+      </FindingMainGrid>
     </FindingDetailShell>
   )
 }

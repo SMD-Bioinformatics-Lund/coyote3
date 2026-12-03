@@ -55,6 +55,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             sample_repository=store.sample_repository,
             gene_list_repository=store.gene_list_repository,
             assay_panel_repository=store.assay_panel_repository,
+            assay_diagnosis_repository=store.assay_diagnosis_repository,
             assay_configuration_repository=store.assay_configuration_repository,
             variant_repository=store.variant_repository,
             copy_number_variant_repository=store.copy_number_variant_repository,
@@ -73,6 +74,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         sample_repository: Any,
         gene_list_repository: Any,
         assay_panel_repository: Any,
+        assay_diagnosis_repository: Any,
         assay_configuration_repository: Any,
         variant_repository: Any,
         copy_number_variant_repository: Any,
@@ -88,6 +90,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         self.sample_repository = sample_repository
         self.gene_list_repository = gene_list_repository
         self.assay_panel_repository = assay_panel_repository
+        self.assay_diagnosis_repository = assay_diagnosis_repository
         self.assay_configuration_repository = assay_configuration_repository
         self.variant_repository = variant_repository
         self.copy_number_variant_repository = copy_number_variant_repository
@@ -265,7 +268,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             )
             accessible_assays = []
             for asp in self.assay_panel_repository.get_all_asps() or []:
-                asp_id = str(asp.get("asp_id") or "").strip()
+                asp_id = str(asp.get("asp_id") or "").strip().lower()
                 if not asp_id or _assay_navigation_key(asp) != selected_group:
                     continue
                 if user.is_superuser or asp_id in user.asp_ids:
@@ -285,12 +288,13 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         elif user.is_superuser and not use_all_profiles:
             query_envs = [DEFAULT_ENVIRONMENT]
 
+        grants = grants_for(user)
         live_offset = max(0, (live_page - 1) * per_live_page)
         done_offset = max(0, (done_page - 1) * per_done_page)
         done_page_result = self.sample_repository.get_samples_page(
             user_assays=accessible_assays,
             user_envs=query_envs,
-            assay_access=grants_for(user),
+            assay_access=grants,
             status="done",
             search_str=search_str,
             sort=reported_sort,
@@ -306,7 +310,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         live_page_result = self.sample_repository.get_samples_page(
             user_assays=accessible_assays,
             user_envs=query_envs,
-            assay_access=grants_for(user),
+            assay_access=grants,
             status="live",
             search_str=search_str,
             sort=live_sort,
@@ -327,6 +331,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             sample["last_report_time_created"] = sample.get("latest_report_on") or 0
 
         return {
+            "has_sample_assignments": grants is None or any(row["environments"] for row in grants),
             "live_samples": live_samples,
             "done_samples": done_samples,
             "live_total": live_total,
@@ -440,7 +445,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         )
         counts: dict[str, int] = {}
         for asp in self.assay_panel_repository.get_all_asps() or []:
-            asp_id = str(asp.get("asp_id") or "").strip()
+            asp_id = str(asp.get("asp_id") or "").strip().lower()
             if not asp_id:
                 continue
             if accessible_assays is not None and asp_id not in accessible_assays:

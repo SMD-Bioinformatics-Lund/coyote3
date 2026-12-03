@@ -3,6 +3,7 @@
 
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { Button } from "@/components/ui/button"
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 import { api } from "@/lib/api"
 
@@ -56,9 +57,14 @@ export function ConfigurationApplyButton({ sampleId, pending, apply }: {
   const changes = [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(key => before[key] !== after[key])
   return <>
-    <button type="button" className="btn-primary mt-2" onClick={() => { setReason(""); setAccepted(false); setRetain(true); setOpen(true) }}>
-      Review configuration update
-    </button>
+    <Button type="button" size="sm" className="mt-2" disabled={pending} onClick={() => {
+      setReason("")
+      setAccepted(false)
+      setRetain(true)
+      setOpen(true)
+    }}>
+      Update configuration
+    </Button>
     <ConfirmationDialog open={open} title="Apply assay configuration" confirmLabel="Apply configuration"
       isPending={pending} confirmDisabled={!preview.data || preview.isFetching || preview.isError || !reason.trim() || (Boolean(preview.data?.incompatible_overrides?.length) && !accepted)}
       onCancel={() => setOpen(false)} onConfirm={async () => {

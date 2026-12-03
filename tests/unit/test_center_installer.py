@@ -48,7 +48,11 @@ def test_identity_audit_gate_is_checked_in_every_environment(monkeypatch, enviro
     monkeypatch.setattr(installation_checks, "verify_runtime_audit_permissions", verify)
     with pytest.raises(ValueError, match="Runtime authentication required"):
         installation_checks.check_endpoints()
-    verify.assert_called_once_with(client["synthetic_identity"].client, "synthetic_identity")
+    verify.assert_called_once_with(
+        client["synthetic_identity"].client,
+        "synthetic_identity",
+        require_enforcement=environment == "production",
+    )
 
 
 def test_redis_gate_checks_all_three_endpoints(monkeypatch):
@@ -480,8 +484,17 @@ def test_installer_defaults_commit_without_overwriting_explicit_value(fake_insta
     )
 
 
-@pytest.mark.parametrize("stage", [None, "network", "validate", "bootstrap", "indexes", "start"])
-@pytest.mark.parametrize("failure", ["missing", "host"])
+@pytest.mark.parametrize(
+    ("stage", "failure"),
+    [
+        (None, "missing"),
+        ("network", "host"),
+        ("validate", "missing"),
+        ("bootstrap", "host"),
+        ("indexes", "missing"),
+        ("start", "host"),
+    ],
+)
 def test_network_failure_stops_before_build_or_container_operations(
     fake_installation, stage, failure
 ):

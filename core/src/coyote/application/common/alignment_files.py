@@ -39,8 +39,11 @@ def alignment_files_payload(
     lookup: Callable[[dict[str, str]], dict[str, list[str]]],
     *,
     asp: dict[str, Any] | None = None,
+    include_alignments: bool = True,
 ) -> dict[str, Any]:
     """Prefer ASP folders with explicit filenames; otherwise retain catalog lookup."""
+    if not include_alignments:
+        return {"bam_id": {}, "bai_id": {}, "design_bed_paths": []}
     bams: dict[str, list[str]] = {}
     indexes: dict[str, str] = {}
     settings = (asp or {}).get("igv") or {}

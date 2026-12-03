@@ -49,4 +49,8 @@ hop3 --input ./v3-hema --assay hema_GMSv1 --batch-number 1 --batch-size 100 \
 
 To resume, repeat the command with the same export, batch selection, destination and log directory. HOP skips confirmed sample IDs and checks the destination if a previous commit was unconfirmed. Compare the completed IDs and flagged records with the export before advancing the batch number. Preserve referenced report and sequencing files separately.
 
+With `coyote-hop migrate-batch`, the writer advances through the saved sample roster automatically. A flagged sample stays in its review workspace. An `unknown` write means the writer could not confirm the transaction outcome. HOP retains that sample for reconciliation and processes the remaining samples and batches. The final cohort summary reports exit status 3 if any write remains uncertain. Resume with the same output and log directories so the writer can check the original receipt.
+
+If the command prints `Exit 3. Private diagnostics` for an individual batch and stops before the cohort summary, verify the HOP wheel installed in the **writer** environment. The build with continuation prints `Unconfirmed writes held for reconciliation` for that batch. Local builds can share a package version. Compare the wheel checksum with the tested artifact and reinstall it in both reader and writer environments before resuming.
+
 ![A migrated bundle and its audit receipt commit together. Maintenance delivers the receipt to central audit.](../../assets/diagrams/migration-audit-delivery.svg)

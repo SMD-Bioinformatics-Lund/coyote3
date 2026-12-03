@@ -22,7 +22,7 @@ export function AnalysisTableCard({
       data-testid="analysis-table-card"
     >
       {header ? (
-        <div className="mb-2 flex min-h-9 shrink-0 items-center justify-between gap-3 border-b border-border px-1 pb-2">
+        <div className="finding-table-header mb-2 flex min-h-9 shrink-0 items-center justify-between gap-3 border-b border-border px-1 pb-2">
           {header}
         </div>
       ) : null}

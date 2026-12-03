@@ -45,12 +45,15 @@ def runtime_roles(config: dict[str, Any]) -> list[dict[str, str]]:
     return roles
 
 
-def verify_runtime_audit_permissions(client: Any, database: str) -> None:
+def verify_runtime_audit_permissions(
+    client: Any, database: str, *, require_enforcement: bool = False
+) -> None:
     """Warn for unprotected MongoDB and reject destructive authenticated audit grants.
 
     Args:
         client: Identity connection, optionally authenticated as the runtime user.
         database: Configured identity namespace.
+        require_enforcement: Require authenticated, enforced append-only grants for production.
 
     Raises:
         ValueError: Authenticated runtime privileges allow audit mutation or role administration.
@@ -62,6 +65,10 @@ def verify_runtime_audit_permissions(client: Any, database: str) -> None:
     """
     info = client.admin.command("connectionStatus", showPrivileges=True)["authInfo"]
     if not info.get("authenticatedUsers"):
+        if require_enforcement:
+            raise ValueError(
+                "Production audit storage requires an authenticated identity MongoDB connection"
+            )
         logger.warning(
             "Identity MongoDB connection is unauthenticated; continuing without database-level "
             "audit protection. Application login and role permissions still apply."
@@ -118,6 +125,8 @@ def verify_runtime_audit_permissions(client: Any, database: str) -> None:
         if error.code == 13:
             return
         raise
+    if require_enforcement:
+        raise ValueError("Production identity MongoDB must enforce append-only audit privileges")
     logger.warning("MongoDB authorization is not enforcing retained audit protection; continuing.")
 
 

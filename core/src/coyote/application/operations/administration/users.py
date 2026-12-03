@@ -162,7 +162,7 @@ class Users:
         if isinstance(form, dict):
             if "roles" in form:
                 permissions += ("user:role:edit",)
-            if {"asp_ids", "asp_groups", "environments"} & form.keys():
+            if {"assay_access", "asp_ids", "asp_groups", "environments"} & form.keys():
                 permissions += ("user:group:edit",)
         return self._runtime.execute(
             "users.create_user",
@@ -193,7 +193,7 @@ class Users:
         if isinstance(form, dict):
             if "roles" in form:
                 permissions += ("user:role:edit",)
-            if {"asp_ids", "asp_groups", "environments"} & form.keys():
+            if {"assay_access", "asp_ids", "asp_groups", "environments"} & form.keys():
                 permissions += ("user:group:edit",)
         return self._runtime.execute(
             "users.update_user",

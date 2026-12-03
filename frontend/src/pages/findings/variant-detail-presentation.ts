@@ -6,18 +6,47 @@ import {
 } from "@/components/detail/VariantKnowledgebase"
 import { displayValue } from "@/lib/detail-formatters"
 
-export function maximumVaf(genotypes: unknown): string {
-  if (!Array.isArray(genotypes)) return "-"
-  const frequencies = genotypes.flatMap((genotype: unknown) => {
-    if (!genotype || typeof genotype !== "object" || !("AF" in genotype)) return []
-    const value = genotype.AF
-    return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
-      ? [value]
-      : []
-  })
-  return frequencies.length ? `${(Math.max(...frequencies) * 100).toFixed(1)}%` : "-"
+/** Describe the recorded GT. Only two called alleles establish a diploid zygosity. */
+export function describeGenotype(gt: unknown): {
+  label: string
+  phase?: "Phased" | "Unphased"
+  tone: "neutral" | "reference" | "heterozygous" | "alternate" | "incomplete"
+} {
+  if (gt != null && typeof gt !== "string") return { label: "Unrecognized call", tone: "neutral" }
+  const call = gt?.trim()
+  if (!call) return { label: "Not recorded", tone: "neutral" }
+  const alleles = call.split(/[/|]/)
+  if (alleles.some(allele => !/^(?:0|[1-9]\d*|\.)$/.test(allele))) {
+    return { label: "Unrecognized call", tone: "neutral" }
+  }
+  if (alleles.every(allele => allele === ".")) return { label: "No call", tone: "neutral" }
+  if (alleles.length !== 2) {
+    return { label: alleles.length === 1 ? "Single allele reported" : `${alleles.length} alleles reported`, tone: "neutral" }
+  }
+
+  const phase = call.includes("|") ? "Phased" : "Unphased"
+  const [first, second] = alleles
+  if (first === "." || second === ".") return { label: "Partial call", tone: "incomplete", phase }
+  if (first === second) {
+    return first === "0" ? { label: "Homozygous REF", tone: "reference", phase }
+      : { label: "Homozygous ALT", tone: "alternate", phase }
+  }
+  return { label: alleles.includes("0") ? "Heterozygous" : "Heterozygous ALT", tone: "heterozygous", phase }
 }
 
+function frequencyPercent(value: unknown): string {
+  if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return "-"
+  const fraction = Number(value)
+  return Number.isFinite(fraction) && fraction >= 0 && fraction <= 1
+    ? (fraction * 100).toFixed(1)
+    : "-"
+}
+
+export function caseVaf(genotypes: { type?: string; AF?: unknown }[]): string {
+  const specimen = genotypes.find((gt) => gt.type === "case")
+  const percent = frequencyPercent(specimen?.AF)
+  return percent === "-" ? "-" : `${percent}%`
+}
 
 export function variantLocation(variant: any) {
   if (!variant) return "-"
@@ -39,19 +68,11 @@ export function ponRows(value: unknown) {
       const num = displayValue(evidence.NUM)
       const ratio = /^(\d+)\s*\/\s*(\d+)$/.exec(num)
       const detected = ratio && Number(ratio[2]) > 0 && Number(ratio[1]) <= Number(ratio[2])
-        ? `${num} (${(100 * Number(ratio[1]) / Number(ratio[2])).toFixed(1)}%)`
+        ? `${num} (${(100 * Number(ratio[1]) / Number(ratio[2])).toFixed(1)})`
         : num
-      const values = (Array.isArray(evidence.VAFS) ? evidence.VAFS : String(evidence.VAFS ?? "").split(","))
-        .map((value) => String(value).trim())
-        .filter(Boolean)
-        .slice(-20)
-        .map((value) => {
-          const frequency = Number(value)
-          return Number.isFinite(frequency) && frequency >= 0 && frequency <= 1
-            ? `${(100 * frequency).toFixed(1)}%`
-            : "-"
-        })
-      return [{ caller, detected, frequencies: values.join(", ") || "-" }]
+      const raw = evidence.VAFS
+      const values = Array.isArray(raw) ? raw : String(raw ?? "").split(",").filter((item) => item.trim())
+      return [{ caller, detected, frequencies: values.slice(-20).map(frequencyPercent) }]
     })
 }
 

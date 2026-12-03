@@ -133,6 +133,7 @@ class Profile:
     service_profiles: tuple[str, ...] = ()
     mode: str = "docker"
     directory: Path | None = None
+    compose_directory: Path | None = None
 
     @classmethod
     def load(
@@ -237,6 +238,8 @@ class Profile:
     def arguments(self) -> list[str]:
         """Return global Compose selections without including secret values."""
         args = ["--project-name", self.project, "--env-file", str(self.env_file)]
+        if self.compose_directory is not None:
+            args.extend(["--project-directory", str(self.compose_directory)])
         for path in self.files:
             args.extend(["--file", str(path)])
         for name in self.service_profiles:

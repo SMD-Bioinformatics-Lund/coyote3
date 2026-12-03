@@ -19,7 +19,7 @@ For a sample with a named diagnosis, intake uses the active matching ASPC or fal
 
 Saving an edit creates a new document with the same business ID, a new database ID and the next version. The previous version becomes inactive and remains available under **Version history**. An assay edit refreshes its active configurations. A shared list edit refreshes the configurations of all affected assays, including group associations. These revisions and their audit receipts commit together.
 
-New samples use the active configuration. An existing sample keeps its recorded configuration and gene lists. To move it, open **Sample settings** or the **Filters** sidebar, choose **Review configuration update**, inspect the preview, enter a reason and apply. The preview shows added or removed genes when the recorded membership differs. Saved reports keep their original evidence.
+New samples use the active configuration. An existing sample keeps its recorded configuration and gene lists. To move it, open **Sample settings** or the **Filters** sidebar, choose **Update configuration**, inspect the preview, enter a reason and apply. The preview shows added or removed genes when the recorded membership differs. Saved reports keep their original evidence.
 
 See [bulk installation](bulk-installation.md) for file limits and per-record results, and [reporting rule authoring](report-rule-authoring.md) for the publication steps.
 

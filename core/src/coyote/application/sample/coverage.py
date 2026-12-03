@@ -5,16 +5,19 @@
 
 from __future__ import annotations
 
+import csv
 from collections import defaultdict
 from copy import deepcopy
+from io import StringIO
 from typing import Any
 
 from coyote.application.common.access import enforce_assay_group
 from coyote.application.common.assay_config import get_formatted_assay_config
 from coyote.application.common.release_resources import assay_resource, gene_list_resources
 from coyote.application.coverage.processing import CoverageProcessingService
-from coyote.contracts.coverage import CoverageIntervalPayload
+from coyote.contracts.coverage import CoverageExportSelection, CoverageIntervalPayload
 from coyote.contracts.schemas.dna import CoverageDoc
+from coyote.domain.common.csv_safety import spreadsheet_text
 from coyote.domain.common.errors import setup_error, validation_error
 
 
@@ -175,6 +178,56 @@ class CoverageService:
             "gene_list_id": None,
             "smp_grp": "",
         }
+
+    def export_csv(self, *, sample: dict, selection: CoverageExportSelection) -> str:
+        """Export server-owned values for rows still present under the requested coverage scope."""
+        payload = self.sample_payload(
+            sample=sample, cov_cutoff=selection.cov_cutoff, gene_list_id=selection.gene_list_id
+        )
+        intervals = payload.get("coverage_format") == "interval"
+        if intervals:
+            headers = ("Chromosomal region", "Size (bp)", "Average depth (×)", "Amplicon")
+            available = {(None, row["id"]): row for row in payload["intervals"]}
+        else:
+            headers = ("Gene", "Region", "Chrom", "Start", "End", "Coverage", "Exon")
+            available = {
+                (gene, str(region)): row
+                for gene, regions in payload["cov_table"].items()
+                for region, row in regions.items()
+            }
+        output = StringIO()
+        writer = csv.writer(output)
+        writer.writerow(headers)
+        for key in selection.rows:
+            row = available.pop(key, None)
+            if row is None:
+                raise validation_error(
+                    "Coverage selection has changed or contains duplicate rows. Reload coverage."
+                )
+            if intervals:
+                values = (
+                    f"{row['chr']}:{row['start']}-{row['end']}",
+                    row["end"] - row["start"] + 1,
+                    row["avg_cov"],
+                    row["amplicon"],
+                )
+            else:
+                exon = row.get("exon_nr", row.get("exon", row.get("nbr")))
+                if isinstance(exon, list):
+                    exon = ", ".join(
+                        str(item.get("nbr", "") if isinstance(item, dict) else item)
+                        for item in exon
+                    )
+                values = (
+                    *key,
+                    row.get("chrom") or row.get("chr"),
+                    row.get("start"),
+                    row.get("end"),
+                    row.get("cov"),
+                    exon,
+                )
+            writer.writerow(spreadsheet_text(value) for value in values)
+        return output.getvalue()
 
     def blacklisted_payload(self, *, group: str, user) -> dict[str, Any]:
         """Return blacklisted coverage regions for an assay group.

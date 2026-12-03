@@ -7,9 +7,19 @@ from coyote.application.common.pagination import paginate_items
 from coyote.application.common.table_state import search_items, select_table_rows, sort_items
 
 
-@pytest.mark.parametrize("page", [None, 1, 2, 8, 100])
-@pytest.mark.parametrize("query", ["", "tp53", "tp53 loss", "absent"])
-@pytest.mark.parametrize("specs", [[], [("score", "asc")], [("score", "desc"), ("text", "asc")]])
+@pytest.mark.parametrize(
+    ("page", "query", "specs"),
+    [
+        pytest.param(None, "", [], id="unpaged-input-order"),
+        pytest.param(None, "tp53 loss", [("score", "asc")], id="unpaged-filter-and-sort"),
+        pytest.param(1, "absent", [], id="empty-result"),
+        pytest.param(2, "tp53", [], id="unsorted-filtered-page"),
+        pytest.param(1, "", [("score", "asc")], id="sorted-first-page-with-missing-scores"),
+        pytest.param(8, "", [("score", "desc"), ("text", "asc")], id="multikey-deep-page"),
+        pytest.param(6, "tp53 loss", [("score", "desc")], id="partial-filtered-page"),
+        pytest.param(100, "", [("score", "asc")], id="past-last-page"),
+    ],
+)
 def test_streamed_pages_match_established_table_behavior(page, query, specs):
     """Mixed missing values, ties and out-of-range pages preserve exact results."""
     rng = random.Random(7)

@@ -15,25 +15,25 @@ to authoring and review; granting both roles does not waive the independence che
 
 | Role ID | Label | Responsibility | Grants |
 | --- | --- | --- | --- |
-| [`admin`](#admin) | Clinical administrator | Manages assays, assay configurations, gene lists, clinical reporting rules and catalog governance. Does not manage accounts or system controls. | 74 |
+| [`admin`](#admin) | Clinical administrator | Administers clinical configuration, reporting rules and catalog publication. Can delete samples, manage ingestion, issue ingest credentials and install demo data. Account administration is separate. | 74 |
 | [`app_control_operator`](#app-control-operator) | Application Control Operator | Views and changes runtime controls and can run approved maintenance. | 4 |
 | [`asp_manager`](#asp-manager) | ASP Manager | Creates and manages assay panel definitions. | 5 |
 | [`aspc_manager`](#aspc-manager) | ASPC Manager | Creates and manages environment-specific assay configurations and filters. | 5 |
-| [`catalog_author`](#catalog-author) | Catalog author | Public assay catalog author. | 3 |
-| [`catalog_publisher`](#catalog-publisher) | Catalog publisher | Public assay catalog publisher. | 2 |
-| [`catalog_reviewer`](#catalog-reviewer) | Catalog reviewer | Public assay catalog reviewer. | 2 |
-| [`catalog_viewer`](#catalog-viewer) | Catalog viewer | Public assay catalog viewer. | 1 |
+| [`catalog_author`](#catalog-author) | Catalog author | Drafts and submits public assay catalog revisions. | 3 |
+| [`catalog_publisher`](#catalog-publisher) | Catalog publisher | Reads and publishes approved public assay catalog revisions. | 2 |
+| [`catalog_reviewer`](#catalog-reviewer) | Catalog reviewer | Reads and reviews public assay catalog revisions. | 2 |
+| [`catalog_viewer`](#catalog-viewer) | Catalog viewer | Reads public assay catalog governance records. | 1 |
 | [`clinical_rule_author`](#clinical-rule-author) | Clinical Rule Author | Creates, validates, previews, and submits clinical reporting rule drafts. | 4 |
 | [`clinical_rule_publisher`](#clinical-rule-publisher) | Clinical Rule Publisher | Publishes independently approved clinical rule releases and retires active releases. | 3 |
 | [`clinical_rule_reviewer`](#clinical-rule-reviewer) | Clinical Rule Reviewer | Performs independent clinical review of submitted reporting rules. | 3 |
 | [`clinical_rule_tester`](#clinical-rule-tester) | Clinical Rule Tester | Runs read-only rule-set validation and sample-backed report previews without authoring, reviewing, publishing, or retiring clinical content. | 2 |
 | [`clinical_rule_viewer`](#clinical-rule-viewer) | Clinical Rule Viewer | Reads governed clinical reporting rule sets, their release history, provenance, and exported canonical JSON without changing clinical content. | 1 |
 | [`demo_installer`](#demo-installer) | Demo installer | Installs packaged synthetic demonstration configuration and samples. Clinical sample access requires separate roles and assay/environment scopes. | 1 |
-| [`developer`](#developer) | Developer | Full access to configurations and testing features, no user management. | 54 |
-| [`external`](#external) | External | Restricted read-only access, typically used for external collaborators. | 5 |
-| [`intern`](#intern) | Intern | Intern with limited analysis specific access | 24 |
+| [`developer`](#developer) | Developer | Develops assay configurations and gene lists. Includes clinical finding management, reporting, ingestion, schema grants and role and scope assignment grants. Account creation and editing require additional permissions. | 54 |
+| [`external`](#external) | External | Reads assigned samples, reports and in-silico gene lists and has the IGV viewing grant. Includes no clinical write or findings download grants. | 5 |
+| [`intern`](#intern) | Intern | Curates and exports findings on assigned samples, adds comments and previews reports. Issuing reports requires a separate grant. | 24 |
 | [`isgl_manager`](#isgl-manager) | ISGL Manager | Creates and manages in-silico gene lists. | 5 |
-| [`manager`](#manager) | Manager | Can manage samples and configs within assigned groups. Cannot modify app-level or user-wide settings. | 46 |
+| [`manager`](#manager) | Manager | Manages assigned samples and assay configuration. Can issue reports and publish configurations and annotations. Includes role and scope assignment grants. Account creation and editing require additional permissions. | 46 |
 | [`monitoring_group`](#monitoring-group) | System error monitoring | Receives system error emails and attached service logs. Grants no application permissions. | 0 |
 | [`operations_viewer`](#operations-viewer) | Operations Viewer | Read-only access to operational state, audit events, and administrative diagnostics. | 5 |
 | [`query_rule_author`](#query-rule-author) | Query Rule Author | Creates and modifies query-rule drafts without approving or publishing them. | 2 |
@@ -43,10 +43,10 @@ to authoring and review; granting both roles does not waive the independence che
 | [`query_rule_viewer`](#query-rule-viewer) | Query Rule Viewer | Inspects query-rule versions and previews effective inherited policies. | 1 |
 | [`superuser`](#superuser) | Superuser | Emergency platform access for initial setup and controlled recovery, not routine administration. | 105 |
 | [`sys_admin`](#sys-admin) | System administrator | Manages accounts, access assignments, application controls and operational health. Clinical access requires separate roles. | 37 |
-| [`tester`](#tester) | Tester | Can test full features except user, schema, or config-level access. | 46 |
-| [`user`](#user) | Standard User | Can view and interact with samples assigned to their group. No admin or config access. | 36 |
+| [`tester`](#tester) | Tester | Tests clinical workflows. Can create and edit assay panels, configurations and gene lists, edit samples and issue reports. Includes role and scope assignment grants. Assign testing environments explicitly. | 46 |
+| [`user`](#user) | Standard User | Performs clinical review on assigned samples, manages findings, assigns tiers, publishes annotations and issues reports. Can read assay panels and configurations. | 36 |
 | [`user_account_manager`](#user-account-manager) | User Account Manager | Creates and manages user accounts and their role and scope assignments while passwords remain in dedicated security flows. | 11 |
-| [`viewer`](#viewer) | Viewer | Read-only access to samples and reports. | 15 |
+| [`viewer`](#viewer) | Viewer | Reviews assigned samples and reports. Can add, hide and restore sample comments and add sample-specific variant comments. | 15 |
 
 ## Permission assignments
 
@@ -54,7 +54,7 @@ See the [permission catalog](permission-catalog.md) for each operation's meaning
 
 ### admin
 
-Role: `admin`. Manages assays, assay configurations, gene lists, clinical reporting rules and catalog governance. Does not manage accounts or system controls.
+Role: `admin`. Administers clinical configuration, reporting rules and catalog publication. Can delete samples, manage ingestion, issue ingest credentials and install demo data. Account administration is separate.
 
 - `annotation:publish`
 - `assay.config:create`
@@ -162,7 +162,7 @@ Role: `aspc_manager`. Creates and manages environment-specific assay configurati
 
 ### catalog-author
 
-Role: `catalog_author`. Public assay catalog author.
+Role: `catalog_author`. Drafts and submits public assay catalog revisions.
 
 - `catalog:draft`
 - `catalog:submit`
@@ -170,21 +170,21 @@ Role: `catalog_author`. Public assay catalog author.
 
 ### catalog-publisher
 
-Role: `catalog_publisher`. Public assay catalog publisher.
+Role: `catalog_publisher`. Reads and publishes approved public assay catalog revisions.
 
 - `catalog:publish`
 - `catalog:view`
 
 ### catalog-reviewer
 
-Role: `catalog_reviewer`. Public assay catalog reviewer.
+Role: `catalog_reviewer`. Reads and reviews public assay catalog revisions.
 
 - `catalog:review`
 - `catalog:view`
 
 ### catalog-viewer
 
-Role: `catalog_viewer`. Public assay catalog viewer.
+Role: `catalog_viewer`. Reads public assay catalog governance records.
 
 - `catalog:view`
 
@@ -234,7 +234,7 @@ Role: `demo_installer`. Installs packaged synthetic demonstration configuration 
 
 ### developer
 
-Role: `developer`. Full access to configurations and testing features, no user management.
+Role: `developer`. Develops assay configurations and gene lists. Includes clinical finding management, reporting, ingestion, schema grants and role and scope assignment grants. Account creation and editing require additional permissions.
 
 - `assay.config:create`
 - `assay.config:edit`
@@ -293,7 +293,7 @@ Role: `developer`. Full access to configurations and testing features, no user m
 
 ### external
 
-Role: `external`. Restricted read-only access, typically used for external collaborators.
+Role: `external`. Reads assigned samples, reports and in-silico gene lists and has the IGV viewing grant. Includes no clinical write or findings download grants.
 
 - `gene_list.insilico:list`
 - `gene_list.insilico:view`
@@ -303,7 +303,7 @@ Role: `external`. Restricted read-only access, typically used for external colla
 
 ### intern
 
-Role: `intern`. Intern with limited analysis specific access
+Role: `intern`. Curates and exports findings on assigned samples, adds comments and previews reports. Issuing reports requires a separate grant.
 
 - `assay.config:list`
 - `assay.config:view`
@@ -342,7 +342,7 @@ Role: `isgl_manager`. Creates and manages in-silico gene lists.
 
 ### manager
 
-Role: `manager`. Can manage samples and configs within assigned groups. Cannot modify app-level or user-wide settings.
+Role: `manager`. Manages assigned samples and assay configuration. Can issue reports and publish configurations and annotations. Includes role and scope assignment grants. Account creation and editing require additional permissions.
 
 - `annotation:publish`
 - `assay.config:create`
@@ -596,7 +596,7 @@ Role: `sys_admin`. Manages accounts, access assignments, application controls an
 
 ### tester
 
-Role: `tester`. Can test full features except user, schema, or config-level access.
+Role: `tester`. Tests clinical workflows. Can create and edit assay panels, configurations and gene lists, edit samples and issue reports. Includes role and scope assignment grants. Assign testing environments explicitly.
 
 - `assay.config:create`
 - `assay.config:edit`
@@ -647,7 +647,7 @@ Role: `tester`. Can test full features except user, schema, or config-level acce
 
 ### user
 
-Role: `user`. Can view and interact with samples assigned to their group. No admin or config access.
+Role: `user`. Performs clinical review on assigned samples, manages findings, assigns tiers, publishes annotations and issues reports. Can read assay panels and configurations.
 
 - `annotation:publish`
 - `assay.config:list`
@@ -704,7 +704,7 @@ Role: `user_account_manager`. Creates and manages user accounts and their role a
 
 ### viewer
 
-Role: `viewer`. Read-only access to samples and reports.
+Role: `viewer`. Reviews assigned samples and reports. Can add, hide and restore sample comments and add sample-specific variant comments.
 
 - `assay.config:list`
 - `assay.config:view`

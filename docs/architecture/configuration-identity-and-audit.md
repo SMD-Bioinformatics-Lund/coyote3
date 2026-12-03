@@ -145,3 +145,130 @@ their publication workflow. See [Install assay resources](../administration/inst
 
 For the complete clinical data path, see
 [Clinical Data Preparation And Reporting Flow](clinical-data-and-reporting.md).
+
+### Mutation evidence
+
+Coyote4 classifies writes by the affected resource and operation. The same
+clinical write requires the same receipt for an operator, a service account
+and a Celery task. The audit class describes the purpose of the evidence.
+The retention class controls its lifetime.
+
+| Resource or operation | Audit class | Evidence and retention |
+| --- | --- | --- |
+| Samples, findings, tiers, interpretations, blacklist decisions and reports | Clinical traceability | A committed domain receipt, revision or policy-projected mutation manifest. Retained. |
+| Assays, gene lists, clinical rules, published reference data | Clinical traceability | Versioned configuration, release or immutable revision identity and the owning transaction receipt. Retained. |
+| Users, roles, permissions, sessions, tokens and document-editing leases | Security | Access changes and credential lifecycle remain auditable. Credential values and session/token keys are withheld. Transaction receipts are retained. The security event recorder retains its established expiry policy for login and authorization events. |
+| Ingest job attempts, claims and completion, notification recipient state, report erasure work, administrative controls and namespace maintenance | Operational | A change of state can affect delivery, access or recovery. Transaction receipts remain retained. Namespace operations have correlated intent and outcome receipts. HTTP diagnostics use their configured expiry. |
+| Notification activity checkpoint creation and advancement | Internal telemetry | One environment-owned document stores the six positions. A changed position uses a single atomic majority-acknowledged write. No transactional outbox event. Administrative removal remains auditable through the mutation gateway. |
+| Outbox acknowledgements, retry spool, audit chain heads and insert-once delivery | Internal telemetry and integrity state | Dedicated repositories own these writes. Stable event IDs deduplicate delivery. Chain verification, backlog age, worker errors and archival checkpoints expose faults. Generic writes to the audit transport are rejected. |
+| Redis cache metadata, local dashboard refresh lock, Celery scheduling and stream heartbeats | Internal telemetry | Outside the MongoDB mutation gateway. Logs and worker status expose failures. The persistent ingest ledger and clinical edit leases have distinct policy above. |
+
+**Checkpoint safety.** The worker drains the transactional outboxes and then scans
+clinical audit, operational audit and knowledgebase releases. Each source has a
+forward and a cyclic reconciliation cursor for late arrivals. Reaching the end of
+a reconciliation lane can move its cursor even when source records stay unchanged.
+Earlier workers wrote that change through the generic mutation gateway and generated
+a fresh immutable receipt. The next worker forwarded the receipt. Polling and live
+readers both exclude database mutation receipts. Deduplication protects delivery of
+an existing ID and does not coalesce new writes with distinct IDs. The corrected
+checkpoint has an optimistic revision. Concurrent readers acknowledge after delivery,
+and a stale acknowledgement leaves the winning positions intact. An unchanged scan
+performs no checkpoint write. Errors propagate for retry.
+
+**Earlier evidence.** The generic receipt recorded the operation, actor, time, owning
+database, resource, result counts and a bounded list of input fields or IDs. Those
+fields could include unchanged values and omit the effect of server-side operators.
+Domain receipts already carried some report numbers, sample references, revision
+hashes or reasons. Request events supplied authentication and request context.
+Neither source consistently recorded the committed field delta or the executing
+Celery task. Comparing an old receipt with today's document cannot recover that
+missing history.
+
+**Schema 2.** Events add `schema_version`, `audit_class`, `actor.type` and available
+execution context under `source`. A transaction receipt reports its owning database,
+UTC occurrence and committed transaction outcome. A failed operation may have its
+own committed failure receipt. Transaction, request, correlation, parent task and
+Celery task references serve different purposes. An absent parent or operator
+reason is unknown. A verified domain operation can identify its authorized sample
+and reference assembly. A finding can also carry its stored sample reference,
+variant hash or transcript, and a report its internal ID, sample reference and number.
+Sources supply these facts at write time. Coyote4 does not infer a missing assembly
+or resolve a clinical case name from later mutable records.
+
+Change manifests contain a physical collection, mutation ID, part number and a list
+of affected documents. Below are excerpts of synthetic receipts. Schema 1 readers
+can still use `category`, `event_type`, `outcome` and resource identity.
+
+| Example | Stored evidence |
+| --- | --- |
+| A maintenance worker changes a finding tier | `audit_class=clinical_traceability`, `actor.type=worker`, and `{"field":"classification.tier","operation":"replace","before":3,"after":2}`. |
+| A role is granted to a user | `audit_class=security` and `{"field":"roles","operation":"replace","before":["read"],"after":["read","curate"]}`. Passwords and credential hashes are withheld. |
+| A namespace operation fails | `audit_class=operational`, `event_type=maintenance.failed`, `outcome=failure` and the error type. The original intent has the same operation resource ID. |
+
+For a generic write the adapter captures the previous image and reads back the
+server-applied result in the owning transaction. A write conflict retries from a
+fresh snapshot. Aborts discard both data and receipts. Additions omit `before`,
+removals omit `after`, and an explicit BSON null appears as JSON null. Arrays are
+compared in order. Reviewed identifier lists retain bounded values, while larger
+lists use a summary and individually indexed changes for reviewed elements.
+BSON types such as ObjectId, UTC date and Decimal128
+use canonical Extended JSON on disclosed fields. Protected values have a redaction
+marker, and changes to unreviewed dynamic keys are grouped. An ordinary update
+that leaves the document unchanged produces no field-change event. A logical bulk
+write that changes a document several times records its net committed state.
+
+**Disclosure and cost.** The adapter permits values by resource and field path.
+Known contract fields outside that policy can be named without persisting their
+contents. Private comparison fingerprints stay in process memory. Sample and
+finding narratives, genotype bodies, raw report content and credential bytes do
+not belong in generic field evidence. The sample's internal ID anchors its case
+without duplicating a patient-facing case name. Existing report, configuration and
+rule workflows also use retained snapshots or content digests. A sample deletion
+records its anchor and per-collection counts. Its receipt is not a backup of all
+deleted clinical data.
+
+Insert-only writes and insert-once upserts avoid reading previous documents.
+Postimages are fetched in groups of up to 100 identifiers. Each receipt carries at
+most 100 document entries. Large entries split the group near a 256 KiB target,
+splitting an exceptionally large document at field boundaries. Its internal ID
+can recur across parts. For homogeneous inserts, `shared_changes` applies to
+every document in that fragment. Combine these common fields with the
+row-specific changes. Follow the mutation ID, part and fragment number for the
+complete manifest. Continuation events reference their primary receipt. Fields
+and manifest payloads require no new indexes.
+Update/delete memory grows with candidate document count and projected evidence.
+Use bounded transactions for ingestion. Large deletes, broad bulk predicates and
+protected payload hashing consume database bandwidth, CPU and transaction lifetime.
+Measure representative throughput, queue lag, retained bytes and index overhead
+before deploying high-volume imports.
+
+In a disposable loopback test, 1,000 synthetic variant inserts with a 2 KiB
+protected annotation each used ten transactions of 100. Median elapsed time
+over four runs increased from 70 ms to 117 ms. The ten pending outbox documents
+grew from 14,350 to 225,690 uncompressed BSON bytes in total. These figures
+measure this insert workload. Replication, compression, central audit indexes,
+retention duration and concurrent update traffic affect deployment capacity.
+
+**Adding a resource.** Use the owning repository and `write_with_audit` for generic
+mutations, or attach projected changes to an existing transactional business receipt.
+Preserve domain snapshot evidence when it is authoritative. Record reasons where
+the workflow collects them. Keep database and HTTP receipts correlated because the
+former proves commit and the latter records request authorization or response.
+Review physical resources and operations in `mutation_policy.py`, value disclosure
+in `mutation_changes.py`, and test failure, privacy and rollback on a disposable
+replica set. Unknown resources default to retained evidence. Any telemetry exception
+needs a dedicated internal owner, a narrow operation set and an independently
+observable failure path. Never expose a caller-controlled audit switch.
+
+Deploy API and worker packages together. Revisionless checkpoint documents are
+upgraded on their next advancement. Old receipts remain readable and verifiable.
+New fields cannot reconstruct prior changes. Direct database administration and
+external migration programs have their own audit boundaries. Bulk reference
+installation preserves the existing publication manifest, release identity and
+collection counts. Its ordered data inserts and publication are separate writes.
+That workflow does not provide atomic per-record field evidence. The production
+installer checks actual database grants. Use the
+[operations guide](../operations/audit-and-logging.md#investigating-maintenance-receipts)
+for read-only diagnostics and archive controls.
+
+In schema 2, sample-filter receipts retain the operator reason and version pair. Field changes move from the bounded diagnostic `metadata.before` and `metadata.after` maps to the policy-projected `change_set`. Consumers of historical records must handle both formats.

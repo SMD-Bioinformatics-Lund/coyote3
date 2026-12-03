@@ -101,6 +101,15 @@ class CNVsRepository(FindingCommentOwnerMixin, BaseRepository):
             )
         )
 
+    def get_cnv_locus(self, cnv_id: str) -> dict | None:
+        """Read only ownership, coordinates and genes used to match COSMIC evidence."""
+        projection = dict.fromkeys(
+            ("SAMPLE_ID", "chr", "CHROM", "start", "POS", "end", "INFO.END", "genes"), 1
+        )
+        return application_record(
+            self.get_collection().find_one({"_id": require_object_id(cnv_id)}, projection)
+        )
+
     def get_interesting_sample_cnvs(
         self, sample_id: str, interesting: bool = True
     ) -> list[dict | None]:

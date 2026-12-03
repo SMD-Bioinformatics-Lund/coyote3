@@ -53,6 +53,13 @@ class AssayDiagnosisRepository(BaseRepository):
         """Return shared current definitions, including globally retired definitions."""
         return list(self.definitions.find({"is_current": True}).sort("display_name", 1))
 
+    def get_display_name(self, diagnosis_id: str) -> str | None:
+        """Return the current shared label, including retired diagnoses used by older samples."""
+        definition = self.definitions.find_one(
+            {"diagnosis_id": diagnosis_id, "is_current": True}, {"display_name": 1, "_id": 0}
+        )
+        return definition["display_name"] if definition else None
+
     def create_definition(self, document: dict, asp_ids: list[str]) -> None:
         """Create a shared definition and selected associations in one transaction.
 

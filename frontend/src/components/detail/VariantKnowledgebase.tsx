@@ -1,11 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { Surface } from "@/components/ui/surface"
 import { Notice } from "@/components/ui/notice"
 
 /* eslint-disable react/only-export-components -- this module intentionally colocates knowledgebase renderers with their pure presentation helpers. */
 
-import { Children, createContext, type ReactNode, useContext, useState } from "react"
+import { createContext, type ReactNode, useContext, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { api } from "@/lib/api"
+import { knowledgebaseSourceDetails, type KnowledgebaseStatusPayload, type KnowledgebaseRelease } from "@/lib/knowledgebase-status"
 import { icon } from "@/lib/assets"
 import {
   DetailDataTable,
@@ -45,19 +49,103 @@ function matchesKnowledgebaseSearch(value: unknown, search: string) {
   return !query || JSON.stringify(value ?? "").toLocaleLowerCase().includes(query)
 }
 
+type SourceVersions = {
+  releases: KnowledgebaseRelease[]
+  sample?: Record<string, string>
+  registryState?: string
+}
+const SourceVersionContext = createContext<SourceVersions>({ releases: [] })
+
+export function FindingKnowledgebases({ sampleVersions, children }: {
+  sampleVersions?: Record<string, string>
+  children: ReactNode
+}) {
+  const registry = useQuery({
+    queryKey: ["knowledgebase-status"],
+    queryFn: () => api.get<KnowledgebaseStatusPayload>("/public/knowledgebases/status").then(res => res.data),
+    staleTime: 60_000,
+  })
+  return <SourceVersionContext.Provider value={{
+    releases: registry.data?.releases || [],
+    sample: sampleVersions,
+    registryState: registry.data ? undefined : registry.isError ? "Unavailable" : "Loading…",
+  }}>
+    <KnowledgebaseExplorer>{children}</KnowledgebaseExplorer>
+  </SourceVersionContext.Provider>
+}
+
+const cosmicProductLabels: Record<string, string> = {
+  cosmic: "Genome screens", cosmic_actionability: "Actionability", cosmic_cancer_gene_census: "Cancer Gene Census",
+  cosmic_cgc_hallmarks: "CGC hallmarks", cosmic_mutation_census: "Cancer Mutation Census",
+  cosmic_census_gene_mutations: "Census gene mutations", cosmic_signature_sbs: "SBS signatures",
+  cosmic_signature_dbs: "DBS signatures", cosmic_signature_sv: "SV signatures",
+}
+
+function useProductReleases(source: KnowledgebaseSource) {
+  const { releases } = useContext(SourceVersionContext)
+  return releases.filter(row => row.status === "active" && knowledgebaseSourceDetails(row.source).key === source.replaceAll("-", "_"))
+}
+
+function productLabel(source: string) {
+  const { family, product } = knowledgebaseSourceDetails(source)
+  return cosmicProductLabels[source] || (product === "reference" ? family : product[0].toUpperCase() + product.slice(1))
+}
+
+function releaseLabel(release: string) {
+  return release && release !== "unknown" ? release : "Release unknown"
+}
+
+function SourceReleaseBadges({ source }: { source: KnowledgebaseSource }) {
+  const { sample, registryState } = useContext(SourceVersionContext)
+  const products = useProductReleases(source)
+  const groups = new Map<string, { family: string; version: string; names: string[] }>()
+  for (const row of products) {
+    const name = productLabel(row.source)
+    const family = row.source.startsWith("cosmic_signature_") ? "Mutational signatures"
+      : source === "cosmic" && row.source !== "cosmic_actionability" ? "COSMIC data products" : name
+    const version = releaseLabel(row.release)
+    const key = `${family}/${version}`
+    const group = groups.get(key) ?? { family, version, names: [] }
+    group.names.push(name)
+    groups.set(key, group)
+  }
+  const sampleVersion = sample?.[source.replaceAll("-", "_")]
+  return <>
+    {groups.size > 0 && <span className="type-meta text-muted-foreground">Installed</span>}
+    {groups.size ? Array.from(groups, ([key, group]) => (
+      <span key={key} title={group.names.join(", ")}>
+        <EvidenceBadge tone="info">{group.names.length === 1 ? group.names[0] : group.family}: {group.version}</EvidenceBadge>
+      </span>
+    )) : <span className="type-meta text-muted-foreground">{registryState || "No active product release"}</span>}
+    {sampleVersion && <span className="type-meta text-muted-foreground">Sample annotation: {sampleVersion}</span>}
+  </>
+}
+
+function InstalledProducts({ products }: { products: KnowledgebaseRelease[] }) {
+  if (products.length < 2) return null
+  return <details className="mb-2 rounded-md border border-border px-2 py-1">
+    <summary className="cursor-pointer type-meta font-semibold">Installed products ({products.length})</summary>
+    <dl className="mt-1 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+      {products.map(row => <div key={row.source} className="flex items-baseline justify-between gap-2 border-t border-border py-1 text-sm">
+        <dt>{productLabel(row.source)}</dt><dd className="font-semibold">{releaseLabel(row.release)}</dd>
+      </div>)}
+    </dl>
+  </details>
+}
+
 export function KnowledgebaseExplorer({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("")
   return (
     <KnowledgebaseSearchContext.Provider value={search}>
-      <div className="space-y-3">
-          <SearchInput
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search all knowledgebase evidence"
-            aria-label="Search all knowledgebase evidence"
-          />
+      <Surface as="section" aria-label="Knowledgebases" className="finding-knowledgebases space-y-2 p-3">
+        <div className="finding-knowledge-heading flex flex-wrap items-center justify-between gap-2">
+          <h3 className="type-card-title">Knowledgebases</h3>
+          <SearchInput value={search} onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search all knowledgebase evidence" aria-label="Search all knowledgebase evidence" />
+        </div>
         {children}
-      </div>
+        {search.trim() && <p className="knowledge-search-empty type-body-sm text-muted-foreground">No matching knowledgebase evidence.</p>}
+      </Surface>
     </KnowledgebaseSearchContext.Provider>
   )
 }
@@ -80,15 +168,9 @@ export function hpaExpressionRows(expression: any) {
     .filter(([, values]) => values && typeof values === "object" && !Array.isArray(values))
     .map(([transcript, values]) => {
       const tissues = Object.entries(values as Record<string, unknown>)
-        .filter(([, value]) => typeof value === "number" && Number.isFinite(value))
-        .sort(([, left], [, right]) => Number(right) - Number(left))
-      const [topTissue, topValue] = tissues[0] || []
-      return {
-        transcript,
-        tissues: tissues.length,
-        top_tissue: topTissue || "-",
-        top_expression: typeof topValue === "number" ? topValue : "-",
-      }
+        .filter((entry): entry is [string, number] => typeof entry[1] === "number" && Number.isFinite(entry[1]) && entry[1] >= 0)
+        .sort(([a, left], [b, right]) => right - left || a.localeCompare(b))
+      return { transcript, tissues }
     })
 }
 
@@ -177,37 +259,40 @@ export function VariantKnowledgeBlock({
   children: ReactNode
 }) {
   const search = useContext(KnowledgebaseSearchContext)
+  const products = useProductReleases(source)
 
+  const [expanded, setExpanded] = useState(defaultOpen)
+  const [openedBefore, setOpenedBefore] = useState(defaultOpen)
+  const [collapsedQuery, setCollapsedQuery] = useState<string | null>(null)
+  const query = search.trim()
+  const open = query ? query !== collapsedQuery : expanded
   if (!matchesKnowledgebaseSearch({ source, title, data: searchData }, search)) return null
 
   return (
     <details
-      open={defaultOpen}
+      open={open}
       data-knowledgebase={source}
       className="knowledgebase-block group rounded-lg border"
     >
-      <summary className="knowledgebase-block-header flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2">
+      <summary onClick={event => {
+        event.preventDefault()
+        setOpenedBefore(true)
+        if (query) setCollapsedQuery(open ? query : null)
+        else setExpanded(!expanded)
+      }} className="knowledgebase-block-header flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <DatabaseBrand source={source} label={title} className="type-card-title text-foreground" logoClassName="h-8 w-20" />
+          <SourceReleaseBadges source={source} />
           {badges}
         </span>
         <span className="rounded-md bg-muted px-2 py-0.5 type-label font-semibold uppercase text-muted-foreground group-open:hidden">Expand</span>
         <span className="hidden rounded-md bg-muted px-2 py-0.5 type-label font-semibold uppercase text-muted-foreground group-open:inline">Collapse</span>
       </summary>
-      <div className="border-t border-border px-3 py-3">{children}</div>
+      {(open || openedBefore) && <div className="border-t border-border px-3 py-3">
+        <InstalledProducts products={products} />
+        {children}
+      </div>}
     </details>
-  )
-}
-
-export function KnowledgebaseGrid({ children }: { children: ReactNode }) {
-  return (
-    <div className="columns-1 gap-3 xl:columns-2">
-      {Children.toArray(children).map((child, index) => (
-        <div key={index} className="mb-3 inline-block w-full break-inside-avoid align-top last:mb-0">
-          {child}
-        </div>
-      ))}
-    </div>
   )
 }
 
@@ -339,9 +424,9 @@ export function CosmicKnowledgeBlock({ evidence }: { evidence: any }) {
     <VariantKnowledgeBlock
       source="cosmic"
       title="COSMIC"
-      defaultOpen
+      defaultOpen={visibleResultCount > 0 || unavailable.length > 0 || Object.values(evidence?.coordinate_matching || {}).includes(false)}
       searchData={evidence}
-      badges={evidence?.match_count ? <EvidenceBadge tone="info">{evidence.match_count} observations</EvidenceBadge> : null}
+      badges={evidence?.match_count ? <EvidenceBadge tone="info">{evidence.match_count} {evidence.kind === "copy_number" ? "observations" : evidence.match_count === 1 ? "matched record" : "matched records"}</EvidenceBadge> : null}
     >
       <div className="space-y-3">
         {Object.values(evidence?.coordinate_matching || {}).some(value => value === false) && (
@@ -355,27 +440,29 @@ export function CosmicKnowledgeBlock({ evidence }: { evidence: any }) {
             {visibleResultCount} matching {visibleResultCount === 1 ? "row" : "rows"}
           </span>
         ) : null}
-        {records.length ? (
-          <Notice tone="success" className="flex items-start gap-2">
-            <icon.target className="mt-0.5 size-4 shrink-0 text-pass" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="type-body-sm font-semibold text-foreground">Relevant match</span>
-                <EvidenceBadge tone="success">{matchPresentation.label}</EvidenceBadge>
+        <div className="knowledge-text-pair">
+          {records.length ? (
+            <Notice tone="success" className="flex items-start gap-2">
+              <icon.target className="mt-0.5 size-4 shrink-0 text-pass" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="type-body-sm font-semibold text-foreground">Relevant match</span>
+                  <EvidenceBadge tone="success">{matchPresentation.label}</EvidenceBadge>
+                </div>
+                <p className="mt-0.5 type-meta text-muted-foreground">{matchPresentation.description}</p>
               </div>
-              <p className="mt-0.5 type-meta text-muted-foreground">{matchPresentation.description}</p>
-            </div>
-          </Notice>
-        ) : null}
-        {unavailable.length ? (
-          <Notice tone="warning" className="flex items-start gap-2 type-body-sm text-foreground">
-            <icon.alertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-            <span>
-              Not configured: {unavailable.map(({ label }) => label).join(", ")}.
-            </span>
-          </Notice>
-        ) : null}
-        <KnowledgebaseGrid>
+            </Notice>
+          ) : null}
+          {unavailable.length ? (
+            <Notice tone="warning" className="flex items-start gap-2 type-body-sm text-foreground">
+              <icon.alertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+              <span>
+                Not configured: {unavailable.map(({ label }) => label).join(", ")}.
+              </span>
+            </Notice>
+          ) : null}
+        </div>
+        <div className="space-y-3">
           <div className="min-w-0">
             <h5 className="mb-1 type-section-title">Matched records</h5>
             <DetailDataTable
@@ -502,7 +589,7 @@ export function CosmicKnowledgeBlock({ evidence }: { evidence: any }) {
             />
           </div>
           ) : null}
-        </KnowledgebaseGrid>
+        </div>
 
         {actionability.length ? (
           <div>
@@ -516,19 +603,21 @@ export function CosmicKnowledgeBlock({ evidence }: { evidence: any }) {
                 {
                   key: "selection",
                   header: "Mutation selection",
+                  className: "w-[40%]",
                   render: (row: any) => (
                     <ExpandableText
                       text={row.mutation_remark || row.mutation_selectivity || "-"}
-                      maxLength={72}
-                      className="max-w-md text-foreground"
+                      maxLength={180}
+                      className="text-foreground"
                     />
                   ),
                 },
-                { key: "disease", header: "Disease", render: (row: any) => <EvidenceValues value={evidenceValues(row.disease).flatMap(term => term.split(/\s*\/\s*/))} /> },
-                { key: "drug", header: "Drug", render: (row: any) => <EvidenceValues value={row.drug_combination} /> },
+                { key: "disease", header: "Disease", className: "w-[24%]", render: (row: any) => <EvidenceValues value={evidenceValues(row.disease).flatMap(term => term.split(/\s*\/\s*/))} /> },
+                { key: "drug", header: "Drug", className: "w-[24%]", render: (row: any) => <EvidenceValues value={row.drug_combination} /> },
                 {
                   key: "evidence",
                   header: "Evidence",
+                  className: "w-[12%]",
                   render: (row: any) => (
                     <EvidenceValues
                       value={row.actionability_rank_description || row.development_status || row.actionability_rank}
@@ -595,7 +684,7 @@ function IdentifierRow({
   href: (value: string) => string
 }) {
   return (
-    <div className="border-b border-border/60 px-3 py-2 last:border-b-0">
+    <div className="min-w-0 rounded-md border border-border/70 bg-background/45 px-2 py-1.5">
       <div className="detail-field-label mb-1">{label}</div>
       {values.length ? (
         <div className="flex flex-wrap gap-1.5">
@@ -627,7 +716,7 @@ export function VariantIdentifierLinks({ variant }: { variant: any }) {
   return (
     <div>
       <h4 className="mb-1.5 type-label font-semibold uppercase text-muted-foreground">Stored identifiers</h4>
-      <div className="overflow-hidden rounded-lg border border-border/70 bg-background/45">
+      <div className="variant-identifier-blocks">
         <IdentifierRow label="COSMIC" values={cosmicIds} href={cosmicSearchUrl} />
         <IdentifierRow label="dbSNP" values={dbsnpIds} href={dbsnpUrl} />
         <IdentifierRow label="PubMed" values={pubmedIds} href={pubmedArticleUrl} />
@@ -660,14 +749,14 @@ export function clinpgxEvidenceColumns(kind: "annotation" | "object") {
   ]
 }
 
-export function externalVariantLinks(variant: any, csq: any, data: any) {
+export function externalVariantLinks(variant: any, csq: any, data: any, canOpenIgv: boolean) {
   const gene = csq?.SYMBOL
   const hgvsp = csq?.HGVSp
   const clinvar = variant?.INFO?.CLNACC
   const position = variant?.CHROM && variant?.POS ? `${variant.CHROM}:${variant.POS}` : ""
 
   return [
-    ...igvAlignmentLinks(data?.bam_id, position, data?.design_bed_paths),
+    ...(canOpenIgv ? igvAlignmentLinks(data?.bam_id, position, data?.design_bed_paths) : []),
     clinvar ? { label: `ClinVar ${clinvar}`, value: clinvar, href: clinvarSearchUrl(clinvar) } : null,
     gene ? { label: `cBioPortal ${gene}`, value: gene, href: cbioportalOncoprintUrl(gene) } : null,
     gene ? { label: `OncoKB ${gene}`, value: gene, href: oncokbGeneUrl(gene) } : null,

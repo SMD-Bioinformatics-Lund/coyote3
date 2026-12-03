@@ -35,6 +35,11 @@ import { Link, useSearchParams } from "react-router-dom"
 import { DEFAULT_LIVE_SORTING, DEFAULT_REPORTED_SORTING, positivePage, resetSamplePagination, type SampleTab } from "./sample-list-presentation"
 import { useSampleColumns, useSampleExportColumns } from "./useSampleColumns"
 
+const sampleSections = {
+  live: { title: "Live samples", description: "Samples awaiting review or active analysis.", Icon: icon.activity },
+  reported: { title: "Reported samples", description: "Samples with saved clinical reports.", Icon: icon.fileText },
+}
+
 export function Samples() {
   const [searchParams, setSearchParams] = useSearchParams()
   const currentUserQuery = useCurrentUserAccess()
@@ -161,37 +166,46 @@ export function Samples() {
   const samples = activeTab === "reported" ? reportedSamples : liveSamples
   const sampleExportColumns = useSampleExportColumns(liveSamples, reportedSamples)
 
-  const renderSampleTable = (rows: any[], state: SampleTab) => (
-    <DataTable
-      columns={state === "reported" ? columns : liveColumns}
-      data={rows}
-      filename={`${state}_samples.csv`}
-      exportColumns={sampleExportColumns}
-      rowLabel="samples"
-      totalCount={state === "live" ? liveTotal : reportedTotal}
-      page={state === "live" ? livePage : reportedPage}
-      perPage={samplePageSize}
-      hasNext={Boolean(state === "live" ? data?.has_next_live : data?.has_next_done)}
-      hasPrevious={(state === "live" ? livePage : reportedPage) > 1}
-      onPageChange={(nextPage) => setSamplePage(state, nextPage)}
-      hideSearch
-      stateKey={`samples.${state}`}
-      sortingState={state === "reported" ? reportedSorting : liveSorting}
-      manualSorting
-      onSortingChange={(value) => {
-        const tableState = state === "reported" ? reportedTableState : liveTableState
-        tableState.setSorting(value)
-        tableState.updateTableSearchParams({ page: 1, sorting: value })
-      }}
-      getRowClassName={() => "group"}
-      renderToolbar={() => rows.length === 0 ? (
-        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <icon.dna className="h-4 w-4 text-muted-foreground/50" />
-          No samples found.
-        </div>
-      ) : null}
-    />
-  )
+  const renderSampleTable = (rows: any[], state: SampleTab) => {
+    const { title, description, Icon } = sampleSections[state]
+    return (
+      <DataTable
+        columns={state === "reported" ? columns : liveColumns}
+        data={rows}
+        filename={`${state}_samples.csv`}
+        exportColumns={sampleExportColumns}
+        rowLabel="samples"
+        totalCount={state === "live" ? liveTotal : reportedTotal}
+        page={state === "live" ? livePage : reportedPage}
+        perPage={samplePageSize}
+        hasNext={Boolean(state === "live" ? data?.has_next_live : data?.has_next_done)}
+        hasPrevious={(state === "live" ? livePage : reportedPage) > 1}
+        onPageChange={(nextPage) => setSamplePage(state, nextPage)}
+        hideSearch
+        stateKey={`samples.${state}`}
+        sortingState={state === "reported" ? reportedSorting : liveSorting}
+        manualSorting
+        onSortingChange={(value) => {
+          const tableState = state === "reported" ? reportedTableState : liveTableState
+          tableState.setSorting(value)
+          tableState.updateTableSearchParams({ page: 1, sorting: value })
+        }}
+        getRowClassName={() => "group"}
+        toolbarHeading={sampleListLayout === "classic" && (
+          <div className="flex items-center gap-2.5">
+            <span className={`grid size-8 shrink-0 place-items-center rounded-md border ${state === "live" ? "border-primary/25 bg-primary/10 text-primary" : "border-pass/30 bg-pass/10 text-pass"}`}>
+              <Icon aria-hidden="true" className="size-4" />
+            </span>
+            <div>
+              <h2 id={`${state}-samples-heading`} className="text-base font-semibold leading-tight">{title}</h2>
+              <p className="text-xs text-muted-foreground">{description}</p>
+            </div>
+          </div>
+        )}
+        emptyMessage="No samples found."
+      />
+    )
+  }
 
   if (isLoading) {
     return <AppLoader label="Loading samples" />
@@ -300,14 +314,19 @@ export function Samples() {
               />
             </div>
           </div>
-          {sampleListLayout === "classic" && !modernViewTried && (
+          {data?.has_sample_assignments !== false && sampleListLayout === "classic" && !modernViewTried && (
             <div className="mb-3">
               <LayoutDiscoveryBanner onTryModern={() => setSampleListLayout("modern")} />
             </div>
           )}
-          {sampleListLayout === "modern" ? (
+          {data?.has_sample_assignments === false ? (
+            <div role="status" className="rounded-md border border-border bg-muted/60 px-4 py-3">
+              <h2 className="text-base font-semibold">No sample access assigned</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Ask an administrator to select an environment for your assay under Users → Assay and environment access.</p>
+            </div>
+          ) : sampleListLayout === "modern" ? (
             <>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/60 px-3 py-2">
                 <SegmentedControl
                   ariaLabel="Sample state"
                   className="sample-state-tabs"
@@ -319,9 +338,7 @@ export function Samples() {
                   ]}
                 />
                 <p className="text-xs font-semibold text-muted-foreground">
-                  {activeTab === "reported"
-                    ? "Samples with saved clinical reports."
-                    : "Samples awaiting review or active analysis."}
+                  {sampleSections[activeTab].description}
                 </p>
               </div>
               {renderSampleTable(samples, activeTab)}
@@ -329,23 +346,9 @@ export function Samples() {
           ) : (
             <div className="space-y-5">
               <section aria-labelledby="live-samples-heading">
-                <div className="mb-2 flex items-center justify-between border-b border-border/60 pb-2">
-                  <div>
-                    <h2 id="live-samples-heading" className="text-sm font-semibold">Live samples</h2>
-                    <p className="text-xs text-muted-foreground">Samples awaiting review or active analysis.</p>
-                  </div>
-                  <Badge variant="secondary">{shortCount(liveTotal)}</Badge>
-                </div>
                 {renderSampleTable(liveSamples, "live")}
               </section>
               <section aria-labelledby="reported-samples-heading">
-                <div className="mb-2 flex items-center justify-between border-b border-border/60 pb-2">
-                  <div>
-                    <h2 id="reported-samples-heading" className="text-sm font-semibold">Reported samples</h2>
-                    <p className="text-xs text-muted-foreground">Samples with saved clinical reports.</p>
-                  </div>
-                  <Badge variant="secondary">{shortCount(reportedTotal)}</Badge>
-                </div>
                 {renderSampleTable(reportedSamples, "reported")}
               </section>
             </div>

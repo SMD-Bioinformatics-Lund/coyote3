@@ -19,6 +19,7 @@ from pymongo.errors import PyMongoError
 from coyote_mongo.assay_access import restrict_assay_access
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repository_utils import utc_now
 from coyote_mongo.results import operation_from_delete
 from coyote_mongo.samples_cache import invalidate_samples_cache
@@ -261,6 +262,7 @@ class ReportRepository(BaseRepository, ReportLibraryRepository):
                 event_type="report.saved",
                 resource_type="report",
                 resource_id=report_oid,
+                change_set=domain_change(self.get_collection(), session, report_oid, before=None),
                 actor=created_by or doc["author"],
                 metadata={"sample_oid": str(doc["sample_oid"]), "report_num": report_num},
             )

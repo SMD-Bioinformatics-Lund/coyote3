@@ -20,8 +20,8 @@ type TranscriptTagMeta = {
 
 const TRANSCRIPT_TAGS: Record<string, TranscriptTagMeta> = {
   ncbi_mane_plus_clinical: {
-    label: "NCBI MANE Plus Clinical",
-    short: "NCBI MANE+",
+    label: "RefSeq MANE Plus Clinical",
+    short: "RefSeq MANE+",
     description: "HGNC marks this RefSeq transcript as MANE Plus Clinical for clinically relevant reporting contexts.",
     severity: "success",
   },
@@ -32,8 +32,8 @@ const TRANSCRIPT_TAGS: Record<string, TranscriptTagMeta> = {
     severity: "success",
   },
   ncbi_mane_select: {
-    label: "NCBI MANE Select",
-    short: "NCBI MANE",
+    label: "RefSeq MANE Select",
+    short: "RefSeq MANE",
     description: "HGNC maps this transcript to the RefSeq MANE Select transcript for the gene.",
     severity: "info",
   },
@@ -77,7 +77,7 @@ function TranscriptTagBadges({ row }: { row: TranscriptRow }) {
 function CanonicalTranscriptBadge({ row }: { row: TranscriptRow }) {
   const source = row.canonical_source
   const isCanonical = Boolean(row.is_canonical || source || row.CANONICAL === "YES")
-  if (!isCanonical) return <span className="text-muted-foreground">-</span>
+  if (!isCanonical || (source === "vep_canonical" && Array.isArray(row.transcript_tags) && row.transcript_tags.includes("vep_canonical"))) return null
 
   const isVepCanonical = source === "vep_canonical"
   const label = isVepCanonical ? "VEP canonical" : "Canonical"
@@ -107,67 +107,52 @@ export function TranscriptConsequencesTable({
 }) {
   return (
     <DetailDataTable
-      rows={rows}
+      rows={[...rows].sort((a, b) => Number(b.Feature === selectedFeature) - Number(a.Feature === selectedFeature))}
       empty="No alternate transcript annotations available."
       columns={[
         {
-          key: "gene",
-          header: "Gene",
-          render: (row) => (
-            <span className="inline-flex items-center gap-1.5">
-              {row.SYMBOL ? (
-                <Link
-                  to={`/public/gene/${encodeURIComponent(String(row.SYMBOL))}/info`}
-                  className="link-text font-semibold"
-                >
-                  {String(row.SYMBOL)}
-                </Link>
-              ) : (
-                <span>-</span>
-              )}
-              {row.Feature === selectedFeature ? <EvidenceBadge tone="success">Selected</EvidenceBadge> : null}
-            </span>
-          ),
+          key: "feature", header: "Transcript",
+          render: (row) => <span className="font-semibold">{String(row.Feature || "-")}</span>,
         },
         {
-          key: "feature",
-          header: "Transcript",
-          render: (row) => (
-            <span className="block min-w-44">
-              <span className="">{String(row.Feature || "-")}</span>
-              <TranscriptTagBadges row={row} />
-            </span>
-          ),
+          key: "gene", header: "Gene",
+          render: (row) => row.SYMBOL ? <Link to={`/public/gene/${encodeURIComponent(String(row.SYMBOL))}/info`} className="link-text">
+            {String(row.SYMBOL)}
+          </Link> : "-",
         },
-        { key: "canonical", header: "Canonical", render: (row) => <CanonicalTranscriptBadge row={row} /> },
-        { key: "hgvsc", header: "cDNA", render: (row) => <ExpandableText text={String(row.HGVSc || "-")} maxLength={28} className="type-table-value leading-[1.2] text-foreground/80" /> },
-        { key: "hgvsp", header: "Protein", render: (row) => <ExpandableText text={String(row.HGVSp || "-")} maxLength={28} className="type-table-value-emphasis leading-[1.2] text-foreground" /> },
+        {
+          key: "tags", header: "Tags",
+          render: (row) => <div className="flex flex-wrap items-center gap-1">
+            {row.Feature && row.Feature === selectedFeature ? <EvidenceBadge tone="success">Selected</EvidenceBadge> : null}
+            <TranscriptTagBadges row={row} />
+            <CanonicalTranscriptBadge row={row} />
+          </div>,
+        },
+        { key: "hgvsc", header: "cDNA", render: (row) => <ExpandableText text={String(row.HGVSc || "-")} maxLength={28} /> },
+        { key: "hgvsp", header: "Protein", render: (row) => <ExpandableText text={String(row.HGVSp || "-")} maxLength={28} /> },
         {
           key: "consequence",
           header: "Consequence",
-          className: "min-w-80",
+          className: "min-w-40",
           render: (row) => <ConsequenceBadges value={row.Consequence} translations={consequenceTranslations} compact={false} wide />,
         },
-        { key: "exon", header: "Exon/Intron", render: (row) => String(row.EXON || row.INTRON || "-") },
+        { key: "exon", header: "Exon", render: (row) => String(row.EXON || "-") },
+        { key: "intron", header: "Intron", render: (row) => String(row.INTRON || "-") },
         { key: "impact", header: "Impact", render: (row) => <ImpactBadge value={row.IMPACT} /> },
         { key: "tier", header: "Tier", render: (row) => <TierBadge tier={row.tier} /> },
         {
           key: "actions",
           header: "Actions",
-          render: (row) => (
-            row.Feature === selectedFeature ? (
-              <EvidenceBadge tone="success">Primary</EvidenceBadge>
-            ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 px-2 text-xs"
-                disabled={!row.Feature || selecting}
-                onClick={() => onSelectTranscript(String(row.Feature))}
-              >
-                Use transcript
-              </Button>
-            )
+          render: (row) => row.Feature === selectedFeature ? null : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-xs"
+              disabled={!row.Feature || selecting}
+              onClick={() => onSelectTranscript(String(row.Feature))}
+            >
+              Use transcript
+            </Button>
           ),
         },
       ]}

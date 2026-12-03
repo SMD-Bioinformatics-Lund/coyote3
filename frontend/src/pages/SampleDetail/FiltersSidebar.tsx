@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { fitFindingFilters } from "./fit-finding-filters"
+import { Button } from "@/components/ui/button"
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 import { Surface } from "@/components/ui/surface"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { useEffect, useMemo, useState } from "react"
@@ -8,13 +11,12 @@ import type { ReactNode } from "react"
 import { icon } from "@/lib/assets"
 import { invalidateSampleQueries } from "./sample-queries"
 import { ConfigurationApplyButton, type ConfigurationApplication } from "./ConfigurationApplyButton"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import type { QueryClient } from "@tanstack/react-query"
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { useDocumentEditor } from "@/hooks/useDocumentEditor"
 import { DocumentEditorNotice } from "@/components/admin/DocumentEditorNotice"
-import { activeFilterSectionForTab, mergeSampleFilterSection, sampleFilterSection } from "@/lib/sample-shape"
+import { activeFilterSectionForTab, mergeSampleFilterSection } from "@/lib/sample-shape"
 import { notifyActionError, notifySuccess } from "@/lib/notifications"
 
 interface FiltersSidebarProps {
@@ -24,8 +26,9 @@ interface FiltersSidebarProps {
   activeTab?: string
   intent?: "somatic" | "germline"
   inline?: boolean
-  embedded?: boolean
+  sectionHeading?: string
   showConfigurationUpdate?: boolean
+  onClose?: () => void
   collapsedLabel?: string
   editor?: ReturnType<typeof useDocumentEditor>
 }
@@ -41,7 +44,7 @@ export function CollapsedFiltersRail({
 }) {
   return (
     <aside
-      className="flex h-full w-7 shrink-0 overflow-hidden rounded-md border border-primary/10 bg-gradient-to-b from-dna/10 via-card/80 to-rna/10 text-muted-foreground shadow-sm"
+      className="sticky top-1 flex w-7 shrink-0 overflow-hidden rounded-md border border-primary/10 bg-gradient-to-b from-dna/10 via-card/80 to-rna/10 text-muted-foreground shadow-sm"
       aria-label={label}
     >
       <button
@@ -109,25 +112,6 @@ function includesType(option: any, type: string) {
   return value.includes(type)
 }
 
-function activeTableQueryKey(activeTab: string, sampleId: string) {
-  const tableKeys: Record<string, string> = {
-    snvs: "sample-variants",
-    "germline-snvs": "sample-variants",
-    cnvs: "sample-cnvs",
-    fusions: "sample-fusions",
-    translocations: "sample-translocations",
-    coverage: "sample-coverage",
-  }
-  const key = tableKeys[activeTab]
-  return key ? [key, sampleId] : null
-}
-
-async function refetchActiveTable(queryClient: QueryClient, activeTab: string, sampleId: string) {
-  const queryKey = activeTableQueryKey(activeTab, sampleId)
-  if (!queryKey) return
-  await queryClient.refetchQueries({ queryKey, type: "active" })
-}
-
 function FilterInput({
   label,
   value,
@@ -180,7 +164,7 @@ function CheckboxList({
     return <p className="rounded-md border border-dashed border-border p-2 text-xs text-muted-foreground">{empty}</p>
   }
   return (
-    <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+    <div className="filter-options max-h-44 space-y-1 overflow-y-auto pr-1">
       {options.map((option) => {
         const id = optionId(option)
         return (
@@ -230,7 +214,7 @@ function FusionDescriptionList({
   }
 
   return (
-    <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+    <div className="filter-options max-h-72 space-y-3 overflow-y-auto pr-1">
       {groups.map(({ key, label, description, badgeClass, terms }) => {
         if (!terms.length) return null
         return (
@@ -265,79 +249,20 @@ function FusionDescriptionList({
   )
 }
 
-export function FiltersSidebar({
-  sampleId,
-  sample,
-  context,
-  activeTab = "overview",
-  intent = "somatic",
-  inline = false,
-  embedded = false,
-  showConfigurationUpdate = true,
-  collapsedLabel,
-  editor: sharedEditor,
-}: FiltersSidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(!inline)
-  const access = useCurrentUserAccess()
-  const mayEdit = hasPermission(access.data, "sample:edit:own")
-  const localEditor = useDocumentEditor("sample-filters", sampleId, !sharedEditor && !isCollapsed && mayEdit)
-  const documentEditor = sharedEditor || localEditor
-  const canEdit = mayEdit && documentEditor.owned
-  const activeSection = activeFilterSectionForTab(activeTab)
-  const filterLabel = activeSection === "snv" && context?.snv_filter_mode === "shared"
-    ? "SNVs" : `${intent} ${activeTab}`
-  const sampleName = String(sample?.name || sample?.case_id || sampleId)
-  const [filters, setFilters] = useState(activeSection ? sampleFilterSection(sample, activeSection, intent) : {})
+export function ResetSampleFilters({ sampleId, sampleName, editor, disabled, onClose }: {
+  sampleId: string; sampleName: string; editor: ReturnType<typeof useDocumentEditor>; disabled: boolean; onClose?: () => void
+}) {
   const queryClient = useQueryClient()
-
-  useEffect(() => {
-    setFilters(activeSection ? sampleFilterSection(sample, activeSection, intent) : {})
-  }, [activeSection, sample, intent])
-
-  const listOptions = useMemo(() => {
-    const all = [
-      ...(context?.assay_panels || []),
-      ...(context?.panel_options || []),
-      ...(context?.genelist_options || []),
-      ...(context?.sample?.assay_panels || []),
-    ]
-    const fusion = [...(context?.fusionlist_options || []), ...all.filter((option) => includesType(option, "fusion"))]
-    const cnv = [...(context?.cnvlist_options || []), ...all.filter((option) => includesType(option, "cnv"))]
-    const snv = [...(context?.snv_genelist_options || []), ...all.filter((option) => includesType(option, "snv"))]
-    const unique = (items: any[]) => Array.from(new Map(items.map((item) => [optionId(item), item])).values())
-    return { snv: unique(snv), cnv: unique(cnv), fusion: unique(fusion) }
-  }, [context])
-
-  const updateFilters = useMutation({
-    mutationFn: (newFilters: any) => {
-      const payload = activeSection ? mergeSampleFilterSection(sample, activeSection, newFilters, intent) : newFilters
-      return api.put(`/samples/${sampleId}/filters`, { filters: payload }, documentEditor.options()).then((res) => res.data)
-    },
-    onSuccess: async () => {
-      invalidateSampleQueries(queryClient, sampleId)
-      await refetchActiveTable(queryClient, activeTab, sampleId)
-      notifySuccess("Filters applied", `${activeTab || "Sample"} filters were saved for ${sampleName}.`, "Sample filters", {
-        type: "sample",
-        id: sampleId,
-        name: sampleName,
-        sampleName,
-      })
-    },
-    onError: (error) => {
-      notifyActionError("Unable to apply filters", error, "Sample filters", {
-        type: "sample",
-        id: sampleId,
-        name: sampleName,
-        sampleName,
-      })
-    },
-  })
-
+  const [confirming, setConfirming] = useState(false)
+  const mutationKey = ["sample-filters", sampleId]
+  const busy = useIsMutating({ mutationKey }) > 0
   const resetFilters = useMutation({
-    mutationFn: () => api.delete(`/samples/${sampleId}/filters`, documentEditor.options()).then((res) => res.data),
+    mutationKey,
+    mutationFn: () => api.delete(`/samples/${sampleId}/filters`, editor.options()).then((res) => res.data),
     onSuccess: async () => {
-      invalidateSampleQueries(queryClient, sampleId)
-      await refetchActiveTable(queryClient, activeTab, sampleId)
+      await invalidateSampleQueries(queryClient, sampleId)
+      setConfirming(false)
+      onClose?.()
       notifySuccess("Filters reset", `Default assay configuration filters were restored for ${sampleName}.`, "Sample filters", {
         type: "sample",
         id: sampleId,
@@ -355,11 +280,97 @@ export function FiltersSidebar({
     },
   })
 
+  return <>
+    <Button type="button" variant="outline" size="icon-sm" className="rounded-full"
+      title="Reset all sample filters" aria-label="Reset all sample filters" aria-haspopup="dialog"
+      disabled={disabled || busy} onClick={() => setConfirming(true)}>
+      <icon.rotateCcw className="size-4" aria-hidden="true" />
+    </Button>
+    <ConfirmationDialog open={confirming} title="Reset all sample filters" confirmLabel="Confirm reset"
+      description="Restore assay defaults for every analysis on this sample?"
+      isPending={resetFilters.isPending} confirmDisabled={disabled || busy}
+      onConfirm={() => resetFilters.mutate()} onCancel={() => setConfirming(false)} />
+  </>
+}
+
+export function FiltersSidebar({
+  sampleId,
+  sample,
+  context,
+  activeTab = "overview",
+  intent = "somatic",
+  inline = false,
+  sectionHeading,
+  showConfigurationUpdate = true,
+  collapsedLabel,
+  onClose,
+  editor: sharedEditor,
+}: FiltersSidebarProps) {
+  const [isCollapsed, setIsCollapsed] = useState(!inline)
+  const access = useCurrentUserAccess()
+  const mayEdit = hasPermission(access.data, "sample:edit:own")
+  const localEditor = useDocumentEditor("sample-filters", sampleId, !sharedEditor && !isCollapsed && mayEdit)
+  const documentEditor = sharedEditor || localEditor
+  const canEdit = mayEdit && documentEditor.owned
+  const activeSection = activeFilterSectionForTab(activeTab)
+  const filterLabel = activeSection === "snv" && context?.snv_filter_mode === "shared"
+    ? "SNVs" : `${intent} ${activeTab}`
+  const sampleName = String(sample?.name || sample?.case_id || sampleId)
+  const stored = activeSection ? (sample?.filters ?? sample)?.[intent]?.[activeSection] : null
+  const [filters, setFilters] = useState<Record<string, any>>(stored ?? {})
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    setFilters(stored ?? {})
+  }, [stored, sampleId, activeSection, intent])
+
+  const listOptions = useMemo(() => {
+    const all = [
+      ...(context?.assay_panels || []),
+      ...(context?.panel_options || []),
+      ...(context?.genelist_options || []),
+      ...(context?.sample?.assay_panels || []),
+    ]
+    const fusion = [...(context?.fusionlist_options || []), ...all.filter((option) => includesType(option, "fusion"))]
+    const cnv = [...(context?.cnvlist_options || []), ...all.filter((option) => includesType(option, "cnv"))]
+    const snv = [...(context?.snv_genelist_options || []), ...all.filter((option) => includesType(option, "snv"))]
+    const unique = (items: any[]) => Array.from(new Map(items.map((item) => [optionId(item), item])).values())
+    return { snv: unique(snv), cnv: unique(cnv), fusion: unique(fusion) }
+  }, [context])
+
+  const mutationKey = ["sample-filters", sampleId]
+  const busy = useIsMutating({ mutationKey }) > 0
+  const updateFilters = useMutation({
+    mutationKey,
+    mutationFn: (newFilters: any) => {
+      const payload = activeSection ? mergeSampleFilterSection(sample, activeSection, newFilters, intent) : newFilters
+      return api.put(`/samples/${sampleId}/filters`, { filters: payload }, documentEditor.options()).then((res) => res.data)
+    },
+    onSuccess: async () => {
+      await invalidateSampleQueries(queryClient, sampleId)
+      onClose?.()
+      notifySuccess("Filters applied", `${activeTab || "Sample"} filters were saved for ${sampleName}.`, "Sample filters", {
+        type: "sample",
+        id: sampleId,
+        name: sampleName,
+        sampleName,
+      })
+    },
+    onError: (error) => {
+      notifyActionError("Unable to apply filters", error, "Sample filters", {
+        type: "sample",
+        id: sampleId,
+        name: sampleName,
+        sampleName,
+      })
+    },
+  })
+
   const applyLatestAspc = useMutation({
+    mutationKey,
     mutationFn: (request: ConfigurationApplication) => api.post(`/samples/${sampleId}/aspc/apply-latest`, request, documentEditor.options()).then((res) => res.data),
     onSuccess: async (result) => {
-      invalidateSampleQueries(queryClient, sampleId)
-      await refetchActiveTable(queryClient, activeTab, sampleId)
+      await invalidateSampleQueries(queryClient, sampleId)
       const applied = result?.meta?.applied_aspc
       notifySuccess(
         "Latest assay configuration applied",
@@ -385,28 +396,12 @@ export function FiltersSidebar({
     )
   }
 
-  return (
-    <aside className={`flex ${inline ? "w-full" : "h-full w-60 shrink-0"} flex-col overflow-hidden rounded-lg border border-primary/10 bg-card/95 shadow-sm`}>
-      <div className="flex items-center justify-between border-b border-primary/10 bg-gradient-to-r from-dna/10 via-card/80 to-rna/10 px-3 py-2">
-        <div>
-          <h3 className="text-sm font-semibold">Filters</h3>
-          <p className="type-label font-semibold uppercase tracking-wider text-muted-foreground">{filterLabel}</p>
-          {context?.aspc_update?.current_aspc_id && (
-            <p className="mt-0.5 type-label text-muted-foreground">
-              Configuration: <span className="font-semibold text-foreground">{context.aspc_update.current_aspc_id}</span>
-              {context.aspc_update.current_version ? ` v${context.aspc_update.current_version}` : ""}
-            </p>
-          )}
-        </div>
-        {!inline && (
-          <button onClick={() => setIsCollapsed(true)} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Collapse filters">
-            <icon.chevronRight className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-
+  const controls = (
+    <>
       {!sharedEditor && <DocumentEditorNotice editor={documentEditor} />}
-      <fieldset disabled={!canEdit} className={`${inline && !embedded ? "max-h-[34rem]" : "flex-1"} min-w-0 space-y-3 overflow-y-auto p-2.5 scrollbar-thin scrollbar-thumb-border`}>
+      <fieldset disabled={!canEdit || busy} className={sectionHeading
+        ? "min-w-0 space-y-2"
+        : "min-w-0 space-y-3 p-2.5"}>
         {showConfigurationUpdate && context?.aspc_update?.available && (
           <section className="rounded-lg border border-primary/25 bg-primary/5 p-2.5">
             <p className="text-xs font-semibold text-foreground">A newer assay configuration is available.</p>
@@ -427,7 +422,7 @@ export function FiltersSidebar({
               <FilterInput label="Max population freq" step="0.001" value={filters.max_popfreq} onChange={(value) => setValue("max_popfreq", value)} />
             </Section>
             <Section title="Consequences">
-              <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+              <div className="filter-options max-h-56 space-y-1 overflow-y-auto pr-1">
                 {consequences.map(([id, label]) => (
                   <label key={id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-muted/70">
                     <input
@@ -540,25 +535,52 @@ export function FiltersSidebar({
           </Section>
         )}
       </fieldset>
+    </>
+  )
 
-      <div className="flex gap-2 border-t border-primary/10 bg-muted/25 p-2.5">
-        <button
-          onClick={() => resetFilters.mutate()}
-          disabled={!canEdit || resetFilters.isPending || updateFilters.isPending}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted disabled:opacity-50"
-          title="Reset filters"
-        >
-          {resetFilters.isPending ? <LoadingIndicator className="h-4 w-4" /> : <icon.rotateCcw className="h-4 w-4" />}
-        </button>
-        <button
+  const Panel = sectionHeading ? "section" : "aside"
+  return (
+    <Panel ref={inline ? undefined : fitFindingFilters} aria-label={onClose ? undefined : sectionHeading} className={sectionHeading
+      ? "space-y-2"
+      : `flex ${inline ? "w-full" : "finding-filter-drawer sticky top-1 w-64 shrink-0"} flex-col overflow-hidden rounded-lg border border-primary/10 bg-card/95 shadow-sm`}>
+      <div className={sectionHeading ? undefined : "flex shrink-0 items-center justify-between border-b border-primary/10 bg-gradient-to-r from-dna/10 via-card/80 to-rna/10 px-3 py-2"}>
+        <div>
+          {!onClose && !sectionHeading && <h3 className="text-sm font-semibold">Filters</h3>}
+          {!sectionHeading && <p className="type-label font-semibold uppercase tracking-wider text-muted-foreground">{filterLabel}</p>}
+          {context?.aspc_update?.current_aspc_id && (
+            <p className="mt-0.5 type-label text-muted-foreground">
+              Configuration: <span className="font-semibold text-foreground">{context.aspc_update.current_aspc_id}</span>
+              {context.aspc_update.current_version ? ` v${context.aspc_update.current_version}` : ""}
+            </p>
+          )}
+        </div>
+        {!inline && (
+          <button onClick={() => setIsCollapsed(true)} className="filter-collapse-button" title="Collapse filters" aria-label="Collapse filters">
+            <icon.chevronRight className="size-5" />
+          </button>
+        )}
+      </div>
+
+      {inline ? controls : (
+        <div role="region" aria-label="Filter controls" tabIndex={0}
+          className="modern-filter-controls min-h-0 overflow-y-auto overscroll-contain">
+          {controls}
+        </div>
+      )}
+      <div className={sectionHeading ? "flex items-center gap-2" : "flex shrink-0 items-center gap-2 border-t border-border bg-card p-2"}>
+        {(!sharedEditor || onClose) && <ResetSampleFilters sampleId={sampleId} sampleName={sampleName} editor={documentEditor}
+          disabled={!canEdit || busy} onClose={onClose} />}
+        <button type="button"
           onClick={() => updateFilters.mutate(filters)}
-          disabled={!canEdit || updateFilters.isPending || resetFilters.isPending}
+          disabled={!canEdit || busy}
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50"
         >
           {updateFilters.isPending ? <LoadingIndicator className="h-4 w-4" /> : <icon.save className="h-4 w-4" />}
-          Apply
+          {sectionHeading && !onClose ? `Apply ${sectionHeading} filters` : "Apply"}
         </button>
+        {onClose && <button type="button" disabled={updateFilters.isPending}
+          className="rounded border border-border px-2 text-xs" onClick={onClose}>Cancel</button>}
       </div>
-    </aside>
+    </Panel>
   )
 }

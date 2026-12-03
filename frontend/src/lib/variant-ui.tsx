@@ -58,7 +58,7 @@ export function FallbackTierBadge({ candidates = [] }: { candidates?: Array<{ cl
 export function TierBadge({ tier, className }: { tier: unknown; className?: string }) {
   const [position, setPosition] = useState<TooltipPosition | null>(null)
   const value = Number(tier)
-  if (!Number.isFinite(value) || value === 999) {
+  if (!Number.isFinite(value) || value === 0 || value === 999) {
     return <span className="text-muted-foreground">-</span>
   }
   const meta = tierMeta[value] || {
@@ -772,11 +772,14 @@ function predictionDescription(value: unknown) {
 
 export function PredictionBadge({ value }: { value: unknown }) {
   const [position, setPosition] = useState<TooltipPosition | null>(null)
-  if (!value) return <span className="text-muted-foreground">-</span>
+  const raw = String(value ?? "").trim()
+  if (!raw || raw === "-") return <span className="text-muted-foreground">-</span>
+  const parts = /^([^()]+?)\s*\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*\)$/i.exec(raw)
+  const label = (parts?.[1] ?? raw).replaceAll("_", " ")
   const severity = predictionSeverity(value)
   return (
     <span
-      className="inline-flex min-w-0 max-w-full"
+      className="inline-flex min-w-0 max-w-full flex-col items-start gap-1"
       data-tooltip-managed="true"
       onMouseEnter={(event) => setPosition(tooltipEventPosition(event))}
       onMouseMove={(event) => { if (position) setPosition(tooltipEventPosition(event)) }}
@@ -791,8 +794,9 @@ export function PredictionBadge({ value }: { value: unknown }) {
           badgeSeverityClass(severity),
         )}
       >
-        {String(value)}
+        {label}
       </TableBadge>
+      {parts && <span className="type-meta tabular-nums text-foreground">Score {parts[2]}</span>}
       {position && (
         <TooltipSurface position={position} onDismiss={() => setPosition(null)} className={tooltipSeverityClass(severity)}>
           <span className="mb-1 block type-label font-semibold uppercase tracking-wide opacity-80">Protein prediction</span>

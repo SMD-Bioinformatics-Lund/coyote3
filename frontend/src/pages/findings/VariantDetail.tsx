@@ -6,6 +6,7 @@ import { FindingCommentComposer, FindingCommentLists } from "@/components/commen
 import {
   DetailDataTable,
   DetailMetricTable,
+  SearchableEvidenceTable,
   EvidenceBadge,
   ExternalLinksCard,
 } from "@/components/detail/DetailEvidenceCards"
@@ -27,21 +28,44 @@ import { TranscriptConsequencesTable } from "@/components/detail/TranscriptConse
 import { VariantActionButtons } from "@/components/detail/VariantActionButtons"
 import {
   externalVariantLinks,
+  oncokbActionRows,
   VariantIdentifierLinks
 } from "@/components/detail/VariantKnowledgebase"
 import { GeneWithOncoKbBadge } from "@/components/knowledgebase/OncoKbGeneBadge"
 import { VepVersionBadge } from "@/components/ui/vep-version-badge"
 import { api } from "@/lib/api"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
-import { displayValue, percentValue } from "@/lib/detail-formatters"
+import { displayValue, localDate, percentValue } from "@/lib/detail-formatters"
 import { notifyActionError } from "@/lib/notifications"
 import { sampleDetailPath, sampleDetailTabPath, sampleFindingPath, sampleUrlKey } from "@/lib/sample-routing"
 import { CallerBadges, ConsequenceBadges, FilterFlagBadges, ImpactBadge, PredictionBadge, StatusBadges, TierBadge } from "@/lib/variant-ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
-import { clinicalSig, maximumVaf, ponRows, variantLocation } from "./variant-detail-presentation"
+import { caseVaf, clinicalSig, describeGenotype, ponRows, variantLocation } from "./variant-detail-presentation"
 import { VariantEvidencePanel } from "./VariantEvidencePanel"
+
+const genotypeColor = {
+  neutral: "text-muted-foreground",
+  reference: "text-foreground",
+  heterozygous: "text-info",
+  alternate: "text-primary",
+  incomplete: "text-warn",
+}
+
+function ClinVarTerms({ value }: { value: unknown }) {
+  const [expanded, setExpanded] = useState(false)
+  const values = Array.isArray(value) ? value : [value]
+  const terms = [...new Set(values.flatMap(term => typeof term === "string"
+    ? term.split(/[,;|&]+|\band\b/i).map(text => text.trim().replaceAll("_", " ")).filter(text => text && text !== "-")
+    : []))]
+  if (!terms.length) return <span>-</span>
+  return <div className="flex flex-wrap items-center gap-1">
+    {(expanded ? terms : terms.slice(0, 5)).map(term => <EvidenceBadge key={term}>{term}</EvidenceBadge>)}
+    {terms.length > 5 && <button type="button" className="link-text type-meta" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>{expanded ? "Show less" : `Show ${terms.length - 5} more`}</button>}
+  </div>
+}
 
 export function VariantDetail() {
   const { id, varId } = useParams()
@@ -52,9 +76,21 @@ export function VariantDetail() {
   const [commentDraft, setCommentDraft] = useState("")
   const variantQueryKey = ['variant', id, varId]
 
+  const endpoint = `/samples/${encodeURIComponent(id || "")}/small-variants/${encodeURIComponent(varId || "")}`
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: variantQueryKey,
-    queryFn: () => api.get(`/samples/${encodeURIComponent(id || "")}/small-variants/${encodeURIComponent(varId || "")}`).then(res => res.data)
+    queryFn: ({ signal }) => api.get(`${endpoint}/review`, { signal }).then(res => res.data),
+  })
+  const canonicalReview = Boolean(data?.variant && (!data.sample?.name || data.sample.name === id))
+  const knowledge = useQuery({
+    queryKey: [...variantQueryKey, "knowledge", data?.variant?.INFO?.selected_CSQ?.Feature],
+    queryFn: ({ signal }) => api.get(`${endpoint}/knowledge`, { signal }).then(res => res.data),
+    enabled: canonicalReview,
+  })
+  const occurrences = useQuery({
+    queryKey: [...variantQueryKey, "occurrences", data?.variant?.INFO?.selected_CSQ?.Feature],
+    queryFn: ({ signal }) => api.get(`${endpoint}/occurrences`, { signal }).then(res => res.data),
+    enabled: canonicalReview,
   })
   const { data: filterFlagMetadata } = useQuery({
     queryKey: ["filter-flag-metadata"],
@@ -65,9 +101,8 @@ export function VariantDetail() {
     mutationFn: (featureId: string) =>
       api.patch(`${sampleDetailPath(null, id)}/small-variants/${encodeURIComponent(varId || "")}/selected-transcript`, { feature_id: featureId }).then(res => res.data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: variantQueryKey })
+      queryClient.invalidateQueries({ queryKey: variantQueryKey, exact: true })
       queryClient.invalidateQueries({ queryKey: ["sample-comment-suggestion", sampleUrlKey(data?.sample, id)] })
-      refetch()
     },
     onError: (err) => notifyActionError("Unable to select transcript", err, "Transcript selection"),
   })
@@ -97,6 +132,7 @@ export function VariantDetail() {
 
   const { variant, sample, latest_classification } = data
   const genotypes: { type?: string; sample?: string; GT?: string; AF?: number; VD?: number; DP?: number }[] = variant?.GT || []
+  const vaf = caseVaf(genotypes)
   const sampleRouteKey = sampleUrlKey(sample, id)
   const sampleHref = sampleDetailTabPath(sample, id, "snvs")
   const previousSampleHref = typeof location.state === "object" && location.state && "from" in location.state
@@ -105,12 +141,11 @@ export function VariantDetail() {
   const csq = variant?.INFO?.selected_CSQ || {}
   const displayGene = csq.display_symbol || csq.SYMBOL
   const resolvedGene = csq.SYMBOL
-  const alternateTranscripts = Array.isArray(data?.transcripts) ? data.transcripts : []
   const selectedFeature = String(csq?.Feature || "").trim()
-  const transcripts = [
-    ...(csq && Object.keys(csq).length ? [csq] : []),
-    ...alternateTranscripts.filter((row: any) => String(row?.Feature || "").trim() !== selectedFeature),
-  ]
+  const transcriptHgnc = csq.HGNC_ID || (selectedFeature && data.transcripts?.find(
+    (row: { Feature?: string }) => row.Feature === selectedFeature,
+  )?.HGNC_ID)
+  const hgncNumber = /^(?:HGNC:)?(\d+)$/i.exec(String(transcriptHgnc || "").trim())?.[1]
   const callers = variant?.INFO?.variant_callers || variant?.callers || []
 
   const titleVariantId = csq.HGVSp && csq.HGVSp !== "-" ? csq.HGVSp : (csq.HGVSc || variant?.ALT?.[0] || "")
@@ -122,11 +157,17 @@ export function VariantDetail() {
         genes={[String(displayGene || resolvedGene || "")]}
         identity={titleVariantId}
         sampleHref={sampleHref}
-        sampleName={sample?.name || id}
+        sample={sample}
+        status={<StatusBadges finding={variant} gene={resolvedGene}
+          hasOncoKbCancerGene={Boolean(knowledge.data?.oncokb_gene?.public_cancer_gene)}
+          hasOncoKbActionable={oncokbActionRows(knowledge.data?.oncokb_action).length > 0}
+          cosmicCancerGenes={(knowledge.data?.cosmic?.gene_census || [])
+            .filter((row: { gene_symbol?: string }) => row.gene_symbol === resolvedGene)
+            .map((row: { gene_symbol: string }) => row.gene_symbol)}
+          hasClinPgxGene={Boolean(knowledge.data?.clinpgx_gene)} clinPgxRecord={knowledge.data?.clinpgx_gene} />}
         callers={
           <FindingCallerMeta>
             <CallerBadges value={callers} />
-            <StatusBadges finding={variant} />
           </FindingCallerMeta>
         }
         actions={
@@ -138,11 +179,12 @@ export function VariantDetail() {
             onUpdate={() => refetch()}
           />
         }
-        statLabel="Max VAF"
-        statValue={maximumVaf(variant?.GT)}
+        statLabel="VAF"
+        statValue={vaf}
       />
 
       <FindingMainGrid
+        className="snv-review [--finding-aside-width:27rem]"
         main={
           <>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -152,8 +194,8 @@ export function VariantDetail() {
                     gene={resolvedGene}
                     displayGene={displayGene}
                     resolvedGene={resolvedGene}
-                    hgncId={csq.HGNC_ID}
-                    record={data.oncokb_gene}
+                    hgncId={hgncNumber}
+                    record={knowledge.data?.oncokb_gene}
                     showOncoKbBadge={false}
                   />
                 </DetailField>
@@ -164,12 +206,16 @@ export function VariantDetail() {
                 <DetailField label="Impact"><ImpactBadge value={csq.IMPACT} /></DetailField>
                 <DetailField label="Variant class">{data.vep_var_class_translations?.[variant?.variant_class]?.display_name || variant?.variant_class || csq.VARIANT_CLASS || "-"}</DetailField>
                 <DetailField label="Hotspot"><HotspotIndicator variant={variant} showLabel /></DetailField>
-                <DetailField label="Position">{variantLocation(variant)}</DetailField>
+                <DetailField label="Position"><ExpandableText text={variantLocation(variant)} maxLength={24} /></DetailField>
                 <DetailField label="Filter flags"><FilterFlagBadges value={variant?.FILTER} metadata={filterFlagMetadata} analysis="snv" callers={callers} /></DetailField>
                 <DetailField label="cDNA"><ExpandableText text={csq.HGVSc || "-"} maxLength={24} /></DetailField>
                 <DetailField label="Protein"><ExpandableText text={csq.HGVSp || "-"} maxLength={24} /></DetailField>
-                <DetailField label="Exon / Intron">{csq.EXON || csq.INTRON || "-"}</DetailField>
+                <DetailField label="Exon">{csq.EXON || "-"}</DetailField>
+                <DetailField label="Intron">{csq.INTRON || "-"}</DetailField>
                 <DetailField label="Indel size">{variant?.INFO?.SVLEN || variant?.indel_size || "-"}</DetailField>
+                <DetailField label="HGNC ID">{hgncNumber
+                  ? <Link to={`/public/gene/${hgncNumber}/info`} className="link-text">HGNC:{hgncNumber}</Link>
+                  : "-"}</DetailField>
                 {genotypes.map((gt, index) => <DetailField key={index} label={`${gt.type || gt.sample || "Sample"} frequency (alt / depth)`}>
                   {percentValue(gt.AF, 1)} ({displayValue(gt.VD)} / {displayValue(gt.DP)})
                 </DetailField>)}
@@ -198,30 +244,43 @@ export function VariantDetail() {
               onUseAsDraft={setCommentDraft}
             />
 
-            <DetailCard title="Panel Of Normals Evidence" tone="info">
+            <DetailCard className="finding-pon" title="Panel Of Normals Evidence" tone="info">
               <DetailDataTable
-                rows={ponRows(data.pon) || []}
+                rows={ponRows(data.pon)}
+                tableLayout="fixed"
                 empty="No panel-of-normals evidence available."
                 columns={[
-                  { key: "caller", header: "Tool", render: (row: any) => row.caller || "-" },
-                  { key: "detected", header: "Num (freq)", render: (row) => row.detected },
-                  { key: "frequencies", header: "Latest 20 frequencies", render: (row) => row.frequencies },
+                  { key: "caller", header: "Tool", className: "w-1/5 [overflow-wrap:anywhere]", render: (row) => row.caller },
+                  { key: "detected", header: "Count (frequency %)", className: "w-1/4", render: (row) => row.detected },
+                  { key: "frequencies", header: "Latest 20 frequencies (%)", render: (row) => row.frequencies.length ? (
+                    <div className="flex flex-wrap gap-1">
+                      {row.frequencies.map((frequency, index) => <EvidenceBadge key={index}>{frequency}</EvidenceBadge>)}
+                    </div>
+                  ) : "-" },
                 ]}
               />
             </DetailCard>
 
-            <VariantEvidencePanel data={data} geneSymbol={csq.SYMBOL} id={id} varId={varId} />
+            <div className="finding-review-references">
+              <ExternalLinksCard
+                title="External Evidence and Identifiers"
+                links={externalVariantLinks(variant, csq, data, hasPermission(access.data, "igv:view"))}
+              >
+                <VariantIdentifierLinks variant={variant} />
+              </ExternalLinksCard>
 
-            <DetailCard title="Transcript Consequences">
-              <div className="mb-2"><VepVersionBadge version={sample?.database_versions?.vep} /></div>
-              <TranscriptConsequencesTable
-                rows={transcripts}
-                selectedFeature={selectedFeature}
-                consequenceTranslations={data.vep_conseq_translations}
-                selecting={transcriptSelection.isPending}
-                onSelectTranscript={(featureId) => transcriptSelection.mutate(featureId)}
-              />
-            </DetailCard>
+              <DetailCard title="Population Frequencies" tone="info">
+                <DetailMetricTable
+                  metrics={[
+                    { label: "gnomAD", value: percentValue(variant?.gnomad_frequency, 4) },
+                    { label: "gnomAD max", value: percentValue(variant?.gnomad_max, 4) },
+                    { label: "ExAC", value: percentValue(variant?.exac_frequency, 4) },
+                    { label: "1000G", value: percentValue(variant?.thousandG_frequency, 4) },
+                  ]}
+                  dense
+                />
+              </DetailCard>
+            </div>
           </>
         }
         aside={
@@ -236,42 +295,40 @@ export function VariantDetail() {
             />
 
             <DetailCard title="Sample Genotype" tone="success">
-              <div className="space-y-2">
-                {genotypes.map((gt, i) => (
-                  <div
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2">
+                {genotypes.map((gt, i) => {
+                  const { label, phase, tone } = describeGenotype(gt.GT)
+                  return <div
                     key={i}
-                    className="paper-inset flex min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-1.5"
+                    className="paper-inset col-span-full grid min-w-0 grid-cols-subgrid items-center rounded-lg px-3 py-1.5"
                   >
                     <div className="min-w-0">
                       <span className="detail-field-label">Sample</span>
                       <EvidenceBadge tone="info">{gt.type || "Unknown"}</EvidenceBadge>
                     </div>
-                    <div className="text-right">
-                      <span className="detail-field-label">Genotype</span>
-                      <span className="type-body-sm font-semibold text-foreground">{displayValue(gt.GT)}</span>
+                    <strong className={`text-center text-lg font-semibold leading-tight tabular-nums [overflow-wrap:anywhere] ${genotypeColor[tone]}`}>
+                      {displayValue(gt.GT)}
+                    </strong>
+                    <div className="text-right leading-tight">
+                      <div className="type-body-sm font-medium">{label}</div>
+                      {phase && <div className="type-meta text-muted-foreground">{phase}</div>}
                     </div>
                   </div>
-                ))}
-                {!variant?.GT?.length ? <p className="type-body-sm text-muted-foreground">No genotype data available.</p> : null}
+                })}
+                {!genotypes.length && <p className="col-span-full type-body-sm text-muted-foreground">No genotype data available.</p>}
               </div>
             </DetailCard>
 
             <DetailCard title="Prediction and Clinical Signals">
               <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2">
-                  <Surface variant="inset" className="min-w-0  p-2.5">
-                    <span className="detail-field-label">CADD</span>
-                    <span className="type-body font-semibold text-foreground">{displayValue(csq.CADD_PHRED)}</span>
-                  </Surface>
-                  <Surface variant="inset" className="min-w-0  p-2.5">
-                    <span className="detail-field-label">ClinVar</span>
-                    <ExpandableText
-                      text={displayValue(clinicalSig(csq, variant))}
-                      maxLength={18}
-                      className="type-body-sm font-semibold text-foreground"
-                    />
-                  </Surface>
-                </div>
+                <Surface variant="inset" className="min-w-0 p-2.5">
+                  <span className="detail-field-label">CADD</span>
+                  <span className="type-body font-semibold">{displayValue(csq.CADD_PHRED)}</span>
+                </Surface>
+                <Surface variant="inset" className="min-w-0 p-2.5">
+                  <span className="detail-field-label">ClinVar</span>
+                  <ClinVarTerms key={variant._id} value={clinicalSig(csq, variant)} />
+                </Surface>
                 <div className="grid grid-cols-2 gap-2">
                   <Surface variant="inset" className="min-w-0 overflow-hidden  p-2.5">
                     <span className="detail-field-label">SIFT</span>
@@ -282,43 +339,32 @@ export function VariantDetail() {
                     <PredictionBadge value={csq.PolyPhen} />
                   </Surface>
                 </div>
-                <Surface variant="inset" className="min-w-0  p-2.5">
-                  <span className="detail-field-label">Called by</span>
-                  <div className="min-w-0 overflow-hidden"><CallerBadges value={callers} /></div>
-                </Surface>
-                <Surface variant="inset" className="min-w-0  p-2.5">
-                  <span className="detail-field-label">Transcript selected by</span>
-                  <ExpandableText
-                    text={displayValue(variant?.INFO?.selected_CSQ_criteria)}
-                    maxLength={32}
-                    className="type-body-sm text-foreground"
-                  />
-                </Surface>
+                <div className="grid grid-cols-2 gap-2">
+                  <Surface variant="inset" className="min-w-0  p-2.5">
+                    <span className="detail-field-label">Called by</span>
+                    <div className="min-w-0 overflow-hidden"><CallerBadges value={callers} /></div>
+                  </Surface>
+                  <Surface variant="inset" className="min-w-0  p-2.5">
+                    <span className="detail-field-label">Transcript selected by</span>
+                    <ExpandableText
+                      text={displayValue(variant?.INFO?.selected_CSQ_criteria)}
+                      maxLength={32}
+                      className="type-body-sm text-foreground"
+                    />
+                  </Surface>
+                </div>
               </div>
             </DetailCard>
 
-            <ExternalLinksCard
-              title="External Evidence and Identifiers"
-              links={externalVariantLinks(variant, csq, data)}
-            >
-              <VariantIdentifierLinks variant={variant} />
-            </ExternalLinksCard>
-
-            <DetailCard title="Population Frequencies" tone="info">
-              <DetailMetricTable
-                metrics={[
-                  { label: "gnomAD", value: percentValue(variant?.gnomad_frequency, 4) },
-                  { label: "gnomAD max", value: percentValue(variant?.gnomad_max, 4) },
-                  { label: "ExAC", value: percentValue(variant?.exac_frequency, 4) },
-                  { label: "1000G", value: percentValue(variant?.thousandG_frequency, 4) },
-                ]}
-                dense
-              />
-            </DetailCard>
-
-            <DetailCard title="Seen In Other Samples" tone="info">
-              <DetailDataTable
-                rows={data.in_other_samples || data.in_other || []}
+            <DetailCard className="finding-seen" title="Seen In Other Samples" tone="info">
+              {occurrences.isError ? <p role="alert">Other samples could not be loaded. <button className="link-text" onClick={() => void occurrences.refetch()}>Retry</button></p>
+                : !occurrences.data ? <p role="status">Loading other samples…</p>
+                : <SearchableEvidenceTable key={variant._id}
+                rows={occurrences.data}
+                searchLabel="Search samples or assay groups"
+                searchPlaceholder="Search"
+                searchText={(row: any) => [row.sample_name || row.sample || row.SAMPLE || row.name, row.assay_group].join(" ")}
+                tableLayout="fixed"
                 empty="No matching variants found in other samples."
                 columns={[
                   {
@@ -326,22 +372,38 @@ export function VariantDetail() {
                     header: "Sample",
                     render: (row: any) => {
                       const sampleName = row.sample_name || row.sample || row.SAMPLE || row.name
-                      return sampleName ? (
-                        <Link to={sampleDetailPath(row, sampleName)} className="link-text">
-                          {sampleName}
-                        </Link>
-                      ) : "-"
+                      return <div>
+                        {sampleName ? <ExpandableText href={sampleDetailPath(row, sampleName)} text={sampleName} maxLength={14} /> : "-"}
+                        {row.time_added && <span className="block type-meta text-muted-foreground">{localDate(row.time_added)}</span>}
+                      </div>
                     },
                   },
-                  { key: "assay_group", header: "Assay group", render: (row: any) => row.assay_group || "-" },
-                  { key: "vaf", header: "VAF", render: (row: any) => <span className="type-allele-frequency">{percentValue(row.vaf, 1)}</span> },
-                  { key: "tier", header: "Tier", render: (row: any) => <TierBadge tier={row.classification?.class ?? row.class ?? row.tier} /> },
+                  { key: "assay_group", header: "Assay group", className: "w-[27%] [overflow-wrap:anywhere]", render: (row: any) => row.assay_group || "-" },
+                  { key: "vaf", header: "VAF", className: "w-16 whitespace-nowrap", render: (row: any) => <span className="type-allele-frequency">{percentValue(row.vaf, 1)}</span> },
+                  { key: "tier", header: "Tier", className: "w-12", render: (row: any) => <TierBadge tier={row.classification?.class ?? row.class ?? row.tier} /> },
                 ]}
-              />
+              />}
             </DetailCard>
           </>
         }
-      />
+      >
+        {knowledge.isError ? <DetailCard title="Knowledge Bases"><p role="alert">Knowledgebase evidence could not be loaded. <button className="link-text" onClick={() => void knowledge.refetch()}>Retry</button></p></DetailCard>
+          : knowledge.data ? <VariantEvidencePanel key={variant._id} selectedTranscript={selectedFeature} data={{ ...knowledge.data, sample }} geneSymbol={csq.SYMBOL} id={id} varId={varId} />
+          : <DetailCard title="Knowledge Bases"><p role="status">Loading knowledgebase evidence…</p></DetailCard>}
+
+        <DetailCard className="clear-both" title={<>
+          Transcript Consequences <span className="type-meta text-muted-foreground">{data.transcripts?.length ?? 0}</span>
+          <VepVersionBadge version={sample?.database_versions?.vep} />
+        </>}>
+          <TranscriptConsequencesTable
+            rows={data.transcripts ?? []}
+            selectedFeature={selectedFeature}
+            consequenceTranslations={data.vep_conseq_translations}
+            selecting={transcriptSelection.isPending}
+            onSelectTranscript={(featureId) => transcriptSelection.mutate(featureId)}
+          />
+        </DetailCard>
+      </FindingMainGrid>
     </FindingDetailShell>
   )
 }

@@ -104,6 +104,19 @@ class BaseRepository:
             return self.repository_collection
         raise NotImplementedError("get_collection or set_collection must be implemented")
 
+    def sample_gene_fields(self, sample_id: str) -> Iterable[dict[str, Any]]:
+        """Stream the gene fields used to count structural findings in a sample workspace."""
+        fields = {
+            "gene": 1,
+            "gene1": 1,
+            "gene2": 1,
+            "genes": 1,
+            "INFO.MANE_ANN.Gene_Name": 1,
+            "INFO.ANN.Gene_Name": 1,
+            "_id": 0,
+        }
+        return self.get_collection().find({"SAMPLE_ID": sample_id}, fields)
+
     def _ensure_sample_finding_indexes(self) -> None:
         """Ensure the shared sample lookup and review-flag indexes on this collection.
 

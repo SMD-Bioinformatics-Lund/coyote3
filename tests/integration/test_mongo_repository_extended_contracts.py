@@ -54,11 +54,11 @@ def emulated_repository_transactions(monkeypatch):
     def execute(client, operation):
         return operation(None)
 
+    monkeypatch.setattr("coyote_mongo.repositories.assay_components.run_transaction", execute)
     monkeypatch.setattr("coyote_mongo.repositories.samples.run_transaction", execute)
-    monkeypatch.setattr("coyote_mongo.repositories.assay_panels.run_transaction", execute)
     monkeypatch.setattr("coyote_mongo.repositories.revision_rotation.run_transaction", execute)
     monkeypatch.setattr("coyote_mongo.repositories.audit_outbox.run_transaction", execute)
-    for module in ("audit_outbox", "assay_panels", "revision_rotation", "samples"):
+    for module in ("audit_outbox", "assay_components", "revision_rotation", "samples"):
         monkeypatch.setattr(
             f"coyote_mongo.repositories.{module}.enqueue_audit", lambda *_a, **_k: None
         )
@@ -79,6 +79,8 @@ def _adapter():
         "assay_panels_collection": "assay_panels",
         "asp_collection": "assay_panels",
         "assay_groups_collection": "assay_groups",
+        "diagnoses_collection": "diagnoses",
+        "diagnosis_associations_collection": "diagnosis_associations",
         "assay_configurations_collection": "assay_configurations",
         "aspc_collection": "assay_configurations",
         "insilico_genelist_collection": "insilico_genelists",
@@ -527,7 +529,7 @@ def test_structural_repositories_normalize_query_and_mutate_records() -> None:
 def test_asp_repository_business_keys_scope_genes_and_lifecycle(monkeypatch) -> None:
     adapter = _adapter()
     adapter.assay_groups_collection.insert_many(
-        [{"group_id": key} for key in ("hematology", "solid", "demo")]
+        [{"group_id": key, "is_active": True} for key in ("hematology", "solid", "demo")]
     )
     repository = ASPRepository(adapter)
     monkeypatch.setattr(
@@ -606,7 +608,7 @@ def test_asp_repository_business_keys_scope_genes_and_lifecycle(monkeypatch) -> 
     repository.toggle_asp_active("hema_gmsv1", False)
     assert repository.get_asp("hema_gmsv1") is None
     repository.toggle_asp_active("hema_gmsv1", True)
-    assert repository.get_asp("hema_gmsv1")["version"] == 2
+    assert repository.get_asp("hema_gmsv1")["version"] == 3
     assert repository.delete_panel("hema_gmsv1").modified_count == 1
     with pytest.raises(ValueError):
         repository.ensure_asp_id({})
@@ -614,6 +616,21 @@ def test_asp_repository_business_keys_scope_genes_and_lifecycle(monkeypatch) -> 
 
 def test_aspc_repository_business_keys_queries_and_lifecycle(monkeypatch) -> None:
     adapter = _adapter()
+    adapter.assay_groups_collection.insert_one({"group_id": "hematology", "is_active": True})
+    adapter.asp_collection.insert_one(
+        {
+            "asp_id": "hema_gmsv1",
+            "asp_group": "hematology",
+            "is_active": True,
+            "version": 1,
+            "asp_category": "dna",
+            "asp_family": "panel-dna",
+            "expected_files": ["vcf_files", "cnv"],
+        }
+    )
+    diagnosis = {"diagnosis_id": "hem-snabb", "is_current": True, "is_active": True}
+    adapter.diagnoses_collection.insert_one(dict(diagnosis))
+    adapter.diagnosis_associations_collection.insert_one({**diagnosis, "asp_id": "hema_gmsv1"})
     repository = ASPConfigRepository(adapter)
     monkeypatch.setattr(
         "coyote_mongo.repositories.base.invalidate_dashboard_metrics",
@@ -626,6 +643,7 @@ def test_aspc_repository_business_keys_queries_and_lifecycle(monkeypatch) -> Non
         {
             "asp_id": "HEMA_GMSV1",
             "diagnosis_id": "Hem-Snabb",
+            "asp_category": "dna",
             "environment": "production",
             "analysis_types": ["SNV", "CNV"],
             "reporting": {"report_sections": ["SNV"]},
@@ -636,6 +654,7 @@ def test_aspc_repository_business_keys_queries_and_lifecycle(monkeypatch) -> Non
         {
             "asp_id": "hema_gmsv1",
             "diagnosis_id": "base",
+            "asp_category": "dna",
             "environment": "testing",
             "is_active": True,
         }
@@ -663,6 +682,7 @@ def test_aspc_repository_business_keys_queries_and_lifecycle(monkeypatch) -> Non
             "aspc_id": aspc_id,
             "asp_id": "hema_gmsv1",
             "diagnosis_id": "hem-snabb",
+            "asp_category": "dna",
             "environment": "production",
             "analysis_types": ["SNV"],
             "is_active": True,
@@ -682,7 +702,7 @@ def test_aspc_repository_business_keys_queries_and_lifecycle(monkeypatch) -> Non
     repository.toggle_aspc_active(aspc_id, False)
     assert repository.get_aspc_with_id(aspc_id) is None
     repository.toggle_aspc_active(aspc_id, True)
-    assert repository.get_aspc_with_id(aspc_id)["version"] == 2
+    assert repository.get_aspc_with_id(aspc_id)["version"] == 3
     assert repository.delete_assay_config(aspc_id).modified_count == 1
     with pytest.raises(ValueError):
         repository.ensure_aspc_id({})
@@ -772,7 +792,7 @@ def test_isgl_repository_scope_gene_selection_and_lifecycle(monkeypatch) -> None
     repository.toggle_isgl_active("hem", False)
     assert repository.get_isgl("hem", True) is None
     repository.toggle_isgl_active("hem", True)
-    assert repository.get_isgl("hem")["version"] == 2
+    assert repository.get_isgl("hem")["version"] == 3
     assert repository.delete_genelist("hem").modified_count == 1
     with pytest.raises(ValueError):
         repository.ensure_isgl_id({})
@@ -1081,6 +1101,50 @@ def test_samples_repository_lifecycle_scope_counts_versions_and_delegates(monkey
     assert repository.delete_sample(str(live_id)).deleted_count == 1
 
 
+def test_seen_in_other_samples_returns_newest_distinct_authorized_samples() -> None:
+    adapter = _adapter()
+    repository = VariantsRepository(adapter)
+    identity = repository._simple_id_identity_query("1_101_A_C")
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    ids = [ObjectId() for _ in range(32)]
+    adapter.samples_collection.insert_many(
+        [
+            {
+                "_id": sample_id,
+                "name": f"example-{index}",
+                "time_added": start + timedelta(days=index // 2),
+                "asp_id": "panel",
+                "environment": "staging" if index == 30 else "production",
+            }
+            for index, sample_id in enumerate(ids)
+        ]
+    )
+    # The most recent samples occur after the first page of identity matches.
+    adapter.variants_collection.insert_many(
+        [
+            {**identity, "SAMPLE_ID": str(ids[0]), "GT": [{"type": "case", "AF": 0.99}]}
+            for _ in range(1000)
+        ]
+    )
+    adapter.variants_collection.insert_many(
+        [
+            {
+                **identity,
+                "SAMPLE_ID": sample_id if index % 2 else str(sample_id),
+                "GT": [{"type": "case", "AF": 0}],
+            }
+            for index, sample_id in enumerate(ids)
+        ]
+    )
+    current = {**identity, "SAMPLE_ID": str(ids[-1])}
+    matches = repository.get_variant_in_other_samples(
+        current, assay_access=[{"asp_id": "panel", "environments": ["production"]}]
+    )
+    assert [row["sample_name"] for row in matches] == [f"example-{i}" for i in range(29, 4, -1)]
+    assert matches[0]["vaf"] == 0
+    assert repository.get_variant_in_other_samples(current, assay_access=[]) == []
+
+
 def test_variants_repository_identity_cross_sample_mutations_metrics_and_stats(monkeypatch) -> None:
     adapter = _adapter()
     repository = VariantsRepository(adapter)
@@ -1235,7 +1299,6 @@ def test_annotation_dashboard_classification_stats_use_latest_identity() -> None
         "gene": "BRAF",
         "transcript": "NM_004333.6",
         "asp_group": "solid",
-        "asp_id": "demo-solid_gmsv3",
     }
     repository.get_collection().insert_many(
         [
@@ -1248,7 +1311,6 @@ def test_annotation_dashboard_classification_stats_use_latest_identity() -> None
                 "gene": "JAK2",
                 "transcript": "NM_004972.4",
                 "asp_group": "hematology",
-                "asp_id": "hema_gmsv1",
                 "class": 1,
                 "time_created": created,
             },
@@ -1259,7 +1321,6 @@ def test_annotation_dashboard_classification_stats_use_latest_identity() -> None
                 "gene": "TP53",
                 "transcript": "NM_000546.6",
                 "asp_group": "solid",
-                "asp_id": "demo-solid_gmsv3",
                 "class": 4,
                 "time_created": created,
             },
@@ -1269,13 +1330,13 @@ def test_annotation_dashboard_classification_stats_use_latest_identity() -> None
     stats = repository.get_dashboard_classification_stats()
 
     assert stats["total"] == {"tier1": 1, "tier2": 1, "tier3": 0, "tier4": 1}
-    assert stats["by_assay"]["demo-solid_gmsv3"] == {
+    assert stats["by_assay"]["solid"] == {
         "tier1": 0,
         "tier2": 1,
         "tier3": 0,
         "tier4": 1,
     }
-    assert stats["by_assay"]["hema_gmsv1"]["tier1"] == 1
+    assert stats["by_assay"]["hematology"]["tier1"] == 1
 
 
 def test_annotation_dashboard_top_tiered_genes_spans_nomenclatures() -> None:

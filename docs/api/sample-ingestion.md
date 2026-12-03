@@ -1,12 +1,9 @@
 # Ingestion API
 
-To submit a pipeline result, use the
-[sample submission procedure](submit-sample.md).
-This page is the detailed HTTP and operations reference. Common starting points:
-
-- [Endpoints and request modes](#endpoints) for a direct API integration.
-- [Authorization and write boundaries](#authorization-and-write-boundaries) for required access.
-- [Diagnosing ingestion failures](#diagnosing-ingestion-failures) for a failed submission.
+For a single manifest, follow the [sample submission procedure](submit-sample.md).
+For a directory of manifests, run the [Relay directory service](../../services/relay/docs/directory-service.md).
+For direct HTTP integration, use the [endpoints](#endpoints), [access requirements](#authorization-and-write-boundaries)
+and [failure diagnostics](#diagnosing-ingestion-failures) below.
 
 A sample submission describes the case in a [sample manifest](../reference/sample-manifest.md)
 and supplies the analysis files listed by that manifest. The
@@ -84,8 +81,8 @@ All ingest endpoints validate request documents with backend Pydantic contracts 
 
 Each new sample records `ingested_by`, the authenticated user or machine identity
 that submitted it, and `ingest_source`: `api`, `upload`, `watcher`, or
-`collection_import`. Queued ingestion uses the durable job's submitter; watched
-manifests use `ingest-watcher`. Internal-token requests use `internal-ingest`.
+`collection_import`. Queued ingestion uses the durable job's submitter; manifests discovered by the server’s beat scanner use `ingest-watcher`.
+The standalone directory service submits an upload under its bearer identity. Internal-token requests use `internal-ingest`.
 The existing `time_added` field records when the sample was created.
 
 These fields describe the initial entry. Re-ingestion, collection replacement,
@@ -161,8 +158,10 @@ Runtime settings:
 - `CELERY_WORKER_CONCURRENCY`: Worker concurrency. Defaults to `2`.
 - `/data/coyote4_<env>/ingest_staging`: Fixed durable server-side staging root for async upload files.
 
-Redis broker/result URLs are internal Compose wiring. They are not center-owned
-environment-file settings.
+The API, ingestion worker and beat use the broker and result backend configured in the
+deployment environment (`CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND`). A standalone
+Relay directory watcher connects to the API over HTTP. Its host needs the scoped API
+credential and access to the input files. See the [directory service guide](../../services/relay/docs/directory-service.md).
 
 Async response:
 
@@ -476,13 +475,11 @@ Configure SSH key/agent access and verified host keys beforehand. The SSH accoun
 must be able to read the inputs and modify their directory. Remote paths must be
 absolute, without spaces or shell metacharacters.
 
-The API's read-only mount and the helper's access are separate. The API does not
-rename the source file in this mode; the cron account does so locally, or through
-its SSH account with `--remote-host`. If both accounts lack directory write access,
-this helper cannot complete acknowledgement. It does not edit fields inside
-`coyote4.yaml`: it preserves the content and appends `.done` or `.failed` to the
-filename after the API returns a terminal result. It also does not install a cron
-entry or scan directories; invoke it once per manifest from the center's scheduler.
+The one-off submit command marks a single manifest locally or on its
+`--remote-host`. Its account needs write permission in the marker directory.
+For unattended discovery on a read-only mount, use `coyote-relay-watch`
+with `--remote`. That service reads the input locally and uses SSH only to
+acknowledge the terminal result.
 
 The helper reads `COYOTE_RELAY_TOKEN` by default. Select another protected variable
 with `--token-env`; `--auth` determines the header sent. An internal credential
@@ -545,7 +542,8 @@ Exit codes:
 
 | Code | Result | Original manifest |
 | --- | --- | --- |
-| `0` | API acknowledged success | `.done` appended |
+| `0` | Synchronous success or a successful job with `--async --wait` | `.done` appended |
+| `0` | Background job accepted with `--async` alone | Original YAML retained for later acknowledgement |
 | `1` | API acknowledged ingest failure | `.failed` appended |
 | `2` | Transport, HTTP, invalid response, or finalization error | Finalization unconfirmed; inspect the receipt and diagnostic |
 
@@ -574,19 +572,13 @@ operator-controlled location, then restore/correct the YAML and submit. Do not
 automate receipt deletion. Existing `.done` or `.failed` files displaced during
 finalization remain in adjacent `.history.*` directories.
 
-A cron coordinator must check that the original manifest still exists, retain the
-receipt directory, and pause that manifest after exit code `2` until its API outcome
-and rename status have been reconciled. This protection is local to coordinators
-sharing the same source identity, receipt directory and lock; it is not an API-wide
-idempotency key. Keep one coordinator per source, use stable SSH aliases and manifest
-paths, and retain its state across restarts. Avoid `--increment` unless a new sample
-is intentional. Test success, API failure, timeout, and denied rename access with
-synthetic data before enabling unattended submission.
+Keep one submitter per source and preserve its receipt directory across restarts.
+A receipt coordinates calls using the same source identity, state and lock.
+Use `--increment` only when a new sample is intended.
 
-Use the synchronous upload endpoint with `acknowledge=true` when a remote
-pipeline owns the manifest directory and the application may only read it. The
-caller uploads the YAML, receives a terminal JSON response, and is responsible
-for writing its own acknowledgement file or renaming the manifest.
+For a custom HTTP client that manages its own marker, use the synchronous upload
+endpoint with `acknowledge=true`. Inspect the terminal JSON response before
+renaming the manifest.
 
 When the paths in the YAML are readable by the API container, no archive is
 required:

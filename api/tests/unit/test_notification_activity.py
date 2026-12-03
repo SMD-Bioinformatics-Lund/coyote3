@@ -83,6 +83,9 @@ def fixture():
     }
     roles = Mock()
     roles.get_all_roles.return_value = [{"role_id": "reader", "permissions": ["sample:view"]}]
+    samples.get_notification_samples.side_effect = lambda ids: {
+        key: samples.get_notification_sample.return_value for key in ids
+    }
     access = SampleNotificationAccess(
         samples=samples,
         roles=roles,

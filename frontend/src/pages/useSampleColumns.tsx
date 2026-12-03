@@ -7,7 +7,7 @@ import { TimeDisplay } from "@/components/ui/time-display"
 import { valueBadgeClass } from "@/lib/badge-colors"
 import { fullDateTime } from "@/lib/detail-formatters"
 import { FILE_ANALYSIS_LABELS } from "@/lib/sample-artifact-ui"
-import { sampleDetailPath } from "@/lib/sample-routing"
+import { sampleDetailTabPath } from "@/lib/sample-routing"
 import { sampleDiagnosis } from "@/lib/sample-shape"
 import type { ColumnDef } from "@tanstack/react-table"
 import { icon } from "@/lib/assets"
@@ -24,13 +24,17 @@ export function useSampleColumns() {
       accessorFn: (sample) => sample.name || sample.case_id || "",
       cell: ({ row }) => {
         const sample = row.original
+        const label = sample.name || sample.case_id
         return (
-          <Link to={sampleDetailPath(sample)} className="link-text flex items-center gap-2 font-semibold">
-            <div className="rounded-lg bg-primary/10 p-1.5 text-primary shadow-sm transition-colors duration-100 group-hover:bg-primary/15">
-              <icon.fileText className="h-4 w-4" />
-            </div>
-            {sample.name || sample.case_id}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link to={sampleDetailTabPath(sample, undefined, "overview")}
+              aria-label={`Open overview for ${label}`} title="Open sample overview"
+              className="shrink-0 rounded-lg bg-primary/10 p-1.5 text-primary shadow-sm hover:bg-primary/15">
+              <icon.fileText className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link to={sampleDetailTabPath(sample, undefined, "findings")}
+              className="link-text font-semibold" title="Open sample findings">{label}</Link>
+          </div>
         )
       },
       meta: {

@@ -118,15 +118,13 @@ and it does not mutate variant, sample, report, or annotation collections.
 - Link `OKB` to the OncoKB gene page.
 - Link `PGx` to the ClinPGx public API gene record when a ClinPGx identifier is
   known.
-- On variant detail pages, show ClinPGx inside the single Knowledge Bases card.
+- Variant detail pages include a separate ClinPGx knowledgebase section.
   The local section stays compact and shows only the useful review fields:
   ClinPGx/PharmGKB ID, HGNC ID, VIP status, variant-annotation availability,
   and CPIC dosing-guideline availability. The API-derived section expands after
   the reviewer clicks the ClinPGx fetch action and can show VIP summary,
   guideline annotations, drug labels, top connected drugs, pathways, and variant
   annotation examples.
-- Keep ClinPGx separate from OncoKB inside the Knowledge Bases card. They are
-  different knowledge sources and should not be visually nested under each other.
 - Keep gene-display normalization separate from knowledgebase highlighting. A
   previous HGNC symbol can still be displayed while the knowledgebase lookup is
   resolved through the approved symbol or known aliases.

@@ -17,6 +17,7 @@ from pymongo.errors import DuplicateKeyError
 
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repositories.revision_rotation import rotate_in_session
 from coyote_mongo.results import operation_from_insert_one, operation_from_update
 from coyote_mongo.transactions import run_transaction
@@ -238,6 +239,9 @@ class AssayComponentRepository(BaseRepository):
                     resource_type="assay" if is_panel else collection.name,
                     resource_id=row["asp_id"] if is_panel else inserted.inserted_id,
                     actor=actor,
+                    change_set=domain_change(
+                        collection, session, inserted.inserted_id, before=None
+                    ),
                     metadata={**identity, "version": row["version"]},
                 )
                 result = operation_from_insert_one(inserted)
@@ -308,6 +312,7 @@ class AssayComponentRepository(BaseRepository):
                 event_type="configuration.status_changed",
                 resource_type=collection.name,
                 resource_id=oid,
+                change_set=domain_change(collection, session, oid, before=None if active else row),
                 actor=actor,
                 metadata={self.identity_field: identifier, "is_active": active},
             )

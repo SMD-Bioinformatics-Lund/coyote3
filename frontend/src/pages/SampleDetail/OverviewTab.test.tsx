@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { installEditLeaseMock, editSessionOptions } from "@/test/edit-lease"
 import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }))
 vi.mock("@/lib/api", () => ({ api: mocks }))
 vi.mock("@/lib/notifications", () => ({ notifySuccess: vi.fn(), notifyActionError: vi.fn() }))
 
@@ -27,6 +28,7 @@ function wrapper(ui: ReactNode) {
 
 const sample = {
   name: "CASE_001",
+  version: 3,
   case_id: "CASE_001",
   control_id: "CONTROL_001",
   paired: true,
@@ -56,6 +58,7 @@ const sample = {
 }
 
 const context = {
+  asp: { covered_genes: ["TP53", "FLT3"] },
   assay_config: {
     aspc_resolution: {
       used_base_configuration: true,
@@ -74,7 +77,7 @@ const context = {
   snv_genelist_options: [{ isgl_id: "heme", display_name: "Hematology", gene_count: 197 }],
   cnvlist_options: [{ isgl_id: "heme_cnv", display_name: "Hematology CNV", gene_count: 85 }],
   selected_gene_panels: {
-    snv: { lists: [{ id: "heme", name: "Hematology", target: "SNV", gene_count: 3, covered_count: 2, genes: ["TP53", "FLT3", "NPM1"], covered: ["TP53", "FLT3"], uncovered: ["NPM1"], is_active: true }] },
+    snv: { effective_genes: ["TP53", "FLT3"], lists: [{ id: "heme", name: "Hematology", target: "SNV", gene_count: 3, covered_count: 2, genes: ["TP53", "FLT3", "NPM1"], covered: ["TP53", "FLT3"], uncovered: ["NPM1"], is_active: true }] },
   },
 }
 
@@ -120,7 +123,7 @@ describe("sample overview presentation", () => {
   })
 
   it("opens the saved germline gene selection for a germline-only sample", async () => {
-    wrapper(<OverviewTab sampleId="GERMLINE" context={{ analysis_sections: ["SNV", "CNV"] }} sample={{
+    wrapper(<OverviewTab sampleId="GERMLINE" context={{ ...context, analysis_sections: ["SNV", "CNV"] }} sample={{
       name: "GERMLINE", asp_category: "dna", analysis_intents: ["germline"],
       filters: { germline: { snv: { snvlists: ["heme"] } } },
     }} />)
@@ -135,18 +138,71 @@ describe("sample overview presentation", () => {
     mocks.get.mockImplementation(async (url: string) => ({
       data: url === "/auth/whoami" ? { permissions: ["sample:view"] } : { items: [] },
     }))
-    wrapper(<SampleGeneSettings sampleId="CASE_001" sample={{ ...sample, filters: {} }} />)
+    wrapper(<SampleGeneSettings context={{ ...context, snv_genelist_options: [] }} sampleId="CASE_001" sample={{ ...sample, filters: {} }} />)
     expect(await screen.findByText("0 of 0 selected")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Choose lists" })).toBeDisabled()
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
-    expect(screen.getByPlaceholderText("One gene per line, or separated by spaces/commas")).toHaveAttribute("readonly")
+    expect(screen.queryByRole("button", { name: "Choose lists" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Edit ad-hoc genes" })).toBeNull()
+    expect(screen.queryByRole("textbox")).toBeNull()
+  })
+
+  it("fills only the missing specimen cell at the displayed revision", async () => {
+    const user = userEvent.setup()
+    mocks.patch.mockResolvedValue({ data: { status: "ok" } })
+    wrapper(<OverviewTab sampleId="CASE_001" sample={{ ...sample, control: { ...sample.control, clarity_id: null, purity: 0 } }} context={context} />)
+    const pencil = await screen.findByRole("button", { name: "Edit Control Clarity ID" })
+    expect(screen.queryByRole("button", { name: "Edit Case Clarity ID" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Edit Control Purity" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Edit Case FFPE" })).toBeNull()
+    await user.click(pencil)
+    await user.type(screen.getByRole("textbox", { name: "Control Clarity ID" }), "SYNTHETIC-C")
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    expect(mocks.patch).toHaveBeenCalledWith("/samples/CASE_001/metadata", {
+      field: "clarity_id", section: "control", expected_version: 3, value: "SYNTHETIC-C",
+    }, expect.anything())
+  })
+
+  it("expands and searches effective genes while retaining the total and assay counts", async () => {
+    const user = userEvent.setup()
+    wrapper(<SampleGeneSettings context={context} sampleId="CASE_001" sample={sample} />)
+    expect(await screen.findByText("2 effective genes")).toBeVisible()
+    expect(screen.getByText(/2 genes covered by assay/)).toBeVisible()
+    expect(screen.queryByText("FLT3")).toBeNull()
+    await user.click(screen.getByRole("button", { name: "View genes" }))
+    expect(screen.getByText("FLT3")).toBeVisible()
+    expect(screen.getByText("Selected genes outside assay coverage")).toBeVisible()
+    expect(screen.getByText("NPM1")).toBeVisible()
+    await user.type(screen.getByRole("textbox", { name: "Search effective genes" }), "tp")
+    expect(screen.getByText("TP53")).toBeVisible()
+    expect(screen.getByText("1 of 2 genes")).toBeVisible()
+    expect(screen.queryByText("FLT3")).toBeNull()
+  })
+
+  it("applies a coverage edit inline with the Findings edit session", async () => {
+    const user = userEvent.setup()
+    installEditLeaseMock(mocks.post)
+    wrapper(<OverviewTab sampleId="CASE_001" sample={sample} context={context} />)
+    await user.click(await screen.findByRole("button", { name: "Edit Coverage filters" }))
+    const group = within(screen.getByRole("region", { name: "Coverage filters" }))
+    const apply = group.getByRole("button", { name: "Apply" })
+    await waitFor(() => expect(apply).toBeEnabled())
+    const threshold = group.getByRole("spinbutton", { name: "Warning coverage" })
+    await user.clear(threshold)
+    await user.type(threshold, "80")
+    await user.click(apply)
+    expect(mocks.put).toHaveBeenCalledWith("/samples/CASE_001/filters", expect.objectContaining({
+      filters: expect.objectContaining({ somatic: expect.objectContaining({ coverage: { warn_cov: 80, error_cov: 50 } }) }),
+    }), editSessionOptions)
+    expect(await screen.findByRole("button", { name: "Edit Coverage filters" })).toBeVisible()
   })
 
   it("shows the clinical sample summary, fallback warning, and files", async () => {
     wrapper(<OverviewTab sampleId="CASE_001" sample={sample} context={context} />)
 
     expect(screen.getByText("Base configuration in use.")).toBeVisible()
+    expect(screen.getByText("Sex").parentElement).toHaveTextContent("Not recorded")
     expect(screen.getByText("mpn")).toBeVisible()
+    const workflow = within(screen.getByRole("region", { name: "Workflow" }))
+    expect(workflow.getByText("Not recorded")).toBeVisible()
     expect(screen.getByText("VCF")).toBeVisible()
     expect(screen.getByText("2.0 KB")).toBeVisible()
     expect(screen.getByText("Not available")).toBeVisible()
@@ -162,9 +218,10 @@ describe("sample overview presentation", () => {
     wrapper(
       <OverviewTab
         sampleId="CASE_001"
-        sample={sample}
+        sample={{ ...sample, diagnosis_id: "mpn" }}
         context={{
           ...context,
+          diagnosis_display_name: "Myeloproliferative Neoplasm",
           assay_config: { aspc_id: "hema_gmsv1_base_production", version: 1 },
           aspc_update: {
             available: true,
@@ -176,10 +233,26 @@ describe("sample overview presentation", () => {
     )
 
     const workflow = within(screen.getByRole("region", { name: "Workflow" }))
+    expect(workflow.getByText("Diagnosis")).toBeVisible()
+    expect(workflow.getByText("Myeloproliferative Neoplasm")).toBeVisible()
+    expect(workflow.getByText("SomaticPanelPipeline (v3.2.0)")).toBeVisible()
     expect(workflow.getByText("Configuration")).toBeVisible()
     expect(workflow.getByText("hema_gmsv1_base_production v1")).toBeVisible()
     expect(screen.getByText(/Newer assay configuration available: hema_gmsv1_base_production v2/)).toBeVisible()
-    expect(await screen.findByRole("button", { name: "Review configuration update" })).toBeVisible()
+    expect(await screen.findByRole("button", { name: "Update configuration" })).toBeVisible()
+  })
+
+  it.each([
+    [null, "SomaticPanelPipeline"],
+    ["  ", "SomaticPanelPipeline"],
+    ["unknown", "SomaticPanelPipeline"],
+    ["v3.2.0", "SomaticPanelPipeline (v3.2.0)"],
+  ] as const)("shows the saved metadata when the pipeline version is %s", (pipeline_version, label) => {
+    wrapper(<OverviewTab sampleId="CASE_001" sample={{ ...sample, diagnosis_id: "unregistered", pipeline_version }}
+      context={{ overview_warning: "Configuration unavailable" }} />)
+    const workflow = within(screen.getByRole("region", { name: "Workflow" }))
+    expect(workflow.getByText(label)).toBeVisible()
+    expect(workflow.getByText("unregistered")).toBeVisible()
   })
 
   it("marks database versions as unrecorded when every value is missing", () => {
@@ -232,6 +305,15 @@ describe("sample overview presentation", () => {
     expect(within(table).getByText("72%")).toBeVisible()
   })
 
+  it("distinguishes unknown FFPE status from a recorded negative", () => {
+    wrapper(<OverviewTab sampleId="CASE_001" sample={{
+      ...sample, case: { ...sample.case, ffpe: null },
+    }} context={context} />)
+    const cells = within(screen.getByRole("row", { name: /FFPE/ })).getAllByRole("cell")
+    expect(cells[0]).toHaveTextContent("Not recorded")
+    expect(cells[1]).toHaveTextContent("No")
+  })
+
   it("links saved reports to their view and download endpoints", () => {
     wrapper(<OverviewTab sampleId="CASE_001" sample={sample} context={context} />)
     expect(screen.getByRole("link", { name: "View" })).toHaveAttribute("href", "/samples/CASE_001/reports/REPORT_1")
@@ -249,7 +331,8 @@ describe("sample overview presentation", () => {
       aspc_resolution: undefined,
     }
     wrapper(<OverviewTab sampleId="CASE_002" sample={unpaired} context={{ analysis_sections: ["snv"] }} />)
-    expect(screen.getAllByText("Not paired").length).toBeGreaterThan(1)
+    expect(screen.getByRole("cell", { name: "Not paired" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /Edit Control / })).toBeNull()
     expect(screen.queryByText("Base configuration in use.")).not.toBeInTheDocument()
   })
 

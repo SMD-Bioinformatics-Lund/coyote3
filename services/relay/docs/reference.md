@@ -5,6 +5,7 @@
 | `coyote-relay-submit` | `coyote_relay.submit` | Upload, journal acceptance, poll and acknowledge. |
 | `coyote-relay-validate` | `coyote_relay.validate` | Validate a manifest and declared input paths. |
 | `coyote-relay-login` | `coyote_relay.login` | Authenticate using the HTTP client. |
+| `coyote-relay-watch` | `coyote_relay.watch` | Discover mounted manifests, upload to the API, poll jobs and apply local or SSH markers. |
 | `coyote-relay-worker` | `coyote_relay.worker` | Run Celery on the configured ingestion queue. |
 
 Each command also supports `python -m` with the listed module. The worker's Celery

@@ -14,6 +14,7 @@ from coyote_mongo.config.collections import DeploymentDataScope, load_collection
 from coyote_mongo.config.settings import AuditContext
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.knowledgebase_publications import record_reference_publication
+from coyote_mongo.repositories.mutation_changes import document_change, image
 from coyote_mongo.repositories.query_rule_revisions import build_query_revision
 from coyote_mongo.transactions import run_transaction
 
@@ -137,6 +138,15 @@ class DeploymentDataRepository:
 
             def write(session: Any) -> str:
                 """Recheck occupancy before inserting this catalog and its audit receipt."""
+                before = {}
+                if group == "identity":
+                    key = CATALOG_KEYS[name]
+                    selector = {key: {"$in": [row[key] for row in rows]}}
+                    if force:
+                        before = {
+                            row["_id"]: image(collection, row)
+                            for row in database[collection].find(selector, session=session)
+                        }
                 if force:
                     status = self._repair(database, collection, name, rows, actor, session)
                     if status == "preserved":
@@ -167,12 +177,31 @@ class DeploymentDataRepository:
                         },
                     )
                 else:
+                    manifest = None
+                    if group == "identity":
+                        changes = []
+                        for row in database[collection].find(selector, session=session):
+                            delta = document_change(
+                                collection,
+                                row["_id"],
+                                before.get(row["_id"]),
+                                image(collection, row),
+                            )
+                            if delta:
+                                changes.append(delta)
+                        manifest = {
+                            "collection": collection,
+                            "mutation_id": str(ObjectId()),
+                            "part": 1,
+                            "documents": changes,
+                        }
                     enqueue_audit(
                         database,
                         session,
                         context=self.audit_context,
                         event_type="deployment.data.installed",
                         resource_type="deployment_data",
+                        change_set=manifest,
                         resource_id=name,
                         actor=actor,
                         metadata={"collection": name, "records": len(rows)},

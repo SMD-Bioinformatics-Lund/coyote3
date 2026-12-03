@@ -12,7 +12,7 @@ from coyote.application.reporting.presentation import ReportPresentation
 from coyote.application.reporting.report_renderer import render_report_html
 from defusedxml import ElementTree
 
-from coyote_api.config.paths import API_CONFIG_DIR, APPLICATION_LOGO_PATH, CENTER_CONFIG_DIR
+from coyote_api.config.paths import API_CONFIG_DIR, CENTER_CONFIG_DIR, EMAIL_LOGO_PATH
 from coyote_api.config.report_presentation import load_report_presentation
 
 
@@ -21,8 +21,8 @@ def _image_url(path: Path, *, bundled: bool = False) -> str:
 
     Args:
         path: Explicitly selected bundled or center-owned logo.
-        bundled: Remove editor metadata and screen-only style blocks from the two
-            bundled marks. Their visible geometry and ink colours are inline.
+        bundled: Remove editor metadata and screen-only style blocks from bundled
+            SVG artwork. Its visible geometry and ink colours are inline.
 
     Returns:
         Data URL requiring no network or filesystem access while rendering.
@@ -68,7 +68,8 @@ def load_report_branding(config: dict[str, Any]) -> dict[str, str]:
         OSError: A configured logo cannot be read.
     """
     assets = API_CONFIG_DIR / "assets"
-    branding = {"coyote_logo": _image_url(APPLICATION_LOGO_PATH, bundled=True)}
+    # The bundled PNG preserves the wordmark's SVG lettering mask in printed PDFs.
+    branding = {"coyote_logo": _image_url(EMAIL_LOGO_PATH)}
     organization = (config.get("CONTACT") or {}).get("organization") or {}
     for field in ("name", "department", "address", "phone"):
         value = organization.get(field)

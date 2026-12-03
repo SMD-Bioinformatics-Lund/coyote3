@@ -85,3 +85,13 @@ def test_concurrent_report_numbers_cannot_both_commit(reports):
     document = repository.get_collection().find_one({})
     assert repository.get_collection().count_documents({}) == 1
     assert repository.adapter.samples_collection.find_one({})["latest_report_id"] == document["_id"]
+    receipts = list(
+        repository.get_collection().database.audit_outbox.find({"event.event_type": "report.saved"})
+    )
+    assert len(receipts) == 1
+    event = receipts[0]["event"]
+    change = event["change_set"]["documents"][0]
+    assert event["audit_class"] == "clinical_traceability"
+    assert change["context"]["sample_oid"] == {"$oid": str(sample["_id"])}
+    assert change["context"]["report_num"] == 1
+    assert change["context"]["report_oid"] == str(document["_id"])

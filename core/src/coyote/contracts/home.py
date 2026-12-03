@@ -16,6 +16,10 @@ from coyote.config.constants import DEFAULT_ENVIRONMENT
 class HomeSamplesPayload(BaseModel):
     """Represent the home samples payload."""
 
+    has_sample_assignments: bool | None = Field(
+        default=None,
+        description="Whether the actor has any assay/environment access before list filters.",
+    )
     live_samples: list[dict[str, Any]]
     done_samples: list[dict[str, Any]]
     live_total: int = Field(default=0, ge=0)
@@ -62,6 +66,10 @@ class HomeEditContextPayload(BaseModel):
     """Represent the home edit context payload."""
 
     sample: dict[str, Any]
+    diagnosis_display_name: str | None = Field(
+        default=None,
+        description="Current display name of the sample's saved diagnosis, if registered.",
+    )
     overview_warning: str | None = None
     comments: list[dict[str, Any]] = Field(default_factory=list)
     asp: dict[str, Any]

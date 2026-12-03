@@ -1,0 +1,11 @@
+FROM python:3.12-slim-bookworm
+ARG RELAY_WATCH_UID=10001
+ARG RELAY_WATCH_GID=10001
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl openssh-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid "${RELAY_WATCH_GID}" relay \
+    && useradd --uid "${RELAY_WATCH_UID}" --gid relay --create-home relay
+COPY dist/wheels/coyote_core-*-py3-none-any.whl dist/wheels/coyote_relay-*-py3-none-any.whl /wheels/
+RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels
+USER relay
+ENTRYPOINT ["coyote-relay-watch"]

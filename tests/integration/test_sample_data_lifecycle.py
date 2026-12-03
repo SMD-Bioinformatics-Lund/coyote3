@@ -292,12 +292,19 @@ def test_revision_rotation_failure_keeps_original_active(database, monkeypatch):
     assert database.asp.find_one()["is_active"] is True
 
 
-@pytest.mark.parametrize("fail", [False, True])
+@pytest.mark.parametrize(
+    ("legacy_source", "fail"), [(None, False), ("v2", False), ("v3", False), ("v2", True)]
+)
 def test_sample_deletion_is_atomic_and_preserves_other_owners(
-    database, monkeypatch, fail, tmp_path
+    database, monkeypatch, legacy_source, fail, tmp_path
 ):
     oid = ObjectId()
-    database.samples.insert_one({"_id": oid, "name": "SYNTHETIC_DELETE"})
+    sample = {"_id": oid, "name": "SYNTHETIC_DELETE"}
+    if legacy_source:
+        sample.update(
+            legacy=True, legacy_source=legacy_source, ingested_by="coyote_hop.migration_service"
+        )
+    database.samples.insert_one(sample)
     specs = {
         "variant": "variants",
         "copy_number_variant": "cnvs",
@@ -332,7 +339,11 @@ def test_sample_deletion_is_atomic_and_preserves_other_owners(
         )
     artifact = tmp_path / "synthetic.html"
     artifact.write_text("synthetic report")
-    database.reports.update_one({"sample_oid": oid}, {"$set": {"filepath": str(artifact)}})
+    database.reports.update_one(
+        {"sample_oid": oid}, {"$set": {"filepath": str(artifact), "sample_version": 1}}
+    )
+    if legacy_source:
+        database.reports.insert_one({"sample_oid": oid, "filepath": "static/reports/archived.pdf"})
     samples = SampleRepository(
         SimpleNamespace(
             app=mongo_runtime(),
@@ -372,6 +383,11 @@ def test_sample_deletion_is_atomic_and_preserves_other_owners(
         assert erasure["route"] == receipt["route"] == samples.audit_context.route
         assert receipt["event"]["event_type"] == "sample.deleted"
         assert receipt["event"]["resource"]["id"] == str(oid)
+        assert receipt["event"]["metadata"]["report_artifacts_queued"] == 1
+        assert receipt["event"]["metadata"]["historical_report_file_references"] == int(
+            bool(legacy_source)
+        )
     assert artifact.exists()
     for name in specs.values():
-        assert database[name].count_documents({}) == (2 if fail else 1)
+        expected = 1 if not fail else 2 + int(name == "reports" and bool(legacy_source))
+        assert database[name].count_documents({}) == expected

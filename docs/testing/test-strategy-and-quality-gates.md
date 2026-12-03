@@ -48,6 +48,21 @@ allows each component to run independently with its own coverage report. Package
 helpers do not import another component's test helpers; root integration fixtures
 may compose component behavior. Use explicit test paths to avoid unnecessary collection.
 
+### Routine development checks
+
+From the repository root, run the checks for the layer you changed.
+
+| Change | Command | What it exercises |
+| --- | --- | --- |
+| Backend workflows or shared contracts | `make test-routine` | Synthetic Core intake, reporting and workflow tests, the API, Mongo adapter, Relay and Demo suites, and selected cross-component HTTP, reporting and repository checks. |
+| Frontend | `npm --prefix frontend run test:coverage` | Frontend unit and component behavior with the configured Vitest coverage gates. |
+
+The backend command measures branch and statement coverage across the same five
+Python packages as the comprehensive suite and fails below 75%. Run the owning
+test module as well when changing a specialized Core rule or deployment tool.
+Use the [comprehensive quality gate](#unified-quality-gate) and the release-candidate
+checks for a release, including installed wheels, real transactions and browser workflows.
+
 ### Fast smoke checks
 
 Run from the repository root after [editable installation](../core/uv-development.md):
@@ -156,7 +171,7 @@ and after commit. Fault-injection tests refuse ordinary database targets.
 
 It supplies test settings and terminates its child processes afterwards. These tests
 cover transaction and authenticated runtime-permission behavior that an in-memory
-store cannot prove. They are not part of GitHub CI. Never point them at production.
+store cannot prove. The release-candidate workflow runs the disposable transaction checks. Ordinary PR smoke checks use synthetic in-process tests. Never point these runners at production.
 The archive-recovery case also requires a local Unix Docker socket and a cached
 `mongo:8.2` tools image. It uses two additional disposable replicas, a private
 archive directory and host networking on Linux/WSL; it does not pull images. It

@@ -17,6 +17,7 @@ from pymongo.errors import DuplicateKeyError
 
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repositories.query_rule_revisions import (
     QueryRuleRevisionRepository,
     build_query_revision,
@@ -171,6 +172,7 @@ class QueryRuleRepository(BaseRepository):
                 resource_type="query_rule",
                 resource_id=document["_id"],
                 actor=document["created_by"],
+                change_set=domain_change(collection, session, document["_id"], before=None),
             )
             return document
 
@@ -255,6 +257,7 @@ class QueryRuleRepository(BaseRepository):
                 resource_type="query_rule",
                 resource_id=oid,
                 actor=actor,
+                change_set=domain_change(collection, session, oid, before=previous),
                 metadata={
                     "scope_key": previous["scope_key"],
                     "version": previous["version"],
@@ -314,6 +317,7 @@ class QueryRuleRepository(BaseRepository):
                 resource_type="query_rule",
                 resource_id=oid,
                 actor=actor,
+                change_set=domain_change(collection, session, oid, before=deleted, deleted=True),
                 metadata={
                     "scope_key": deleted["scope_key"],
                     "reason": reason,

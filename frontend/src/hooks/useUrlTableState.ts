@@ -29,6 +29,7 @@ type UseUrlTableStateOptions = {
   prefix: string
   tab?: string
   defaultPage?: number
+  allowAll?: boolean
   defaultPerPage?: number
 }
 
@@ -61,6 +62,7 @@ export function useUrlTableState({
   prefix,
   tab,
   defaultPage = 1,
+  allowAll = false,
   defaultPerPage = 50,
 }: UseUrlTableStateOptions): UrlTableState {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -71,7 +73,9 @@ export function useUrlTableState({
 
   const [page, setPage] = useState(() => positiveIntParam(searchParams.get(pageKey), defaultPage))
   const maxPerPage = Math.max(...TABLE_PAGE_SIZE_OPTIONS)
-  const [perPage, setPerPage] = useState(() => Math.min(maxPerPage, positiveIntParam(searchParams.get(perPageKey), defaultPerPage)))
+  const sizeParam = searchParams.get(perPageKey)
+  const urlPerPage = allowAll && sizeParam === "all" ? 0 : Math.min(maxPerPage, positiveIntParam(sizeParam, defaultPerPage))
+  const [perPage, setPerPage] = useState(urlPerPage)
   const [searchText, setSearchText] = useState(() => searchParams.get(searchKey) || "")
   const [sorting, setSorting] = useState<SortingState>(() => sortingFromParam(searchParams.get(sortKey)))
   const activeSort = sorting[0]
@@ -95,7 +99,7 @@ export function useUrlTableState({
       if (nextPage === defaultPage) params.delete(pageKey)
       else params.set(pageKey, String(nextPage))
       if (nextPerPage === defaultPerPage) params.delete(perPageKey)
-      else params.set(perPageKey, String(nextPerPage))
+      else params.set(perPageKey, allowAll && nextPerPage === 0 ? "all" : String(nextPerPage))
       if (nextSearch.trim()) params.set(searchKey, nextSearch)
       else params.delete(searchKey)
       if (nextSortParam) params.set(sortKey, nextSortParam)
@@ -106,7 +110,6 @@ export function useUrlTableState({
 
   useEffect(() => {
     const urlPage = positiveIntParam(searchParams.get(pageKey), defaultPage)
-    const urlPerPage = Math.min(maxPerPage, positiveIntParam(searchParams.get(perPageKey), defaultPerPage))
     const urlSearch = searchParams.get(searchKey) || ""
     const urlSorting = sortingFromParam(searchParams.get(sortKey))
     const urlSortParam = sortingToParam(urlSorting)
@@ -118,7 +121,7 @@ export function useUrlTableState({
   }, [
     defaultPage,
     defaultPerPage,
-    maxPerPage,
+    urlPerPage,
     page,
     pageKey,
     perPage,

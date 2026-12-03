@@ -20,11 +20,10 @@ import { tieringIsEnabled, useApplicationModules } from "@/lib/app-module-state"
 import { GeneWithOncoKbBadge } from "@/components/knowledgebase/OncoKbGeneBadge";
 import { igvAlignmentLinks } from "@/lib/external-links";
 import { tieredVariantSearchPath } from "@/lib/variant-routing";
-import {
-  CLINICAL_TABLE_CACHE_MS,
-  CLINICAL_TABLE_STALE_MS,
-  useClinicalTableState,
-} from "@/hooks/useClinicalTableState";
+import { findingDetailPath } from "@/lib/sample-routing";
+import { PinFinding } from "./PinFinding";
+import { useFindingCount } from "./finding-comparison";
+import { useFindingResults } from "@/hooks/useFindingResults";
 import { AnalysisTableCard } from "./AnalysisTableCard";
 import { VepVersionBadge } from "@/components/ui/vep-version-badge";
 import { HotspotIndicator } from "@/components/detail/HotspotIndicator";
@@ -33,7 +32,7 @@ import { formatPopulationFrequency, hotspotExportValue } from "@/lib/variant-tab
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control";
 import { createRowSelectionColumn } from "@/components/data-table/row-selection-column";
 import { DetailNavigationButton } from "@/components/data-table/DetailNavigationButton";
-import { DETAIL_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
+import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { matchedKnowledgebaseGenes } from "@/lib/knowledgebase-markers";
 
 const variantClassShort: Record<string, string> = {
@@ -71,35 +70,14 @@ export function VariantsTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "snv:manage");
   const location = useLocation();
-  const tabId = intent === "germline" ? "germline-snvs" : "snvs";
-  const { page, perPage, sortParam, debouncedSearchText, tableProps } = useClinicalTableState({
-    prefix: `snv-${intent}`,
-    tab: tabId,
-  });
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["sample-variants", sampleId, page, perPage, debouncedSearchText, sortParam, intent],
-    queryFn: () => {
-      const params = new URLSearchParams({
-        page: String(page),
-        per_page: String(perPage),
-      });
-      if (debouncedSearchText) params.set("q", debouncedSearchText);
-      if (sortParam) params.set("sort", sortParam);
-      params.set("intent", intent);
-      return api
-        .get(`/samples/${sampleId}/small-variants?${params.toString()}`)
-        .then((res) => res.data);
-    },
-    placeholderData: (previousData) => previousData,
-    staleTime: CLINICAL_TABLE_STALE_MS,
-    gcTime: CLINICAL_TABLE_CACHE_MS,
-  });
+  const { page, perPage, tableProps, data, isLoading, error, debouncedSearchText } = useFindingResults(sampleId, "variants", intent);
   const { data: filterFlagMetadata } = useQuery({
     queryKey: ["filter-flag-metadata"],
     queryFn: () => api.get("/public/filter-flags/metadata").then((res) => res.data),
     staleTime: 10 * 60 * 1000,
   });
 
+  useFindingCount(intent === "germline" ? "germline-snvs" : "snvs", data?.meta?.count);
   if (isLoading) return <AppLoader label="Loading variants" />;
   if (error)
     return (
@@ -116,17 +94,7 @@ export function VariantsTab({
   const variantCount = Number(data?.meta?.count ?? variants.length);
   const hasNext = Boolean(data?.meta?.has_next);
   const hasPrevious = Boolean(data?.meta?.has_previous);
-  const firstGt = variants?.[0]?.GT || [];
-  const samplePayload = data?.sample || {};
-  const caseSample =
-    firstGt.find((gt: any) => gt.type === "case")?.sample ||
-    samplePayload.case_id ||
-    samplePayload.case?.id;
-  const controlSample =
-    firstGt.find((gt: any) => gt.type === "control")?.sample ||
-    samplePayload.control_id ||
-    samplePayload.control?.id;
-  const hasControlColumn = samplePayload.paired === true;
+  const hasControlColumn = data?.sample?.paired === true;
   const assayGroup = String(data?.assay_group || "").trim();
 
   const columns: ColumnDef<any, any>[] = [
@@ -335,7 +303,7 @@ export function VariantsTab({
       cell: ({ row }) => {
         const v = row.original;
         const loc = `${v.CHROM}:${v.POS}`;
-        const igvLinks = igvAlignmentLinks(data?.bam_id, loc, data?.design_bed_paths);
+        const igvLinks = hasPermission(access.data, "igv:view") ? igvAlignmentLinks(data?.bam_id, loc, data?.design_bed_paths) : [];
         return igvLinks.length ? (
           <span className="inline-flex flex-wrap gap-1">
             {igvLinks.map((link) => (
@@ -375,7 +343,7 @@ export function VariantsTab({
     },
     {
       id: "case_vaf",
-      header: caseSample ? `Case % (${caseSample})` : "Case %",
+      header: "Case %",
       accessorFn: (row) => {
         const caseGt = row.GT?.find((gt: any) => gt.type === "case");
         return caseGt ? caseGt.AF : 0;
@@ -411,7 +379,7 @@ export function VariantsTab({
       ? [
           {
             id: "control_vaf",
-            header: controlSample ? `Control % (${controlSample})` : "Control %",
+            header: "Control %",
             accessorFn: (row: any) => {
               const ctrlGt = row.GT?.find((gt: any) => gt.type === "control");
               return ctrlGt ? ctrlGt.AF : 0;
@@ -450,12 +418,14 @@ export function VariantsTab({
     {
       id: "actions",
       header: "",
-      meta: DETAIL_NAVIGATION_COLUMN_META,
-      cell: ({ row }) => {
+      meta: FINDING_NAVIGATION_COLUMN_META,
+      cell: ({ row, table }) => {
+        const href = findingDetailPath(sampleId, "variant", row.original._id);
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1.5">
+            <PinFinding row={row} table={table} label={`${intent} SNV`} href={href} />
             <DetailNavigationButton
-              to={`/samples/${sampleId}/variant/${row.original._id}`}
+              to={href}
               state={{ from: `${location.pathname}${location.search}` }}
               label="View variant details"
               description="Open the complete variant record, evidence, comments, and classification controls."
@@ -483,7 +453,7 @@ export function VariantsTab({
         rowLabel="variants"
         totalCount={variantCount}
         page={Number(data?.meta?.page ?? page)}
-        perPage={Number(data?.meta?.per_page ?? perPage)}
+        perPage={perPage === 0 ? 0 : Number(data?.meta?.per_page ?? perPage)}
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}
@@ -517,6 +487,7 @@ export function VariantsTab({
               )
             : undefined
         }
+        hideExport={!hasPermission(access.data, "snv:download")}
         renderExportButton={() => (
           <ServerCsvButton
             endpoint={`/samples/${sampleId}/small-variants/exports/snvs/context?intent=${intent}${

@@ -11,10 +11,8 @@ from typing import Any
 
 from coyote.application.common.release_resources import select_gene_lists
 from coyote.domain.common.assay_filters import get_sample_effective_genes
-from coyote.domain.common.biomarkers import biomarker_counts
 from coyote.domain.common.errors import api_error
 from coyote.domain.common.sample_filters import normalize_sample_filters
-from coyote.domain.selection import RecordField, select
 
 
 class SampleCatalogFiltersMixin:
@@ -264,18 +262,6 @@ class SampleCatalogFiltersMixin:
         return summary
 
     @staticmethod
-    def _count_items(rows: Any) -> int:
-        """Return a safe count for handler results that may be list-like or cursors."""
-        if rows is None:
-            return 0
-        if isinstance(rows, list):
-            return len(rows)
-        try:
-            return len(list(rows))
-        except Exception:
-            return 0
-
-    @staticmethod
     def _collect_doc_gene_names(doc: dict[str, Any]) -> set[str]:
         """Collect gene symbols without interpreting structured gene metadata as names.
 
@@ -336,18 +322,6 @@ class SampleCatalogFiltersMixin:
                         _add(piece)
         return genes
 
-    @classmethod
-    def _count_matching_docs(cls, rows: Any, genes: set[str]) -> int:
-        """Count docs whose resolved gene names intersect the provided gene set."""
-        genes = {str(gene).strip().upper() for gene in genes if str(gene).strip()}
-        if not genes:
-            return 0
-        total = 0
-        for row in rows or []:
-            if isinstance(row, dict) and cls._collect_doc_gene_names(row) & genes:
-                total += 1
-        return total
-
     def _effective_genes_for_target(
         self, *, sample: dict, asp: dict[str, Any], target: str, released_lists: dict[str, Any]
     ) -> tuple[list[str], list[str], str]:
@@ -402,34 +376,19 @@ class SampleCatalogFiltersMixin:
                 sample_id, genes=snv_genes
             )
 
-        cnv_rows = list(
-            self.copy_number_variant_repository.get_sample_cnvs(
-                select({RecordField.SAMPLE: sample_id})
-            )
-            or []
-        )
-        transloc_rows = list(
-            self.translocation_repository.get_sample_translocations(sample_id) or []
-        )
-        fusion_rows = list(
-            self.fusion_repository.get_sample_fusions(select({RecordField.SAMPLE: sample_id})) or []
-        )
-        if fusion_rows:
-            fusion_rows = self.fusion_repository.hydrate_finding_comments_many(fusion_rows)
-        biomarker_rows = list(self.biomarker_repository.get_sample_biomarkers(sample_id) or [])
-
-        raw_counts = {
-            "snv": int(variant_stats_raw.get("variants") or 0),
-            "cnv": self._count_items(cnv_rows),
-            "transloc": self._count_items(transloc_rows),
-            "fusion": self._count_items(fusion_rows),
-            **biomarker_counts(biomarker_rows),
-        }
-        filtered_counts = {
-            "snv": int(variant_stats_filtered.get("variants") or 0),
-            "cnv": self._count_matching_docs(cnv_rows, set(cnv_genes)),
-            "transloc": self._count_matching_docs(transloc_rows, set(translocation_genes)),
-            "fusion": self._count_matching_docs(fusion_rows, set(fusion_genes)),
-            **biomarker_counts(biomarker_rows),
-        }
+        raw_counts = {"snv": int(variant_stats_raw.get("variants") or 0)}
+        filtered_counts = {"snv": int(variant_stats_filtered.get("variants") or 0)}
+        for key, repository, genes in (
+            ("cnv", self.copy_number_variant_repository, cnv_genes),
+            ("transloc", self.translocation_repository, translocation_genes),
+            ("fusion", self.fusion_repository, fusion_genes),
+        ):
+            selected = {str(gene).strip().upper() for gene in genes if str(gene).strip()}
+            total = matched = 0
+            for row in repository.sample_gene_fields(sample_id):
+                total += 1
+                if selected and self._collect_doc_gene_names(row) & selected:
+                    matched += 1
+            raw_counts[key] = total
+            filtered_counts[key] = matched
         return raw_counts, filtered_counts, variant_stats_filtered

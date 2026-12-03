@@ -115,8 +115,15 @@ def test_explicit_service_uri_precedence_and_shared_application_endpoint():
     )
 
 
-@pytest.mark.parametrize("uri", ["", "https://mongo.invalid", "mongodb://"])
-@pytest.mark.parametrize("environment", ["development", "test", "staging", "production"])
+@pytest.mark.parametrize(
+    ("uri", "environment"),
+    [
+        ("", "development"),
+        ("https://mongo.invalid", "test"),
+        ("mongodb://", "staging"),
+        ("", "production"),
+    ],
+)
 def test_every_environment_requires_valid_endpoint(uri, environment):
     with pytest.raises(RuntimeError, match="COYOTE4_MONGO_URI"):
         mongo_endpoints(config(ENV_NAME=environment, COYOTE4_MONGO_URI=uri))

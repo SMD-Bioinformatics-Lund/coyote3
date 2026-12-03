@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- Audit events distinguish clinical, security and operational activity and carry available
+  request, task and sample context. The retention policy remains independent of the audit class.
 - Preserve the optional boolean `cnvs.interesting` report-selection flag during ingestion and migration.
 
 - Preserve recorded normal and population SNV thresholds above 0.5. Store missing variant quality and population frequencies as null and resolve numeric VEP gnomAD lists using their maximum.

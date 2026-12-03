@@ -47,16 +47,15 @@ HTML is escaped and is displayed as text.
 
 ### Report layout
 
-Reports use the `coyote3` preset supplied by `smd-reports` 0.5.3. The package
+Reports use the `coyote3` preset from the version of `smd-reports` pinned by Coyote Core. The package
 owns embedded fonts, paper geometry and HTML/PDF styles. Shared result tables,
 numbered gene-list captions and bordered classification reference tables match
 the production report format. The author caption is "Rapport genererad av".
-The conclusion heading is "Slutsats", followed by the evaluated clinical question
-when supplied. Headings inside its narrative render as body-sized bold paragraphs
-with one line break before the following text. The existing scope label and
-reviewed narrative remain present.
-The title combines the ASPC `reporting.report_header`, clinical-rule
-`report_header_suffix`, and sample name.
+The conclusion heading uses `Slutsats frågeställning` followed by the value
+shown under `Frågeställning` in the patient table, or `<DIAGNOSIS>` when it is
+empty. Authored narrative headings render as body-sized bold paragraphs.
+The DNA title uses the configured report header, its evaluated rule suffix
+and the same question. The sample identifier appears below the main title.
 
 SNV summaries contain gene, mutation, variant frequency and clinical significance.
 Tier I significance cells use semibold text. CNV summaries contain genes, size,
@@ -86,9 +85,9 @@ and gene-list restrictions. Issued HTML/PDF files and their snapshots are unchan
 Configurations pinned to a previous modern template hash require a new reviewed
 ASPC revision capturing the installed template before using the new presentation.
 
-An enabled empty section displays its configured message under the section
-heading, without an empty table. Sections with findings retain their tables;
-disabled sections do not gain a message. An RNA report emits the empty-fusion
+An enabled results table with no reportable findings displays its configured
+message in a single row. Empty biomarker sections display their messages
+as text. Disabled sections omit the message. An RNA report emits the empty-fusion
 message once, without a second empty details section.
 
 The API reads this file for each modern render. Changes in the mounted directory

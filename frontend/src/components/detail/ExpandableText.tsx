@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom"
 import { icon } from "@/lib/assets"
 
 interface ExpandableTextProps {
   text: string;
   maxLength?: number;
+  href?: string;
   className?: string;
 }
 
-export function ExpandableText({ text, maxLength = 25, className = "" }: ExpandableTextProps) {
+export function ExpandableText({ text, maxLength = 25, className = "", href }: ExpandableTextProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
@@ -40,8 +42,8 @@ export function ExpandableText({ text, maxLength = 25, className = "" }: Expanda
     <div
       className={`group/expandable flex min-w-0 max-w-full items-start gap-1 overflow-hidden ${className}`}
     >
-      <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">
-        {displayText}
+      <span className={href && !isExpanded ? "min-w-0 flex-1 truncate" : "min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]"}>
+        {href ? <Link to={href} className="link-text" aria-label={text}>{displayText}</Link> : displayText}
       </span>
 
       {isLong && (
@@ -66,14 +68,14 @@ export function ExpandableText({ text, maxLength = 25, className = "" }: Expanda
         </button>
       )}
 
-      <button
+      {(!href || isExpanded) && <button
         type="button"
         onClick={handleCopy}
         className={`shrink-0 rounded p-1 interaction-transition ${copied ? "text-pass opacity-100" : "text-muted-foreground opacity-0 group-hover/expandable:opacity-100 hover:bg-surface-hover hover:text-foreground"}`}
         title="Copy to clipboard"
       >
         {copied ? <icon.check className="w-3 h-3" /> : <icon.copy className="w-3 h-3" />}
-      </button>
+      </button>}
       {copyError && <span role="alert" className="type-meta text-destructive">{copyError}</span>}
     </div>
   );

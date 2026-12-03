@@ -7,7 +7,12 @@ from __future__ import annotations
 
 from coyote.application.operations.coverage import Coverage
 from coyote.application.operations.samples import Sample
-from coyote.contracts.coverage import CoverageBlacklistedPayload, CoverageSamplePayload
+from coyote.contracts.coverage import (
+    CoverageBlacklistedPayload,
+    CoverageExportSelection,
+    CoverageSamplePayload,
+)
+from coyote.contracts.dna import DnaCsvExportContextPayload
 from fastapi import APIRouter, Depends, Query
 
 from coyote_api.app.deps.application import get_coverage, get_sample
@@ -42,6 +47,20 @@ def coverage_sample_read(
         dict: Coverage payload for the requested sample.
     """
     return convert_to_serializable(service.coverage(cutoff=cov_cutoff, gene_list_id=gene_list_id))
+
+
+@router.post(
+    "/api/v1/samples/{sample_id}/coverage/exports/context",
+    response_model=DnaCsvExportContextPayload,
+)
+def export_coverage_context(
+    sample_id: str,
+    selection: CoverageExportSelection,
+    user: ApiUser = Depends(require_access(permission="coverage.low:download")),
+    service: Sample = Depends(get_sample),
+):
+    """Build the selected interval or D4 CSV after checking current sample and export access."""
+    return service.export_coverage(selection).model_dump()
 
 
 @router.get("/api/v1/coverage/blacklisted/{group}", response_model=CoverageBlacklistedPayload)

@@ -11,6 +11,7 @@ from coyote.contracts.operations import OperationResult
 
 from coyote_mongo.config.settings import AuditContext
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.transactions import run_transaction
 
 
@@ -65,14 +66,18 @@ def rotate_in_session(
 ) -> OperationResult:
     """Retire the expected active revision, insert its successor and audit both in one session."""
     active_selector = {**selector, "is_active": True, "version": expected_version}
-    retired = collection.update_one(
+    previous = collection.find_one_and_update(
         active_selector,
         {"$set": {"is_active": False, **retire_fields}},
         session=session,
     )
-    if retired.matched_count != 1:
+    if previous is None:
         raise RuntimeError("Active configuration revision changed during update")
     inserted = collection.insert_one(dict(new_document), session=session)
+    manifest = domain_change(collection, session, previous["_id"], before=previous)
+    manifest["documents"].extend(
+        domain_change(collection, session, inserted.inserted_id, before=None)["documents"]
+    )
     enqueue_audit(
         collection.database,
         session,
@@ -81,11 +86,12 @@ def rotate_in_session(
         resource_type=collection.name,
         resource_id=inserted.inserted_id,
         actor=new_document.get("updated_by"),
+        change_set=manifest,
         metadata={"previous_version": expected_version, "version": new_document.get("version")},
     )
     return OperationResult(
         matched_count=1,
-        modified_count=int(retired.modified_count or 0),
+        modified_count=1,
         inserted_count=1,
         requested_count=2,
         inserted_id=str(inserted.inserted_id),

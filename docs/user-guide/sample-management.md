@@ -45,6 +45,10 @@ availability states for the sample's analysis types.
 Select the sample name or action button. The workspace displays only analyses
 enabled by the sample omics layer and resolved ASPC.
 
+In **Overview → Workflow**, Diagnosis shows the current display name from the
+shared diagnosis collection. If the definition is missing, the row shows the
+sample’s saved diagnosis ID. Pipeline shows the version in parentheses when known.
+
 | Sample type | Possible pages |
 | --- | --- |
 | DNA | Overview, findings or separate SNV/CNV/translocation tabs, coverage, biomarkers, PGx when supported, and reports. |

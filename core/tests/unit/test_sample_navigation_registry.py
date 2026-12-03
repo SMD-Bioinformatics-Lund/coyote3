@@ -15,7 +15,7 @@ def test_navigation_uses_accessible_registry_assays_even_without_samples():
     service.assay_panel_repository = SimpleNamespace(
         get_all_asps=lambda: [
             {
-                "asp_id": "allowed",
+                "asp_id": "Allowed",
                 "asp_category": "dna",
                 "asp_family": "panel-dna",
                 "asp_group": "solid",
@@ -50,7 +50,7 @@ def test_navigation_filter_uses_registry_groups_and_preserves_access_scope(
     service.assay_panel_repository = SimpleNamespace(
         get_all_asps=lambda: [
             {
-                "asp_id": "panel",
+                "asp_id": "Panel",
                 "asp_category": "DNA",
                 "asp_family": "panel-dna",
                 "asp_group": "Hematology",

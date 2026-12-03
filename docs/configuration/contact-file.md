@@ -5,13 +5,8 @@ and the optional center identity and contact details in modern report headers.
 Repository links and the product description are intentionally not present;
 they are codebase metadata and remain consistent across deployments.
 
-The documentation footer also displays this public center identity. It reads
-`organization.department` from this file and uses `ORGANIZATION_NAME` for the
-organization name when supplied, otherwise `organization.name`. Compose passes
-the organization name into the documentation image build. Rebuild the docs image
-after changing these values; for the development overlay's mounted `site/`, rebuild
-the site with the intended `ORGANIZATION_NAME` exported in the build environment.
-Only organization and department are included in the footer, not support contacts.
+The web documentation copyright notice lists Ram Nanduri’s affiliation as
+Section for Molecular Diagnostics (SMD), Lund.
 
 ## Format and omission behavior
 
@@ -25,7 +20,7 @@ email addresses. Review public content before publishing it.
 | Key | Required / recommended | Default if omitted | Meaning |
 | --- | --- | --- | --- |
 | `organization` | Recommended table | Empty metadata, then application identity fields are added | Center metadata. |
-| `organization.name` | Recommended text | Runtime name comes from `ORGANIZATION_NAME` (`Coyote4` by default); the docs hook can use file identity when no override is supplied | Keep the center name aligned with the environment. |
+| `organization.name` | Recommended text | Runtime name comes from `ORGANIZATION_NAME` (`Coyote4` by default) | Keep the center name aligned with the environment. |
 | `organization.department` | Optional text | Not supplied | Laboratory or department shown with the center identity. |
 | `organization.report_logo` | Optional text | `region-skane` | Report logo: bundled mark, a supported image path inside the center directory, or empty to omit. |
 | `organization.accreditation_logo` | Optional text | Not supplied | SVG, PNG or JPEG inside the center directory, or an absolute host path imported by the Compose wrapper before container creation. Printed in the PDF footer only when the applied ASP snapshot has `accredited = true`. Empty omits it. |
@@ -72,9 +67,8 @@ name = "Support team"
 email = "support@example.org"
 ```
 
-These are synthetic example values, not a default center identity. Restart/recreate
-the application processes to load reviewed changes and rebuild the documentation
-image for footer changes. No database migration is required for public contact text.
+These are synthetic example values. Restart or recreate the application processes
+to load reviewed contact changes.
 
 Repository URLs, issue templates, product description, documentation links,
 and catalog links are intentionally not configurable per center. They are

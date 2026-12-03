@@ -3,9 +3,10 @@
 
 import { Table, TableBody, TableRow, TableHead, TableCell, TableHeader } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
+import { SearchInput } from "@/components/ui/search-input"
 import { Button } from "@/components/ui/button"
 import { icon } from "@/lib/assets"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { DetailCard } from "@/components/detail/FindingDetailLayout"
 import { displayValue, isPresent } from "@/lib/detail-formatters"
 import { cn } from "@/lib/utils"
@@ -24,13 +25,17 @@ export type DetailColumn<T> = {
   className?: string
 }
 
+type DisclosureLabels = { expand: string; collapse: string }
+
 function TableDisclosure({
+  labels,
   shown,
   total,
   initialRows,
   expanded,
   onToggle,
 }: {
+  labels?: DisclosureLabels
   shown: number
   total: number
   initialRows: number
@@ -48,7 +53,7 @@ function TableDisclosure({
         onClick={onToggle}
       >
         {expanded ? <icon.chevronUp className="size-3.5" /> : <icon.chevronDown className="size-3.5" />}
-        {expanded ? `Show first ${initialRows}` : `Show all ${total}`}
+        {expanded ? labels?.collapse ?? `Show first ${initialRows}` : labels?.expand ?? `Show all ${total}`}
       </Button>
     </div>
   )
@@ -113,20 +118,29 @@ export function DetailMetricTable({
   )
 }
 
+type DetailDataTableProps<T> = {
+  rows: T[]
+  columns: DetailColumn<T>[]
+  empty?: string
+  initialRows?: number
+  scrollOnExpand?: boolean
+  disclosureLabels?: DisclosureLabels
+  tableLayout?: "auto" | "fixed"
+}
+
 export function DetailDataTable<T>({
   rows,
   columns,
   empty = "No data available.",
   initialRows,
   tableLayout = "auto",
-}: {
-  rows: T[]
-  columns: DetailColumn<T>[]
-  empty?: string
-  initialRows?: number
-  tableLayout?: "auto" | "fixed"
-}) {
+  disclosureLabels,
+  scrollOnExpand = false,
+}: DetailDataTableProps<T>) {
   const [expanded, setExpanded] = useState(false)
+
+  const viewport = useRef<HTMLDivElement>(null)
+  const [collapsedHeight, setCollapsedHeight] = useState<number>()
 
   if (!rows.length) {
     return <p className="text-sm text-muted-foreground">{empty}</p>
@@ -137,7 +151,7 @@ export function DetailDataTable<T>({
 
   return (
     <div className="table-frame">
-      <div className="overflow-x-auto">
+      <div ref={viewport} className="overflow-x-auto" style={{ maxHeight: expanded && scrollOnExpand ? collapsedHeight : undefined }}>
         <Table className={cn(tableLayout === "fixed" ? "table-fixed" : "min-w-max")}>
           <TableHeader className="text-foreground">
             <TableRow>
@@ -163,15 +177,36 @@ export function DetailDataTable<T>({
       </div>
       {hasMoreRows ? (
         <TableDisclosure
+          labels={disclosureLabels}
           shown={visibleRows.length}
           total={rows.length}
           initialRows={initialRows}
           expanded={expanded}
-          onToggle={() => setExpanded((current) => !current)}
+          onToggle={() => {
+            if (scrollOnExpand && !expanded) setCollapsedHeight(viewport.current?.clientHeight)
+            setExpanded(!expanded)
+          }}
         />
       ) : null}
     </div>
   )
+}
+
+export function SearchableEvidenceTable<T>({ rows, searchLabel, searchPlaceholder = searchLabel, searchText, ...table }: DetailDataTableProps<T> & {
+  searchLabel: string
+  searchPlaceholder?: string
+  searchText: (row: T) => string
+}) {
+  const [search, setSearch] = useState("")
+  const query = search.trim().toLocaleLowerCase()
+  const matches = query ? rows.filter(row => searchText(row).toLocaleLowerCase().includes(query)) : rows
+  return <div className="finding-search-table space-y-2">
+    {rows.length > 0 && <SearchInput className="finding-table-search max-w-60" aria-label={searchLabel} placeholder={searchPlaceholder}
+      value={search} onChange={event => setSearch(event.target.value)} />}
+    <DetailDataTable key={query} {...table} rows={matches} initialRows={10} scrollOnExpand
+      disclosureLabels={{ expand: "Show more", collapse: "Show less" }}
+      empty={query ? "No matches for this search." : table.empty} />
+  </div>
 }
 
 export function EvidenceBadge({
@@ -202,11 +237,11 @@ export function ExternalLinksCard({
 
   return (
     <DetailCard title={title} tone="info">
-      <div className="space-y-3">
+      <div className={children && visible.length ? "external-links-with-identifiers" : "space-y-3"}>
         {visible.length ? (
           <div>
             {children ? <h4 className="mb-1.5 type-label font-semibold uppercase text-muted-foreground">Resources</h4> : null}
-            <div className="grid grid-cols-1 gap-2">
+            <div className={children ? "external-resource-blocks" : "grid grid-cols-1 gap-2"}>
               {visible.map((link) => (
                 <a
                   key={link.label}

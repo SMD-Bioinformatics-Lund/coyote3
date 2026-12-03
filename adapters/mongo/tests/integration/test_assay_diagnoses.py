@@ -100,6 +100,8 @@ def test_existing_hyphenated_definition_can_be_revised(service, repository):
     )
     row = repository.definitions.find_one({"diagnosis_id": "existing-scope", "is_current": True})
     assert row["display_name"] == "Updated name"
+    assert repository.get_display_name("existing-scope") == "Updated name"
+    assert repository.get_display_name("unregistered") is None
     assert row["version"] == 2
     assert repository.definitions.count_documents({"diagnosis_id": "existing_scope"}) == 0
 

@@ -327,7 +327,7 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | `MONGO_REPLICA_SET_NAME` | Self-hosted MongoDB | Replica-set identifier | `coyote4-rs` (separate MongoDB Compose) | Persistent MongoDB replica-set name, normally `coyote4-rs`. |
 | `MONGO_REPLICA_MEMBER_HOST` | Self-hosted MongoDB | `host:port` | `mongo-app:27017` (separate MongoDB Compose) | Stable member address stored in replica-set metadata. It must resolve from both MongoDB and application containers. |
 | `COYOTE4_MONGO_PORT` | Optional Docker MongoDB | Host port | `27017` (separate MongoDB Compose) | Host port published by the independently deployed MongoDB container. It is not used by the application when `COYOTE4_MONGO_URI` targets another MongoDB service. |
-| `COYOTE4_MONGO_BIND_ADDRESS` | Optional Docker MongoDB | Host IP address | `127.0.0.1` (separate MongoDB Compose) | Interface used to publish app MongoDB's port; service URIs remain independently configured. |
+| `COYOTE4_MONGO_BIND_ADDRESS` | Optional Docker MongoDB | Comma-separated host IP addresses | `127.0.0.1` (separate MongoDB Compose) | With `install.sh mongo`, publish the same host port on each listed IPv4 or IPv6 address. Raw Compose accepts one address. Service URIs remain independently configured. |
 | `CACHE_REQUIRED` | No | `1` or `0` | `1` | Requires Redis at startup when `1` (default). Set `0` only to allow an intentional degraded no-op cache when Redis is unavailable. |
 | `CACHE_REDIS_CONNECT_TIMEOUT` | No | Seconds | `1.0` | Redis connection timeout. |
 | `CACHE_REDIS_SOCKET_TIMEOUT` | No | Seconds | `1.0` | Redis socket timeout. |
@@ -422,7 +422,7 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | `CELERY_RESULT_BACKEND` | Compose constructs authenticated Redis database `/2` | Task result connection; same override restriction. |
 | `LOG_ROOT` | Compose fixes `/app/logs`; host runtime defaults to `logs` | Container log path. Select the host location with `COYOTE4_LOGS_HOST_ROOT`. |
 | `LOG_SERVICE_NAME` | Set per service by Compose; runtime default `api` | Service label used for log routing. Not a center override. |
-| `KNOWLEDGEBASE_MONGO_BIND_ADDRESS` | Separate MongoDB Compose default `127.0.0.1` | Published interface for the optional independent KB server. |
+| `KNOWLEDGEBASE_MONGO_BIND_ADDRESS` | Separate MongoDB Compose default `127.0.0.1` | Host IP address or comma-separated addresses for the independent KB server through `install.sh mongo --knowledgebase`. Each uses `KNOWLEDGEBASE_MONGO_PORT`. |
 | `KNOWLEDGEBASE_MONGO_PORT` | Separate MongoDB Compose default `27018` | Host port for that optional KB server. Application connections still use their explicit URI. |
 
 API request throttling uses the `API_RATE_LIMIT_*` settings. There is no separate

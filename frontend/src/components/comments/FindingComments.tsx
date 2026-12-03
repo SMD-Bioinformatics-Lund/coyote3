@@ -75,6 +75,7 @@ export function FindingCommentLists({
         resourceType={resourceType}
         resource={resource}
         comments={sampleComments}
+        carousel
         showComposer={false}
         queryKeys={queryKeys}
         onUseAsDraft={onUseAsDraft}
@@ -85,6 +86,7 @@ export function FindingCommentLists({
         resourceType={resourceType}
         resource={resource}
         comments={globalComments}
+        carousel
         showComposer={false}
         allowHide={false}
         queryKeys={queryKeys}

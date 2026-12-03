@@ -18,7 +18,7 @@ import { resource as spec } from "./resource"
 function protectUserAssignments(form: FormSpec, user: CurrentUserAccess | undefined): FormSpec {
   const canAssignRoles = hasPermission(user, "user:role:edit")
   const canAssignScope = hasPermission(user, "user:group:edit")
-  return { ...form, fields: Object.fromEntries(Object.entries(form.fields).map(([key, field]) => [key, (key === "roles" && !canAssignRoles) || (["asp_ids", "asp_groups", "environments"].includes(key) && !canAssignScope) ? { ...field, readonly: true } : field])) }
+  return { ...form, fields: Object.fromEntries(Object.entries(form.fields).map(([key, field]) => [key, (key === "roles" && !canAssignRoles) || (["assay_access", "asp_ids", "asp_groups", "environments"].includes(key) && !canAssignScope) ? { ...field, readonly: true } : field])) }
 }
 
 export function UserEditorPage({ mode }: { mode: AdminFormMode }) {

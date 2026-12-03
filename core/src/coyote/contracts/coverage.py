@@ -28,6 +28,14 @@ class CoverageIntervalPayload(BaseModel):
     amplicon: str | None = None
 
 
+class CoverageExportSelection(BaseModel):
+    """Visible rows in table order. Use (gene, region) for D4 or (null, interval ID) for v2."""
+
+    cov_cutoff: int = Field(default=500, ge=1)
+    gene_list_id: str | None = None
+    rows: list[tuple[str | None, str]]
+
+
 class CoverageSamplePayload(BaseModel):
     """D4 gene coverage or legacy interval evidence for an authorized sample."""
 

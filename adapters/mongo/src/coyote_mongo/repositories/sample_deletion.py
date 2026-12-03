@@ -10,6 +10,7 @@ from coyote.domain.exceptions import AppError
 
 from coyote_mongo.persistence import to_provider_id
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
+from coyote_mongo.repositories.mutation_changes import domain_change
 from coyote_mongo.repositories.report_artifact_erasure import enqueue_report_erasure
 from coyote_mongo.results import operation_from_delete
 from coyote_mongo.samples_cache import invalidate_samples_cache
@@ -130,13 +131,18 @@ def delete_all_sample_traces(
         )
         if sample is None:
             raise AppError(404, "Sample no longer exists.")
-        artifact_count = enqueue_report_erasure(
+        artifact_count, historical_references = enqueue_report_erasure(
             report_repository.get_collection(),
             reference_key,
             context=sample_repository.audit_context,
             root=reports_root,
             sample_id=str(sample_id),
             session=session,
+            migrated_sample=(
+                sample.get("legacy") is True
+                and sample.get("legacy_source") in ("v2", "v3")
+                and sample.get("ingested_by") == "coyote_hop.migration_service"
+            ),
         )
         results = []
         for name, repository, selector in owned:
@@ -150,8 +156,12 @@ def delete_all_sample_traces(
             event_type="sample.deleted",
             resource_type="sample",
             resource_id=oid,
+            change_set=domain_change(
+                sample_repository.get_collection(), session, oid, before=sample, deleted=True
+            ),
             metadata={
                 "report_artifacts_queued": artifact_count,
+                "historical_report_file_references": historical_references,
                 "deleted_counts": [
                     {"collection": row["collection"], "deleted_count": row.get("deleted_count", 0)}
                     for row in results
@@ -162,6 +172,7 @@ def delete_all_sample_traces(
             "sample_name": sample.get("name"),
             "results": results,
             "report_artifacts_queued": artifact_count,
+            "historical_report_file_references": historical_references,
         }
 
     result = run_transaction(sample_repository.adapter.client, delete)

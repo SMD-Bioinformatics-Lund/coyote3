@@ -11,7 +11,9 @@ for (const theme of ["light", "dark"] as const) {
         if (path.endsWith("/auth/whoami")) return { json: {
           username: "synthetic-reviewer", roles: ["superuser"], permissions: [], ui_settings: { theme },
         } }
-        if (path.endsWith("/small-variants/synthetic-variant")) return { json: {
+        if (path.endsWith("/small-variants/synthetic-variant/knowledge")) return { json: {} }
+        if (path.endsWith("/small-variants/synthetic-variant/occurrences")) return { json: [] }
+        if (path.endsWith("/small-variants/synthetic-variant/review")) return { json: {
           sample, annotations: [], other_classifications: [], transcripts: [],
           variant: {
             _id: "synthetic-variant", CHROM: "1", POS: 10001, REF: "A", ALT: "G",
