@@ -79,7 +79,7 @@ export function CNVDetail() {
   const cosmic = useQuery({
     queryKey: ["cnv-cosmic", id, varId],
     queryFn: ({ signal }) => api.get(`${endpoint}/cosmic`, { signal }).then(res => res.data),
-    enabled: Boolean(data?.cnv && (!routeSample?.name || routeSample.name === id)),
+    enabled: Boolean(id && varId),
   })
   useEffect(() => {
     if (routeSample?.name && id && varId && id !== routeSample.name) {

@@ -115,16 +115,18 @@ describe("structural finding detail pages", () => {
   })
 
   it("keeps CNV review available while COSMIC is pending or unavailable", async () => {
+    let finishContext!: (data: unknown) => void
     let failEvidence!: (error: Error) => void
     mocks.get.mockImplementation(async (path: string) => {
       if (path.endsWith("/cosmic")) return new Promise((_resolve, reject) => { failEvidence = reject })
-      if (path.includes("?include_cosmic=false")) return { data: {
-        sample: { name: "DNA_001" }, cnv: { _id: "CNV1", chr: "7", start: 10, end: 100 },
-      } }
+      if (path.includes("?include_cosmic=false")) return new Promise(resolve => { finishContext = resolve })
       return { data: {} }
     })
     mount("/samples/DNA_001/cnv/CNV1", "/samples/:id/cnv/:varId", <CNVDetail />)
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_001/cnvs/CNV1/cosmic", expect.anything()))
+    finishContext({ data: { sample: { name: "DNA_001" }, cnv: { _id: "CNV1", chr: "7", start: 10, end: 100, type: "AMP" } } })
     expect(await screen.findByText("Loading COSMIC evidence…")).toBeVisible()
+    expect(screen.getAllByText("amp")[0].closest(".badge-cnv-gain")).toBeTruthy()
     expect(screen.getByText("CNV Identity")).toBeVisible()
     failEvidence(new Error("Unavailable"))
     expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible()

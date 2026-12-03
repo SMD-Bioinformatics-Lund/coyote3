@@ -121,7 +121,7 @@ export function CopyNumberBadge({
   label?: ReactNode
 }) {
   const normalized = String(value || "").trim().toLowerCase()
-  const isGain = normalized.includes("gain") || normalized.includes("amplif") || normalized === "dup"
+  const isGain = normalized.includes("gain") || normalized.includes("amplif") || normalized === "dup" || normalized === "amp"
   const isLoss = normalized.includes("loss") || normalized.includes("delet") || normalized === "del"
   const className = isGain ? "badge-cnv-gain" : isLoss ? "badge-cnv-loss"
     : normalized === "normal" ? "badge-cnv-normal" : "badge-value-unknown"
