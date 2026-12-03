@@ -2,12 +2,19 @@
 
 ## v4.0.0
 
+- Preserve the optional boolean `cnvs.interesting` report-selection flag during ingestion and migration.
+
+- Preserve recorded normal and population SNV thresholds above 0.5. Store missing variant quality and population frequencies as null and resolve numeric VEP gnomAD lists using their maximum.
+
+- Store an unrecorded case or control FFPE status as null. Preserve both recorded boolean values.
+
 - Preserve strings, integers and floats in variant INFO panel-of-normals fields and `CLNACC`,
   including accession strings with leading zeros.
 - Keep historical sample settings readable when a newer ASPC is incompatible,
   and preserve germline selections and assay-specific defaults during review.
 - Recheck assay eligibility and the selected ASPC inside the ingestion transaction.
-  Read VEP database versions from plain and gzip-compressed VCF headers.
+  Read VEP database versions from plain and gzip-compressed VCF headers. Store the
+  base assembly name (`GRCh37` or `GRCh38`) for recorded patches and UCSC aliases.
 - Use patient-table clinical questions with a diagnosis placeholder in DNA headings,
   retain sample IDs separately from DNA/RNA titles, and clarify the SNV/indel heading.
 - Upgrade smd-reports to v0.7.0 for improved finding-grid spans, comment shading and table alignment.

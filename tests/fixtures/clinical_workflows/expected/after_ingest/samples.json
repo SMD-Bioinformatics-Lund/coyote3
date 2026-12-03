@@ -14,7 +14,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -186,7 +186,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -443,7 +443,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -710,7 +710,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -878,7 +878,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -1050,7 +1050,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -1222,7 +1222,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -1390,7 +1390,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -1562,7 +1562,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -1734,7 +1734,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -1902,7 +1902,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -2074,7 +2074,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -2234,7 +2234,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -2392,7 +2392,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",
@@ -2560,7 +2560,7 @@
     },
     "genome_build": 38,
     "database_versions": {
-      "assembly": "GRCh38.p13",
+      "assembly": "GRCh38",
       "vep": "103"
     },
     "case_id": "DEMO_CASE",

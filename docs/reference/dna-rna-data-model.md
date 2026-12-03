@@ -65,6 +65,10 @@ During ingest, the system creates a sample anchor and then links finding collect
 | **Finding Persistence** | Writing to `variants`, `cnvs`, `fusions`, etc. | Keyed by `SAMPLE_ID` |
 | **Logic Resolution** | Resolve ASPC, ASP, and ISGL metadata | Stored ASPC revision for existing samples; active assay + diagnosis + environment lookup only at ingest or after Apply latest ASPC |
 
+Small variants, CNVs, DNA translocations and RNA fusions store the false-positive
+review flag as `fp`. For CNVs, HOP preserves an explicit `true` or `false`.
+A CNV with no recorded value keeps the field absent. Existing CNVs need no backfill.
+
 ### Parent-child persistence model
 
 ![Sample anchor and dependent evidence](../assets/diagrams/sample-evidence-ownership.svg)

@@ -451,6 +451,8 @@ Optional keys:
 - `nprobes` (int)
 - `genes` (list[coyote.contracts.schemas.dna.CnvGeneDoc])
 - `callers` (list[str])
+- `fp` (bool | None)
+- `interesting` (bool | None)
 
 ## `configuration_profiles`
 

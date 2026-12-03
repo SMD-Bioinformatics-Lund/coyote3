@@ -30,8 +30,8 @@ All listed keys have defaults and may be omitted within a supplied profile.
 | --- | --- | --- | --- |
 | `min_freq` | Number, 0–1 fraction | `0.0` | Lower sample allele-frequency threshold. |
 | `max_freq` | Number, 0–1 fraction | `1.0` | Upper sample allele-frequency threshold. |
-| `max_control_freq` | Number, 0–0.5 fraction | `0.05` | Somatic control threshold; not accepted in germline filters. |
-| `max_popfreq` | Number, 0–0.5 fraction | `0.05` | Population-frequency threshold. |
+| `max_control_freq` | Finite number ≥ 0 | `0.05` | Somatic control threshold; not accepted in germline filters. |
+| `max_popfreq` | Finite number ≥ 0 | `0.05` | Population-frequency threshold. |
 | `min_depth` | Nonnegative integer reads | `100` | Minimum total depth. Must accommodate `min_alt_reads`. |
 | `min_alt_reads` | Nonnegative integer reads | `5` | Minimum alternative-allele support. |
 | `vep_consequences` | Array of consequence identifiers | `[]` | Selected consequence terms; query policy determines applicable admission exceptions. |

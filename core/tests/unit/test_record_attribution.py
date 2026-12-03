@@ -137,6 +137,7 @@ def test_annotation_vault_normalization_keeps_authorship_without_installation_fl
     source = {
         "simple_id": "1_100_A_G",
         "simple_id_hash": "synthetic",
+        "genome_build": 38,
         "vep_version": "103",
         "variant_class": "SNV",
         "CSQ": [],

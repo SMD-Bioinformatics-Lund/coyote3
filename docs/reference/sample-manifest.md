@@ -175,8 +175,8 @@ shape is not an accepted model for authoring a raw pipeline manifest.
 | `clarity_control_id` | Paired only | DNA, RNA | `samples.control.clarity_id` | Clarity/LIMS identifier for the control. |
 | `clarity_case_pool_id` | Recommended | DNA, RNA | `samples.case.clarity_pool_id` | Clarity/LIMS pool identifier for the case. |
 | `clarity_control_pool_id` | Paired only | DNA, RNA | `samples.control.clarity_pool_id` | Clarity/LIMS pool identifier for the control. |
-| `case_ffpe` | Recommended | DNA, RNA | `samples.case.ffpe` | Whether the case material is FFPE. |
-| `control_ffpe` | Paired only | DNA, RNA | `samples.control.ffpe` | Whether the control material is FFPE. |
+| `case_ffpe` | Recommended | DNA, RNA | `samples.case.ffpe` | Whether the case material is FFPE. Omitted or null means unknown. |
+| `control_ffpe` | Paired only | DNA, RNA | `samples.control.ffpe` | Whether the control material is FFPE. Omitted or null means unknown. |
 | `case_sequencing_run` | Recommended | DNA, RNA | `samples.case.sequencing_run` | Sequencing run identifier for the case. |
 | `control_sequencing_run` | Paired only | DNA, RNA | `samples.control.sequencing_run` | Sequencing run identifier for the control. |
 | `case_reads` | Recommended | DNA, RNA | `samples.case.reads` | Read count for the case. |
@@ -468,6 +468,10 @@ only recognised version fields. The retained values are written to
 `samples.database_versions`; all other VEP-header details, including paths,
 timestamps, and plugin-specific values, are discarded.
 
+For human builds 37 and 38, `database_versions.assembly` stores `GRCh37` or
+`GRCh38`. Patch labels such as `GRCh38.p13` and aliases `hg19` and `hg38`
+resolve to their base build. The separate `genome_build` field uses an integer.
+
 If the YAML includes `database_versions`, Coyote4 validates its keys and merges
 the values after header extraction. Therefore a YAML value has precedence for
 the same canonical key, while header-derived values remain for keys absent from
@@ -496,7 +500,7 @@ external labels. A YAML override must use the canonical key exactly.
 
 | Stored key | Display label | Example |
 | --- | --- | --- |
-| `assembly` | Assembly | `GRCh38.p13` |
+| `assembly` | Assembly | `GRCh38` |
 | `clinvar` | ClinVar | `202008` |
 | `cosmic` | COSMIC | `92` |
 | `dbsnp` | dbSNP | `154` |

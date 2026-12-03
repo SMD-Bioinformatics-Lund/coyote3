@@ -13,7 +13,7 @@ from typing import Any
 from coyote.config.constants import TRANSCRIPT_SELECTION_ORDER
 from coyote.contracts.database_versions import vep_genome_build
 from coyote.contracts.sample_manifest import DNA_SAMPLE_FILE_KEYS, RNA_SAMPLE_FILE_KEYS
-from coyote.contracts.schemas.normalizers import normalize_ampersand_terms
+from coyote.contracts.schemas.normalizers import normalize_ampersand_terms, optional_variant_number
 from coyote.domain.dna.transcript_payloads import (
     canonicalize_selected_transcript_symbol,
     hgnc_doc_for_transcript,
@@ -311,22 +311,17 @@ def _emulate_perl(var_dict: dict[str, Any]) -> dict[str, Any]:
     return var_dict
 
 
-def _parse_allele_freq(freq_str: str | None, allele: str) -> float:
-    """Extract allele frequency for allele from a colon:ampersand-delimited frequency string.
-
-    Args:
-        freq_str: String in the format ``ALLELE:FREQ&ALLELE:FREQ&...``, or None.
-        allele: The allele identifier to look up.
-
-    Returns:
-        The frequency as a float, or 0.0 if allele is not found or freq_str is falsy.
-    """
-    if freq_str:
-        for item in freq_str.split("&"):
-            parts = item.split(":")
-            if parts[0] == allele:
-                return float(parts[1])
-    return 0.0
+def _parse_allele_freq(value: str | float | None, allele: str) -> float | None:
+    """Read the recorded frequency for the alternate allele, or null if unmeasured."""
+    if not isinstance(value, str) or ":" not in value:
+        return optional_variant_number(value)
+    for entry in value.split("&"):
+        key, separator, frequency = entry.partition(":")
+        if not separator:
+            raise ValueError("Malformed allele frequency entry")
+        if key == allele:
+            return optional_variant_number(frequency)
+    return None
 
 
 def _max_gnomad(gnomad: float | str | None) -> float | str | None:
@@ -338,10 +333,10 @@ def _max_gnomad(gnomad: float | str | None) -> float | str | None:
     Returns:
         Numeric maximum, original input if parsing fails, or None for absent input.
     """
-    if gnomad is None or gnomad == "":
-        return None
     try:
-        return max(float(value) for value in str(gnomad).split("&"))
+        tokens = gnomad.split("&") if isinstance(gnomad, str) else (gnomad,)
+        values = (optional_variant_number(token) for token in tokens)
+        return max((value for value in values if value is not None), default=None)
     except (TypeError, ValueError):
         return gnomad
 
@@ -356,32 +351,16 @@ def _pick_af_fields(var: dict[str, Any]) -> dict[str, Any]:
         A dict with keys ``gnomad_frequency``, ``gnomad_max``, ``exac_frequency``,
         and ``thousandG_frequency``.
     """
-    af: dict[str, Any] = {
-        "gnomad_frequency": "",
-        "gnomad_max": "",
-        "exac_frequency": "",
-        "thousandG_frequency": "",
+    row = var["INFO"]["CSQ"][0]
+    frequency = _max_gnomad(row.get("gnomAD_AF"))
+    if frequency is None:
+        frequency = _max_gnomad(row.get("gnomADg_AF"))
+    return {
+        "gnomad_frequency": frequency,
+        "gnomad_max": _max_gnomad(row.get("MAX_AF")),
+        "exac_frequency": _parse_allele_freq(row.get("ExAC_MAF"), var["ALT"]),
+        "thousandG_frequency": _parse_allele_freq(row.get("GMAF"), var["ALT"]),
     }
-    allele = var["ALT"]
-    exac = _parse_allele_freq(var["INFO"]["CSQ"][0].get("ExAC_MAF"), allele)
-    thousand_g = _parse_allele_freq(var["INFO"]["CSQ"][0].get("GMAF"), allele)
-    gnomad = var["INFO"]["CSQ"][0].get("gnomAD_AF")
-    gnomad_genome = var["INFO"]["CSQ"][0].get("gnomADg_AF")
-    gnomad_max = var["INFO"]["CSQ"][0].get("MAX_AF")
-
-    if gnomad is not None and gnomad != "":
-        af["gnomad_frequency"] = _max_gnomad(gnomad)
-        if gnomad_max is not None and gnomad_max != "":
-            af["gnomad_max"] = gnomad_max
-    elif gnomad_genome is not None and gnomad_genome != "":
-        af["gnomad_frequency"] = gnomad_genome
-        if gnomad_max is not None and gnomad_max != "":
-            af["gnomad_max"] = gnomad_max
-    if exac:
-        af["exac_frequency"] = exac
-    if thousand_g:
-        af["thousandG_frequency"] = thousand_g
-    return af
 
 
 def _parse_transcripts(csq: list[dict[str, Any]]) -> tuple[Any, ...]:
