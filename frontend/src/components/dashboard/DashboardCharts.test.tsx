@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -110,7 +110,17 @@ describe("dashboard charts", () => {
     expect(screen.getByText("2/3")).toBeVisible()
     expect(screen.getByText("67% reportable")).toBeVisible()
     expect(screen.getByText("1 enabled only")).toBeVisible()
-    expect(screen.getByRole("img", { name: /SNV: 2 of 3 reportable, 67 percent/i })).toBeVisible()
+    const ring = screen.getByRole("button", { name: /SNV: 2 of 3/ })
+    fireEvent.keyDown(ring, { key: "Enter" })
+    expect(screen.getByRole("status")).toHaveTextContent("3 enabled · 2 reportable · 1 enabled only")
+    fireEvent.keyDown(ring, { key: "Escape" })
+    expect(screen.queryByRole("status")).toBeNull()
+    const enabledOnly = screen.getByRole("button", { name: "Enabled, not reportable" })
+    fireEvent.click(enabledOnly)
+    expect(screen.getByText("1/3")).toBeVisible()
+    fireEvent.click(enabledOnly)
+    expect(screen.getByText("2/3")).toBeVisible()
+    expect(screen.getByRole("group", { name: /SNV: 2 of 3 reportable, 67 percent/i })).toBeVisible()
     expect(mocks.chartPanel).toHaveBeenCalledWith(expect.objectContaining({
       filename: "panel_analysis_capability",
       data,
@@ -158,6 +168,11 @@ describe("dashboard charts", () => {
     expect(screen.getAllByText("Analysed")[0]).toBeVisible()
     expect(screen.getAllByText("Awaiting review")[0]).toBeVisible()
     expect(screen.getByRole("img", { name: "Omics: dna 8 of 10, rna 2 of 10" })).toBeVisible()
+    const dna = screen.getByRole("button", { name: "dna: 8 of 10 samples" })
+    fireEvent.click(dna)
+    expect(dna).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getAllByText("80%")).toHaveLength(2)
+    fireEvent.keyDown(dna, { key: "Escape" })
     expect(screen.getByText("80%")).toBeVisible()
     expect(screen.getByText("20%")).toBeVisible()
     expect(screen.getByText("6 analysed · 2 awaiting review")).toBeVisible()
@@ -171,7 +186,7 @@ describe("dashboard charts", () => {
       ...Array.from({ length: 9 }, (_, index) => ({ name: `Pipeline ${index}`, count: 1, analysed: -1 })),
     ]} />)
 
-    expect(screen.getByRole("img", { name: /Complete pipeline \(unversioned\): 12 analysed, 0 awaiting review/ })).toBeVisible()
+    expect(screen.getByRole("group", { name: /Complete pipeline \(unversioned\): 12 analysed, 0 awaiting review/ })).toBeVisible()
     expect(screen.getByText("2 other versions")).toBeVisible()
     expect(screen.getByText("0 analysed · 2 awaiting review")).toBeVisible()
     expect(screen.getByText("100% complete")).toBeVisible()
