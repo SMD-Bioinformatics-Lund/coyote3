@@ -87,12 +87,23 @@ def _mongo_profile(profile: Profile, publications: dict[str, list[str]]) -> Iter
 class InfrastructureCompose(Compose):
     """Validate server credentials without requiring application secrets or an API service."""
 
-    def validate(self) -> None:
-        """Reject unrelated services and incomplete server configuration before startup."""
+    def __init__(self, profile: Profile, runner: Runner, selected: tuple[str, ...]) -> None:
+        super().__init__(profile, runner)
+        self.selected = selected
+
+    def _selected_services(self) -> dict:
+        """Resolve only the server and initializer this operation will run, even on Compose v1."""
         services = self.config()["services"]
         if set(services) - {"mongo", "mongo_init", "mongo-kb", "mongo_kb_init", "redis"}:
             raise ValueError("Infrastructure commands accept MongoDB or Redis services only")
-        for name, service in services.items():
+        missing = set(self.selected).difference(services)
+        if missing:
+            raise ValueError(f"Compose is missing selected services: {', '.join(sorted(missing))}")
+        return {name: services[name] for name in self.selected}
+
+    def validate(self) -> None:
+        """Reject incomplete server configuration before startup."""
+        for name, service in self._selected_services().items():
             environment = service.get("environment") or {}
             required = (
                 ("REDIS_PASSWORD",)
@@ -115,7 +126,7 @@ class InfrastructureCompose(Compose):
 
     def prepare_storage(self) -> None:
         """Require provisioned server bind mounts; never create root-owned database storage."""
-        for service in self.config()["services"].values():
+        for service in self._selected_services().values():
             for mount in service.get("volumes", []):
                 if mount.get("type") == "bind" and not Path(mount["source"]).exists():
                     raise ValueError(
@@ -224,12 +235,13 @@ def main(service: str, argv: list[str]) -> int:
 
 def _operate(profile: Profile, operation: str, name: str) -> int:
     """Run the selected service lifecycle against the same manifest throughout."""
-    engine = InfrastructureCompose(profile, Runner(profile.process_env))
+    initializer = {"mongo": "mongo_init", "mongo-kb": "mongo_kb_init"}.get(name)
+    selected = (name, initializer) if initializer else (name,)
+    engine = InfrastructureCompose(profile, Runner(profile.process_env), selected)
     if operation == "start":
         engine.validate()
         engine.up_and_wait(name)
-        if name in {"mongo", "mongo-kb"}:
-            initializer = "mongo_kb_init" if name == "mongo-kb" else "mongo_init"
+        if initializer:
             engine.run(["run", "--rm", "--no-deps", initializer])
     elif operation == "status":
         engine.run(["ps", name])

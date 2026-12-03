@@ -215,6 +215,50 @@ def test_docker_infrastructure_starts_only_its_server_and_initializer(
     assert calls == ([["run", "--rm", "--no-deps", "mongo_init"]] if service == "mongo" else [])
 
 
+@pytest.mark.parametrize(
+    "server,initializer", [("mongo", "mongo_init"), ("mongo-kb", "mongo_kb_init")]
+)
+def test_legacy_mongo_preflight_ignores_inactive_credentials_and_mounts(
+    tmp_path, monkeypatch, server, initializer
+):
+    env_file = tmp_path / "mongo.env"
+    env_file.write_text("ENV_NAME=stage\n")
+    # Legacy Compose config can return all four services, even with one profile selected.
+    missing_mount = {"type": "bind", "source": str(tmp_path / "absent"), "target": "/data/db"}
+    services = {
+        name: {"environment": {}, "volumes": [missing_mount]}
+        for name in ("mongo", "mongo_init", "mongo-kb", "mongo_kb_init")
+    }
+    credentials = {
+        "MONGO_INITDB_ROOT_USERNAME": "test-root",
+        "MONGO_INITDB_ROOT_PASSWORD": "synthetic-root-password",
+        "MONGO_APP_USER": "test-app",
+        "MONGO_APP_PASSWORD": "synthetic-app-password",
+    }
+    services[server] = {"environment": credentials}
+    services[initializer] = {
+        "environment": {
+            "MONGO_ROOT_USERNAME": "test-root",
+            "MONGO_ROOT_PASSWORD": "synthetic-root-password",
+        }
+    }
+    engine = infrastructure.InfrastructureCompose
+    monkeypatch.setattr(engine, "config", lambda self: {"services": services})
+    # Exercise preflight through the CLI; replace only the external container operations.
+    monkeypatch.setattr(engine, "up_and_wait", lambda self, name: self.prepare_storage())
+    monkeypatch.setattr(engine, "run", lambda self, args: None)
+    args = ["start", "--legacy", "--mode", "docker", "--env-file", str(env_file)]
+    if server == "mongo-kb":
+        args.append("--knowledgebase")
+    assert infrastructure.main("mongo", args) == 0
+    services[initializer]["volumes"] = [missing_mount]
+    with pytest.raises(ValueError, match="Provision the server bind mount"):
+        infrastructure.main("mongo", args)
+    del credentials["MONGO_INITDB_ROOT_USERNAME"]
+    with pytest.raises(ValueError, match=f"{server}: set MONGO_INITDB_ROOT_USERNAME"):
+        infrastructure.main("mongo", args)
+
+
 def test_native_application_retains_external_urls_and_independent_worker_queues(profile):
     installer = NativeInstaller(profile, Options())
     commands = installer.commands()
