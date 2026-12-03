@@ -124,3 +124,76 @@ def test_backup_overlay_requires_explicit_directory():
     with pytest.raises(subprocess.CalledProcessError) as error:
         render("mongo", backup_mount=True, backup_root="")
     assert "COYOTE4_MONGO_BACKUP_HOST_ROOT" in error.value.stderr
+
+
+@pytest.mark.parametrize(
+    "legacy,kb,addresses,hosts",
+    [
+        (False, False, "127.0.0.1, 192.0.2.10,127.0.0.1", {"127.0.0.1", "192.0.2.10"}),
+        (True, False, "127.0.0.1,192.0.2.10", {"127.0.0.1", "192.0.2.10"}),
+        (True, True, "::1,2001:db8::2", {"::1", "2001:db8::2"}),
+        (False, True, "[::1]", {"::1"}),
+    ],
+)
+def test_installer_creates_exact_host_bindings_and_preserves_mounts(
+    tmp_path, monkeypatch, legacy, kb, addresses, hosts
+):
+    """Render the profile passed to startup without connecting to a container runtime."""
+    from deploy.installer import infrastructure
+
+    if not shutil.which("docker"):
+        pytest.skip("Offline Compose rendering requires Docker Compose")
+    name = "mongo-kb" if kb else "mongo"
+    prefix = "KNOWLEDGEBASE_MONGO" if kb else "COYOTE4_MONGO"
+    env_file = tmp_path / "mongo.env"
+    env_file.write_text(
+        f"{prefix}_BIND_ADDRESS='{addresses}'\n{prefix}_PORT=8802\n"
+        "COYOTE4_APP_NETWORK=synthetic-network\nMONGO_UID=12345\nMONGO_GID=23456\n"
+        "COMPOSE_PROJECT_NAME=synthetic-mongo\n"
+    )
+
+    def render_start(profile, operation, service):
+        assert (operation, service, profile.project) == ("start", name, "synthetic-mongo")
+        result = subprocess.run(
+            ["docker", "compose", *profile.arguments(), "config", "--format", "json"],
+            env=profile.process_env,
+            check=True,
+            text=True,
+            capture_output=True,
+        )
+        model = json.loads(result.stdout)["services"][name]
+        assert {(p["host_ip"], int(p["published"]), p["target"]) for p in model["ports"]} == {
+            (host, 8802, 27017) for host in hosts
+        }
+        assert any(
+            mount["source"] == str(ROOT / "deploy/compose/mongo-init/mongo-entrypoint.sh")
+            for mount in model["volumes"]
+        )
+        return 0
+
+    monkeypatch.setattr(infrastructure, "_operate", render_start)
+    args = ["start", "--mode", "docker", "--env-file", str(env_file)]
+    if kb:
+        args.append("--knowledgebase")
+    if legacy:
+        args.append("--legacy")
+    assert infrastructure.main("mongo", args) == 0
+
+
+@pytest.mark.parametrize(
+    "addresses,port",
+    [
+        ("127.0.0.1,", "8802"),
+        ("127.0.0.1,localhost", "8802"),
+        ("0.0.0.0,192.0.2.1", "8802"),
+        ("::1", "0"),
+        ("::1", "65536"),
+    ],
+)
+def test_bad_publication_fails_plan_before_compose(tmp_path, addresses, port):
+    from deploy.installer import infrastructure
+
+    path = tmp_path / "mongo.env"
+    path.write_text(f"COYOTE4_MONGO_BIND_ADDRESS={addresses}\nCOYOTE4_MONGO_PORT={port}\n")
+    with pytest.raises(ValueError, match="COYOTE4_MONGO_"):
+        infrastructure.main("mongo", ["plan", "--mode", "docker", "--env-file", str(path)])

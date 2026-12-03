@@ -6,12 +6,82 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
+import json
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .compose import Compose
 from .config import ROOT, Profile, environment_name, native_environment
 from .process import Console, Runner
+
+
+def _mongo_ports(environment: dict[str, str], prefix: str, default_port: int) -> list[str]:
+    """Build Docker host publications with one TCP port per configured interface."""
+    raw_port = environment.get(f"{prefix}_PORT") or str(default_port)
+    if not re.fullmatch(r"[0-9]{1,5}", raw_port) or not 1 <= int(raw_port) <= 65535:
+        raise ValueError(f"{prefix}_PORT must be an integer from 1 to 65535")
+    addresses = []
+    for value in (environment.get(f"{prefix}_BIND_ADDRESS") or "127.0.0.1").split(","):
+        value = value.strip()
+        if value.startswith("[") and value.endswith("]") and ":" in value:
+            value = value[1:-1]
+        try:
+            address = ipaddress.ip_address(value)
+        except ValueError:
+            raise ValueError(
+                f"{prefix}_BIND_ADDRESS must contain comma-separated IP addresses"
+            ) from None
+        if getattr(address, "scope_id", None):
+            raise ValueError(f"{prefix}_BIND_ADDRESS requires IPv6 addresses without zone IDs")
+        if address in addresses:
+            continue
+        if any(
+            a.version == address.version and (a.is_unspecified or address.is_unspecified)
+            for a in addresses
+        ):
+            raise ValueError(
+                f"{prefix}_BIND_ADDRESS mixes a wildcard with a specific address of the same family"
+            )
+        addresses.append(address)
+    hosts = [f"[{address}]" if address.version == 6 else str(address) for address in addresses]
+    return [f"{host}:{int(raw_port)}:27017" for host in hosts]
+
+
+@contextmanager
+def _mongo_profile(profile: Profile, publications: dict[str, list[str]]) -> Iterator[Profile]:
+    """Expand Mongo port lists before Compose parses them, preserving source-relative mounts.
+
+    The private transient manifest contains only the shipped template and validated
+    bindings. Compose resolves credentials from the selected env file at execution.
+    """
+    prefixes = {"mongo": "COYOTE4_MONGO", "mongo-kb": "KNOWLEDGEBASE_MONGO"}
+    if all(len(ports) == 1 for ports in publications.values()):
+        environment = dict(profile.process_env)
+        for service, ports in publications.items():
+            address, port, _ = ports[0].rsplit(":", 2)
+            environment[f"{prefixes[service]}_BIND_ADDRESS"] = address
+            environment[f"{prefixes[service]}_PORT"] = port
+        yield replace(profile, process_env=environment)
+        return
+    try:
+        import yaml
+    except ImportError:
+        raise RuntimeError(
+            "Multiple MongoDB bind addresses require PyYAML in the installer interpreter"
+        ) from None
+    source, *overlays = profile.files
+    template = yaml.safe_load(source.read_text())
+    for service, ports in publications.items():
+        template["services"][service]["ports"] = ports
+    with TemporaryDirectory(prefix="coyote-mongo-compose-") as directory:
+        manifest = Path(directory) / source.name
+        manifest.write_text(json.dumps(template))
+        yield replace(profile, files=(manifest, *overlays), compose_directory=source.parent)
 
 
 class InfrastructureCompose(Compose):
@@ -127,27 +197,44 @@ def main(service: str, argv: list[str]) -> int:
     profile = Profile.load(
         args.env_file,
         environment=selected,
-        project=args.project or f"coyote4-{selected}-{name}",
+        project=args.project
+        or environment.get("COMPOSE_PROJECT_NAME")
+        or f"coyote4-{selected}-{name}",
         files=[ROOT / "deploy" / folder / f"docker-compose.{service}.yml"],
         overlays=overlays,
         service_profiles=[name] if service == "mongo" else [],
         process_environment=environment,
     )
     console.log(f"Docker {name}: {args.operation} / {profile.project}")
+    publications = {}
+    if service == "mongo":
+        publications = {
+            "mongo": _mongo_ports(environment, "COYOTE4_MONGO", 27017),
+            "mongo-kb": _mongo_ports(environment, "KNOWLEDGEBASE_MONGO", 27018),
+        }
+        console.log(f"Published TCP bindings (host to container): {', '.join(publications[name])}")
     if args.operation == "plan":
         console.log("Plan only: no service connections or filesystem changes")
         return 0
+    if publications:
+        with _mongo_profile(profile, publications) as selected_profile:
+            return _operate(selected_profile, args.operation, name)
+    return _operate(profile, args.operation, name)
+
+
+def _operate(profile: Profile, operation: str, name: str) -> int:
+    """Run the selected service lifecycle against the same manifest throughout."""
     engine = InfrastructureCompose(profile, Runner(profile.process_env))
-    if args.operation == "start":
+    if operation == "start":
         engine.validate()
         engine.up_and_wait(name)
-        if service == "mongo":
-            initializer = "mongo_kb_init" if args.knowledgebase else "mongo_init"
+        if name in {"mongo", "mongo-kb"}:
+            initializer = "mongo_kb_init" if name == "mongo-kb" else "mongo_init"
             engine.run(["run", "--rm", "--no-deps", initializer])
-    elif args.operation == "status":
+    elif operation == "status":
         engine.run(["ps", name])
-    elif args.operation == "logs":
+    elif operation == "logs":
         engine.run(["logs", "--tail=100", name])
     else:
-        engine.run([args.operation, name])
+        engine.run([operation, name])
     return 0
