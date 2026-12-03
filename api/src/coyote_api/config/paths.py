@@ -37,6 +37,14 @@ if not DATA_CONTAINER_ROOT.is_absolute():
     raise RuntimeError("COYOTE4_DATA_ROOT must be an absolute directory")
 
 
+# Trusted container paths must be canonical directory names, independent of host mounts.
+RESULT_ROOTS = tuple(
+    Path(item.strip()) for item in os.getenv("COYOTE4_RESULT_ROOTS", "").split(",") if item.strip()
+)
+if any(not root.is_absolute() or not root.name or ".." in root.parts for root in RESULT_ROOTS):
+    raise RuntimeError("COYOTE4_RESULT_ROOTS requires absolute, non-root result directories")
+
+
 def environment_storage_root(environment: str, root: Path = DATA_CONTAINER_ROOT) -> Path:
     """Resolve the environment's application storage directory.
 

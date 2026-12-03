@@ -415,3 +415,66 @@ def test_restful_sample_comment_route_creates_comment(monkeypatch):
 
     assert calls["sample_id"] == "S1"
     assert payload["resource"] == "sample_comment"
+
+
+@pytest.mark.parametrize("kind", ["absolute", "relative", "chained"])
+def test_plot_response_serves_registered_cross_root_link(monkeypatch, tmp_path, kind):
+    import base64
+    import os
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    results = tmp_path / "results"
+    results.mkdir()
+    registered = tmp_path / "registered"
+    registered.mkdir()
+    image = results / "target.png"
+    content = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL4sAAAAASUVORK5CYII="
+    )
+    image.write_bytes(content)
+    link = registered / "profile.png"
+    target = image
+    if kind == "chained":
+        target = results / "inner.png"
+        target.symlink_to(image)
+    link.symlink_to(os.path.relpath(target, registered) if kind == "relative" else target)
+    monkeypatch.setattr("coyote_api.infra.artifact_paths.DATA_CONTAINER_ROOT", registered)
+    monkeypatch.setattr("coyote_api.infra.artifact_paths.RESULT_ROOTS", (results,))
+    monkeypatch.setattr(
+        sdk_fixtures, "load_sample", lambda *_: {"files": {"cnvprofile": {"path": str(link)}}}
+    )
+
+    user = fx.api_user()
+    app = FastAPI()
+    app.include_router(samples.router)
+    app.dependency_overrides[samples.get_sample] = lambda: sdk_fixtures.sample_operations(
+        SimpleNamespace(), user, "synthetic"
+    )
+    route = next(r for r in samples.router.routes if r.endpoint is samples.sample_plot_read)
+    auth = next(d for d in route.dependant.dependencies if d.name == "user")
+    app.dependency_overrides[auth.call] = lambda: user
+    url = "/api/v1/samples/synthetic/plots/profile.png"
+    with TestClient(app) as client:
+        response = client.get(url)
+        assert response.status_code == 200 and response.content == content
+        assert response.headers["content-type"] == "image/png"
+        partial = client.get(url, headers={"Range": "bytes=0-7"})
+        assert partial.status_code == 206 and partial.content == content[:8]
+
+
+def test_plot_scope_denial_precedes_artifact_access(monkeypatch):
+    user = fx.api_user()
+    service = sdk_fixtures.sample_operations(SimpleNamespace(), user)
+    monkeypatch.setattr(service._runtime, "sample_loader", lambda _: {"asp_id": "denied"})
+    monkeypatch.setattr(
+        "coyote.application.operations.runtime.sample_scope_allowed", lambda *a, **kw: False
+    )
+    monkeypatch.setattr(
+        "coyote_api.infra.registered_artifacts.resolve_sample_file_path",
+        lambda _: pytest.fail("plot lookup before authorization"),
+    )
+    with pytest.raises(AppError) as denied:
+        service.plot("plot.png")
+    assert denied.value.status_code == 403

@@ -39,6 +39,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from coyote_api.app.deps.application import get_coverage, get_named_sample, get_sample, get_samples
 from coyote_api.app.deps.modules import RequireModules
 from coyote_api.app.utilities.serialization import convert_to_serializable
+from coyote_api.infra.artifact_paths import SamplePlotResponse
 from coyote_api.interfaces.http.tags import TAG_CLINICAL_SAMPLES
 from coyote_api.security.access import ApiUser, require_access
 
@@ -284,7 +285,7 @@ def sample_plot_read(
             mismatched (404), or the media type is not a raster image (415).
     """
     artifact = service.plot(filename)
-    return FileResponse(
+    return SamplePlotResponse(
         artifact.path,
         media_type=artifact.media_type,
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},

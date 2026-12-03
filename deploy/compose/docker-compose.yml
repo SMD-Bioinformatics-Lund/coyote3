@@ -14,6 +14,7 @@ x-runtime-defaults: &runtime-defaults
 x-app-environment: &app-environment
   ENV_NAME: ${ENV_NAME:?ENV_NAME is required}
   COYOTE4_CENTER_CONFIG_DIR: /app/center-config
+  COYOTE4_RESULT_ROOTS: ${COYOTE4_RESULT_ROOTS:-}
   COYOTE4_MONGO_URI: ${COYOTE4_MONGO_URI:?COYOTE4_MONGO_URI is required}
   IDENTITY_MONGO_URI: ${IDENTITY_MONGO_URI:-}
   KNOWLEDGEBASE_MONGO_URI: ${KNOWLEDGEBASE_MONGO_URI:-}

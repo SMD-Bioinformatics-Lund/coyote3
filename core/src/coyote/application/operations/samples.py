@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -616,6 +617,9 @@ class Sample:
             files = stored_files if isinstance(stored_files, dict) else {}
             profile = files.get(primary_analysis_file_key("dna", "CNV_PROFILE"))
             if not isinstance(profile, dict) or not profile.get("path"):
+                logging.getLogger(__name__).warning(
+                    "Sample plot unavailable", extra={"artifact_reason": "metadata_missing"}
+                )
                 raise api_error(404, "No CNV profile is registered for this sample")
             return self._services.artifacts().plot(str(profile["path"]), filename)
 

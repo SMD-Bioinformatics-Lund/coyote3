@@ -9,7 +9,7 @@ from pathlib import Path
 from coyote.application.operations.models import FileArtifact
 from coyote.domain.common.errors import api_error
 
-from coyote_api.infra.artifact_paths import resolve_sample_file_path
+from coyote_api.infra.artifact_paths import resolve_sample_file_path, unavailable
 
 
 class FilesystemRegisteredArtifacts:
@@ -17,13 +17,13 @@ class FilesystemRegisteredArtifacts:
 
     def plot(self, reference: str, filename: str) -> FileArtifact:
         """Validate mounted-data confinement, basename and the existing raster media allowlist."""
+        if Path(reference).name != filename:
+            unavailable("filename_mismatch")
         path = resolve_sample_file_path(reference)
-        if path.name != filename:
-            raise api_error(404, "Registered CNV profile image file is not available")
         media_type = mimetypes.guess_type(path.name)[0]
         if media_type not in {"image/png", "image/jpeg", "image/gif", "image/webp", "image/tiff"}:
             raise api_error(415, "The registered CNV profile must be a raster image")
-        return FileArtifact(path=str(path.resolve()), filename=path.name, media_type=media_type)
+        return FileArtifact(path=str(path), filename=filename, media_type=media_type)
 
     def report(
         self, reference: str | None, filename: str | None, *, media_type: str, inline: bool
