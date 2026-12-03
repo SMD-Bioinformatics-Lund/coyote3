@@ -18,8 +18,9 @@ Check the [production baseline](production-requirements.md) before running the
 installation commands. It covers network protection, backups, monitoring and
 database requirements. Stop here if a required prerequisite is unavailable.
 
-MongoDB authentication is optional; installation warns and continues for
-unauthenticated connections. Application login and role permissions remain required.
+Production requires an authenticated identity MongoDB connection with authorization enforced.
+Nonproduction profiles can use anonymous MongoDB for isolated testing. Application login
+and role permissions remain required.
 Database-level audit protection requires authenticated, collection-scoped runtime permissions.
 Fresh bundled MongoDB instances receive the protected audit indexes and custom role
 from the initializer. Existing and externally managed instances require the

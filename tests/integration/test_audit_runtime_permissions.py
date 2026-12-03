@@ -60,6 +60,10 @@ def authenticated_replica(tmp_path_factory):
             uri, username="synthetic-runtime", password=password, authSource="admin"
         ) as unprotected:
             verify_runtime_audit_permissions(unprotected, "synthetic_identity")
+            with pytest.raises(ValueError, match="Production identity MongoDB"):
+                verify_runtime_audit_permissions(
+                    unprotected, "synthetic_identity", require_enforcement=True
+                )
         processes[0].terminate()
         processes[0].wait(timeout=15)
         keyfile = root / "keyfile"
@@ -120,7 +124,7 @@ def test_runtime_can_append_verify_and_clean_operational_events_but_cannot_chang
 ):
     client = authenticated_replica
     identity = client.synthetic_identity
-    verify_runtime_audit_permissions(client, identity.name)
+    verify_runtime_audit_permissions(client, identity.name, require_enforcement=True)
     event = {
         "_id": ObjectId(),
         "retention_class": "traceability",

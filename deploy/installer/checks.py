@@ -9,6 +9,7 @@ import os
 import re
 from contextlib import ExitStack
 
+from coyote.config.policy import get_runtime_environment
 from coyote_mongo.config.collections import load_collection_section
 from coyote_mongo.config.endpoints import MONGO_SERVICES, MongoEndpoint, mongo_endpoints
 from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
@@ -154,7 +155,9 @@ def check_endpoints() -> str:
                     "replica-set discovery, authSource/credentials, and database read grants."
                 ) from None
         verify_runtime_audit_permissions(
-            databases["identity"].client, endpoints["identity"].database
+            databases["identity"].client,
+            endpoints["identity"].database,
+            require_enforcement=get_runtime_environment(os.environ) in {"production", "prod"},
         )
         return installation_state(databases["primary"], databases["identity"])
 

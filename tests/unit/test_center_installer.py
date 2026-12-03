@@ -48,7 +48,11 @@ def test_identity_audit_gate_is_checked_in_every_environment(monkeypatch, enviro
     monkeypatch.setattr(installation_checks, "verify_runtime_audit_permissions", verify)
     with pytest.raises(ValueError, match="Runtime authentication required"):
         installation_checks.check_endpoints()
-    verify.assert_called_once_with(client["synthetic_identity"].client, "synthetic_identity")
+    verify.assert_called_once_with(
+        client["synthetic_identity"].client,
+        "synthetic_identity",
+        require_enforcement=environment == "production",
+    )
 
 
 def test_redis_gate_checks_all_three_endpoints(monkeypatch):

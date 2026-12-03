@@ -17,10 +17,9 @@ This is the minimum baseline for a production-grade Coyote4 deployment.
 ## Database
 
 - Production MongoDB deployment with replica-set or sharded-cluster transaction support
-- Prefer authenticated, least-privilege database identities and separate configured namespaces.
-  Unauthenticated connections generate an installer warning rather than a startup failure;
-  application login and authorization still apply. Database-level audit protection
-  requires authenticated, collection-scoped runtime permissions.
+- Use a separate identity database with MongoDB authorization enabled and the restricted
+  runtime role. The production installer rejects anonymous identity connections, runtime
+  grants that can alter retained history, and servers that allow a protected update probe.
 - Verify the application index plan for the release. Schedule builds on large collections before cutover. [Index maintenance](installation-operations.md#standalone-index-maintenance)
 - Daily backup and restore rehearsal
 - Redis capacity and eviction policy sized for Celery queues, task results, rate limits, and caches
