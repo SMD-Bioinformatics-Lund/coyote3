@@ -466,6 +466,8 @@ For a native staging installation, inspect and build indexes for the clinical sa
 
 Omit `--collection` to cover the entire scope. The default `application` scope covers primary, identity and configured BAM collections. Use `--scope knowledgebase` for reference datasets or `--scope all` for both. Supply the physical collection name from the installation's collection mapping. Qualify names shared by multiple databases, such as `primary.samples`. A knowledgebase maintenance credential can be supplied with `--knowledgebase-maintenance-uri-file`.
 
+For CNV details, select `--scope knowledgebase --collection knowledgebase.cosmic_copy_number`. On an installed copy-number product, the plan checks `genomic_interval` for coordinate-only searches and `gene_genomic_interval` for searches with affected genes. Both support the interval match before COSMIC observations are grouped and counted.
+
 On populated collections, schedule large builds before the release cutover and allow for disk and I/O load. Each collection receives one request for its missing definitions. A rerun reads index metadata and skips complete indexes. An active build appears as `building`. Check status again after it finishes. A conflict requires review of the named definition. See the [VEP uniqueness upgrade](application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
 
 Each build records its start and outcome in the identity audit outbox. MongoDB builds indexes outside the clinical data transaction. After an interruption, inspect the plan to see which definitions still need work. Protected audit and service-token indexes are provisioned by the database administrator. [Restricted identity-role upgrade](../operations/audit-and-logging.md#runtime-database-privileges)

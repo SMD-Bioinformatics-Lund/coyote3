@@ -155,16 +155,21 @@ class CosmicRepository(BaseRepository):
         self._collection_names_cache: tuple[float, set[str]] | None = None
 
     def ensure_indexes(self) -> None:
-        """Index an installed optional genome-screen collection without creating it."""
+        """Maintain finding lookup indexes only for installed COSMIC products."""
         collection = self.get_collection()
-        database = getattr(self.adapter, "knowledgebase_db", None)
-        if database is not None and collection.name not in database.list_collection_names():
-            return
-        collection.create_index(
-            [("chr", 1), ("start", 1), ("ref", 1), ("alt", 1)],
-            name="genomic_variant",
-            background=True,
-        )
+        database = self.adapter.knowledgebase_db
+        installed = set(database.list_collection_names())
+        if collection.name in installed:
+            collection.create_index(
+                [("chr", 1), ("start", 1), ("ref", 1), ("alt", 1)],
+                name="genomic_variant",
+                background=True,
+            )
+        copy_number = self.adapter.cosmic_cna_collection
+        if copy_number.name in installed:
+            interval = [("chromosome", 1), ("genome_start", 1), ("genome_stop", 1)]
+            copy_number.create_index(interval, name="genomic_interval")
+            copy_number.create_index([("gene_symbol", 1), *interval], name="gene_genomic_interval")
 
     @staticmethod
     def _rows(cursor: Any) -> list[dict[str, Any]]:

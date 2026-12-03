@@ -142,6 +142,28 @@ def test_index_setup_does_not_create_an_absent_optional_genome_collection() -> N
     )
 
 
+def test_copy_number_indexes_are_optional_and_repeatable() -> None:
+    repository, adapter = _repository()
+    collection = adapter.cosmic_cna_collection
+    repository.ensure_indexes()
+    assert collection.name not in adapter.knowledgebase_db.list_collection_names()
+    collection.insert_one({"chromosome": "7", "gene_symbol": "EGFR"})
+    interval = [("chromosome", 1), ("genome_start", 1), ("genome_stop", 1)]
+    collection.create_index(interval, name="genomic_interval")
+    repository.ensure_indexes()
+    repository.ensure_indexes()
+    assert set(collection.index_information()) == {
+        "_id_",
+        "genomic_interval",
+        "gene_genomic_interval",
+    }
+    assert list(collection.index_information()["gene_genomic_interval"]["key"]) == [
+        ("gene_symbol", 1),
+        *interval,
+    ]
+    assert adapter.cosmic_collection.name not in adapter.knowledgebase_db.list_collection_names()
+
+
 def test_variant_evidence_matches_identity_and_never_exposes_source_samples() -> None:
     repository, adapter = _repository()
     adapter.cosmic_collection.insert_one(
