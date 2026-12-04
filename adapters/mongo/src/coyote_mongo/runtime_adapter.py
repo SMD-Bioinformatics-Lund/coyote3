@@ -249,6 +249,24 @@ class MongoAdapter:
         if ensure_indexes:
             self.ensure_repository_indexes()
 
+    def runtime_bindings(self) -> dict[str, Any]:
+        """Expose the configured repository and collection handles used by the API host."""
+        names = {
+            "client",
+            "coyote_db",
+            "identity_db",
+            "knowledgebase_db",
+            "bam_db",
+            "app",
+            "settings",
+            "index_setup_conflicts",
+        }
+        names.update(name for name, _, _ in CORE_REPOSITORIES)
+        names.update(plugin.repository_attr for plugin in BUILTIN_KNOWLEDGEBASE_REPOSITORIES)
+        for collections in self.app.config["DB_COLLECTIONS_CONFIG"].values():
+            names.update(collections)
+        return {name: getattr(self, name) for name in names}
+
     def iter_repositories(self):
         """Yield registered repository names and instances in deterministic order."""
         for repository_attr, _repository_cls, index_name in CORE_REPOSITORIES:

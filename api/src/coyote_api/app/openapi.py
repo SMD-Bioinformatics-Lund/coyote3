@@ -12,6 +12,7 @@ from coyote_api.contracts.http import ApiErrorPayload
 from coyote_api.interfaces.http.errors import ERROR_GUIDANCE
 from coyote_api.interfaces.http.tags import OPENAPI_TAG_GROUPS, TAG_INGESTION
 from coyote_api.security.access import get_api_session_cookie_name, is_public_api_path
+from coyote_api.security.route_policy import RoutePolicy, route_policy
 
 _PROTECTED_OPENAPI_EXACT = {
     "/api/v1/auth/session",
@@ -80,12 +81,12 @@ def apply_openapi_security_schema(app: FastAPI) -> dict:
         (
             "IngestToken",
             "X-Coyote-Ingest-Token",
-            "Expiring, environment-bound synchronous sample ingestion token; no user login required.",
+            "Legacy expiring token for synchronous ingestion when enabled by the deployment.",
         ),
         (
             "InternalToken",
             "X-Coyote-Internal-Token",
-            "Deployment internal secret. Prefer an expiring IngestToken for external pipelines.",
+            "Internal operations secret. Use scoped managed bearer credentials for new ingestion clients.",
         ),
     ):
         security_schemes[name] = {
@@ -100,13 +101,15 @@ def apply_openapi_security_schema(app: FastAPI) -> dict:
             if method.upper() not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
                 continue
             if path.startswith("/api/v1/") and (
-                not is_public_api_path(path)
+                not is_public_api_path(path, method)
                 or path in _PROTECTED_OPENAPI_EXACT
                 or TAG_INGESTION in operation.get("tags", [])
             ):
                 operation["security"] = [{"ApiSessionCookie": []}, {"BearerAuth": []}]
                 if path in MACHINE_INGEST_PATHS:
                     operation["security"] += [{"IngestToken": []}, {"InternalToken": []}]
+                if route_policy(method, path) is RoutePolicy.INTERNAL_TOKEN:
+                    operation["security"] = [{"InternalToken": []}]
                 responses = operation.setdefault("responses", {})
                 responses.setdefault("401", {"description": "Unauthorized"})
                 responses.setdefault("403", {"description": "Forbidden"})

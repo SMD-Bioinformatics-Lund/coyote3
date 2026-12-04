@@ -38,7 +38,7 @@ def get_isgl_meta_internal(
 @router.get("/api/v1/internal/metrics", response_class=PlainTextResponse)
 def get_prometheus_metrics_internal(request: Request):
     """Expose Prometheus metrics in text format for internal scraping."""
-    _require_internal_token(request)
+    _require_internal_token(request, dedicated="METRICS_API_TOKEN")
     return PlainTextResponse(
         content=render_prometheus_metrics(),
         media_type="text/plain; version=0.0.4; charset=utf-8",

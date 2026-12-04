@@ -194,6 +194,17 @@ class UsersRepository(BaseRepository, RecoveryRepository):
             self.invalidate_dashboard_metrics()
         return operation
 
+    def upgrade_password_hash(self, username: str, previous: str, replacement: str) -> bool:
+        """Upgrade a verified hash only while the same active account still owns it."""
+        query = self._identity_query(self._normalize_user_id(username))
+        result = self.write(
+            self.get_collection(),
+            "update_one",
+            {**query, "password": previous, "is_active": {"$ne": False}},
+            {"$set": {"password": replacement}},
+        )
+        return bool(result.modified_count)
+
     def user_exists(self, user_id=None, email=None, username=None) -> bool:
         """
         Check if a user exists in the database by user ID or email.

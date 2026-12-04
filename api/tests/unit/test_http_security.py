@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -64,10 +66,11 @@ async def test_openapi_ui_security_policy_allows_its_inline_bootstrap(
     async def downstream(_request: Request) -> Response:
         return Response()
 
-    response = await middleware(_request(path=f"{prefix}{path}", root_path=root_path), downstream)
+    request = _request(path=f"{prefix}{path}", root_path=root_path)
+    response = await middleware(request, downstream)
 
     policy = response.headers["Content-Security-Policy"]
-    assert "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net" in policy
+    assert f"script-src 'self' 'nonce-{request.state.csp_nonce}' https://cdn.jsdelivr.net" in policy
     assert "font-src 'self' data: https://cdn.jsdelivr.net" in policy
     assert "worker-src 'self' blob:" in policy
 
@@ -253,3 +256,91 @@ async def test_deployment_prefix_preserves_explicit_public_entry_points(
     )
     assert response.status_code == 200
     assert authenticated_boundary.mutations == []
+
+
+def test_mounted_secret_fails_closed_without_logging_value(tmp_path, monkeypatch):
+    from coyote_api.config.secret_files import read_secret
+
+    name = "INGEST_SIGNING_KEY"
+    monkeypatch.delenv(name, raising=False)
+    path = tmp_path / "synthetic-key"
+    value = "synthetic-only-for-this-test"
+    path.write_text(value + "\n")
+    path.chmod(0o600)
+    monkeypatch.setenv(name + "_FILE", str(path))
+    assert read_secret(name) == value
+    path.chmod(0o644)
+    with pytest.raises(RuntimeError) as err:
+        read_secret(name)
+    assert value not in str(err.value)
+    path.chmod(0o600)
+    monkeypatch.setenv(name, value)
+    with pytest.raises(RuntimeError, match="only"):
+        read_secret(name)
+
+
+@pytest.mark.parametrize(
+    "signing_key,valid",
+    [
+        ("synthetic-internal-credential", False),
+        ("synthetic-session-credential", False),
+        ("short", False),
+        ("synthetic-distinct-signing-credential", True),
+    ],
+)
+def test_explicit_ingest_signer_requires_an_independent_key(signing_key, valid):
+    """Reject reused or short signing secrets before the application starts."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from coyote_api.config.runtime_settings import HttpSecuritySettings",
+        ],
+        env={
+            "ENV_NAME": "testing",
+            "SECRET_KEY": "synthetic-session-credential",
+            "INTERNAL_API_TOKEN": "synthetic-internal-credential",
+            "INGEST_SIGNING_KEY": signing_key,
+        },
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert (result.returncode == 0) is valid
+    assert signing_key not in result.stderr
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("peer", "forwarded", "expected", "scheme"),
+    [
+        ("192.0.2.9", "198.51.100.10", "192.0.2.9", "http"),
+        ("192.0.2.1", "198.51.100.10, 192.0.2.2", "198.51.100.10", "https"),
+        ("2001:db8::1", "2001:db8:1::10", "2001:db8:1::10", "https"),
+    ],
+)
+async def test_effective_audit_peer_uses_asgi_trust(peer, forwarded, expected, scheme):
+    from coyote_api.security.audit_events import request_ip
+    from starlette.requests import Request
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    observed = []
+
+    async def application(scope, receive, send):
+        request = Request(scope)
+        observed.append((request_ip(request), request.scope["scheme"]))
+
+    middleware = ProxyHeadersMiddleware(
+        application, trusted_hosts="192.0.2.1,192.0.2.2,2001:db8::/64"
+    )
+    await middleware(
+        {
+            "type": "http",
+            "client": (peer, 1000),
+            "scheme": "http",
+            "headers": [(b"x-forwarded-for", forwarded.encode()), (b"x-forwarded-proto", b"https")],
+        },
+        None,
+        None,
+    )
+    assert observed == [(expected, scheme)]

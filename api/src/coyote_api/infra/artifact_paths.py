@@ -7,6 +7,7 @@ import errno
 import logging
 import os
 import stat
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import NoReturn
@@ -14,6 +15,7 @@ from typing import NoReturn
 from coyote.domain.common.errors import api_error
 from fastapi.concurrency import contextmanager_in_threadpool
 from starlette.responses import FileResponse
+from starlette.types import Receive, Scope, Send
 
 from coyote_api.config.paths import DATA_CONTAINER_ROOT, RESULT_ROOTS
 
@@ -32,7 +34,7 @@ def _filesystem_failure(exc: OSError) -> NoReturn:
         errno.ENOTDIR: "invalid_path_component",
         errno.EACCES: "permission_denied",
         errno.EPERM: "permission_denied",
-    }.get(exc.errno, "path_resolution_failed")
+    }.get(exc.errno or 0, "path_resolution_failed")
     unavailable(reason)
 
 
@@ -58,7 +60,7 @@ def resolve_sample_file_path(value: str) -> Path:
 
 
 @contextmanager
-def _open_canonical_file(path: Path):
+def _open_canonical_file(path: Path) -> Iterator[int]:
     """Pin each resolved Linux path component to prevent symlink substitution before delivery."""
     directory = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_PATH
     descriptor = os.open("/", directory)
@@ -83,7 +85,7 @@ def _open_canonical_file(path: Path):
 class SamplePlotResponse(FileResponse):
     """Serve the opened inode, including range requests, on the Linux application host."""
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async with contextmanager_in_threadpool(
             _open_canonical_file(Path(self.path))
         ) as descriptor:

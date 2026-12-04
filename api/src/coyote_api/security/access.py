@@ -9,7 +9,7 @@ import secrets
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 from hashlib import sha256
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from coyote.application.accounts.tokens import constant_time_equal
 from coyote.application.common.access import enforce_access, sample_scope_allowed
@@ -41,27 +41,12 @@ from coyote_api.config.security import (
 from coyote_api.config.security import (
     get_api_session_ttl_seconds as settings_session_ttl_seconds,
 )
-from coyote_api.config.security import get_internal_api_token
+from coyote_api.config.security import get_internal_api_token, legacy_ingest_signing_key
 from coyote_api.security.audit_events import emit_access_event
 from coyote_api.security.auth_service import _load_user_access_context
 from coyote_api.security.models import UserModel
 from coyote_api.security.policy import build_access_policy
-
-PUBLIC_API_EXACT_PATHS = {
-    "/api/v1/health",
-    "/api/v1/auth/providers",
-    "/api/v1/auth/sessions",
-    "/api/v1/auth/sessions/current",
-    "/api/v1/auth/password/reset/request",
-    "/api/v1/auth/password/reset/confirm",
-    "/api/v1/docs",
-    "/api/v1/openapi.json",
-    "/api/v1/redoc",
-}
-PUBLIC_API_PREFIX_PATHS = (
-    "/api/v1/public/",
-    "/api/v1/internal/",
-)
+from coyote_api.security.route_policy import RoutePolicy, route_policy
 
 CSRF_EXEMPT_MUTATIONS = frozenset(
     {
@@ -152,23 +137,9 @@ def _api_error(
     )
 
 
-def is_public_api_path(path: str) -> bool:
-    """Return whether an API path is publicly accessible.
-
-    Args:
-        path: Request path to evaluate.
-
-    Returns:
-        bool: ``True`` when the path skips authentication.
-    """
-    if path in PUBLIC_API_EXACT_PATHS:
-        return True
-    if path.startswith(PUBLIC_API_PREFIX_PATHS):
-        return True
-    # Static metadata route intentionally exposed for public catalog UI helpers.
-    if path.startswith("/api/v1/common/gene/") and path.endswith("/info"):
-        return True
-    return False
+def is_public_api_path(path: str, method: str = "GET") -> bool:
+    """Identify reviewed public operations for API documentation and auditing."""
+    return route_policy(method, path) is RoutePolicy.PUBLIC
 
 
 def requires_csrf_validation(method: str, path: str) -> bool:
@@ -276,7 +247,7 @@ def create_api_session(user_doc: dict[str, Any], *, provider: str | None = None)
         raise _api_error(401, "Login required")
     # Bind to the validated credentials, even if a password changes during login.
     user = api_user_from_user_doc(user_doc)
-    session_provider = provider or (user.auth_type[0] if user.auth_type else "ldap")
+    session_provider = provider or (user.auth_type[0] if user.auth_type else DEFAULT_AUTH_PROVIDER)
     session = get_api_session_repository().create(user, provider=session_provider)
     return cast(ApiSession, session)
 
@@ -315,10 +286,8 @@ def api_user_from_user_doc(user_doc: dict[str, Any]) -> ApiUser:
         asp_groups=list(user_model.asp_groups),
         envs=list(user_model.envs),
         asp_map=dict(user_model.asp_map),
-        auth_type=list(
-            getattr(user_model, "auth_type", [DEFAULT_AUTH_PROVIDER]) or [DEFAULT_AUTH_PROVIDER]
-        ),
-        must_change_password=bool(getattr(user_model, "must_change_password", False)),
+        auth_type=list(user_model.auth_type or [DEFAULT_AUTH_PROVIDER]),
+        must_change_password=user_model.must_change_password,
         credential_version=sha256(str(user_doc.get("password") or "").encode()).hexdigest(),
         ui_settings=dict(user_doc.get("ui_settings") or {}),
     )
@@ -396,12 +365,10 @@ def _decode_session_user(request: Request) -> ApiUser:
         ApiUser: Authenticated runtime user.
     """
     api_token = _extract_api_session_token(request)
-    if api_token:
-        session = _get_cached_api_session(request, api_token)
-        if session is None:
-            raise _api_error(401, "Login required")
-        return cast(ApiUser, session.user)
-    raise _api_error(401, "Login required")
+    session = _get_cached_api_session(request, api_token) if api_token else None
+    if session is None:
+        raise _api_error(401, "Login required")
+    return cast(ApiUser, session.user)
 
 
 def _enforce_access(
@@ -588,6 +555,22 @@ def require_ingest_job_access(request: Request) -> Generator[ApiUser, None, None
     yield from _require_ingestion_access(request, session_permission="internal.task:view")
 
 
+def _require_one_credential(request: Request) -> None:
+    """Reject ambiguous authentication before choosing a credential verifier."""
+    credentials = sum(
+        len(request.headers.getlist(header))
+        for header in ("authorization", "x-coyote-ingest-token", "x-coyote-internal-token")
+    )
+    cookie_name = get_api_session_cookie_name()
+    credentials += sum(
+        item.strip().partition("=")[0] == cookie_name
+        for line in request.headers.getlist("cookie")
+        for item in line.split(";")
+    )
+    if credentials > 1:
+        raise _api_error(401, "Use one authentication credential per request")
+
+
 def _require_ingestion_access(
     request: Request, *, session_permission: str
 ) -> Generator[ApiUser, None, None]:
@@ -605,14 +588,13 @@ def _require_ingestion_access(
         Only dedicated sample-ingest routes use this dependency. Other internal
         routes retain their own authorization requirements.
     """
+    _require_one_credential(request)
     bearer = (request.headers.get("Authorization") or "").split()
     if (
         len(bearer) == 2
         and bearer[0].lower() == "bearer"
         and bearer[1].startswith(SERVICE_TOKEN_PREFIX)
     ):
-        if {"x-coyote-ingest-token", "x-coyote-internal-token"} & set(request.headers):
-            raise _api_error(401, "Use one authentication credential per request")
         tokens = get_service_tokens()
         credential = tokens.resolve(bearer[1])
         if credential is None:
@@ -693,6 +675,10 @@ def _require_ingestion_access(
     }:
         yield from require_access(permission=session_permission)(request)
         return
+    if not runtime_app.config.get("LEGACY_INGEST_ENABLED", True) and (
+        "X-Coyote-Ingest-Token" in request.headers or "X-Coyote-Internal-Token" in request.headers
+    ):
+        raise _api_error(403, "Use a scoped service credential", category="auth")
     machine_id = "internal-ingest"
     if "X-Coyote-Ingest-Token" in request.headers:
         from coyote_api.security.ingest_tokens import verify_token
@@ -700,7 +686,7 @@ def _require_ingestion_access(
         try:
             claims = verify_token(
                 request.headers["X-Coyote-Ingest-Token"],
-                get_internal_api_token(runtime_app.config),
+                legacy_ingest_signing_key(runtime_app.config),
                 get_runtime_environment(runtime_app.config),
             )
         except (ValueError, RuntimeError):
@@ -710,8 +696,19 @@ def _require_ingestion_access(
         yield from require_access(permission=session_permission)(request)
         return
     else:
-        _require_internal_token(request)
-    user = InternalIngestPrincipal(
+        _require_internal_token(request, dedicated="LEGACY_INGEST_TOKEN")
+    user = _machine_principal(machine_id, ingestion=True)
+    _enforce_access(user, permission="internal.ingest:manage")
+    token = set_current_user(user)
+    try:
+        yield user
+    finally:
+        reset_current_user(token)
+
+
+def _machine_principal(machine_id: str, *, ingestion: bool) -> InternalIngestPrincipal:
+    """Bind the environment audience after the machine secret has been verified."""
+    return InternalIngestPrincipal(
         id=machine_id,
         username=machine_id,
         email="",
@@ -719,19 +716,21 @@ def _require_ingestion_access(
         roles=[],
         role="",
         access_level=0,
-        permissions=["internal.ingest:manage", "sample:edit:own"],
-        asp_ids=["*"],
+        permissions=["internal.ingest:manage", "sample:edit:own"]
+        if ingestion
+        else ["internal.ingest:manage"],
+        asp_ids=list(runtime_app.config.get("LEGACY_INGEST_ASSAYS") or ["*"]) if ingestion else [],
         asp_groups=[],
         asp_map={},
         envs=[get_runtime_environment(runtime_app.config)],
         auth_type=["internal"],
     )
-    _enforce_access(user, permission="internal.ingest:manage")
-    token = set_current_user(user)
-    try:
-        yield user
-    finally:
-        reset_current_user(token)
+
+
+def internal_reference_actor(request: Request) -> InternalIngestPrincipal:
+    """Authenticate read-only reference tooling independently of the Relay submission gate."""
+    _require_internal_token(request)
+    return _machine_principal("internal-references", ingestion=False)
 
 
 def _get_sample_for_api(
@@ -748,7 +747,7 @@ def _get_sample_for_api(
         dict: Sample payload authorized for the user.
     """
     sample_repository = get_sample_repository()
-    sample = sample_repository.get_sample(sample_id)
+    sample: dict[str, Any] | None = sample_repository.get_sample(sample_id)
     if not sample:
         sample = sample_repository.get_sample_by_id(sample_id)
     if not sample:
@@ -813,19 +812,25 @@ def _get_sample_for_api(
             category="scope",
             hint="Ask an administrator to update your sample access scope.",
         )
-    return cast(dict[str, Any], sample)
+    return sample
 
 
-def _require_internal_token(request: Request) -> None:
+def _require_internal_token(
+    request: Request,
+    *,
+    dedicated: Literal["LEGACY_INGEST_TOKEN", "METRICS_API_TOKEN"] | None = None,
+) -> None:
     """Validate the internal API token header.
 
     Args:
         request: Active request.
     """
     try:
-        expected = get_internal_api_token(runtime_app.config)
+        configured = runtime_app.config.get(dedicated) if dedicated else None
+        expected = str(configured) if configured else get_internal_api_token(runtime_app.config)
     except RuntimeError:
         expected = ""
+    _require_one_credential(request)
     provided = request.headers.get("X-Coyote-Internal-Token")
     if (
         not expected

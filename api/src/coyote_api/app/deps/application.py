@@ -328,18 +328,11 @@ def get_sample_ingestion(
 def get_internal_references(request: Request) -> InternalReferences:
     """Bind static-token tooling to allowlisted metadata reads, with no collection writes."""
     from coyote_api.app.application_factory import open_internal_references
-    from coyote_api.security.access import _require_internal_token
+    from coyote_api.security.access import internal_reference_actor
 
-    def authenticate() -> Any:
-        """Recheck the static internal token and deployment identity for every read."""
-        _require_internal_token(request)
-        verifier = require_sample_ingest_access(request)
-        try:
-            return next(verifier)
-        finally:
-            verifier.close()
-
-    return open_internal_references(authenticate, correlation_id=current_request_id())
+    return open_internal_references(
+        lambda: internal_reference_actor(request), correlation_id=current_request_id()
+    )
 
 
 def get_account(application: CoyoteApplication = Depends(get_application)) -> Account:

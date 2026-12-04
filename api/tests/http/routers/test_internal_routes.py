@@ -60,7 +60,9 @@ def test_get_isgl_meta_internal_reads_adhoc_and_display_name(monkeypatch):
 def test_get_prometheus_metrics_internal_requires_internal_token(monkeypatch):
     calls = {"checked": 0}
     monkeypatch.setattr(
-        internal, "_require_internal_token", lambda _request: calls.__setitem__("checked", 1)
+        internal,
+        "_require_internal_token",
+        lambda _request, *, dedicated: calls.__setitem__("checked", dedicated),
     )
     monkeypatch.setattr(
         internal,
@@ -70,6 +72,6 @@ def test_get_prometheus_metrics_internal_requires_internal_token(monkeypatch):
 
     response = internal.get_prometheus_metrics_internal(request=object())
 
-    assert calls["checked"] == 1
+    assert calls["checked"] == "METRICS_API_TOKEN"
     assert response.status_code == 200
     assert "coyote4_api_requests_total" in response.body.decode("utf-8")

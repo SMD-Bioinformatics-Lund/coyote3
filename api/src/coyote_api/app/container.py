@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Never
 
 from coyote.domain.repository_protocols import (
     AssayConfigurationRepositoryProtocol,
@@ -16,10 +17,58 @@ from coyote.domain.repository_protocols import (
 from coyote_api.infra.integrations.ldap import LdapManager
 
 if TYPE_CHECKING:
+    from coyote_mongo.knowledgebase.brcaexchange import BRCARepository
+    from coyote_mongo.knowledgebase.civic import CivicRepository
+    from coyote_mongo.knowledgebase.clinpgx_public import ClinPgxPublicRepository
+    from coyote_mongo.knowledgebase.cosmic import CosmicRepository
+    from coyote_mongo.knowledgebase.hgnc import HGNCRepository
+    from coyote_mongo.knowledgebase.iarc_tp53 import IARCTP53Repository
+    from coyote_mongo.knowledgebase.oncokb import OnkoKBRepository
+    from coyote_mongo.knowledgebase.oncokb_public_cache import OncoKbPublicCacheRepository
+    from coyote_mongo.knowledgebase.versions import KnowledgebaseVersionRepository
+    from coyote_mongo.repositories.anno_vep import AnnoVepRepository
+    from coyote_mongo.repositories.annotations import AnnotationsRepository
+    from coyote_mongo.repositories.assay_diagnoses import AssayDiagnosisRepository
+    from coyote_mongo.repositories.assay_groups import AssayGroupRepository
+    from coyote_mongo.repositories.assay_panels import ASPRepository
+    from coyote_mongo.repositories.bam_records import BamServiceRepository
+    from coyote_mongo.repositories.biomarkers import BiomarkerRepository
+    from coyote_mongo.repositories.blacklist import BlacklistRepository
+    from coyote_mongo.repositories.clinical_rule_sets import (
+        ClinicalRuleRevisionRepository,
+        ClinicalRuleSetRepository,
+    )
+    from coyote_mongo.repositories.configuration_profiles import ConfigurationProfileRepository
+    from coyote_mongo.repositories.copy_number_variants import CNVsRepository
+    from coyote_mongo.repositories.coverage import CoverageRepository
+    from coyote_mongo.repositories.d4_coverage import D4CoverageRepository
+    from coyote_mongo.repositories.d4_coverage_blacklist import D4CoverageBlacklistRepository
+    from coyote_mongo.repositories.edit_leases import MongoEditLeaseRepository
+    from coyote_mongo.repositories.expression import ExpressionRepository
+    from coyote_mongo.repositories.finding_comments import FindingCommentsRepository
+    from coyote_mongo.repositories.fusions import FusionsRepository
+    from coyote_mongo.repositories.gene_lists import ISGLRepository
     from coyote_mongo.repositories.ingest_jobs import IngestJobsRepository
+    from coyote_mongo.repositories.notifications import NotificationsRepository
+    from coyote_mongo.repositories.permissions import PermissionsRepository
+    from coyote_mongo.repositories.pgx import PgxRepository
+    from coyote_mongo.repositories.public_assay_catalog import PublicAssayCatalogRepository
+    from coyote_mongo.repositories.public_assay_catalog_versions import (
+        PublicAssayCatalogRevisionRepository,
+        PublicAssayCatalogVersionRepository,
+    )
+    from coyote_mongo.repositories.query_rule_revisions import QueryRuleRevisionRepository
+    from coyote_mongo.repositories.query_rules import QueryRuleRepository
     from coyote_mongo.repositories.reported_variants import ReportedVariantsRepository
     from coyote_mongo.repositories.reports import ReportRepository
+    from coyote_mongo.repositories.rna_classification import RNAClassificationRepository
+    from coyote_mongo.repositories.rna_expression import RNAExpressionRepository
+    from coyote_mongo.repositories.rna_quality import RNAQCRepository
+    from coyote_mongo.repositories.roles import RolesRepository
+    from coyote_mongo.repositories.sample_comments import SampleCommentsRepository
+    from coyote_mongo.repositories.translocations import TranslocsRepository
     from coyote_mongo.repositories.users import UsersRepository
+    from coyote_mongo.repositories.vep_metadata import VEPMetaRepository
     from coyote_mongo.runtime_adapter import MongoAdapter
 
     from coyote_api.app.runtime_setup import ApiRuntimeContext
@@ -28,7 +77,7 @@ if TYPE_CHECKING:
 class _LazyRepositoryProxy:
     """Placeholder object used until runtime initializes the store."""
 
-    def __getattr__(self, _name: str) -> Any:
+    def __getattr__(self, _name: str) -> Callable[..., Never]:
         """Return a callable that rejects repository use before initialization.
 
         Args:
@@ -38,7 +87,7 @@ class _LazyRepositoryProxy:
             A callable that raises RuntimeError when invoked, not on lookup.
         """
 
-        def _missing(*_args: object, **_kwargs: object) -> None:
+        def _missing(*_args: object, **_kwargs: object) -> Never:
             """Reject calls to an uninitialized repository.
 
             Args:
@@ -62,126 +111,82 @@ class MongoStore:
 
     # Statically declare repository attributes so type checkers and IDEs can
     # understand the runtime-populated store surface.
-    annotation_repository: Any
-    edit_lease_repository: Any
+    annotation_repository: AnnotationsRepository
+    edit_lease_repository: MongoEditLeaseRepository
     assay_configuration_repository: AssayConfigurationRepositoryProtocol
-    assay_panel_repository: Any
-    assay_diagnosis_repository: Any
-    configuration_profile_repository: Any
-    assay_group_repository: Any
-    bam_record_repository: Any
-    biomarker_repository: Any
-    pgx_repository: Any
+    assay_panel_repository: ASPRepository
+    assay_diagnosis_repository: AssayDiagnosisRepository
+    configuration_profile_repository: ConfigurationProfileRepository
+    assay_group_repository: AssayGroupRepository
+    bam_record_repository: BamServiceRepository
+    biomarker_repository: BiomarkerRepository
+    pgx_repository: PgxRepository
     ingest_jobs_repository: IngestJobsRepository
-    public_assay_catalog_repository: Any
-    public_assay_catalog_version_repository: Any
-    public_assay_catalog_revision_repository: Any
-    blacklist_repository: Any
-    brca_repository: Any
-    clinpgx_public_repository: Any
-    clinical_rule_revision_repository: Any
-    clinical_rule_set_repository: Any
-    query_rule_repository: Any
-    civic_repository: Any
-    copy_number_variant_repository: Any
-    cosmic_repository: Any
-    knowledgebase_version_repository: Any
-    d4_coverage_repository: Any
-    coverage_repository: Any
-    expression_repository: Any
-    fusion_repository: Any
-    d4_coverage_blacklist_repository: Any
-    hgnc_repository: Any
-    iarc_tp53_repository: Any
-    gene_list_repository: Any
-    oncokb_repository: Any
-    permissions_repository: Any
-    notification_repository: Any
+    public_assay_catalog_repository: PublicAssayCatalogRepository
+    public_assay_catalog_version_repository: PublicAssayCatalogVersionRepository
+    public_assay_catalog_revision_repository: PublicAssayCatalogRevisionRepository
+    blacklist_repository: BlacklistRepository
+    brca_repository: BRCARepository
+    clinpgx_public_repository: ClinPgxPublicRepository
+    clinical_rule_revision_repository: ClinicalRuleRevisionRepository
+    clinical_rule_set_repository: ClinicalRuleSetRepository
+    query_rule_repository: QueryRuleRepository
+    civic_repository: CivicRepository
+    copy_number_variant_repository: CNVsRepository
+    cosmic_repository: CosmicRepository
+    knowledgebase_version_repository: KnowledgebaseVersionRepository
+    d4_coverage_repository: D4CoverageRepository
+    coverage_repository: CoverageRepository
+    expression_repository: ExpressionRepository
+    fusion_repository: FusionsRepository
+    d4_coverage_blacklist_repository: D4CoverageBlacklistRepository
+    hgnc_repository: HGNCRepository
+    iarc_tp53_repository: IARCTP53Repository
+    gene_list_repository: ISGLRepository
+    oncokb_repository: OnkoKBRepository
+    permissions_repository: PermissionsRepository
+    notification_repository: NotificationsRepository
     reported_variant_repository: ReportedVariantsRepository
     report_repository: ReportRepository
-    rna_classification_repository: Any
-    rna_expression_repository: Any
-    rna_quality_repository: Any
-    roles_repository: Any
+    rna_classification_repository: RNAClassificationRepository
+    rna_expression_repository: RNAExpressionRepository
+    rna_quality_repository: RNAQCRepository
+    roles_repository: RolesRepository
     sample_repository: SampleRepositoryProtocol
-    sample_comment_repository: Any
-    finding_comment_repository: Any
-    translocation_repository: Any
+    sample_comment_repository: SampleCommentsRepository
+    finding_comment_repository: FindingCommentsRepository
+    translocation_repository: TranslocsRepository
     user_repository: UsersRepository
     variant_repository: VariantsRepositoryProtocol
-    vep_metadata_repository: Any
+    vep_metadata_repository: VEPMetaRepository
 
-    _repository_names: tuple[str, ...] = (
-        "ingest_jobs_repository",
-        "annotation_repository",
-        "assay_configuration_repository",
-        "assay_panel_repository",
-        "assay_diagnosis_repository",
-        "configuration_profile_repository",
-        "assay_group_repository",
-        "bam_record_repository",
-        "biomarker_repository",
-        "pgx_repository",
-        "public_assay_catalog_repository",
-        "public_assay_catalog_version_repository",
-        "public_assay_catalog_revision_repository",
-        "blacklist_repository",
-        "brca_repository",
-        "clinpgx_public_repository",
-        "clinical_rule_revision_repository",
-        "clinical_rule_set_repository",
-        "query_rule_repository",
-        "civic_repository",
-        "copy_number_variant_repository",
-        "cosmic_repository",
-        "knowledgebase_version_repository",
-        "d4_coverage_repository",
-        "coverage_repository",
-        "expression_repository",
-        "fusion_repository",
-        "d4_coverage_blacklist_repository",
-        "hgnc_repository",
-        "iarc_tp53_repository",
-        "gene_list_repository",
-        "edit_lease_repository",
-        "oncokb_repository",
-        "permissions_repository",
-        "notification_repository",
-        "reported_variant_repository",
-        "report_repository",
-        "rna_classification_repository",
-        "rna_expression_repository",
-        "rna_quality_repository",
-        "roles_repository",
-        "sample_repository",
-        "sample_comment_repository",
-        "finding_comment_repository",
-        "translocation_repository",
-        "user_repository",
-        "variant_repository",
-        "vep_metadata_repository",
-    )
+    anno_vep_repository: AnnoVepRepository
+    query_rule_revision_repository: QueryRuleRevisionRepository
+    oncokb_public_cache_repository: OncoKbPublicCacheRepository
 
     _adapter: MongoAdapter | None
 
     def __init__(self) -> None:
         """Initialize empty database handles and deferred-failure repository proxies."""
+        self._adapter = None
+        self._bound_names: set[str] = set()
         self.reset()
 
     def reset(self) -> None:
         """Close any bound adapter and replace database handles and repository proxies."""
-        previous = getattr(self, "_adapter", None)
+        previous = self._adapter
         self._adapter = None
-        for name in getattr(self, "_bound_names", ()):
-            self.__dict__.pop(name, None)
-        self._bound_names: set[str] = set()
+        for name in self._bound_names:
+            delattr(self, name)
+        self._bound_names.clear()
         self.client = None
         self.coyote_db = None
         self.identity_db = None
         self.knowledgebase_db = None
         self.bam_db = None
-        for name in self._repository_names:
-            setattr(self, name, _LazyRepositoryProxy())
+        for name in MongoStore.__annotations__:
+            if name.endswith("_repository"):
+                setattr(self, name, _LazyRepositoryProxy())
         if previous is not None:
             previous.close()
 
@@ -212,6 +217,7 @@ class MongoStore:
                 cache=runtime.cache,
             )
             adapter.ping()
+            bindings = adapter.runtime_bindings()
         except ConnectionFailure as exc:
             adapter.close()
             runtime.logger.error("MongoDB connection failed: %s", exc)
@@ -225,10 +231,9 @@ class MongoStore:
             adapter.close()
             raise
         self._adapter = adapter
-        for name, value in adapter.__dict__.items():
-            if not name.startswith("_"):
-                setattr(self, name, value)
-                self._bound_names.add(name)
+        for name, value in bindings.items():
+            setattr(self, name, value)
+            self._bound_names.add(name)
 
 
 store = MongoStore()

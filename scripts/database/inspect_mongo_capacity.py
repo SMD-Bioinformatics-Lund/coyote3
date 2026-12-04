@@ -23,21 +23,9 @@ from coyote_api.config import runtime_settings  # noqa: E402
 from coyote_mongo.runtime_adapter import MongoAdapter  # noqa: E402
 
 
-def runtime_config() -> object:
-    """Return the application configuration selected by ``ENV_NAME``."""
-    environment = os.getenv("ENV_NAME", "development").strip().lower()
-    if environment in {"test", "testing"}:
-        return runtime_settings.TestConfig()
-    if environment in {"stage", "staging"}:
-        return runtime_settings.StageConfig()
-    if environment in {"prod", "production"}:
-        return runtime_settings.ProductionConfig()
-    return runtime_settings.DevelopmentConfig()
-
-
 def build_adapter() -> MongoAdapter:
     """Connect an adapter without creating, changing, or retiring indexes."""
-    configuration = runtime_config()
+    configuration = runtime_settings.deployment_config()
     config = {name: getattr(configuration, name) for name in dir(configuration) if name.isupper()}
     app = SimpleNamespace(config=config, logger=logging.getLogger("coyote.mongo_capacity"))
     adapter = MongoAdapter()

@@ -51,6 +51,7 @@ class SampleIngestPolicy:
         )
         return (
             trusted
+            and permission_id in user.permissions
             and self.scope_allowed(user, context)
             and permission_id
             in {
@@ -81,4 +82,11 @@ class SampleIngestPolicy:
                     user.personal_permission_check and user.personal_permission_check(None, context)
                 )
             )
-        return isinstance(user, self._principal_type)
+        if not isinstance(user, self._principal_type):
+            return False
+        assay = AccessContext.from_mapping(context).asp_id
+        return (
+            context is None
+            or "*" in user.asp_ids
+            or assay in PrincipalScope.from_user(user).asp_ids
+        )

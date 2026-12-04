@@ -137,7 +137,15 @@ def test_sample_save_persists_exclusions_with_each_intents_other_snv_filters(mon
     assert saved["filters"]["germline"]["snv"]["min_depth"] == 30
     assert saved["version"] == 2
     assert audit_events[0]["metadata"]["previous_version"] == 1
-    assert audit_events[0]["metadata"]["after"]["filters"] == saved["filters"]
+    (document,) = audit_events[0]["change_set"]["documents"]
+    recorded = {
+        item["field"]: item["after"] for item in document["changes"] if item["operation"] == "add"
+    }
+    for intent in ("somatic", "germline"):
+        for field in ("min_depth", "exclude_flags"):
+            assert (
+                recorded[f"filters.{intent}.snv.{field}"] == saved["filters"][intent]["snv"][field]
+            )
     with pytest.raises(AppError, match="Sample settings changed"):
         service.replace_sample_filters(sample=sample, filters={})
     assert len(audit_events) == 1

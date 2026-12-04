@@ -23,6 +23,13 @@ from coyote_api.app.deps.repositories import (
 from coyote_api.app.runtime_state import app
 from coyote_api.infra.observability.auth_metrics import emit_auth_metric
 from coyote_api.security.models import UserModel
+from coyote_api.security.passwords import PASSWORD_METHOD, hash_password, needs_password_upgrade
+
+
+def _uniform_local_failure(provider: str, password: str) -> None:
+    """Pay the current local verification cost even when no eligible hash exists."""
+    if provider == AUTH_PROVIDER_LOCAL:
+        UserModel.validate_login(f"{PASSWORD_METHOD}$unused-synthetic-salt$" + "0" * 128, password)
 
 
 def _login_provider(login_identifier: str) -> str:
@@ -145,14 +152,17 @@ def authenticate_credentials(
     selected_provider = provider or _login_provider(username)
     user_doc = _lookup_user_doc(username, provider=selected_provider)
     if not user_doc:
+        _uniform_local_failure(selected_provider, password)
         emit_auth_metric("login_attempt", outcome="failed", reason="user_not_found")
         return None
     if not user_doc.get("is_active", True):
+        _uniform_local_failure(selected_provider, password)
         emit_auth_metric("login_attempt", outcome="failed", reason="inactive_user")
         return None
 
     auth_types = normalize_auth_types(user_doc.get("auth_type") or [DEFAULT_AUTH_PROVIDER])
     if selected_provider not in auth_types:
+        _uniform_local_failure(selected_provider, password)
         emit_auth_metric(
             "login_attempt",
             outcome="failed",
@@ -174,6 +184,15 @@ def authenticate_credentials(
             reason="invalid_credentials",
         )
         return None
+    if use_internal and needs_password_upgrade(user_doc["password"]):
+        previous = user_doc["password"]
+        replacement = hash_password(password)
+        if not get_user_repository().upgrade_password_hash(
+            user_doc["username"], previous, replacement
+        ):
+            # A concurrent reset or disable must win over the credential just verified.
+            return None
+        user_doc = {**user_doc, "password": replacement}
     emit_auth_metric("login_attempt", outcome="success", auth_type=selected_provider)
     return user_doc
 

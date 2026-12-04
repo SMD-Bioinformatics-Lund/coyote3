@@ -73,12 +73,12 @@ class SampleNotificationAccess:
             and policy.permission_allowed(user, "sample:view", context=sample)
         )
 
-    def inbox_filter(self, user: Any) -> Callable[[list[dict]], list[dict]]:
+    def inbox_filter(self, user: Any) -> Callable[[list[dict[str, Any]]], list[dict[str, Any]]]:
         """Filter inbox pages using current sample scopes cached within this request."""
         allowed = self.sample_predicate(user)
         decisions: dict[str, bool] = {}
 
-        def visible(rows: list[dict]) -> list[dict]:
+        def visible(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             resources = [row.get("resource") or {} for row in rows]
             ids = {
                 str(resource["id"])

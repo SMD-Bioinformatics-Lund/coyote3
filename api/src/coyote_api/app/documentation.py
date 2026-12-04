@@ -3,6 +3,7 @@
 
 """Branded documentation views for the canonical OpenAPI contract."""
 
+import secrets
 from base64 import b64encode
 from pathlib import Path
 
@@ -12,6 +13,24 @@ from starlette.responses import HTMLResponse
 
 from coyote_api.config.paths import API_LOGO_PATH, APPLICATION_FAVICON_PATH
 from coyote_api.version import APPLICATION_VERSION
+
+_OPENAPI_UI_CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+    "form-action 'self'; img-src 'self' data: blob: https:; "
+    "font-src 'self' data: https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+    "worker-src 'self' blob:; connect-src 'self'"
+)
+
+
+def documentation_policy(request: Request) -> tuple[str, str]:
+    """Bind the script nonce in the rendered document to this response's policy."""
+    nonce = getattr(request.state, "csp_nonce", None)
+    if nonce is None:
+        nonce = request.state.csp_nonce = secrets.token_urlsafe(24)
+    return nonce, _OPENAPI_UI_CONTENT_SECURITY_POLICY.format(nonce=nonce)
+
 
 API_DESCRIPTION = """Coyote4 API for sample review, findings, reports and administration.
 Operations enforce the same permissions, assay and environment scopes as the application.
@@ -85,9 +104,11 @@ def register_api_documentation(app: FastAPI, *, environment: str) -> None:
             HTML with application version, environment, logo, and no-store headers.
         """
         prefix = request.scope.get("root_path", "").rstrip("/")
+        nonce, policy = documentation_policy(request)
         return HTMLResponse(
             template.render(
                 view=view,
+                csp_nonce=nonce,
                 application_version=APPLICATION_VERSION,
                 server_version=app.version,
                 openapi_version=app.openapi_version,
@@ -99,7 +120,7 @@ def register_api_documentation(app: FastAPI, *, environment: str) -> None:
                 favicon=favicon,
                 relay_installed="relay" in getattr(app.state, "api_extensions", ()),
             ),
-            headers={"Cache-Control": "no-store"},
+            headers={"Cache-Control": "no-store", "Content-Security-Policy": policy},
         )
 
     async def reference(request: Request) -> HTMLResponse:

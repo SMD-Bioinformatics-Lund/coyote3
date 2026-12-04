@@ -90,3 +90,24 @@ def test_missing_and_future_activity_do_not_claim_recent_presence(sessions):
     summary = repository.activity_summary(recent_activity_seconds=300)
     assert summary.signed_in_users == 2
     assert summary.recently_active_users == 0
+
+
+def test_recent_lookups_skip_activity_write_but_recheck_credentials(sessions, monkeypatch):
+    from unittest.mock import Mock
+
+    repository, accounts, collection = sessions
+    session = repository.create(accounts["active"])
+    write = Mock(wraps=collection.update_one)
+    monkeypatch.setattr(collection, "update_one", write)
+    for _ in range(10):
+        assert repository.get(session.token) is not None
+    write.assert_not_called()
+    original = collection.find_one()
+    collection.update_one({"_id": original["_id"]}, {"$unset": {"last_seen_at": ""}})
+    write.reset_mock()
+    assert repository.get(session.token) is not None
+    assert repository.get(session.token) is not None
+    write.assert_called_once()
+    assert collection.find_one()["expires_at"] == original["expires_at"]
+    accounts["active"].credential_version = "new"
+    assert repository.get(session.token) is None

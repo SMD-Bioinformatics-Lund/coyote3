@@ -9,6 +9,7 @@ center content is loaded from the host-selected profile; product metadata lives 
 """
 
 import os
+from ipaddress import ip_network
 from typing import Any
 
 from coyote.config.factory_defaults import factory_value
@@ -23,6 +24,7 @@ from coyote_api.config.paths import (
     CONTACT_CONFIG_PATH as DEFAULT_CONTACT_CONFIG_PATH,
 )
 from coyote_api.config.paths import REPORTS_BASE_PATH
+from coyote_api.config.secret_files import read_secret
 from coyote_api.version import environment_version
 
 # The host bootstrap selects environment inputs and center configuration first.
@@ -31,12 +33,29 @@ load_filter_flag_metadata()
 
 def _require_env(key: str, context: str = "production") -> str:
     """Raise RuntimeError if the environment variable is not set or empty."""
-    value = os.getenv(key, "").strip()
+    value = (
+        read_secret(key).strip()
+        if key in {"SECRET_KEY", "INTERNAL_API_TOKEN", "PASSWORD_TOKEN_SALT"}
+        else os.getenv(key, "").strip()
+    )
     if not value:
         raise RuntimeError(
             f"{key} must be set in {context} environments. Add it to your env file and re-deploy."
         )
     return value
+
+
+def _validate_forwarded_peers() -> None:
+    """Accept only explicit IPs and restricted networks in deployed ASGI trust lists."""
+    for entry in os.getenv("FORWARDED_ALLOW_IPS", "127.0.0.1").split(","):
+        try:
+            network = ip_network(entry.strip())
+            if network.prefixlen == 0:
+                raise ValueError
+        except ValueError:
+            raise RuntimeError(
+                "FORWARDED_ALLOW_IPS requires explicit proxy IPs or restricted CIDRs"
+            ) from None
 
 
 DEFAULT_ORGANIZATION_NAME = os.getenv(
@@ -106,10 +125,79 @@ class DashboardMetricSettings:
 class HttpSecuritySettings:
     """HTTP routing, browser-session, and security settings."""
 
+    LEGACY_INGEST_ASSAYS = tuple(
+        part.strip() for part in os.getenv("LEGACY_INGEST_ASSAYS", "").split(",") if part.strip()
+    )
+    if "*" in LEGACY_INGEST_ASSAYS:
+        raise ValueError("LEGACY_INGEST_ASSAYS requires explicit assay identifiers")
+    LEGACY_INGEST_ENABLED = _environment_bool("LEGACY_INGEST_ENABLED", True)
+    SECRET_KEY: str = read_secret("SECRET_KEY")
+    INGEST_SIGNING_KEY = read_secret("INGEST_SIGNING_KEY")
     SCRIPT_NAME = normalize_url_prefix(os.getenv("SCRIPT_NAME", ""))
-    INTERNAL_API_TOKEN = os.getenv("INTERNAL_API_TOKEN", "")
+    INTERNAL_API_TOKEN = read_secret("INTERNAL_API_TOKEN")
+    METRICS_API_TOKEN = read_secret("METRICS_API_TOKEN")
+    LEGACY_INGEST_TOKEN = read_secret("LEGACY_INGEST_TOKEN")
+    _scoped_tokens = [
+        value for value in (METRICS_API_TOKEN, LEGACY_INGEST_TOKEN, INGEST_SIGNING_KEY) if value
+    ]
+    if any(len(value) < 16 or "CHANGE_ME" in value for value in _scoped_tokens):
+        raise ValueError(
+            "Dedicated service tokens require private values of at least 16 characters"
+        )
+    if len(set(_scoped_tokens)) != len(_scoped_tokens) or set(_scoped_tokens).intersection(
+        {INTERNAL_API_TOKEN, SECRET_KEY}
+    ):
+        raise ValueError("Dedicated service tokens require distinct credentials")
     API_SESSION_COOKIE_NAME = os.getenv(
         "API_SESSION_COOKIE_NAME", api_default("runtime.API_SESSION_COOKIE_NAME")
+    )
+    API_BODY_LIMIT_BYTES = int(
+        os.getenv("API_BODY_LIMIT_BYTES", api_default("runtime.API_BODY_LIMIT_BYTES"))
+    )
+    API_INGEST_BODY_LIMIT_BYTES = int(
+        os.getenv("API_INGEST_BODY_LIMIT_BYTES", api_default("runtime.API_INGEST_BODY_LIMIT_BYTES"))
+    )
+    if min(API_BODY_LIMIT_BYTES, API_INGEST_BODY_LIMIT_BYTES) < 1:
+        raise ValueError("Request body limits must be positive byte counts")
+    AUTH_KDF_CONCURRENCY = int(
+        os.getenv("AUTH_KDF_CONCURRENCY", api_default("runtime.AUTH_KDF_CONCURRENCY"))
+    )
+    if not 1 <= AUTH_KDF_CONCURRENCY <= 16:
+        raise ValueError("AUTH_KDF_CONCURRENCY must be 1 to 16 per process")
+    AUTH_SCRYPT_N = int(os.getenv("AUTH_SCRYPT_N", api_default("runtime.AUTH_SCRYPT_N")))
+    if AUTH_SCRYPT_N not in {32768, 65536, 131072}:
+        raise ValueError("AUTH_SCRYPT_N must be 32768, 65536 or 131072")
+    AUTH_FAILURE_FLOOR_MS = int(
+        os.getenv("AUTH_FAILURE_FLOOR_MS", api_default("runtime.AUTH_FAILURE_FLOOR_MS"))
+    )
+    if not 100 <= AUTH_FAILURE_FLOOR_MS <= 2000:
+        raise ValueError("AUTH_FAILURE_FLOOR_MS must be between 100 and 2000 milliseconds")
+    AUTH_IP_BURST = int(os.getenv("AUTH_IP_BURST", api_default("runtime.AUTH_IP_BURST")))
+    AUTH_ACCOUNT_BURST = int(
+        os.getenv("AUTH_ACCOUNT_BURST", api_default("runtime.AUTH_ACCOUNT_BURST"))
+    )
+    AUTH_PAIR_BURST = int(os.getenv("AUTH_PAIR_BURST", api_default("runtime.AUTH_PAIR_BURST")))
+    AUTH_WINDOW_SECONDS = int(
+        os.getenv("AUTH_WINDOW_SECONDS", api_default("runtime.AUTH_WINDOW_SECONDS"))
+    )
+    if (
+        not 1 <= AUTH_WINDOW_SECONDS <= 3600
+        or min(AUTH_IP_BURST, AUTH_ACCOUNT_BURST, AUTH_PAIR_BURST) < 1
+    ):
+        raise ValueError(
+            "Authentication bursts must be positive and AUTH_WINDOW_SECONDS must be 1 to 3600"
+        )
+    API_PREAUTH_REQUESTS_PER_WINDOW = int(
+        os.getenv(
+            "API_PREAUTH_REQUESTS_PER_WINDOW",
+            api_default("runtime.API_PREAUTH_REQUESTS_PER_WINDOW"),
+        )
+    )
+    API_SESSION_ACTIVITY_INTERVAL_SECONDS = int(
+        os.getenv(
+            "API_SESSION_ACTIVITY_INTERVAL_SECONDS",
+            api_default("runtime.API_SESSION_ACTIVITY_INTERVAL_SECONDS"),
+        )
     )
     API_SESSION_TTL_SECONDS = int(
         os.getenv("API_SESSION_TTL_SECONDS", api_default("runtime.API_SESSION_TTL_SECONDS"))
@@ -184,7 +272,7 @@ class OperationsSettings:
             api_default("runtime.API_RATE_LIMIT_WINDOW_SECONDS"),
         )
     )
-    PASSWORD_TOKEN_SALT = os.getenv("PASSWORD_TOKEN_SALT", "")
+    PASSWORD_TOKEN_SALT = read_secret("PASSWORD_TOKEN_SALT")
     PASSWORD_TOKEN_TTL_SECONDS = int(
         os.getenv(
             "PASSWORD_TOKEN_TTL_SECONDS",
@@ -449,14 +537,12 @@ class ProductionConfig(DefaultConfig):
     PRODUCTION = api_default("modes.production.PRODUCTION")
     ENV_NAME = os.getenv("ENV_NAME", api_default("profiles.ProductionConfig.ENV_NAME"))
     APP_VERSION: str = environment_version("production")
-    SECRET_KEY: str | None = os.getenv("SECRET_KEY")
-    INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "")
-    PASSWORD_TOKEN_SALT: str = os.getenv("PASSWORD_TOKEN_SALT", "")
     DEBUG: bool = api_default("modes.production.DEBUG")
 
     @classmethod
     def validate_required_env(cls) -> None:
         """Require critical secrets for production startup."""
+        _validate_forwarded_peers()
         _require_env("SECRET_KEY", "production")
         _require_env("INTERNAL_API_TOKEN", "production")
         _require_env("PASSWORD_TOKEN_SALT", "production")
@@ -481,7 +567,6 @@ class DevelopmentConfig(DefaultConfig):
     LOGS = api_default("profiles.DevelopmentConfig.LOGS")
     PRODUCTION = api_default("modes.non_production.PRODUCTION")
     ENV_NAME = os.getenv("ENV_NAME", api_default("profiles.DevelopmentConfig.ENV_NAME"))
-    SECRET_KEY = os.getenv("SECRET_KEY")
     APP_VERSION: str = environment_version("development")
     DEBUG: bool = api_default("modes.non_production.DEBUG")
 
@@ -499,7 +584,6 @@ class TestConfig(DefaultConfig):
     LOGS = api_default("profiles.TestConfig.LOGS")
     PRODUCTION = api_default("modes.non_production.PRODUCTION")
     ENV_NAME = os.getenv("ENV_NAME", api_default("profiles.TestConfig.ENV_NAME"))
-    SECRET_KEY = os.getenv("SECRET_KEY")
 
     APP_VERSION: str = environment_version("testing")
 
@@ -529,14 +613,26 @@ class StageConfig(DefaultConfig):
     STAGING = api_default("profiles.StageConfig.STAGING")
     ENV_NAME = os.getenv("ENV_NAME", api_default("profiles.StageConfig.ENV_NAME"))
     APP_VERSION: str = environment_version("staging")
-    SECRET_KEY: str | None = os.getenv("SECRET_KEY")
-    INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "")
-    PASSWORD_TOKEN_SALT: str = os.getenv("PASSWORD_TOKEN_SALT", "")
     DEBUG: bool = api_default("modes.production.DEBUG")
 
     @classmethod
     def validate_required_env(cls) -> None:
         """Require critical secrets for staging startup."""
+        _validate_forwarded_peers()
         _require_env("SECRET_KEY", "staging")
         _require_env("INTERNAL_API_TOKEN", "staging")
         _require_env("PASSWORD_TOKEN_SALT", "staging")
+
+
+def deployment_config() -> DefaultConfig:
+    """Select the security runtime for offline operator tools, including isolated demos."""
+    from coyote_api.config.security import get_runtime_mode_flags
+
+    flags = get_runtime_mode_flags()
+    if flags["testing"]:
+        return TestConfig()
+    if flags["development"]:
+        return DevelopmentConfig()
+    if os.getenv("ENV_NAME", "").lower() in {"stage", "staging"}:
+        return StageConfig()
+    return ProductionConfig()

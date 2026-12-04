@@ -14,7 +14,8 @@ from coyote.config.constants import (
 from coyote.contracts.schemas.assay_access import AssayAccessGrant
 from coyote.domain.identity.assay_access import grants_for, pair_allowed, scope_projection
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from werkzeug.security import check_password_hash
+
+from coyote_api.security.passwords import verify_password
 
 
 def _unique_permission_ids(permission_ids: list[str] | None) -> list[str]:
@@ -125,7 +126,9 @@ class UserModel(BaseModel):
         Returns:
             bool: True if the password matches the hash, False otherwise.
         """
-        return bool(check_password_hash(stored_hash, plain_password))
+        if not isinstance(stored_hash, str) or not stored_hash:
+            return False
+        return verify_password(stored_hash, plain_password)
 
     @classmethod
     def from_auth_payload(

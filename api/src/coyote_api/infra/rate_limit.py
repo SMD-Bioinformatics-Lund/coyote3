@@ -21,9 +21,10 @@ class RedisFixedWindowRateLimiter:
         self.limit = max(int(limit), 1)
         self.window_seconds = max(int(window_seconds), 1)
 
-    def check(self, key: str) -> tuple[bool, int]:
+    def check(self, key: str, *, limit: int | None = None) -> tuple[bool, int]:
         """Increment ``key`` and return whether it remains within quota."""
         count, retry_after = self.backend.increment_window(
             f"rate-limit:{key}", window_seconds=self.window_seconds
         )
-        return count <= self.limit, (0 if count <= self.limit else retry_after)
+        allowed = count <= (self.limit if limit is None else limit)
+        return allowed, 0 if allowed else retry_after

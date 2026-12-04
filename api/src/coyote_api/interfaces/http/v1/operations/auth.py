@@ -56,6 +56,13 @@ from coyote_api.security.auth_service import (
     resolve_user_identity,
     update_user_last_login,
 )
+from coyote_api.security.credential_limit import (
+    complete_login,
+    login_limit,
+    password_change_limit,
+    recovery_limit,
+    reset_limit,
+)
 
 router = APIRouter(tags=[TAG_AUTH])
 logger = logging.getLogger(__name__)
@@ -113,15 +120,16 @@ def _login_response(payload: ApiAuthLoginRequest, request: Request | None = None
     provider = str(payload.provider or "").strip().lower()
     if provider not in _available_auth_providers():
         raise HTTPException(
-            status_code=400,
-            detail={"status": 400, "error": "Selected login provider is unavailable"},
+            status_code=401,
+            detail={"status": 401, "error": "Invalid credentials"},
         )
     if provider == AUTH_PROVIDER_LDAP and not ldap_manager.is_configured:
+        logger.error("ldap_authentication_unavailable")
         raise HTTPException(
             status_code=503,
             detail={
                 "status": 503,
-                "error": "LDAP login is enabled but directory configuration is unavailable",
+                "error": "Authentication temporarily unavailable",
             },
         )
     user_doc = authenticate_credentials(username, password, provider=provider)
@@ -172,10 +180,7 @@ def _login_response(payload: ApiAuthLoginRequest, request: Request | None = None
             }
         ),
     )
-    forwarded_scheme = ""
-    if request is not None:
-        forwarded_scheme = request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip()
-    request_scheme = forwarded_scheme or (request.url.scheme if request is not None else None)
+    request_scheme = request.url.scheme if request is not None else None
     secure_cookie = get_api_session_cookie_secure(request_scheme=request_scheme)
     if not secure_cookie:
         logger.warning(
@@ -206,6 +211,7 @@ def auth_providers_read():
     response_model=AuthLoginEnvelope,
     status_code=201,
     summary="Create session",
+    dependencies=[Depends(login_limit)],
 )
 def create_auth_session(payload: ApiAuthLoginRequest, request: Request):
     """Create an authenticated API session.
@@ -224,6 +230,7 @@ def create_auth_session(payload: ApiAuthLoginRequest, request: Request):
         Response: The HTTP 201 response containing the created session data and secure cookie headers.
     """
     response = _login_response(payload, request=request)
+    complete_login(request)
     response.status_code = 201
     return response
 
@@ -339,7 +346,11 @@ def update_current_ui_settings(
     )
 
 
-@router.post("/api/v1/auth/password/change", response_model=ApiPasswordChangeResponse)
+@router.post(
+    "/api/v1/auth/password/change",
+    response_model=ApiPasswordChangeResponse,
+    dependencies=[Depends(password_change_limit)],
+)
 def change_password(
     payload: ApiPasswordChangeRequest,
     user: ApiUser = Depends(require_access()),
@@ -366,7 +377,11 @@ def change_password(
     return service.change_password(payload)
 
 
-@router.post("/api/v1/auth/password/reset/request", response_model=ApiStatusResponse)
+@router.post(
+    "/api/v1/auth/password/reset/request",
+    dependencies=[Depends(recovery_limit)],
+    response_model=ApiStatusResponse,
+)
 def request_password_reset(
     payload: ApiPasswordResetRequest, service: PasswordRecovery = Depends(get_password_recovery)
 ):
@@ -378,7 +393,11 @@ def request_password_reset(
     return service.request_reset(payload.username, payload.provider)
 
 
-@router.post("/api/v1/auth/password/reset/confirm", response_model=ApiStatusResponse)
+@router.post(
+    "/api/v1/auth/password/reset/confirm",
+    dependencies=[Depends(reset_limit)],
+    response_model=ApiStatusResponse,
+)
 def confirm_password_reset(
     payload: ApiPasswordResetConfirmRequest,
     service: PasswordRecovery = Depends(get_password_recovery),

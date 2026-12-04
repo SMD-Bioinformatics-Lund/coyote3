@@ -6,7 +6,7 @@
   <meta name="referrer" content="same-origin">
   <title>Coyote4 API {{ 'Reference' if view == 'reference' else 'Explorer' }}</title>
   <link rel="icon" type="image/x-icon" href="{{ favicon }}">
-  <script>
+  <script nonce="{{ csp_nonce }}">
     (() => {
       let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       try {
@@ -136,7 +136,7 @@
     <noscript>JavaScript is required for the interactive reference. <a href="{{ schema_url }}">Open the OpenAPI schema</a>.</noscript>
     </section>
   </main>
-  <script>
+  <script nonce="{{ csp_nonce }}">
     const schemaUrl = {{ schema_url | tojson }};
     const view = {{ view | tojson }};
     {% include 'api_reference.js' %}

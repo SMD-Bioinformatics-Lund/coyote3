@@ -187,7 +187,7 @@ or delete installed definitions. Catalog updates use the controlled installation
 
 | Permission ID | Label | What it permits |
 | --- | --- | --- |
-| `annotation:publish` | Publish clinical annotations | Publish or withdraw reusable production classifications and interpretation text. Sandbox curation does not grant clinical publication. |
+| `annotation:publish` | Publish clinical annotations | Publish new reusable production classifications and interpretation text. Sandbox curation does not grant clinical publication. |
 | `coverage.blacklist:manage` | Manage coverage blacklist | Create and remove assay-group-scoped low-coverage blacklist entries. |
 | `snv.blacklist:remove` | Remove assay blacklist entry | Remove the current assay from a shared small-variant blacklist entry. |
 | `tier:assign` | Assign tier | Allows assigning or modifying the tier classification of variants for prioritization and reporting. |

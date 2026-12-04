@@ -156,6 +156,13 @@ def get_internal_api_token(config: Mapping[str, Any]) -> str:
     return _require_production_safe_setting(config, "INTERNAL_API_TOKEN")
 
 
+def legacy_ingest_signing_key(config: Mapping[str, Any]) -> str:
+    """Resolve the compatibility signing key only when legacy submission is enabled."""
+    if not config.get("LEGACY_INGEST_ENABLED", True):
+        raise RuntimeError("Legacy ingestion credentials are disabled")
+    return str(config.get("INGEST_SIGNING_KEY") or get_internal_api_token(config))
+
+
 def get_api_session_cookie_name(config: Mapping[str, Any]) -> str:
     """Return the configured API session cookie name.
 

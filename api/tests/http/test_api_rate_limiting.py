@@ -165,3 +165,23 @@ async def test_successful_health_route_is_suppressed_from_api_access_log(
 
     assert response.status_code == 200
     assert logged == []
+
+
+@pytest.mark.asyncio
+async def test_pre_auth_budget_rejects_before_session_lookup(monkeypatch):
+    from unittest.mock import Mock
+
+    monkeypatch.setattr(middleware, "ensure_runtime_initialized", lambda **_: None)
+    lookup = Mock(return_value=_user())
+    monkeypatch.setattr(middleware, "resolve_request_user", lookup)
+    monkeypatch.setitem(middleware.runtime_app.config, "API_PREAUTH_REQUESTS_PER_WINDOW", 1)
+    monkeypatch.setitem(middleware.runtime_app.config, "API_RATE_LIMIT_ENABLED", True)
+    handler = middleware.build_authentication_middleware(testing=True, development=False)
+
+    async def endpoint(_request):
+        return JSONResponse({})
+
+    first = await handler(_request(path="/api/v1/samples"), endpoint)
+    second = await handler(_request(path="/api/v1/samples"), endpoint)
+    assert (first.status_code, second.status_code) == (200, 429)
+    lookup.assert_called_once()

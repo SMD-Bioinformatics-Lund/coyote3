@@ -25,6 +25,8 @@ const loaded = () => { loading.hidden = true; };
 const stylesReady = view === "explorer" ? new Promise((resolve) => {
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
+  stylesheet.crossOrigin = "anonymous";
+  stylesheet.integrity = "sha384-fgyWYkUAamzuI8mJFu/xpRP0JWCJRwkwUwsYDoOYVHUJ8NQE5cENn8ib3ppwFFSX";
   stylesheet.href = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.32.15/swagger-ui.css";
   stylesheet.onload = () => resolve(true);
   stylesheet.onerror = () => { fail(); resolve(false); };
@@ -41,6 +43,10 @@ const script = document.createElement("script");
 script.src = view === "reference"
   ? "https://cdn.jsdelivr.net/npm/redoc@2.5.3/bundles/redoc.standalone.js"
   : "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.32.15/swagger-ui-bundle.js";
+script.crossOrigin = "anonymous";
+script.integrity = view === "reference"
+  ? "sha384-xiEssMQFSpSfLbzRZCGfxxIM5QDb2DTrU6vyoZdp2sV1L6pmOMy6MpTtUoLbpC96"
+  : "sha384-m7zaGj7MPzU+G4lz2eyy73GxK9bbRDr9bB2CSdj8wodg2wu/Wnt6wsoLP3JD+RS9";
 script.onerror = fail;
 script.onload = async () => {
   try {

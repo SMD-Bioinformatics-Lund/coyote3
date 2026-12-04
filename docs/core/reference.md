@@ -2306,7 +2306,7 @@ Return a retained job, or None when the identifier does not exist.
 #### `IngestJobs.submit`
 
 ```python
-IngestJobs.submit(self, **submission: 'Any') -> 'str'
+IngestJobs.submit(self, *, source_payload: 'dict[str, Any]', submitted_by: 'str', kind: 'str' = 'sample_bundle', update_existing: 'bool' = False, increment: 'bool' = False, staging_dir: 'str | None' = None, job_id: 'str | None' = None, credential_id: 'str | None' = None, credential_owner: 'str | None' = None, credential_operation: 'str | None' = None, credential_scope: 'dict[str, str] | None' = None) -> 'str'
 ```
 
 ```text
@@ -5028,7 +5028,7 @@ Read knowledgebase evidence for the owned finding.
 #### `SmallVariants.occurrences`
 
 ```python
-SmallVariants.occurrences(self, resource_id: 'str') -> 'list[dict]'
+SmallVariants.occurrences(self, resource_id: 'str') -> 'list[dict[str, Any]]'
 ```
 
 ```text

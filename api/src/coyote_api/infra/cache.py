@@ -138,20 +138,20 @@ class RedisCacheBackend:
         try:
             raw = self._client.get(cache_key)
         except Exception as exc:
-            self._logger.warning("cache_get_error key=%s error=%s", cache_key, exc)
+            self._logger.warning("cache_get_error error_type=%s", type(exc).__name__)
             return None
 
         if raw is None:
-            self._logger.debug("cache_get_miss key=%s", cache_key)
+            self._logger.debug("cache_get_miss")
             return None
 
         try:
             value = json_util.loads(raw)
         except Exception as exc:
-            self._logger.warning("cache_deserialize_error key=%s error=%s", cache_key, exc)
+            self._logger.warning("cache_deserialize_error error_type=%s", type(exc).__name__)
             return None
 
-        self._logger.debug("cache_get_hit key=%s", cache_key)
+        self._logger.debug("cache_get_hit")
         return value
 
     def set(self, key: str, value: Any, timeout: int | None = None) -> bool:
@@ -179,10 +179,10 @@ class RedisCacheBackend:
             else:
                 self._client.set(cache_key, payload)
         except Exception as exc:
-            self._logger.warning("cache_set_error key=%s error=%s", cache_key, exc)
+            self._logger.warning("cache_set_error error_type=%s", type(exc).__name__)
             return False
 
-        self._logger.debug("cache_set key=%s ttl=%s", cache_key, ttl)
+        self._logger.debug("cache_set ttl=%s", ttl)
         return True
 
     def delete(self, key: str) -> bool:
@@ -198,7 +198,7 @@ class RedisCacheBackend:
         try:
             return bool(self._client.delete(cache_key))
         except Exception as exc:
-            self._logger.warning("cache_delete_error key=%s error=%s", cache_key, exc)
+            self._logger.warning("cache_delete_error error_type=%s", type(exc).__name__)
             return False
 
     def add(self, key: str, value: Any, timeout: int | None = None) -> bool:
@@ -209,8 +209,71 @@ class RedisCacheBackend:
             payload = json_util.dumps(value).encode("utf-8")
             return bool(self._client.set(cache_key, payload, nx=True, ex=max(ttl, 1)))
         except Exception as exc:
-            self._logger.warning("cache_add_error key=%s error=%s", cache_key, exc)
+            self._logger.warning("cache_add_error error_type=%s", type(exc).__name__)
             return False
+
+    def reserve_credentials(
+        self, operation: str, buckets: list[str], *, limits: list[int], window: int
+    ) -> tuple[int, bool, list[bytes]]:
+        """Reserve verification work atomically across IP, identity and pair budgets.
+
+        Redis time is shared by all workers. Refused requests never extend expiry.
+        After a burst, admissions are spaced exponentially up to the window boundary.
+        """
+        if len(buckets) != 3 or len(limits) != 3 or min(*limits, window) < 1:
+            raise ValueError("Invalid credential throttle configuration")
+        keys = [self._key(f"{{auth-{operation}}}:{i}:{value}") for i, value in enumerate(buckets)]
+        script = """
+        local clock = redis.call('TIME')
+        local epoch = clock[1] .. ':' .. clock[2]
+        local now = tonumber(clock[1]) * 1000 + math.floor(tonumber(clock[2])/1000)
+        local epochs = {}
+        local window = tonumber(ARGV[4])
+        local delay = 0
+        local first = 0
+        for i,key in ipairs(KEYS) do
+            local until_at = tonumber(redis.call('HGET', key, 'next') or '0')
+            if until_at > now then
+                delay = math.max(delay, math.min(until_at-now, redis.call('PTTL', key)))
+                if redis.call('HSETNX', key, 'reported', 1) == 1 then first = 1 end
+            end
+        end
+        if delay > 0 then return {math.ceil(delay/1000), first, {}} end
+        for i,key in ipairs(KEYS) do
+            local count = redis.call('HINCRBY', key, 'count', 1)
+            if count == 1 then
+                redis.call('EXPIRE', key, window)
+                redis.call('HSET', key, 'epoch', epoch)
+            end
+            epochs[i] = redis.call('HGET', key, 'epoch')
+            local excess = count - tonumber(ARGV[i])
+            if excess >= 0 then
+                redis.call('HSET', key, 'next', now + 1000 * math.min(window, 2^math.min(30,excess)))
+            end
+        end
+        return {0, 0, epochs}
+        """
+        delay, first, epochs = self._client.eval(script, 3, *keys, *limits, window)
+        return int(delay), bool(first), epochs
+
+    def complete_login(self, buckets: list[str], epochs: list[bytes], limits: list[int]) -> None:
+        """Refund only the verified account and pair in their original windows.
+
+        IP admissions always count. A successful concurrent request cannot erase the
+        charge for another request or refund a later window after a slow directory bind.
+        """
+        script = """
+        for i,key in ipairs(KEYS) do
+            if redis.call('HGET', key, 'epoch') == ARGV[i] then
+                local count = redis.call('HINCRBY', key, 'count', -1)
+                if count == 0 then redis.call('DEL', key)
+                elseif count < tonumber(ARGV[i+2]) then redis.call('HDEL', key, 'next') end
+            end
+        end
+        return 1
+        """
+        keys = [self._key(f"{{auth-login}}:{i}:{buckets[i]}") for i in (1, 2)]
+        self._client.eval(script, 2, *keys, *epochs[1:], *limits[1:])
 
     def increment_window(self, key: str, *, window_seconds: int) -> tuple[int, int]:
         """Atomically increment a fixed-window counter and return count and TTL."""

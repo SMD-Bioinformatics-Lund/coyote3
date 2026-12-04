@@ -593,7 +593,7 @@ class SmallVariants(Findings):
             sample_id=self._sample_id,
         )
 
-    def occurrences(self, resource_id: str) -> list[dict]:
+    def occurrences(self, resource_id: str) -> list[dict[str, Any]]:
         """Read scoped occurrences of the owned finding in other accessible samples."""
         return self._runtime.execute(
             "small_variant.occurrences",

@@ -12,14 +12,29 @@ from coyote_api.infra.cache import RedisCacheBackend, create_cache_backend
 from coyote_mongo import runtime_adapter
 
 
+def test_registered_repositories_reject_use_before_startup():
+    """Every configured repository fails predictably even when its database is unavailable."""
+    names = {name for name, _, _ in runtime_adapter.CORE_REPOSITORIES}
+    names.update(
+        plugin.repository_attr for plugin in runtime_adapter.BUILTIN_KNOWLEDGEBASE_REPOSITORIES
+    )
+    store = MongoStore()
+    for name in names:
+        with pytest.raises(RuntimeError, match="before API runtime initialization"):
+            getattr(store, name).ensure_indexes()
+
+
 def test_store_replacement_closes_old_adapter_and_removes_stale_handles(monkeypatch):
     first = SimpleNamespace(close=Mock(), initialize=Mock(), ping=Mock(), stale_collection=object())
     second = SimpleNamespace(
         close=Mock(), initialize=Mock(), ping=Mock(), sample_repository=object()
     )
+    first.runtime_bindings = lambda: {"stale_collection": first.stale_collection}
+    second.runtime_bindings = lambda: {"sample_repository": second.sample_repository}
     monkeypatch.setattr(runtime_adapter, "MongoAdapter", Mock(side_effect=[first, second]))
     store = MongoStore()
     store.init_from_app(Mock())
+    assert store.stale_collection is first.stale_collection
     store.init_from_app(Mock())
     first.close.assert_called_once()
     assert not hasattr(store, "stale_collection")
@@ -37,6 +52,7 @@ def test_failed_ping_closes_new_adapter_and_preserves_previous_binding(monkeypat
         close=Mock(), initialize=Mock(), ping=Mock(side_effect=ValueError("ping"))
     )
     monkeypatch.setattr(runtime_adapter, "MongoAdapter", Mock(side_effect=[first, second]))
+    first.runtime_bindings = lambda: {"client": first.client}
     store = MongoStore()
     store.init_from_app(Mock())
     with pytest.raises(ValueError, match="ping"):

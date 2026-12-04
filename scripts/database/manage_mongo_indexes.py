@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -33,23 +32,6 @@ class _IncompleteBuild(RuntimeError):
     """MongoDB acknowledged creation but the resulting required definitions are incomplete."""
 
 
-def _config() -> object:
-    """Select application configuration from the normalized ``ENV_NAME`` variable.
-
-    Returns:
-        Test, stage, or production configuration for recognized aliases;
-        development configuration for an absent or unrecognized environment.
-    """
-    env = os.getenv("ENV_NAME", "development").strip().lower()
-    if env in {"test", "testing"}:
-        return runtime_settings.TestConfig()
-    if env in {"stage", "staging"}:
-        return runtime_settings.StageConfig()
-    if env in {"prod", "production"}:
-        return runtime_settings.ProductionConfig()
-    return runtime_settings.DevelopmentConfig()
-
-
 def _adapter(scope: str = "application") -> MongoAdapter:
     """Connect and initialize MongoDB repositories without ensuring their indexes.
 
@@ -67,7 +49,7 @@ def _adapter(scope: str = "application") -> MongoAdapter:
     Notes:
         The caller owns the returned adapter.
     """
-    config_obj = _config()
+    config_obj = runtime_settings.deployment_config()
     config = {name: getattr(config_obj, name) for name in dir(config_obj) if name.isupper()}
     app = SimpleNamespace(config=config, logger=logging.getLogger("coyote.mongo_indexes"))
     adapter = MongoAdapter()

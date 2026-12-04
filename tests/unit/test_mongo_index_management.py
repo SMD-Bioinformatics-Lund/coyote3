@@ -441,8 +441,8 @@ def test_standalone_index_scope_isolates_database_writes(
 
     monkeypatch.setattr(MongoAdapter, "connect", connect)
     monkeypatch.setattr(
-        manage_mongo_indexes,
-        "_config",
+        manage_mongo_indexes.runtime_settings,
+        "deployment_config",
         lambda: SimpleNamespace(
             DB_COLLECTIONS_CONFIG=load_collection_mapping(),
             COYOTE4_MONGO_URI="mongodb://synthetic-mongo:27017",

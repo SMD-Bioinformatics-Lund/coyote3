@@ -28,7 +28,21 @@ if TYPE_CHECKING:
 class IngestJobs(Protocol):
     """Durable job acceptance and status independent of the storage provider."""
 
-    def submit(self, **submission: Any) -> str:
+    def submit(
+        self,
+        *,
+        source_payload: dict[str, Any],
+        submitted_by: str,
+        kind: str = "sample_bundle",
+        update_existing: bool = False,
+        increment: bool = False,
+        staging_dir: str | None = None,
+        job_id: str | None = None,
+        credential_id: str | None = None,
+        credential_owner: str | None = None,
+        credential_operation: str | None = None,
+        credential_scope: dict[str, str] | None = None,
+    ) -> str:
         """Persist one validated job and return its durable identifier."""
         ...
 

@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from coyote_api.app.body_limits import RequestBodyLimit
 from coyote_api.app.documentation import API_DESCRIPTION, register_api_documentation
 from coyote_api.app.extensions import load_api_extensions
 from coyote_api.app.lifecycle import create_lifespan, register_route_modules
@@ -23,7 +24,7 @@ from coyote_api.app.middleware import (
 )
 from coyote_api.app.openapi import apply_openapi_security_schema
 from coyote_api.app.runtime_state import app as runtime_app
-from coyote_api.config.runtime_settings import DefaultConfig
+from coyote_api.config.runtime_settings import DefaultConfig, HttpSecuritySettings
 from coyote_api.config.security import get_runtime_mode_flags
 from coyote_api.contracts.http import ApiValidationIssue
 from coyote_api.infra.observability.logging import request_context_from_request
@@ -181,6 +182,11 @@ def create_api_app() -> FastAPI:
     app.add_exception_handler(StarletteHTTPException, auth_http_exception_handler)
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.add_middleware(
+        RequestBodyLimit,
+        ordinary=HttpSecuritySettings.API_BODY_LIMIT_BYTES,
+        ingest=HttpSecuritySettings.API_INGEST_BODY_LIMIT_BYTES,
+    )
     app.middleware("http")(
         build_authentication_middleware(
             testing=mode_flags["testing"],

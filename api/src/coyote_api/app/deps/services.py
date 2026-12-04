@@ -420,6 +420,12 @@ def get_api_session_repository() -> MongoApiSessionRepository:
         collection,
         user_loader=_load_user,
         ttl_seconds=get_api_session_ttl_seconds(runtime_app.config),
+        activity_interval_seconds=int(
+            runtime_app.config.get(
+                "API_SESSION_ACTIVITY_INTERVAL_SECONDS",
+                api_default("runtime.API_SESSION_ACTIVITY_INTERVAL_SECONDS", int),
+            )
+        ),
         context=audit_context_from_runtime(runtime_app.config),
     )
 

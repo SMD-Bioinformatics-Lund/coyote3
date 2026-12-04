@@ -289,3 +289,41 @@ def test_update_user_last_login_calls_user_repository(monkeypatch):
     auth_service.update_user_last_login("tester")
 
     assert calls["user_id"] == "tester"
+
+
+def test_successful_local_hash_upgrade_uses_verified_version(monkeypatch):
+    from werkzeug.security import generate_password_hash
+
+    password = "synthetic migration example"
+    original = generate_password_hash(password, method="pbkdf2:sha256:1000")
+    doc = {"username": "example", "password": original, "auth_type": ["local"]}
+    writes = []
+
+    def upgrade(username, expected, replacement):
+        writes.append((username, expected))
+        assert UserModel.validate_login(replacement, password)
+        return len(writes) == 1
+
+    monkeypatch.setattr(auth_service, "_lookup_user_doc", lambda *a, **kw: doc)
+    monkeypatch.setattr(
+        auth_service, "get_user_repository", lambda: SimpleNamespace(upgrade_password_hash=upgrade)
+    )
+    assert auth_service.authenticate_credentials("example", "incorrect") is None
+    assert writes == []
+    result = auth_service.authenticate_credentials("example", password)
+    assert result["password"].startswith("scrypt:")
+    assert writes == [("example", original)]
+    # A reset that wins the compare-and-set precludes issuing the stale session.
+    assert auth_service.authenticate_credentials("example", password) is None
+
+
+def test_scrypt_upgrade_preserves_more_expensive_hashes(monkeypatch):
+    from coyote_api.security import passwords
+    from werkzeug.security import generate_password_hash
+
+    password = "only a synthetic test credential"
+    monkeypatch.setattr(passwords.HttpSecuritySettings, "AUTH_SCRYPT_N", 65536)
+    for cost, upgrade in ((32768, True), (65536, False), (131072, False)):
+        stored = generate_password_hash(password, method=f"scrypt:{cost}:8:3")
+        assert passwords.verify_password(stored, password)
+        assert passwords.needs_password_upgrade(stored) is upgrade

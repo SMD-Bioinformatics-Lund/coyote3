@@ -12,6 +12,7 @@ from coyote_api.security.access import (
     require_ingest_job_access,
     require_sample_ingest_access,
 )
+from coyote_api.security.route_policy import RoutePolicy, route_policy
 from fastapi.routing import APIRoute, iter_route_contexts
 
 # A new unauthenticated method requires review even under /public or /internal.
@@ -82,7 +83,12 @@ def test_every_registered_operation_has_a_reviewed_access_boundary():
     guard_code = require_access().__code__
     operations = set()
     for route in iter_route_contexts(app.routes):
-        if not isinstance(route.original_route, APIRoute) or not route.path.startswith("/api/v1/"):
+        assert route.path.startswith("/api/v1/"), route.path
+        if not isinstance(route.original_route, APIRoute):
+            assert route.path in {"/api/v1/docs", "/api/v1/redoc", "/api/v1/openapi.json"}
+            assert all(
+                route_policy(method, route.path) is RoutePolicy.PUBLIC for method in route.methods
+            )
             continue
         dependencies = list(route.dependant.dependencies)
         calls = set()
@@ -98,6 +104,10 @@ def test_every_registered_operation_has_a_reviewed_access_boundary():
         for method in route.methods:
             operation = f"{method} {route.path.removeprefix('/api/v1')}"
             operations.add(operation)
+            policy = route_policy(method, route.path)
+            assert (policy is RoutePolicy.PUBLIC) == (operation in _PUBLIC), operation
+            if any(permissions):
+                assert policy is RoutePolicy.SESSION, operation
             if operation in _PUBLIC or any(permissions):
                 continue
             if operation in _SESSION:
@@ -118,3 +128,10 @@ def test_every_registered_operation_has_a_reviewed_access_boundary():
             else:
                 raise AssertionError(f"No reviewed access boundary for {operation}")
     assert "GET /samples" in operations
+
+
+def test_unlisted_routes_and_methods_require_sessions():
+    assert route_policy("GET", "/api/v1/internal/new") is RoutePolicy.SESSION
+    assert route_policy("POST", "/api/v1/public/contact") is RoutePolicy.SESSION
+    assert route_policy("GET", "/api/v1/internal/tasks/a/b") is RoutePolicy.SESSION
+    assert route_policy("GET", "/api/v1/internal/tasks/job") is RoutePolicy.INGEST

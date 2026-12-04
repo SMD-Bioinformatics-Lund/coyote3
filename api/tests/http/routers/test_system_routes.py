@@ -75,10 +75,7 @@ def test_auth_login_reports_unconfigured_enabled_ldap(monkeypatch):
         )
 
     assert exc.value.status_code == 503
-    assert (
-        exc.value.detail["error"]
-        == "LDAP login is enabled but directory configuration is unavailable"
-    )
+    assert exc.value.detail["error"] == "Authentication temporarily unavailable"
 
 
 def test_whoami_sorts_permission_list(monkeypatch):

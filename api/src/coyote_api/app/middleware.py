@@ -12,6 +12,7 @@ from coyote.application.common.request_context import bind_request_context, rese
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from coyote_api.app.documentation import documentation_policy
 from coyote_api.app.lifecycle import ensure_runtime_initialized
 from coyote_api.app.runtime_state import (
     app as runtime_app,
@@ -29,12 +30,12 @@ from coyote_api.infra.observability.prometheus_metrics import observe_request, r
 from coyote_api.infra.rate_limit import RedisFixedWindowRateLimiter
 from coyote_api.interfaces.http.errors import error_response
 from coyote_api.security.access import (
-    is_public_api_path,
     requires_csrf_validation,
     resolve_request_user,
     validate_request_csrf,
 )
 from coyote_api.security.audit_events import emit_mutation_event, emit_request_event, request_ip
+from coyote_api.security.route_policy import RoutePolicy, route_policy
 
 _API_RATE_LIMIT_EXCLUDED_PATHS = frozenset(
     {
@@ -58,15 +59,7 @@ _API_CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
     "form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; "
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-    "script-src 'self' https://cdn.jsdelivr.net; connect-src 'self'"
-)
-_OPENAPI_UI_CONTENT_SECURITY_POLICY = (
-    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
-    "form-action 'self'; img-src 'self' data: blob: https:; "
-    "font-src 'self' data: https://cdn.jsdelivr.net; "
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-    "worker-src 'self' blob:; connect-src 'self'"
+    "script-src 'self'; connect-src 'self'"
 )
 _OPENAPI_UI_PATHS = frozenset({"/api/v1/docs", "/api/v1/redoc"})
 
@@ -135,6 +128,34 @@ def _get_api_limiter() -> RedisFixedWindowRateLimiter | None:
     return _API_LIMITER
 
 
+def _check_quota(
+    limiter: RedisFixedWindowRateLimiter,
+    key: str,
+    request: Request,
+    start: float,
+    *,
+    limit: int | None = None,
+) -> JSONResponse | None:
+    headers = {"X-Request-ID": request.state.request_id}
+    try:
+        allowed, retry = limiter.check(key, limit=limit)
+    except Exception:
+        runtime_app.logger.exception("api_rate_limit_backend_unavailable")
+        return error_response(request, 503, headers={**headers, "Retry-After": "5"})
+    if allowed:
+        return None
+    record_rate_limited(path="pre-routing")
+    observe_request(
+        method=request.method,
+        path="pre-routing",
+        status_code=429,
+        duration_ms=(time.perf_counter() - start) * 1000,
+    )
+    return error_response(
+        request, 429, "Too many requests", headers={**headers, "Retry-After": str(retry)}
+    )
+
+
 def build_authentication_middleware(
     *, testing: bool, development: bool
 ) -> Callable[[Request, Callable[..., Awaitable[JSONResponse]]], Awaitable[JSONResponse]]:
@@ -162,6 +183,7 @@ def build_authentication_middleware(
         ensure_runtime_initialized(testing=testing, development=development)
         start = time.perf_counter()
         path = _application_path(request)
+        policy = route_policy(request.method, path)
         authenticated_user = None
         user_token = None
         request_context = request_context_from_request(request)
@@ -170,89 +192,69 @@ def build_authentication_middleware(
         request.state.request_id = request_id
         request_token = set_current_request_id(request_id)
         try:
-            if path.startswith("/api/v1/"):
-                limiter = _get_api_limiter()
-                if limiter and path not in _API_RATE_LIMIT_EXCLUDED_PATHS:
-                    ip = request_ip(request)
-                    # Resolve the user here (before the gate) so the rate-limit
-                    # bucket is per-user rather than per-IP when authenticated.
-                    # This prevents co-located authenticated users sharing quota
-                    # and stops credential-rotating IP bypass attempts.
-                    _early_user = resolve_request_user(request)
-                    _rate_limit_identity = (
-                        f"{ip}|{_early_user.username}|{request.method}"
-                        if _early_user is not None
+            if not path.startswith("/api/v1/"):
+                return error_response(request, 404, headers={"X-Request-ID": request_id})
+            limiter = _get_api_limiter()
+            if path not in _API_RATE_LIMIT_EXCLUDED_PATHS:
+                ip = request_ip(request)
+                if limiter:
+                    response = _check_quota(
+                        limiter,
+                        f"preauth:{ip}",
+                        request,
+                        start,
+                        limit=int(
+                            runtime_app.config.get(
+                                "API_PREAUTH_REQUESTS_PER_WINDOW",
+                                api_default("runtime.API_PREAUTH_REQUESTS_PER_WINDOW", int),
+                            )
+                        ),
+                    )
+                    if response is not None:
+                        return response
+                authenticated_user = resolve_request_user(request)
+                if limiter:
+                    identity = (
+                        f"{ip}|{authenticated_user.username}|{request.method}"
+                        if authenticated_user is not None
                         else f"{ip}|{request.method}"
                     )
-                    try:
-                        allowed, retry_after = limiter.check(_rate_limit_identity)
-                    except Exception:
-                        runtime_app.logger.exception("api_rate_limit_backend_unavailable")
-                        return error_response(
-                            request,
-                            503,
-                            headers={"Retry-After": "5", "X-Request-ID": request_id},
-                        )
-                    if not allowed:
-                        duration_ms = (time.perf_counter() - start) * 1000.0
-                        record_rate_limited(path=path)
-                        observe_request(
-                            method=request.method,
-                            path=path,
-                            status_code=429,
-                            duration_ms=duration_ms,
-                        )
-                        response = error_response(
-                            request,
-                            429,
-                            "Too many requests",
-                            headers={"Retry-After": str(retry_after), "X-Request-ID": request_id},
-                        )
-                        runtime_app.logger.warning(
-                            "api_rate_limited",
-                            extra={"retry_after": retry_after, "ip": ip},
-                        )
+                    response = _check_quota(limiter, identity, request, start)
+                    if response is not None:
                         return response
-                # Reuse the early resolution performed for the rate-limit key
-                # when available, otherwise resolve now (unauthenticated paths).
-                authenticated_user = (
-                    _early_user
-                    if limiter and path not in _API_RATE_LIMIT_EXCLUDED_PATHS
-                    else resolve_request_user(request)
+            if authenticated_user is not None:
+                request.state.authenticated_user = authenticated_user
+                user_token = set_current_user(authenticated_user)
+            if policy is RoutePolicy.SESSION and authenticated_user is None:
+                response = _unauthorized_response(
+                    request=request, request_id=request_id, start=start
                 )
-                if authenticated_user is not None:
-                    request.state.authenticated_user = authenticated_user
-                    user_token = set_current_user(authenticated_user)
-                if not is_public_api_path(path) and authenticated_user is None:
-                    response = _unauthorized_response(
-                        request=request, request_id=request_id, start=start
-                    )
-                    return response
+                return response
 
-                if (
-                    bool(
-                        runtime_app.config.get(
-                            "API_CSRF_ENABLED", api_default("runtime.API_CSRF_ENABLED", bool)
-                        )
+            if (
+                bool(
+                    runtime_app.config.get(
+                        "API_CSRF_ENABLED", api_default("runtime.API_CSRF_ENABLED", bool)
                     )
-                    and authenticated_user is not None
-                    and requires_csrf_validation(request.method, path)
-                    and not validate_request_csrf(request)
-                ):
-                    emit_request_event(
-                        request=request,
-                        username=authenticated_user.username,
-                        status_code=403,
-                        duration_ms=(time.perf_counter() - start) * 1000.0,
-                        extra={"kind": "csrf_validation_failed"},
-                    )
-                    return error_response(
-                        request,
-                        403,
-                        "CSRF validation failed",
-                        details="Refresh the page and retry the action.",
-                        headers={"X-Request-ID": request_id},
-                    )
+                )
+                and authenticated_user is not None
+                and requires_csrf_validation(request.method, path)
+                and not validate_request_csrf(request)
+            ):
+                emit_request_event(
+                    request=request,
+                    username=authenticated_user.username,
+                    status_code=403,
+                    duration_ms=(time.perf_counter() - start) * 1000.0,
+                    extra={"kind": "csrf_validation_failed"},
+                )
+                return error_response(
+                    request,
+                    403,
+                    "CSRF validation failed",
+                    details="Refresh the page and retry the action.",
+                    headers={"X-Request-ID": request_id},
+                )
 
             response = await call_next(request)
             response.headers["X-Request-ID"] = request_id
@@ -265,7 +267,11 @@ def build_authentication_middleware(
             _log_api_request(
                 request_id=request_id,
                 method=request.method,
-                path=path,
+                path=(
+                    path
+                    if path in _API_ACCESS_LOG_EXCLUDED_PATHS
+                    else getattr(request.scope.get("route"), "path", "unmatched")
+                ),
                 status_code=int(response.status_code),
                 duration_ms=duration_ms,
                 username=username,
@@ -274,11 +280,13 @@ def build_authentication_middleware(
             if path.startswith("/api/v1/"):
                 observe_request(
                     method=request.method,
-                    path=path,
+                    path=getattr(request.scope.get("route"), "path", "unmatched"),
                     status_code=response.status_code,
                     duration_ms=duration_ms,
                 )
-                if int(response.status_code) >= 400:
+                if int(response.status_code) >= 400 and not getattr(
+                    request.state, "credential_throttled", False
+                ):
                     emit_request_event(
                         request=request,
                         username=username,
@@ -293,7 +301,7 @@ def build_authentication_middleware(
             if (
                 path.startswith("/api/v1/")
                 and request.method.upper() in {"POST", "PUT", "PATCH", "DELETE"}
-                and not is_public_api_path(path)
+                and policy is not RoutePolicy.PUBLIC
                 and not getattr(request.state, "disabled_module", None)
             ):
                 emit_mutation_event(
@@ -332,6 +340,7 @@ def build_security_headers_middleware():
             The same response with default security headers. Documentation pages
             allow their UI resources; HSTS is added only for HTTPS requests.
         """
+        route_path = _application_path(request)
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
@@ -339,9 +348,8 @@ def build_security_headers_middleware():
         response.headers.setdefault(
             "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"
         )
-        route_path = _application_path(request)
         content_security_policy = (
-            _OPENAPI_UI_CONTENT_SECURITY_POLICY
+            documentation_policy(request)[1]
             if route_path in _OPENAPI_UI_PATHS
             else _API_CONTENT_SECURITY_POLICY
         )
@@ -383,7 +391,7 @@ def _unauthorized_response(*, request: Request, request_id: str, start: float) -
     _log_api_request(
         request_id=request_id,
         method=request.method,
-        path=path,
+        path="pre-routing",
         status_code=exc.status_code,
         duration_ms=duration_ms,
         username="anonymous",
@@ -391,7 +399,7 @@ def _unauthorized_response(*, request: Request, request_id: str, start: float) -
     )
     observe_request(
         method=request.method,
-        path=path,
+        path="pre-routing",
         status_code=exc.status_code,
         duration_ms=duration_ms,
     )

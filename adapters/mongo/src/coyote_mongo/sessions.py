@@ -31,7 +31,13 @@ class MongoApiSessionRepository:
     """Persist API sessions as hashed opaque tokens in MongoDB."""
 
     def __init__(
-        self, collection: Any, *, user_loader: Any, ttl_seconds: int, context: AuditContext
+        self,
+        collection: Any,
+        *,
+        user_loader: Any,
+        ttl_seconds: int,
+        context: AuditContext,
+        activity_interval_seconds: int = 60,
     ) -> None:
         """Bind session persistence and user resolution.
 
@@ -40,11 +46,15 @@ class MongoApiSessionRepository:
             user_loader: Callable resolving a username to a user or ``None``.
             ttl_seconds: Session lifetime in seconds from creation.
             context: Owning deployment's transactional audit identity.
+            activity_interval_seconds: Minimum time between activity writes.
         """
         self.collection = collection
         self.user_loader = user_loader
         self.ttl_seconds = int(ttl_seconds)
         self.audit_context = context
+        if activity_interval_seconds < 1:
+            raise ValueError("Session activity interval must be positive")
+        self.activity_interval = timedelta(seconds=activity_interval_seconds)
 
     def create(self, user: Any, *, provider: str = DEFAULT_AUTH_PROVIDER) -> ApiSession:
         """Issue opaque session and CSRF tokens and persist the session hash.
@@ -102,15 +112,21 @@ class MongoApiSessionRepository:
         if document.get("credential_version") != getattr(user, "credential_version", None):
             self.delete(token)
             return None
-        write_with_audit(
-            self.collection,
-            "update_one",
-            {"_id": document["_id"]},
-            {"$set": {"last_seen_at": now}},
-            context=self.audit_context,
-            record_ids=False,
-            actor=user.username,
-        )
+        previous = document.get("last_seen_at")
+        observed = previous
+        if isinstance(observed, datetime) and observed.tzinfo is None:
+            observed = observed.replace(tzinfo=timezone.utc)
+        if not isinstance(observed, datetime) or not now - self.activity_interval < observed <= now:
+            # Compare the timestamp we read so concurrent requests cannot move it backwards.
+            write_with_audit(
+                self.collection,
+                "update_one",
+                {"_id": document["_id"], "last_seen_at": previous},
+                {"$set": {"last_seen_at": now}},
+                context=self.audit_context,
+                record_ids=False,
+                actor=user.username,
+            )
         return ApiSession(
             token=token,
             csrf_token=str(document.get("csrf_token") or ""),

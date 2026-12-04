@@ -48,8 +48,11 @@ class _ApiMetricsStore:
             duration_ms: Elapsed milliseconds, clamped to zero.
         """
         status_class = f"{int(status_code) // 100}xx"
-        key = (_label(method.upper()), _label(path), _label(status_class))
-        latency_key = (_label(method.upper()), _label(path))
+        method = method.upper()
+        if method not in {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}:
+            method = "OTHER"
+        key = (method, _label(path), _label(status_class))
+        latency_key = (method, _label(path))
         with self._lock:
             self._requests_total[key] += 1
             self._latency_ms_sum[latency_key] += max(float(duration_ms), 0.0)

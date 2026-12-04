@@ -12,8 +12,11 @@ from starlette.requests import Request
 
 @pytest.fixture
 def token_policy(monkeypatch):
-    monkeypatch.setattr(access, "get_internal_api_token", lambda config: "synthetic-internal-token")
-    monkeypatch.setattr(access.runtime_app, "config", {"ENV_NAME": "development"})
+    monkeypatch.setattr(
+        access.runtime_app,
+        "config",
+        {"ENV_NAME": "development", "INTERNAL_API_TOKEN": "synthetic-internal-token"},
+    )
     monkeypatch.setattr(
         access, "get_roles_repository", lambda: SimpleNamespace(get_all_roles=lambda: [])
     )
@@ -106,3 +109,47 @@ def test_user_session_authentication_remains_supported(monkeypatch):
 
     monkeypatch.setattr(access, "require_access", lambda **kwargs: dependency)
     assert list(access.require_sample_ingest_access(request(None))) == [user]
+
+
+def test_repeated_internal_credentials_are_rejected(token_policy):
+    req = request("synthetic-internal-token")
+    req.scope["headers"].append((b"x-coyote-internal-token", b"second-test-credential"))
+    with pytest.raises(HTTPException) as invalid:
+        access._require_internal_token(req)
+    assert invalid.value.status_code == 401
+
+
+def test_legacy_allowlist_and_reference_actor_are_least_privilege(token_policy, monkeypatch):
+    monkeypatch.setitem(access.runtime_app.config, "LEGACY_INGEST_ASSAYS", ["synthetic-a"])
+    policy = SampleIngestPolicy(access.InternalIngestPrincipal)
+    with_user = access.require_sample_ingest_access(request("synthetic-internal-token"))
+    try:
+        user = next(with_user)
+        assert policy.permission_allowed(user, "sample:edit:own", context={"asp_id": "synthetic-a"})
+        assert not policy.permission_allowed(
+            user, "sample:edit:own", context={"asp_id": "synthetic-b"}
+        )
+    finally:
+        with_user.close()
+    reference = access.internal_reference_actor(request("synthetic-internal-token"))
+    assert reference.asp_ids == []
+    assert not policy.permission_allowed(reference, "sample:edit:own")
+
+
+def test_rotated_service_credentials_cannot_cross_operations(token_policy, monkeypatch):
+    tokens = {
+        None: "synthetic-internal-token",
+        "METRICS_API_TOKEN": "synthetic-metrics-token",
+        "LEGACY_INGEST_TOKEN": "synthetic-submitter-token",
+    }
+    for purpose, value in tokens.items():
+        if purpose:
+            monkeypatch.setitem(access.runtime_app.config, purpose, value)
+    for purpose, expected in tokens.items():
+        for candidate in tokens.values():
+            if candidate == expected:
+                access._require_internal_token(request(candidate), dedicated=purpose)
+            else:
+                with pytest.raises(HTTPException) as error:
+                    access._require_internal_token(request(candidate), dedicated=purpose)
+                assert error.value.status_code == 403

@@ -31,10 +31,10 @@ from coyote.config.governance_catalog import RBAC_CATALOG_DIR  # noqa: E402
 from coyote.contracts.schemas.registry import normalize_collection_document  # noqa: E402
 from coyote_api.bootstrap.paths import REFERENCE_CATALOG_DIR  # noqa: E402
 from coyote_api.infra.seed.documents import build_seed_documents  # noqa: E402
+from coyote_api.security.passwords import hash_password  # noqa: E402
 from coyote_mongo.config.collections import load_collection_section  # noqa: E402
 from coyote_mongo.config.endpoints import configured_mongo_uri  # noqa: E402
 from pymongo import MongoClient  # noqa: E402
-from werkzeug.security import generate_password_hash  # noqa: E402
 
 SUPERUSER_USERNAME = "coyote4.superuser"
 SYSADMIN_USERNAME = "coyote4.sysadmin"
@@ -234,7 +234,7 @@ def _make_bootstrap_user(args: argparse.Namespace, *, actor: str) -> dict:
             "lastname": " ".join(full_name.split(" ")[1:]),
             "job_title": "Center Bootstrap User",
             "auth_type": ["local"],
-            "password": generate_password_hash(args.password, method="pbkdf2:sha256"),
+            "password": hash_password(args.password),
             "roles": [role_id],
             "system_managed": True,
             "is_active": True,

@@ -17,6 +17,14 @@ class AnalysisTypeRollup(TypedDict):
 class SampleRepositoryProtocol(Protocol):
     """Protocol for sample repository operations."""
 
+    def get_sample(self, sample_key: str) -> dict[str, Any]:
+        """Find a sample by name or document ID, returning an empty mapping on a miss."""
+        ...
+
+    def get_sample_by_id(self, id: str) -> dict[str, Any] | None:
+        """Return the sample with this document ID, or None."""
+        ...
+
     def get_samples(
         self,
         *,

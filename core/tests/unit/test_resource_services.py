@@ -663,7 +663,8 @@ def test_automatic_annotation_requires_published_terminology(monkeypatch):
 
 
 @pytest.mark.parametrize("resource_type", ["small_variant", "cnv", "fusion", "translocation"])
-def test_tier_removal_is_rejected_without_writing(resource_type):
+@pytest.mark.parametrize("scope", ["diagnosis", "group"])
+def test_tier_removal_is_rejected_without_writing(resource_type, scope):
     repo = _RepoStub()
     service = _classification_service(repo)
     with pytest.raises(AppError, match="immutable") as error:
@@ -671,6 +672,7 @@ def test_tier_removal_is_rejected_without_writing(resource_type):
             sample={"_id": "S1", "asp_id": "assay", "environment": "production"},
             resource_type=resource_type,
             resource_ids=["finding-1"],
+            deactivation_scope=scope,
             apply=False,
             class_num=2,
             create_classified_variant_doc_fn=_classification_doc,

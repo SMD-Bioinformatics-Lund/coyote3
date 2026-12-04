@@ -349,14 +349,14 @@ def issue_ingest_credential(actor: Any, hours: int) -> dict[str, Any]:
 
     from coyote_api.app.deps.services import get_audit_service
     from coyote_api.app.runtime_state import app
-    from coyote_api.config.security import get_internal_api_token
+    from coyote_api.config.security import legacy_ingest_signing_key
     from coyote_api.security.ingest_tokens import issue_token, verify_token
 
     return dict(
         issue_audited_ingest_token(
             token_issuer=issue_token,
             token_verifier=verify_token,
-            secret=get_internal_api_token(app.config),
+            secret=legacy_ingest_signing_key(app.config),
             environment=get_runtime_environment(app.config),
             hours=hours,
             actor=actor,
