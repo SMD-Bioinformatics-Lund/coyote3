@@ -23,8 +23,9 @@ x-app-environment: &app-environment
   KNOWLEDGEBASE_DB: ${KNOWLEDGEBASE_DB:?KNOWLEDGEBASE_DB is required}
   BAM_DB: ${BAM_DB:?BAM_DB is required}
   SECRET_KEY: ${SECRET_KEY:-}
+  LEGACY_INGEST_ENVIRONMENTS: ${LEGACY_INGEST_ENVIRONMENTS:-}
   LEGACY_INGEST_ASSAYS: ${LEGACY_INGEST_ASSAYS:-}
-  LEGACY_INGEST_ENABLED: ${LEGACY_INGEST_ENABLED:-1}
+  LEGACY_INGEST_ENABLED: ${LEGACY_INGEST_ENABLED:-0}
   INGEST_SIGNING_KEY: ${INGEST_SIGNING_KEY:-}
   INGEST_SIGNING_KEY_FILE: ${INGEST_SIGNING_KEY_FILE:-}
   SECRET_KEY_FILE: ${SECRET_KEY_FILE:-}
@@ -103,6 +104,7 @@ x-app-environment: &app-environment
   API_SESSION_ACTIVITY_INTERVAL_SECONDS: ${API_SESSION_ACTIVITY_INTERVAL_SECONDS:-60}
   API_BODY_LIMIT_BYTES: ${API_BODY_LIMIT_BYTES:-16777216}
   API_INGEST_BODY_LIMIT_BYTES: ${API_INGEST_BODY_LIMIT_BYTES:-209715200}
+  AUTH_ARGON2_MEMORY_KIB: ${AUTH_ARGON2_MEMORY_KIB:-65536}
   AUTH_KDF_CONCURRENCY: ${AUTH_KDF_CONCURRENCY:-2}
   AUTH_IP_BURST: ${AUTH_IP_BURST:-50}
   AUTH_ACCOUNT_BURST: ${AUTH_ACCOUNT_BURST:-8}
@@ -220,6 +222,7 @@ services:
       retries: 20
       start_period: 10s
   worker:
+    healthcheck: {disable: true}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     pids_limit: 512
@@ -233,6 +236,7 @@ services:
     volumes: *dev-app-volumes
     command: python3 -m coyote_api.infra.observability.run_service worker coyote-relay-worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --queues=ingest --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
   maintenance-worker:
+    healthcheck: {disable: true}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     pids_limit: 512
@@ -246,6 +250,7 @@ services:
     volumes: *dev-app-volumes
     command: python3 -m coyote_api.infra.observability.run_service worker celery -A coyote_api.celery_app:celery_app worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --queues=default --concurrency=${CELERY_MAINTENANCE_CONCURRENCY:-2}
   beat:
+    healthcheck: {disable: true}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     pids_limit: 512
@@ -260,6 +265,7 @@ services:
     volumes: *dev-app-volumes
     command: python3 -m coyote_api.infra.observability.run_service beat celery -A coyote_api.celery_app:celery_app beat --loglevel=${CELERY_LOG_LEVEL:-INFO} --pidfile=/tmp/celerybeat.pid
   monitor:
+    healthcheck: {disable: true}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     pids_limit: 256
@@ -287,7 +293,7 @@ services:
       target: coyote4_proxy
       network: host
     ports:
-      - ${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6801}:8088
+      - ${COYOTE4_BIND_ADDRESS:-127.0.0.1}:${COYOTE4_PORT:-6801}:8088
     environment:
       COYOTE4_NGINX_OUTPUT_PATH: /tmp/coyote4-proxy.conf
       SCRIPT_NAME: ${SCRIPT_NAME:-}

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections.abc import Mapping, Sequence
 from functools import cached_property
@@ -88,6 +89,27 @@ class Compose:
         if "api" not in config["services"]:
             raise ValueError("Selected Compose files must define the API service")
         settings = dict(config["services"]["api"]["environment"])
+        if self.profile.environment == "prod":
+            api = config["services"]["api"]
+            build = api.get("build")
+            if build is None:
+                if not re.fullmatch(r"[^\s@]+@sha256:[0-9a-f]{64}", api.get("image", "")):
+                    raise ValueError(
+                        "A prebuilt production API image requires an immutable registry digest"
+                    )
+            elif (
+                not isinstance(build, dict)
+                or build.get("target") not in {"coyote4_api", "coyote4_verified_api"}
+                or (
+                    (build.get("args") or {}).get("COYOTE4_ARTIFACT_MODE", "production")
+                    != "production"
+                )
+            ):
+                raise ValueError("Production API builds require a verified production wheel target")
+            for name in ("worker", "maintenance-worker", "beat", "monitor"):
+                service = config["services"].get(name)
+                if service and (service.get("build") or service.get("image") != api.get("image")):
+                    raise ValueError(f"Production {name} must use the verified API image")
         self.profile.validate()
         validate_secrets(settings)
 
@@ -148,6 +170,75 @@ class Compose:
             capture=capture,
             extra_env=extra_env,
         )
+
+    def verify_installed_image(self) -> str:
+        """Verify retained wheels inside the local production image before using it."""
+        image = self.config()["services"]["api"]["image"]
+        revision = self.runner.production_revision()
+        inspected = self.runner.run(
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                '{{.Id}} {{index .Config.Labels "coyote4.artifact.mode"}}',
+                image,
+            ],
+            label="Installed artifact mode",
+            capture=True,
+        ).strip()
+        image_id, _, mode = inspected.partition(" ")
+        if mode != "production" or not image_id.startswith("sha256:"):
+            raise ValueError(
+                "The installed API image must be built from verified production wheels"
+            )
+        self.runner.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--read-only",
+                "--cap-drop",
+                "ALL",
+                "--security-opt",
+                "no-new-privileges",
+                image_id,
+                "python",
+                "scripts/release/verify_sdk_artifact.py",
+                "--directory",
+                "/opt/coyote4-sdk",
+                "--release",
+                "/app/release.toml",
+                "--mode",
+                "production",
+                "--source-commit",
+                revision,
+                "--installed-server",
+            ],
+            label="Verify installed production wheel record",
+        )
+        return image_id
+
+    def verify_existing_containers(self, image_id: str) -> None:
+        """Check stopped containers before a command that reuses their original image."""
+        names = [
+            name
+            for name in ("api", "worker", "maintenance-worker", "beat", "monitor")
+            if name in self.config()["services"]
+        ]
+        containers = self.run(["ps", "-a", "-q", *names], capture=True).split()
+        if containers:
+            images = self.runner.run(
+                ["docker", "inspect", "--format", "{{.Image}}", *containers],
+                label="Installed application containers",
+                capture=True,
+            )
+            if set(images.split()) != {image_id}:
+                raise ValueError(
+                    "Recreate the application containers with the verified release image"
+                )
 
     def prepare_storage(self) -> None:
         """Prepare application bind mounts before a container can write to them."""

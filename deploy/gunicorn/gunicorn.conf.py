@@ -11,14 +11,3 @@ def when_ready(server):
         Does not configure application logging; runtime setup owns that configuration.
     """
     server.log.info("coyote4 gunicorn ready")
-
-
-def post_worker_stop(worker, worker_pid, exit_code) -> None:
-    """Accept worker-stop callback arguments without performing cleanup.
-
-    Args:
-        worker: Stopped worker object; ignored.
-        worker_pid: Process ID of the stopped worker; ignored.
-        exit_code: Worker process exit status; ignored.
-    """
-    _ = (worker, worker_pid, exit_code)

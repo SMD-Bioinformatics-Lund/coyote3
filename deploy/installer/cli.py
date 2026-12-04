@@ -190,6 +190,32 @@ def _compose(argv: list[str]) -> int:
     profile = _profile(args)
     runner = Runner(profile.process_env)
     compose = Compose(profile, runner)
+    operation = args.command[0]
+    if profile.environment == "prod" and operation in {
+        "build",
+        "up",
+        "create",
+        "start",
+        "restart",
+        "run",
+    }:
+        # Resolve build arguments before Compose renders its cached configuration.
+        runner.environment["GIT_COMMIT"] = runner.production_revision()
+        compose.validate()
+        if operation != "build":
+            if operation in {"up", "create"}:
+                if any(arg == "--pull" or arg.startswith("--pull=") for arg in args.command[1:]):
+                    raise ValueError(
+                        "Pull the release image separately so it can be verified before creation"
+                    )
+                if "--build" in args.command:
+                    compose.run(["build"])
+                    args.command.remove("--build")
+            image_id = compose.verify_installed_image()
+            if operation in {"start", "restart"} or (
+                operation in {"up", "create"} and "--no-recreate" in args.command
+            ):
+                compose.verify_existing_containers(image_id)
     if args.prepare_directories:
         from .storage import prepare
 

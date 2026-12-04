@@ -8,7 +8,11 @@ repos:
     hooks:
     -   id: check-yaml
         # Compose !reset and MkDocs !ENV are validated by their own configuration tools.
-        exclude: ^(deploy/compose/docker-compose\.dev\.yml|mkdocs\.yml)$
+        exclude: ^(deploy/compose/docker-compose\.(dev|stage|test)\.yml|mkdocs\.yml)$
+    -   id: check-yaml
+        name: check tagged Compose and MkDocs YAML syntax
+        files: ^(deploy/compose/docker-compose\.(dev|stage|test)\.yml|mkdocs\.yml)$
+        args: [--unsafe]
     -   id: end-of-file-fixer
     -   id: trailing-whitespace
         # These snapshots assert byte-for-byte compatibility with rendered reports.

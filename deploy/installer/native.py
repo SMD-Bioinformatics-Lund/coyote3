@@ -304,7 +304,21 @@ class NativeInstaller(Installer):
             "--python",
             sys.executable,
         ]
-        if self.profile.environment == "dev":
+        wheels: list[str] = []
+        if self.profile.environment == "prod":
+            from scripts.release.verify_sdk_artifact import verify_sdk_artifact
+
+            artifact_dir = Path(
+                self.environment.get("COYOTE4_SDK_ARTIFACT_DIR") or ROOT / ".release/sdk"
+            )
+            revision = self.runner.production_revision()
+            record = verify_sdk_artifact(
+                artifact_dir, ROOT / "release.toml", production=True, source_commit=revision
+            )
+            for name in ("coyote-server", "coyote-core", "coyote-relay", "coyote-atlas"):
+                wheels.append(str((artifact_dir / record["artifacts"][name]["filename"]).resolve()))
+                command.extend(["--no-install-package", name])
+        elif self.profile.environment == "dev":
             command.extend(["--group", "watch"])
         else:
             command.append("--no-editable")
@@ -317,6 +331,21 @@ class NativeInstaller(Installer):
             label="Native Python installation",
             extra_env={"UV_PROJECT_ENVIRONMENT": str(self.directory / "venv")},
         )
+        if wheels:
+            self.runner.run(
+                [
+                    "uv",
+                    "pip",
+                    "install",
+                    "--python",
+                    self.python,
+                    "--no-index",
+                    "--no-deps",
+                    "--reinstall",
+                    *wheels,
+                ],
+                label="Install verified native wheels",
+            )
         self.runner.run(
             ["npm", "--prefix", "frontend", "ci"],
             label="Frontend dependencies",
@@ -470,6 +499,27 @@ http {{
             self._prepare()
         if "build" in selected and not self.options.skip_build:
             self._build()
+        if self.profile.environment == "prod" and selected & {
+            "validate",
+            "bootstrap",
+            "indexes",
+            "start",
+        }:
+            revision = self.runner.production_revision()
+            self._execute(
+                [
+                    "scripts/release/verify_sdk_artifact.py",
+                    "--directory",
+                    str(self.environment.get("COYOTE4_SDK_ARTIFACT_DIR") or ROOT / ".release/sdk"),
+                    "--release",
+                    str(ROOT / "release.toml"),
+                    "--mode",
+                    "production",
+                    "--source-commit",
+                    revision,
+                    "--installed-server",
+                ]
+            )
         if selected & {"validate", "bootstrap", "start"}:
             self._check("redis")
         identity_uri = (

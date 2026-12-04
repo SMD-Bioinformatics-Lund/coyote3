@@ -174,6 +174,7 @@ def test_wrapper_prepares_before_up_but_not_plain_config(tmp_path):
         "CELERY_RESULT_BACKEND": "redis://:synthetic_redis_password@127.0.0.1:6379/2",
         "COYOTE4_MONGO_URI": "mongodb://synthetic.invalid",
     }
+    rendered["services"]["api"].update(image="synthetic-api", build={"target": "coyote4_api"})
     rendered["services"]["api"]["environment"].update(secrets)
     config.write_text(json.dumps(rendered))
     env_file = tmp_path / "deployment.env"
@@ -191,12 +192,20 @@ def test_wrapper_prepares_before_up_but_not_plain_config(tmp_path):
     env = dict(
         os.environ,
         PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
-        ENV_NAME="production",
+        ENV_NAME="stage",
         TEST_COMPOSE_JSON=str(config),
         TEST_STORAGE_ROOT=str(tmp_path),
     )
     root = Path(__file__).resolve().parents[2]
-    command = ["bash", str(root / "install.sh"), "compose", "--env-file", str(env_file)]
+    command = [
+        "bash",
+        str(root / "install.sh"),
+        "compose",
+        "--environment",
+        "stage",
+        "--env-file",
+        str(env_file),
+    ]
     subprocess.run([*command, "config"], env=env, check=True, capture_output=True)
     assert not (tmp_path / "data").exists()
     subprocess.run([*command, "up", "-d"], env=env, check=True, capture_output=True)

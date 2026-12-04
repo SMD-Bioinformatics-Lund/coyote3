@@ -253,6 +253,10 @@ def test_volume_removal_is_rejected_before_compose(environment_file, flag):
 
 
 def test_run_arguments_are_not_parsed_as_installer_flags(environment_file, monkeypatch):
+    runner = Mock()
+    runner.production_revision.return_value = "a" * 40
+    runner.environment = {}
+    monkeypatch.setattr(cli, "Runner", lambda _: runner)
     engine = Mock()
     monkeypatch.setattr(cli, "Compose", Mock(return_value=engine))
     assert (
@@ -314,3 +318,29 @@ def test_compose_service_profiles_and_overlay_order_are_preserved(environment_fi
     arguments = profile.arguments()
     assert arguments[-2:] == ["--profile", "docs"]
     assert arguments[arguments.index("--env-file") + 1] == str(environment_file)
+
+
+def test_production_refuses_source_build_even_with_a_custom_overlay(environment_file, monkeypatch):
+    profile = Profile.load(environment_file, environment="prod")
+    engine = compose.Compose(profile, Mock(redactions={}))
+    monkeypatch.setattr(
+        engine,
+        "config",
+        lambda: {
+            "services": {"api": {"environment": {}, "build": {"target": "coyote4_source_api"}}}
+        },
+    )
+    with pytest.raises(ValueError, match="verified production wheel"):
+        engine.validate()
+
+
+def test_production_image_only_overlay_requires_an_immutable_digest(environment_file, monkeypatch):
+    profile = Profile.load(environment_file, environment="prod")
+    engine = compose.Compose(profile, Mock(redactions={}))
+    settings = compose.read_environment(environment_file)
+    api = {"image": "example.invalid/server:stable", "environment": settings}
+    monkeypatch.setattr(engine, "config", lambda: {"services": {"api": api}})
+    with pytest.raises(ValueError, match="immutable registry digest"):
+        engine.validate()
+    api["image"] = "example.invalid/server@sha256:" + "a" * 64
+    engine.validate()

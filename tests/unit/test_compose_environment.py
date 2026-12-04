@@ -147,7 +147,7 @@ def test_center_preflight_resolves_image_tag_without_exported_version(tmp_path):
         " assert os.environ.get('LOG_LEVEL') == 'INFO'\n"
         " source=sys.argv[sys.argv.index('--env-file')+1]\n"
         " settings=dict(shlex.split(line)[0].split('=',1) for line in open(source) if line.strip())\n"
-        " api={'environment':settings,'user':settings['COYOTE4_UID']+':'+settings['COYOTE4_GID']}\n"
+        " api={'build':{'target':'coyote4_api'},'image':'synthetic-api','environment':settings,'user':settings['COYOTE4_UID']+':'+settings['COYOTE4_GID']}\n"
         f" center={str(ROOT / 'api/src/coyote_api/config/examples/center')!r}\n"
         " api['volumes']=[{'type':'bind','target':target,'source':path} for target,path in "
         "[('/app/center-config',center),('/data',settings['COYOTE4_DATA_HOST_ROOT']),"

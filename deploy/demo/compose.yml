@@ -125,18 +125,21 @@ services:
       retries: 30
 
   worker:
+    healthcheck: {disable: true}
     <<: *demo-runtime
     command: [python3, -m, coyote_demo.runtime, ingest, --concurrency=1]
     depends_on:
       api: {condition: service_healthy}
 
   maintenance-worker:
+    healthcheck: {disable: true}
     <<: *demo-runtime
     command: [python3, -m, coyote_demo.runtime, maintenance, --concurrency=1]
     depends_on:
       api: {condition: service_healthy}
 
   beat:
+    healthcheck: {disable: true}
     <<: *demo-runtime
     command: [python3, -m, coyote_demo.runtime, beat]
     depends_on:

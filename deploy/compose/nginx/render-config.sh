@@ -15,6 +15,12 @@ case "$public_scheme" in
   *) printf '%s\n' 'COYOTE4_NGINX_PUBLIC_SCHEME must be http or https' >&2; exit 1 ;;
 esac
 
+case "${ENV_NAME:-}" in
+  prod|production)
+    [ "$public_scheme" = https ] || { echo 'Production requires COYOTE4_NGINX_PUBLIC_SCHEME=https at the TLS terminator' >&2; exit 1; }
+    ;;
+esac
+
 ordinary_limit=${API_BODY_LIMIT_BYTES:-16777216}
 ingest_limit=${API_INGEST_BODY_LIMIT_BYTES:-209715200}
 for size in "$ordinary_limit" "$ingest_limit"; do
@@ -90,6 +96,10 @@ map \$request_uri \$coyote4_script_sources {
     ~^(${prefix})?/api/v1/(docs|redoc)(/|[?]|\$) \$coyote4_docs_sources;
     ~^(${prefix})?/docs-site(/|[?]|\$) "'self'";
 }
+map \$uri \$coyote4_docs_asset_origin {
+    default "";
+    ~^(${prefix})?/api/v1/(docs|redoc)/?\$ "https://cdn.jsdelivr.net";
+}
 map \$uri \$coyote4_error_cache_control {
     default "";
     /_coyote4_unavailable.html "no-store";
@@ -124,7 +134,7 @@ ${edge_config}
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src \$coyote4_script_sources; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:" always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src \$coyote4_script_sources; style-src 'self' 'unsafe-inline' \$coyote4_docs_asset_origin; img-src 'self' data: blob:; font-src 'self' data: \$coyote4_docs_asset_origin; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:" always;
     add_header Cache-Control \$coyote4_error_cache_control always;
 
     set \$forwarded_proto "${public_scheme}";

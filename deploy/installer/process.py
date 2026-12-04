@@ -59,6 +59,14 @@ class Runner:
         self.environment = environment
         self.redactions: dict[str, str] = {}
 
+    def production_revision(self) -> str:
+        """Require the clean release checkout used for image inputs and installer scripts."""
+        if self.run(
+            ["git", "status", "--porcelain"], label="Release checkout", capture=True
+        ).strip():
+            raise ValueError("Production artifact verification requires a clean release checkout")
+        return self.run(["git", "rev-parse", "HEAD"], label="Source revision", capture=True).strip()
+
     def run(
         self,
         command: Sequence[str],

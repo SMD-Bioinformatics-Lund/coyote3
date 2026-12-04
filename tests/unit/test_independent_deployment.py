@@ -270,7 +270,7 @@ def test_native_application_retains_external_urls_and_independent_worker_queues(
     assert str(profile.directory / "beat-schedule") in commands["beat"]
 
 
-@pytest.mark.parametrize("environment", ["prod", "stage", "test", "dev"])
+@pytest.mark.parametrize("environment", ["stage", "test", "dev"])
 def test_native_build_refreshes_local_wheels_or_keeps_editable_development(profile, environment):
     """Rebuilding must pick up local source even when its package version is unchanged."""
     runner = Mock()

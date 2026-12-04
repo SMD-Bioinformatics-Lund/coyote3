@@ -6,10 +6,13 @@ services:
   docs:
     image: coyote4-docs:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
   api:
+    build:
+      target: coyote4_source_api
+      additional_contexts: !reset {}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
   worker:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
   beat:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
   proxy:
-    ports: ["${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-8804}:8088"]
+    ports: ["${COYOTE4_BIND_ADDRESS:-127.0.0.1}:${COYOTE4_PORT:-8804}:8088"]

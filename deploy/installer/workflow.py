@@ -250,7 +250,9 @@ class Installer:
         self.console.log(
             f"Coyote4 installation — {self.profile.environment} / {self.profile.project}"
         )
-        if not self.runner.environment.get("GIT_COMMIT"):
+        if self.profile.environment == "prod" and "build" in selected and not options.skip_build:
+            self.runner.environment["GIT_COMMIT"] = self.runner.production_revision()
+        elif not self.runner.environment.get("GIT_COMMIT"):
             self.runner.environment["GIT_COMMIT"] = self.runner.run(
                 ["git", "rev-parse", "HEAD"], label="Source revision", capture=True
             ).strip()
@@ -272,6 +274,13 @@ class Installer:
         if "build" in selected and not options.skip_build:
             self.console.log("Building versioned application images", "STEP")
             self.compose.run(["build"])
+        if self.profile.environment == "prod" and selected & {
+            "validate",
+            "bootstrap",
+            "indexes",
+            "start",
+        }:
+            self.compose.verify_installed_image()
         if "start" in selected:
             self.console.log("Checking Redis connectivity from the API container", "STEP")
             self._check("redis")

@@ -158,3 +158,64 @@ def test_editable_development_build_needs_no_wheel_context(tmp_path):
     config = tmp_path / "compose.json"
     config.write_text(json.dumps({"services": {"api": {"build": {"context": "."}}}}))
     verify_compose_artifacts(config, tmp_path / "unused-release.toml")
+
+
+def test_native_production_installs_only_the_verified_server_distributions(artifact, monkeypatch):
+    from unittest.mock import Mock
+
+    from deploy.installer import native
+    from deploy.installer.config import Profile
+    from deploy.installer.workflow import Options
+
+    directory, release, wheel, _ = artifact
+    monkeypatch.setattr(native, "ROOT", release.parent)
+    settings = directory / "synthetic.env"
+    settings.write_text(
+        f"ENV_NAME=production\nCOYOTE4_DB=synthetic\nIDENTITY_DB=synthetic_identity\nPUBLIC_BASE_URL=https://synthetic.invalid\nCOYOTE4_SDK_ARTIFACT_DIR={directory}\n"
+    )
+    profile = Profile.load(
+        settings, mode="native", environment="prod", directory=directory / "runtime"
+    )
+    runner = Mock()
+    runner.production_revision.return_value = "a" * 40
+    installer = native.NativeInstaller(profile, Options(), runner=runner)
+    installer._build()
+    invocation = next(
+        c.args[0]
+        for c in runner.run.call_args_list
+        if c.kwargs.get("label") == "Install verified native wheels"
+    )
+    assert str(wheel) in invocation
+    assert {p for p in invocation if p.endswith(".whl")} == {
+        str(path) for path in directory.glob("*.whl") if not path.name.startswith("coyote_demo")
+    }
+    wheel.write_bytes(b"synthetic mismatched release")
+    runner.reset_mock()
+    with pytest.raises(ValueError, match="checksum"):
+        installer._build()
+    assert all(c.args[0][0] != "uv" for c in runner.run.call_args_list)
+
+
+def test_installed_server_bytes_must_match_the_verified_wheels(artifact, monkeypatch, tmp_path):
+    import importlib.metadata
+    from types import SimpleNamespace
+
+    from scripts.release.verify_sdk_artifact import verify_installed_server
+
+    directory, _, _, record = artifact
+    installed = tmp_path / "installed"
+    installed.mkdir()
+    for wheel in directory.glob("*.whl"):
+        with zipfile.ZipFile(wheel) as archive:
+            archive.extractall(installed)
+    monkeypatch.setattr(
+        importlib.metadata,
+        "distribution",
+        lambda _: SimpleNamespace(locate_file=installed.joinpath),
+    )
+    verify_installed_server(directory, record)
+    next(installed.glob("coyote_server-*.dist-info/METADATA")).write_text(
+        "different installed bytes"
+    )
+    with pytest.raises(ValueError, match="Installed coyote-server differs"):
+        verify_installed_server(directory, record)

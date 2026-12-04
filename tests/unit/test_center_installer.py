@@ -221,6 +221,7 @@ def fake_installation(tmp_path):
     (deployment / "storage.py").write_text("def prepare(config): pass\n")
     docker_stub = """#!/bin/bash
 if [[ "$*" == "compose version" ]]; then exit 0; fi
+if [[ "$*" == "image inspect "* ]]; then echo "sha256:synthetic ${INSTALL_TEST_IMAGE_MODE:-production}"; exit 0; fi
 if [[ "$1" == network ]]; then
   printf '%s\\n' "$*" >> "$INSTALL_TEST_LOG"
   if [[ "$2" != inspect ]]; then echo "Network mutation forbidden" >&2; exit 99; fi
@@ -253,6 +254,8 @@ if [[ "$*" == *"manage_mongo_roles"* && "${INSTALL_TEST_IDENTITY_FAILURE:-0}" ==
         "services": {
             "proxy": {"ports": [{"target": 8088, "published": "5815", "protocol": "tcp"}]},
             "api": {
+                "build": {"target": "coyote4_api"},
+                "image": "synthetic-api",
                 "environment": {
                     "COYOTE4_DB": "synthetic",
                     "IDENTITY_DB": "synthetic_identity",
@@ -260,7 +263,7 @@ if [[ "$*" == *"manage_mongo_roles"* && "${INSTALL_TEST_IDENTITY_FAILURE:-0}" ==
                     "COYOTE4_MONGO_URI": "mongodb://synthetic-runtime:synthetic-secret@synthetic.invalid/?authSource=admin",
                     "PUBLIC_BASE_URL": "http://synthetic.invalid:6802",
                     "SCRIPT_NAME": "/coyote4",
-                }
+                },
             },
         },
     }
@@ -268,6 +271,7 @@ if [[ "$*" == *"manage_mongo_roles"* && "${INSTALL_TEST_IDENTITY_FAILURE:-0}" ==
     config.write_text(json.dumps(rendered))
     for name, body in {
         "docker": docker_stub,
+        "git": '#!/bin/bash\nif [[ "$1" == rev-parse ]]; then echo ' + "a" * 40 + "; fi\n",
         "curl": '#!/bin/bash\nprintf "curl %s\\n" "$*" >> "$INSTALL_TEST_LOG"\n',
     }.items():
         path = binaries / name
@@ -1026,3 +1030,16 @@ def test_prebuilding_indexes_allows_first_install_and_preserves_unrelated_audit_
     with pytest.raises(ValueError, match="Partial"):
         installation_state(client.primary, client.identity)
     assert receipts.count_documents({}) == 2
+
+
+def test_existing_source_image_cannot_start_as_verified_production(fake_installation):
+    command, env, log = fake_installation
+    result = subprocess.run(
+        [*command, "--steps", "start", "--skip-build"],
+        env={**env, "INSTALL_TEST_IMAGE_MODE": "source"},
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode != 0
+    assert "verified production wheels" in result.stderr
+    assert "up -d" not in log.read_text()

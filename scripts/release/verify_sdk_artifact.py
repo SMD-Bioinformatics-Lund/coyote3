@@ -6,6 +6,7 @@
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import re
 import sys
@@ -94,6 +95,27 @@ def verify_sdk_artifact(
     return record
 
 
+def verify_installed_server(directory: Path, record: dict[str, Any]) -> None:
+    """Compare the four installed pure-Python distributions with their verified wheels.
+
+    Installers regenerate RECORD and add console launchers. Compare packaged code, data
+    and metadata directly with the retained archive, independent of installer metadata.
+    """
+    for name in ("coyote-core", "coyote-server", "coyote-relay", "coyote-atlas"):
+        distribution = importlib.metadata.distribution(name)
+        artifact = record["artifacts"][name]
+        with zipfile.ZipFile(directory / artifact["filename"]) as archive:
+            for info in archive.infolist():
+                path = Path(info.filename)
+                if info.is_dir() or info.filename.endswith(".dist-info/RECORD"):
+                    continue
+                if path.is_absolute() or ".." in path.parts or path.parts[0].endswith(".data"):
+                    raise ValueError(f"Unsupported installed wheel layout for {name}")
+                installed = Path(distribution.locate_file(info.filename))
+                if not installed.is_file() or installed.read_bytes() != archive.read(info):
+                    raise ValueError(f"Installed {name} differs from its verified release wheel")
+
+
 def verify_compose_artifacts(config_path: Path | dict, release_path: Path) -> None:
     """Check resolved local SDK build contexts before installation stages run.
 
@@ -111,6 +133,12 @@ def verify_compose_artifacts(config_path: Path | dict, release_path: Path) -> No
         if not isinstance(build, dict):
             continue
         directory = build.get("additional_contexts", {}).get("sdk_artifact")
+        if (
+            directory is None
+            and build.get("target") == "coyote4_api"
+            and (Path(build.get("dockerfile", "")).name == "Dockerfile.legacy")
+        ):
+            directory = str(Path(build["context"]) / ".release/sdk")
         if directory is None:
             continue
         arguments = build.get("args") or {}
@@ -149,6 +177,9 @@ def main() -> None:
     parser.add_argument("--release", required=True, type=Path)
     parser.add_argument("--mode", choices=("production", "development"))
     parser.add_argument("--source-commit", default="unknown")
+    parser.add_argument(
+        "--installed-server", action="store_true", help="Verify installed runtime package bytes"
+    )
     args = parser.parse_args()
     if args.directory and not args.mode:
         parser.error("--directory requires --mode")
@@ -156,13 +187,20 @@ def main() -> None:
         if args.compose_config:
             verify_compose_artifacts(args.compose_config, args.release)
         else:
-            verify_sdk_artifact(
+            record = verify_sdk_artifact(
                 args.directory,
                 args.release,
                 production=args.mode == "production",
                 source_commit=args.source_commit,
             )
-    except (OSError, ValueError, zipfile.BadZipFile) as error:
+            if args.installed_server:
+                verify_installed_server(args.directory, record)
+    except (
+        OSError,
+        ValueError,
+        zipfile.BadZipFile,
+        importlib.metadata.PackageNotFoundError,
+    ) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1) from None
     if args.compose_config:

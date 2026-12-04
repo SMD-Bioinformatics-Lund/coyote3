@@ -1,4 +1,4 @@
-"""Compose can build a source installation without a retained SDK artifact directory."""
+"""Production and staging select the intended artifact inputs."""
 
 import json
 import os
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.mark.parametrize("retained_artifact", [False, True])
 def test_compose_selects_source_or_verified_artifact_build(retained_artifact, tmp_path):
-    """The normal build needs no SDK directory; the release overlay opts into verification."""
+    """The production base requires retained wheels and staging explicitly uses source."""
     if not shutil.which("docker"):
         pytest.skip("Docker Compose CLI is not installed")
     available = subprocess.run(["docker", "compose", "version"], capture_output=True)
@@ -27,8 +27,8 @@ def test_compose_selects_source_or_verified_artifact_build(retained_artifact, tm
         "-f",
         str(ROOT / "deploy/compose/docker-compose.yml"),
     ]
-    if retained_artifact:
-        command += ["-f", str(ROOT / "deploy/compose/docker-compose.release.yml")]
+    if not retained_artifact:
+        command += ["-f", str(ROOT / "deploy/compose/docker-compose.stage.yml")]
     command += ["config", "--format", "json"]
     absent_directory = tmp_path / "missing-sdk"
     result = subprocess.run(

@@ -10,8 +10,7 @@ services:
   api:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     build:
-      additional_contexts:
-        sdk_artifact: ../..
+      additional_contexts: !reset {}
       dockerfile: docker/Dockerfile.dev
       target: coyote4_dev_api
   worker:
@@ -32,7 +31,7 @@ services:
         COYOTE4_GID: ${COYOTE4_GID:-10001}
   proxy:
     profiles: [with-ui]
-    ports: ["${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6811}:8088"]
+    ports: ["${COYOTE4_BIND_ADDRESS:-127.0.0.1}:${COYOTE4_PORT:-6811}:8088"]
   test_runner:
     image: coyote4-all:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     profiles: [tests]

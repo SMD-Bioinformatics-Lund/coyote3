@@ -74,7 +74,7 @@ services:
     volumes: *dev-app-volumes
 
   proxy:
-    ports: ["${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6801}:8088"]
+    ports: ["${COYOTE4_BIND_ADDRESS:-127.0.0.1}:${COYOTE4_PORT:-6801}:8088"]
 
 volumes:
   frontend_node_modules:

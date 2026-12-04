@@ -19,6 +19,8 @@ LABEL about.home="https://github.com/SMD-Bioinformatics-Lund/coyote3"
 
 WORKDIR /app
 
+# Fontconfig and rendering caches use the service-owned temporary filesystem.
+ENV XDG_CACHE_HOME=/tmp/coyote4-cache
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PIP_PROGRESS_BAR=off
@@ -57,6 +59,7 @@ RUN python scripts/release/build_sdk.py --output-dir /wheels --atlas-artifact /o
 FROM coyote4_runtime_base AS coyote4_server_files
 
 EXPOSE 8001
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/v1/health',timeout=2).close()"]
 
 COPY --chown=coyote4:coyote4 scripts/ ./scripts/
 COPY --chown=coyote4:coyote4 deploy/installer/ ./deploy/installer/
@@ -64,7 +67,7 @@ COPY --chown=coyote4:coyote4 CHANGELOG.md README.md LICENSE.txt COPYRIGHT.txt NO
 COPY --chown=coyote4:coyote4 LICENSING.md THIRD_PARTY_NOTICES.md ./
 COPY --chown=coyote4:coyote4 release.toml ./
 
-# Ordinary installations build their application wheel inside Docker.
+# Staging and local integration builds can package the current source.
 FROM coyote4_server_files AS coyote4_source_install
 LABEL coyote4.artifact.mode="source"
 COPY --from=coyote4_sdk_builder /wheels/ /opt/coyote4-sdk/
@@ -80,7 +83,7 @@ USER root
 RUN --mount=type=bind,source=docker/finalize-python-runtime.sh,target=/finalize.sh sh /finalize.sh
 USER coyote4:coyote4
 
-# Release CI can instead require an already tested, immutable wheel and record.
+# Production builds require the retained release wheels and their record.
 FROM coyote4_server_files AS coyote4_verified_install
 ARG GIT_COMMIT="unknown"
 ARG COYOTE4_ARTIFACT_MODE="production"
