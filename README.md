@@ -5,13 +5,15 @@
 <p align="center"><em>DNA and RNA review, interpretation and reporting for clinical genomics.</em></p>
 
 <!-- badges:start -->
-<!-- Build and validation -->
+
+<h3 align="center">Build and validation</h3>
 <p align="center">
   <a href="https://github.com/SMD-Bioinformatics-Lund/coyote3/actions/workflows/quality.yml">Quality Checks</a>
   <img alt="Coyote4: 4.0.0" src="https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat">
 </p>
-<!-- Core Stack -->
+
+<h3 align="center">Core Stack</h3>
 <p align="center">
   <img alt="Python: 3.14.10" src="https://img.shields.io/badge/Python-3.14.10-3776AB?style=flat&amp;logo=python&amp;logoColor=white">
   <img alt="API: FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?style=flat&amp;logo=fastapi&amp;logoColor=white">
@@ -29,7 +31,8 @@
   <img alt="Frontend tests: Vitest" src="https://img.shields.io/badge/Frontend%20tests-Vitest-6E9F18?style=flat&amp;logo=vitest&amp;logoColor=white">
   <img alt="Browser tests: Playwright" src="https://img.shields.io/badge/Browser%20tests-Playwright-2EAD33?style=flat">
 </p>
-<!-- Domain & Capabilities -->
+
+<h3 align="center">Domain &amp; Capabilities</h3>
 <p align="center">
   <img alt="Domain: Clinical Genomics" src="https://img.shields.io/badge/Domain-Clinical%20Genomics-1F6FEB?style=flat">
   <img alt="DNA: Supported" src="https://img.shields.io/badge/DNA-Supported-1E90FF?style=flat">
@@ -37,7 +40,8 @@
   <img alt="Analysis: Somatic &amp; Germline" src="https://img.shields.io/badge/Analysis-Somatic%20%26%20Germline-8B5E3C?style=flat">
   <img alt="Reports: Immutable Snapshots" src="https://img.shields.io/badge/Reports-Immutable%20Snapshots-6B5B95?style=flat">
 </p>
-<!-- Security & Governance -->
+
+<h3 align="center">Security &amp; Governance</h3>
 <p align="center">
   <img alt="Security: Casbin RBAC" src="https://img.shields.io/badge/Security-Casbin%20RBAC-2E8B57?style=flat">
   <img alt="Audit: Enabled" src="https://img.shields.io/badge/Audit-Enabled-2E8B57?style=flat">
