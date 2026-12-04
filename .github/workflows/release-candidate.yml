@@ -26,15 +26,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.14.7"
-      - uses: actions/setup-node@v4
+          python-version: "3.14.10"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -44,20 +44,23 @@ jobs:
           curl -fsSL https://pgp.mongodb.com/server-8.0.asc | sudo gpg --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg
           echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse' | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
           sudo apt-get update
-          sudo apt-get install -y mongodb-org-server nginx libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+          echo 'slapd slapd/no_configuration boolean true' | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mongodb-org-server redis-server nginx slapd libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
           python -m pip install uv==0.6.16
           uv sync --frozen --all-packages --group test
           npm --prefix frontend ci --no-audit --no-fund
           docker pull mongo:8.2
-          docker pull nginx:1.27-alpine
+          docker build --target coyote4_proxy -f docker/Dockerfile.frontend -t coyote4-proxy:tested .
           mkdir -p .cache/release-candidate/tmp
       - name: Validate contracts, types and release metadata
         run: |
           .venv/bin/python -m scripts.release.check_release
           .venv/bin/python -m mypy
           bash scripts/quality/check_contract_integrity.sh
+          .venv/bin/python -m pytest -q -c /dev/null scripts/quality/check_ldap_runtime.py
       - name: Build the wheels that will be tested and retained
         run: |
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
           .venv/bin/python -m scripts.release.build_sdk --no-build-isolation --output-dir .cache/release-candidate/wheels
       - name: Clinical regressions, installed wheels and disposable database failures
         run: |
@@ -70,30 +73,137 @@ jobs:
           .venv/bin/python -m scripts.release.check_candidate backend --commit "$GITHUB_SHA" \
             --junit .cache/release-candidate/backend.xml --wheels .cache/release-candidate/wheels \
             --output .cache/release-candidate/backend.json
-      - uses: actions/upload-artifact@v4
+      - name: Validate modern and legacy Compose profiles
+        env:
+          COYOTE4_IMAGE_TAG: synthetic
+          COMPOSE_V1_IMAGE: docker/compose:1.29.2@sha256:ae66070588c539b965986dc74e9371e3e62ef71668b72a5eed70de111ed3659e
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/compose-validation"
+          mkdir -p "$fixture"
+          cp deploy/legacy/docker-compose{,.stage,.dev,.test}.yml deploy/env/example.env "$fixture/"
+          for profile in prod stage dev test; do
+            modern=(-f deploy/compose/docker-compose.yml)
+            legacy=(-f docker-compose.yml)
+            if [[ "$profile" != prod ]]; then
+              modern+=(-f "deploy/compose/docker-compose.$profile.yml")
+              legacy+=(-f "docker-compose.$profile.yml")
+            fi
+            docker compose --env-file deploy/env/example.env "${modern[@]}" config --quiet
+            docker run --rm --network none --read-only --tmpfs /tmp:exec,size=128m \
+              --cap-drop ALL --security-opt no-new-privileges -e COYOTE4_IMAGE_TAG \
+              -v "$fixture:/validation:ro" -w /validation "$COMPOSE_V1_IMAGE" \
+              --env-file example.env "${legacy[@]}" config --quiet
+          done
+      - name: Verify the production runtime image and inventory its operating system
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          set -euo pipefail
+          out=.cache/release-candidate
+          .venv/bin/python -m scripts.release.check_release --production --wheel-dir "$out/wheels" --output "$out/wheels/release-record.json"
+          docker build --target coyote4_verified_api -f docker/Dockerfile --build-context "sdk_artifact=$out/wheels" \
+            --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "candidate:$GITHUB_SHA" .
+          docker build --target coyote4_source_api -f docker/Dockerfile --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "source-server:$GITHUB_SHA" .
+          docker build --target demo_source -f docker/Dockerfile --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "demo-source:$GITHUB_SHA" .
+          docker build -f docker/Dockerfile.frontend -t "frontend:$GITHUB_SHA" .
+          docker build -f docker/Dockerfile.docs --build-context center_config=api/src/coyote_api/config/examples/center -t "docs:$GITHUB_SHA" .
+          relay_context="$RUNNER_TEMP/relay-build"
+          mkdir -p "$relay_context/dist/wheels" "$relay_context/docker"
+          cp "$out"/wheels/coyote_{core,relay}-*.whl "$relay_context/dist/wheels/"
+          cp docker/python-constraints.txt "$relay_context/docker/"
+          docker build -f docker/Dockerfile.relay-watch -t "relay-watch:$GITHUB_SHA" "$relay_context"
+          uv pip install --target "$RUNNER_TEMP/image-pytest" --only-binary=:all: -c docker/python-constraints.txt pytest
+          isolated=(--rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:size=128m)
+          docker run "${isolated[@]}" -e PYTHONPATH=/test-tools:/tests -e PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+            -v "$RUNNER_TEMP/image-pytest:/test-tools:ro" -v "$PWD/core/tests:/tests:ro" \
+            -v "$PWD/scripts/quality/check_native_runtime.py:/checks/check_native_runtime.py:ro" \
+            "candidate:$GITHUB_SHA" python -m pytest -c /dev/null -p no:cacheprovider -q \
+            /checks/check_native_runtime.py /tests/unit/reporting/test_modern_report_pagination.py \
+            /tests/unit/reporting/test_release_regressions.py
+          docker run "${isolated[@]}" "relay-watch:$GITHUB_SHA" --help
+          docker run "${isolated[@]}" --entrypoint sh "relay-watch:$GITHUB_SHA" -ec \
+            'test "$(id -u)" -ne 0 && curl --version && ssh -V && ssh -G example.invalid >/dev/null'
+          mkdir -p "$RUNNER_TEMP/image-scan"
+          docker tag coyote4-proxy:tested "proxy:$GITHUB_SHA"
+          for service in server frontend docs proxy relay-watch source-server demo-source; do
+            tag="$service:$GITHUB_SHA"
+            if [[ "$service" == server ]]; then tag="candidate:$GITHUB_SHA"; fi
+            docker image inspect "$tag" --format '{{.Id}}' > "$out/$service-image.id"
+            docker save "$tag" -o "$RUNNER_TEMP/candidate.tar"
+            scan=(docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
+              -v "$RUNNER_TEMP/candidate.tar:/image.tar:ro" -v "$RUNNER_TEMP/image-scan:/cache" "$TRIVY_IMAGE")
+            "${scan[@]}" image --cache-dir /cache --input /image.tar --format cyclonedx > "$out/$service-image.cdx.json"
+            "${scan[@]}" image --cache-dir /cache --input /image.tar --scanners vuln --severity HIGH,CRITICAL --format json |
+              jq '[.Results[] | .Target as $target | .Vulnerabilities[]? | {target:$target, VulnerabilityID, Severity, PkgName, InstalledVersion, FixedVersion}]' > "$out/$service-findings.json"
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/master && "$service" != source-server && "$service" != demo-source ]]; then
+              mkdir -p "$RUNNER_TEMP/accepted-images"
+              gzip -n -1 -c "$RUNNER_TEMP/candidate.tar" > "$RUNNER_TEMP/accepted-images/$service.tar.gz"
+            fi
+          done
+      - name: Inventory and verify the tested Python wheel contents
+        env:
+          SYFT_IMAGE: anchore/syft:v1.32.0@sha256:b6a6da626d98f5cb92e28934176709003cce6cdcf674816959c7d84845d94045
+        run: |
+          set -euo pipefail
+          out=.cache/release-candidate
+          unpacked="$RUNNER_TEMP/unpacked-wheels"
+          mkdir -p "$unpacked"
+          for wheel in "$out"/wheels/*.whl; do
+            .venv/bin/python -m zipfile -e "$wheel" "$unpacked/$(basename "$wheel" .whl)"
+          done
+          docker run --rm --network none --read-only --tmpfs /tmp:size=64m,mode=1777 \
+            --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
+            -e XDG_CACHE_HOME=/tmp/cache -e SYFT_CHECK_FOR_APP_UPDATE=false \
+            -v "$unpacked:/wheels:ro" "$SYFT_IMAGE" dir:/wheels --source-name coyote4-wheels \
+            --source-version "$GITHUB_SHA" -o cyclonedx-json > "$out/wheels.cdx.json"
+          jq -e --slurpfile record "$out/wheels/release-record.json" '
+            [.components[] | select(.purl? | startswith("pkg:pypi/")?) | [.name,.version]] as $found
+            | [$record[0].artifacts | to_entries[] | [.key,.value.version]] - $found == []
+          ' "$out/wheels.cdx.json"
+      - name: Inventory the locked production frontend packages
+        run: npm --prefix frontend sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > .cache/release-candidate/frontend.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: candidate-backend-${{ github.sha }}
           path: |
+            .cache/release-candidate/*.cdx.json
+            .cache/release-candidate/*-image.id
+            .cache/release-candidate/*-findings.json
             .cache/release-candidate/backend.xml
             .cache/release-candidate/backend.json
             .cache/release-candidate/wheels/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+
+      - name: Block images with high or critical vulnerabilities
+        run: jq -es 'map(length) | add == 0' .cache/release-candidate/*-findings.json
+
+      - name: Preserve the scanned image archives for signing
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-images-${{ github.sha }}
+          path: ${{ runner.temp }}/accepted-images/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   browser:
     name: Candidate browser acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.14.7"
-      - uses: actions/setup-node@v4
+          python-version: "3.14.10"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -117,7 +227,7 @@ jobs:
           .venv/bin/python -m scripts.release.check_candidate browser --commit "$GITHUB_SHA" \
             --browser-directory .cache/release-candidate/browser \
             --output .cache/release-candidate/browser.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: candidate-browser-${{ github.sha }}
@@ -126,6 +236,7 @@ jobs:
             .cache/release-candidate/browser/run.json
             .cache/release-candidate/browser/browser-results.json
             .cache/release-candidate/browser/artifacts/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
 
@@ -143,14 +254,14 @@ jobs:
         run: |
           test "$BACKEND_RESULT" = success
           test "$BROWSER_RESULT" = success
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.14.7"
-      - uses: actions/download-artifact@v4
+          python-version: "3.14.10"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: candidate-*-${{ github.sha }}
           path: .cache/release-candidate/evidence
@@ -160,9 +271,36 @@ jobs:
           python -m scripts.release.check_candidate gate --commit "$GITHUB_SHA" \
             --evidence .cache/release-candidate/evidence/backend.json .cache/release-candidate/evidence/browser.json \
             --output .cache/release-candidate/acceptance.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: candidate-acceptance-${{ github.sha }}
           path: .cache/release-candidate/acceptance.json
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+
+  provenance:
+    name: Attest accepted release artifacts
+    needs: acceptance
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: candidate-backend-${{ github.sha }}
+          path: evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-images-${{ github.sha }}
+          path: images
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            evidence/wheels/*.whl
+            evidence/*.cdx.json
+            evidence/*-image.id
+            images/*.tar.gz
