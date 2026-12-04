@@ -1,12 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-export function sampleUrlKey(sample: any, fallback?: unknown) {
+type SampleRouteIdentity = {
+  name?: unknown
+  sample_name?: unknown
+  _id?: unknown
+  id?: unknown
+} | null | undefined
+
+export function sampleUrlKey(sample: SampleRouteIdentity, fallback?: unknown) {
   const key = sample?.name || sample?.sample_name || fallback || sample?._id || sample?.id
   return encodeURIComponent(String(key || ""))
 }
 
-export function sampleDetailPath(sample: any, fallback?: unknown) {
+export function sampleDetailPath(sample: SampleRouteIdentity, fallback?: unknown) {
   return `/samples/${sampleUrlKey(sample, fallback)}`
 }
 
@@ -29,7 +36,7 @@ export function sampleWorkspacePath(sampleKey: string, tab: string, current?: UR
   return `/${(tab === "findings" || isFindingSection(tab)) ? "findings" : "samples"}/${sampleKey}${search ? `?${search}` : ""}`
 }
 
-export function sampleDetailTabPath(sample: any, fallback: unknown, tab: string) {
+export function sampleDetailTabPath(sample: SampleRouteIdentity, fallback: unknown, tab: string) {
   return sampleWorkspacePath(sampleUrlKey(sample, fallback), tab)
 }
 
@@ -39,6 +46,6 @@ export function findingDetailPath(sampleKey: string, type: FindingType, findingI
   return `/findings/${sampleKey}/${type === "variant" ? "snv" : type}/${encodeURIComponent(String(findingId ?? ""))}`
 }
 
-export function sampleFindingPath(sample: any, fallback: unknown, type: FindingType, findingId: unknown) {
+export function sampleFindingPath(sample: SampleRouteIdentity, fallback: unknown, type: FindingType, findingId: unknown) {
   return findingDetailPath(sampleUrlKey(sample, fallback), type, findingId)
 }

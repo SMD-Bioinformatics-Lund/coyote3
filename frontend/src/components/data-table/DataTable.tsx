@@ -72,7 +72,7 @@ interface DataTableProps<TData, TValue> {
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   emptyMessage?: string;
-  getRowClassName?: (row: TData) => string;
+  getRowClassName?: (row: NoInfer<TData>) => string;
   sortingState?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   manualSorting?: boolean;

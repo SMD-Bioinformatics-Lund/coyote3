@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-export function isFlaggedFinding(finding: any) {
+type FindingFlags = Partial<Record<
+  "fp" | "irrelevant" | "blacklisted" | "blacklist" | "override_blacklist" |
+  "blacklist_group_match" | "interesting" | "comments", unknown
+>>
+
+export function isFlaggedFinding(finding: FindingFlags) {
   return Boolean(
     finding?.fp ||
       finding?.irrelevant ||
@@ -10,7 +15,7 @@ export function isFlaggedFinding(finding: any) {
   )
 }
 
-export function findingRowClass(finding: any) {
+export function findingRowClass(finding: FindingFlags) {
   return isFlaggedFinding(finding)
     ? [
         "!bg-fail/5 text-muted-foreground hover:!bg-fail/10 dark:!bg-fail/10 dark:hover:!bg-fail/15",
@@ -21,14 +26,14 @@ export function findingRowClass(finding: any) {
       : "hover:bg-primary/10 dark:hover:bg-primary/20"
 }
 
-export function tierValue(finding: any) {
+export function tierValue(finding: { tier?: unknown; classification?: { class?: unknown; tier?: unknown } | null }) {
   const raw = finding?.classification?.class ?? finding?.classification?.tier ?? finding?.tier
   if ((typeof raw !== "number" && typeof raw !== "string") || String(raw).trim() === "") return 999
   const parsed = Number(raw)
   return Number.isFinite(parsed) ? parsed : 999
 }
 
-export function statusLabels(finding: any) {
+export function statusLabels(finding: FindingFlags) {
   const labels: string[] = []
   if (finding?.fp) labels.push("False positive")
   if (finding?.blacklisted || (finding?.blacklist && finding?.override_blacklist !== true)) labels.push("Blacklisted")
