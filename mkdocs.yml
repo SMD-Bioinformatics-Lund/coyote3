@@ -221,6 +221,7 @@ nav:
     - Write and organize documentation: development/writing-documentation.md
     - Dependency security: development/dependency-security.md
     - Security remediation: development/security-remediation.md
+    - Second security review: development/second-audit-closure.md
     - Script reference: development/script-reference.md
   - Testing:
     - Overview: testing/README.md

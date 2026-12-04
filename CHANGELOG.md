@@ -2,8 +2,10 @@
 
 ## v4.0.0
 
-- Login and password recovery use distributed credential quotas. Local passwords upgrade to scrypt
-  on successful authentication. Review proxy trust, secret mounts and service-token compatibility
+- Login and password recovery use distributed credential quotas. Local passwords upgrade to Argon2id
+  on successful authentication. Production requires an explicit HTTPS ingress configuration
+  and the verified release wheel record. Legacy ingestion credentials require explicit
+  enablement and assay and environment grants. Review proxy trust, secret mounts and service-token compatibility
   before upgrading. Configure separate metrics and legacy ingest credentials during transition.
   Native and proxied requests share body-size limits. The release gate scans the edge proxy as an
   independent artifact. [Security configuration](docs/deployment/configuration-reference.md)

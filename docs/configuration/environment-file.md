@@ -61,12 +61,11 @@ used; a selected directory with missing required files fails startup.
 
 ## Supported keys, requirements and defaults
 
-The normal application build packages Coyote Core inside Docker. Only the optional
-`deploy/compose/docker-compose.release.yml` overlay uses `COYOTE4_SDK_ARTIFACT_DIR`
-to select the tested Coyote Core wheel and `release-record.json`; that overlay defaults to
-the ignored `.release/sdk` directory. See the
-[verified-artifact procedure](../core/compatibility.md#build-and-record-an-application-release)
-for preparation and provenance checks. This is a build input, not a Coyote Core runtime setting.
+Production installations require the reviewed wheel set and release record. Modern Compose
+and native production accept an absolute `COYOTE4_SDK_ARTIFACT_DIR` and default to
+`.release/sdk`. The maintained Compose 1.29 build reads `.release/sdk` from the
+checkout. Prepare artifacts using the
+[verified-artifact procedure](../core/compatibility.md#build-and-record-an-application-release).
 
 The [environment-variable table](../deployment/configuration-reference.md#environment-variable-reference)
 is the authoritative key-by-key reference. It lists requirement, accepted value,

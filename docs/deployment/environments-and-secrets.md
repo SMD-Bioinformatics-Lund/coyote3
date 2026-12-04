@@ -121,26 +121,22 @@ Recommended:
 - `MONGO_APP_*`: application runtime access (least privilege)
 - For the optional supplied Docker MongoDB stack, mongo-init creates
   `MONGO_APP_*` only on first startup of an empty Mongo data directory
-- If volume already exists, create/rotate app user with `mongosh` using an admin-capable URI:
 
-Example (existing volume/user rotation):
+For an existing runtime account, use an authenticated administrative shell on the
+account's authentication database. The bundled initializer creates its runtime
+account in `admin`. Rotate its password using an interactive prompt, which preserves
+the existing roles and keeps the password out of command arguments.
 
-```bash
-mongosh "<admin-mongo-uri>" --eval '
-  db = db.getSiblingDB("'"${COYOTE4_DB:?COYOTE4_DB must be set}"'");
-  var user = "'"${MONGO_APP_USER}"'";
-  var pwd  = "'"${MONGO_APP_PASSWORD}"'";
-  var roles = [
-    {role: "readWrite", db: "'"${COYOTE4_DB:?COYOTE4_DB must be set}"'"},
-    {role: "readWrite", db: "'"${IDENTITY_DB:?IDENTITY_DB must be set}"'"},
-    {role: "read", db: "'"${KNOWLEDGEBASE_DB:?KNOWLEDGEBASE_DB must be set}"'"},
-    {role: "readWrite", db: "'"${BAM_DB:?BAM_DB must be set}"'"}
-  ];
-  var info = db.getUser(user);
-  if (info) { db.updateUser(user, {pwd: pwd, roles: roles}); print("updated"); }
-  else       { db.createUser({user: user, pwd: pwd, roles: roles}); print("created"); }
-'
+```javascript
+db.getSiblingDB("admin").changeUserPassword("coyote4_app", passwordPrompt())
 ```
+
+Substitute the deployed runtime username and authentication database. Update the
+private connection secrets for its consumers and recreate their connections.
+Provision a missing account using the restricted role and protected indexes in
+[MongoDB first setup](mongodb-first-setup.md). For an existing broad identity
+grant, follow the [identity role upgrade](../operations/audit-and-logging.md#runtime-database-privileges)
+before qualifying the deployment.
 
 The supplied Docker MongoDB deployment is reachable through its dedicated
 network and is bound to loopback only for host-side maintenance. In local mode,
@@ -200,11 +196,11 @@ proof that the receiving mailbox delivered the message.
 
 ## Credential and proxy upgrade
 
-1. Record the current image digests, configuration, ingress addresses and the names of systems that submit Relay jobs or scrape metrics. Preserve a restricted rollback copy. Existing deployment credentials stay valid during this upgrade.
+1. Record the current image digests, configuration, ingress addresses and the names of systems that submit Relay jobs or scrape metrics. Preserve a restricted rollback copy. Identify any client currently relying on a shared-token fallback before changing credentials.
 2. Select an explicit `FORWARDED_ALLOW_IPS` entry for the immediate proxy seen by the API. Use a single address or a subnet dedicated to trusted proxies. Configure `COYOTE4_NGINX_TRUSTED_PROXIES` only for upstream organizational proxies that sanitize forwarding headers. Keep the listener accessible only through those trusted ingress paths. Direct local deployments can use loopback. Set `COYOTE4_NGINX_PUBLIC_SCHEME=https` only behind an established TLS endpoint.
 3. For each of `SECRET_KEY`, `INTERNAL_API_TOKEN`, `PASSWORD_TOKEN_SALT` and any configured `METRICS_API_TOKEN`, `LEGACY_INGEST_TOKEN` and `INGEST_SIGNING_KEY`, choose an inline value or its matching `_FILE`. For file-based configuration, mount the file at the specified absolute path in every service that loads server settings. The service UID must be able to read it. Use private 0400 or 0600 permissions. A Compose bind or secret mount provides delivery; encryption at rest, backup access and rotation belong to the deployment secret manager. Point an initial mount at the **same value** to separate a delivery change from credential rotation.
-4. For a legacy installation, set `LEGACY_INGEST_ASSAYS` to an explicit list of permitted assay IDs during transition. Provision managed service credentials with the required operations, assays and environment. Verify submission and status polling with the same integration identity. Roll credentials by issuing the replacement, updating the submitting service, verifying delivery and revoking the old credential. Set `LEGACY_INGEST_ENABLED=0` after the final legacy consumer is migrated. Assign a distinct `METRICS_API_TOKEN` to the scraper, a distinct `LEGACY_INGEST_TOKEN` to any remaining static ingest consumer and a distinct `INGEST_SIGNING_KEY` to signed ingest. Update the clients when each value is introduced. An unset scoped credential retains the corresponding legacy fallback to `INTERNAL_API_TOKEN`. Setting all three removes that fallback from these operations. The public monitoring listener blocks internal metrics. Use a protected internal connection for the scraper. Rotating a legacy signing key invalidates outstanding signed tokens. Rotate the internal operations token and its consumers together.
-5. Size Redis for transient authentication counters and budget approximately 32 MiB per concurrently active scrypt verification at the default `AUTH_SCRYPT_N=32768`, in addition to normal API memory. Set `AUTH_KDF_CONCURRENCY` per process for the available memory budget. Admission depends on Redis. Monitor 429 responses, 503s, directory failures and cache memory, observing the configured `Retry-After` delay. Increasing `AUTH_SCRYPT_N` to 65536 or 131072 requires about 64 or 128 MiB per concurrent hash. Benchmark the setting before raising it. Local PBKDF2 and lower-cost compatible scrypt hashes upgrade on the next successful sign-in. Existing sessions for that identity can require a new sign-in. No database backfill or LDAP password import is required.
+4. For a legacy installation, configure both `LEGACY_INGEST_ASSAYS` and `LEGACY_INGEST_ENVIRONMENTS` before explicitly setting `LEGACY_INGEST_ENABLED=1` during transition. Provision managed service credentials with the required operations, assays and environment. Verify submission and status polling with the same integration identity. Roll credentials by issuing the replacement, updating the submitting service, verifying delivery and revoking the old credential. Set `LEGACY_INGEST_ENABLED=0` after the final legacy consumer is migrated. Assign a distinct `METRICS_API_TOKEN` to the scraper, a distinct `LEGACY_INGEST_TOKEN` to any remaining static ingest consumer and a distinct `INGEST_SIGNING_KEY` to signed ingest. Update the clients when each value is introduced. Each credential authorizes only its designated operation. Omitting it disables that mechanism. The public monitoring listener blocks internal metrics. Use a protected internal connection for the scraper. Rotating a legacy signing key invalidates outstanding signed tokens. Rotate the internal operations token and its consumers together.
+5. Size Redis for transient authentication counters. Budget 64 MiB per concurrent default Argon2id calculation and up to 128 MiB per supported stored verifier. Set `AUTH_KDF_CONCURRENCY` per worker process and benchmark `AUTH_ARGON2_MEMORY_KIB` before deployment. Failed admission can return 429 or 503 with `Retry-After`. For a rolling upgrade, start every new API replica with `AUTH_PASSWORD_SCHEME=scrypt`. Retire old replicas and retain an Argon2id-capable rollback image before switching the writer to `argon2id`. Changing this setting requires process recreation. It never rewrites an existing Argon2id hash to scrypt. A successful local login can replace the existing verifier conditionally and invalidate earlier sessions for that identity. LDAP passwords stay with the directory.
 6. Recreate application services from the reviewed release using the existing project and private env file. Run one of the following from the checked-out release after staging the verified artifacts. Replace the three shell variables with the existing environment, project and file.
 
 ```bash
@@ -215,6 +211,6 @@ proof that the receiving mailbox delivered the message.
 
 Review `API_BODY_LIMIT_BYTES` (16 MiB) and `API_INGEST_BODY_LIMIT_BYTES` (200 MiB) if an integration sends larger requests. The same byte limits apply to direct native API clients and the packaged reverse proxy. Budget request storage and concurrency before raising either limit. The verified production API image contains the installed application and omits pip. Apply software changes by rebuilding the image.
 
-Check readiness, normal and denied sign-ins, a synthetic Relay submission, metrics access from the monitoring network, protected plots and reports behind the actual ingress. For rollback, select the recorded prior release and image digests, restore the compatible deployment configuration and repeat the existing application redeployment procedure. A release reading inline secrets needs its previous private environment restored. Confirm its Werkzeug can verify scrypt before rolling back local authentication. Keep the upgraded hashes, audit history and database volumes.
+Check readiness, normal and denied sign-ins, a synthetic Relay submission, metrics access from the monitoring network, protected plots and reports behind the actual ingress. For rollback, select the recorded prior release and image digests, restore the compatible deployment configuration and repeat the existing application redeployment procedure. A release reading inline secrets needs its previous private environment restored. After a local verifier is upgraded, rollback requires a release that verifies Argon2id or a controlled password recovery for each upgraded account. An older scrypt-only image cannot authenticate those accounts. Keep the upgraded hashes, audit history and database volumes.
 
 See the [configuration table](configuration-reference.md) and [existing-installation upgrade procedure](application-upgrades.md).

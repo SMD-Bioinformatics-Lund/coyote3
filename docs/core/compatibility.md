@@ -122,15 +122,19 @@ Use an output directory containing only the selected five release wheels.
 Core-only validation can use `check_release.py --sdk-only`; it does not approve
 a complete application release.
 
-Normal installations use the `coyote4_source_api` Docker target, which builds
-separate wheels during deployment. API and workers share the resulting image.
-This image installs four distributions (core, server, Relay and Atlas);
-the separate demo target adds Demo.
-
-Release CI can use `coyote4_api` or the release Compose overlay. Its
-`sdk_artifact` build context points to the retained artifact directory.
-`COYOTE4_SDK_ARTIFACT_DIR` can select an absolute downloaded artifact directory.
-This path installs the tested wheels without rebuilding them.
+Production Docker deployments build `coyote4_api` from the five retained wheels and
+their release record. Modern Compose accepts an absolute `COYOTE4_SDK_ARTIFACT_DIR`
+as the named `sdk_artifact` context. On Compose 1.29.2, stage the files in
+`.release/sdk/` inside the checkout. The installer verifies the image's wheel
+record and the four installed distributions against the clean release checkout before deployment, including
+a deployment with `--skip-build`. API and workers use one image with Core, server,
+Relay and Atlas installed. Only the demo target installs the demo package.
+An image-only production overlay can use an immutable registry digest with
+matching worker references. Pull and authenticate the candidate image before starting
+the installation. The existing release record must be available inside that image.
+Native production builds also verify the record and install the four runtime wheels.
+The staging and test Compose overlays explicitly select the source target.
+Development retains its development image.
 
 For disposable validation of uncommitted work, omit `--production` and explicitly
 select `COYOTE4_ARTIFACT_MODE=development`. Such a record cannot pass production

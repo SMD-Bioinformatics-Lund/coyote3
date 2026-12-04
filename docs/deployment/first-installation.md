@@ -47,17 +47,11 @@ Have the following available before proceeding:
 Install missing prerequisites before continuing. Use the instructions for the
 host's operating system; installing software is separate from configuring Coyote4.
 
-The normal installer builds and installs the application wheel inside Docker.
-No host virtual environment, prebuilt Coyote Core wheel or `.release/sdk` directory is
-required. The installer defaults `GIT_COMMIT` to the checkout's current commit.
-Host commands use `PYTHON_BIN` when supplied; otherwise they select the repository's
-`.venv/bin/python` if supported, then a supported system interpreter. The selected
-interpreter must be Python 3.12 or later. This also applies after `sudo` or `runuser`
-changes `PATH`. `tomllib` is included with supported Python versions; do not install
-a separate package to compensate for an older host interpreter.
-Release CI can select the separate
-[verified-artifact build](../core/compatibility.md#build-and-record-an-application-release)
-using `deploy/compose/docker-compose.release.yml` as an additional overlay.
+Production installations use the [verified wheel set](../core/compatibility.md#build-and-record-an-application-release)
+and its release record. Stage them before running the installer. Docker builds for
+staging or development use the selected source checkout. Host commands use
+`PYTHON_BIN` when supplied, then the supported repository interpreter or system
+Python 3.12 or later. A production deployment must use a clean release checkout.
 
 | Software | Needed for | Installation instructions |
 | --- | --- | --- |

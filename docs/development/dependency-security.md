@@ -17,8 +17,9 @@ Starlette, pyasn1, and idna are explicitly pinned to patched releases. pyasn1
 them with `fastapi.routing.iter_route_contexts`, including schema-hidden routes.
 
 Runtime pins include Brotli 1.2.1, dnspython 2.9.2, filelock 4.2.1, and PyMongo
-4.18.3. Keep `requirements.txt` synchronized with `pyproject.toml` when changing
-them. Docker uses `docker/python-constraints.txt` when resolving runtime packages for the API, development images, documentation builders and standalone Relay. The constraint export covers the workspace, all extras and all dependency groups. Each image still installs only its own requested packages. Platform markers select applicable versions. Atlas and the workspace distributions come from their separate artifacts.
+4.18.3. After updating the package manifests and `uv.lock`, run
+`.venv/bin/python scripts/quality/check_dependency_consistency.py --write-runtime`
+to regenerate the runtime requirements and validate each pin against the lock. Docker uses `docker/python-constraints.txt` when resolving runtime packages for the API, development images, documentation builders and standalone Relay. The constraint export covers the workspace, all extras and all dependency groups. Each image still installs only its own requested packages. Platform markers select applicable versions. Atlas and the workspace distributions come from their separate artifacts.
 
 Regenerate the constraints after updating `uv.lock` with the workspace’s pinned uv version. CI compares the export byte for byte.
 
@@ -28,6 +29,21 @@ uv export --frozen --all-packages --all-extras --all-groups --no-emit-workspace 
 ```
 
 This export constrains package versions. The release manifest separately verifies the SHA-256 digests of the Coyote wheels. Index availability, OS repositories and build-time tools still affect rebuilds.
+
+The second review compared Python imports in tracked code with reverse dependencies
+in `uv.lock`. Starlette is used by the API, billiard by Relay task handling, and
+Werkzeug by the legacy password verifier. FontTools and Pillow also serve tooling or
+tests, and the rendering stack requires both. WeasyPrint, Jinja2 and HTML/CSS
+processing depend on cffi, MarkupSafe, cssselect2, tinycss2 and webencodings.
+Pydantic requires pydantic-core. The HTTP stack uses idna, LDAP uses pyasn1,
+PyMongo uses dnspython, and Celery uses click and python-dateutil. The reporting
+package selects Brotli. Some direct version constraints deliberately select
+security-reviewed versions of transitive packages.
+
+The server no longer installs `colorlog`. The workspace had no importer, logging
+configuration reference or other locked consumer. Its removal preserves the
+application's own logging handlers. Independently maintained launchers that import
+it must declare their dependency.
 
 Audit the declared dependencies and the installed environment:
 

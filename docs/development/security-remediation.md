@@ -1,5 +1,7 @@
 # December 2026 security remediation
 
+The [second hardening review](second-audit-closure.md) tracks subsequent changes and evidence.
+
 The December 3 audit reviewed source at revision `378a0f9e` and excluded CI and runtime tests. The most consequential confirmed gaps were the absence of a shared login budget, session lookup before request throttling, and a public namespace exemption that made future internal routes easy to expose. Existing internal handlers did have credential checks. The audit established neither a clinical-data breach nor an authorization failure on every internal endpoint.
 
 Eight of the nine original findings were resolved locally. S7 remains open for installations with active legacy ingestion credentials. Operators can close it by verifying submission and polling with scoped replacements, revoking the old credentials and disabling compatibility ingestion. The December 4 scan reported zero vulnerability matches across seven modern amd64 images. The separate source scan retained five low-severity Dockerfile health-check recommendations. Clinical release still requires an accepted commit, signed artifacts, target-site configuration and rollback evidence.

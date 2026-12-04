@@ -72,6 +72,13 @@ center configures trusted real-IP handling at that edge. Set
 the gateway does not trust an incoming `X-Forwarded-Proto` value. Restrict direct
 API and gateway exposure according to this trust boundary.
 
+| Deployment | Public transport and effective client identity |
+|---|---|
+| Production Docker behind organizational TLS | Configure an HTTPS-only public entrypoint, set `PUBLIC_BASE_URL=https://review.example.org` and `COYOTE4_NGINX_PUBLIC_SCHEME=https`. Compose sets `COYOTE4_INGRESS_MODE=docker-proxy`. Set `FORWARDED_ALLOW_IPS` to the actual edge container address or dedicated proxy network. Set `COYOTE4_NGINX_TRUSTED_PROXIES` to only the immediate organizational proxy addresses or networks. Publish the edge on a reachable private interface only when required. |
+| Native installer behind TLS and the packaged Nginx | Set `COYOTE4_INGRESS_MODE=trusted-proxy`, the HTTPS public origin, `COYOTE4_NGINX_PUBLIC_SCHEME=https`, and `FORWARDED_ALLOW_IPS=127.0.0.1` when Nginx reaches the API over IPv4 loopback. Grant the real organizational proxies at Nginx as above. |
+| Operator-managed direct TLS at the ASGI listener | Configure actual TLS certificate/key handling in the ASGI service, `PUBLIC_BASE_URL=https://review.example.org`, `COYOTE4_INGRESS_MODE=direct`, and an explicitly empty `FORWARDED_ALLOW_IPS=`. The packaged Docker edge and native installer assume a proxy. Setting the public origin does not provision certificates. |
+| Local development | An HTTP public origin and the loopback defaults remain available. Configure `SCRIPT_NAME` separately for a mounted deployment. |
+
 This page describes runtime wiring and reverse-proxy settings. For ordered
 commands, select [first installation, upgrade, or redeployment](README.md).
 
@@ -107,10 +114,9 @@ are only for live editing.
 
 Before building compiled API or worker images, prepare the
 [tested Coyote Core artifact](../core/compatibility.md#build-and-record-an-application-release).
-Release CI installs retained wheels and verifies their release record. Ordinary
-Compose installations build the application wheels from the checkout. Both
-targets check their installed dependencies and remove pip and its bootstrap
-bundle from the runtime. Rebuild the image to change installed packages.
+Production Compose and release CI install retained wheels and verify their release record.
+The staging and integration overlays select source packaging. The modern final
+targets check installed dependencies and remove pip and its bootstrap bundle. Rebuild the image to change installed packages.
 Development overlays use
 an editable source installation with bind-mounted backend sources. They do not
 start backend reload watchers: file changes become visible immediately, and an
@@ -449,9 +455,9 @@ APP_URL="${PUBLIC_BASE_URL%/}${SCRIPT_NAME}"
 # Check API health
 curl -f "$APP_URL/api/v1/health"
 
-# Check protected internal metrics through the deployment prefix
-curl -f "$APP_URL/api/v1/internal/metrics" \
-  -H "X-Coyote-Internal-Token: ${INTERNAL_API_TOKEN}"
+# Run on the private monitoring network with its dedicated credential.
+curl -f "${INTERNAL_API_ORIGIN%/}/api/v1/internal/metrics" \
+  -H "X-Coyote-Internal-Token: ${METRICS_API_TOKEN}"
 ```
 
 ## Safety guardrails

@@ -36,7 +36,7 @@ CSRF validation, and route dependencies therefore share one session lookup for
 the request instead of independently reading and updating the session record.
 
 The API applies the client-IP quota before resolving a session and the authenticated
-quota after identifying the user. Workers share atomic Redis counters. Login and
+quota after identifying the user. Workers share Redis quotas. Both general budgets allow a bounded initial burst and refill continuously at the configured capacity per window. An admitted request takes one atomic Redis round trip for each applicable budget. Login and
 password recovery also reserve separate IP, identity and IP/identity budgets
 before credential verification. A throttled client receives HTTP 429 and a
 `Retry-After` delay. If Redis cannot enforce a required quota, the API returns
@@ -394,7 +394,7 @@ center-owned roles with a different combination of grants after initialization.
   - public reset requests return a neutral acknowledgement, never a reset URL
 - LDAP users authenticate against LDAP and should normally change passwords in the identity provider.
 
-A successful local login can upgrade a PBKDF2 hash or a lower-cost scrypt hash.
+A successful local login upgrades supported PBKDF2 and scrypt hashes to Argon2id after verifying the password. During a rolling upgrade, `AUTH_PASSWORD_SCHEME=scrypt` preserves compatibility with older replicas.
 The conditional write preserves a concurrent password reset. Older sessions for
 that account can require sign-in again. LDAP credentials stay in the directory.
 
@@ -473,17 +473,15 @@ See the [credential and proxy upgrade procedure](../deployment/environments-and-
 
 ## Secrets and credentials
 
-Do not commit real secrets.
-
-Required secrets include:
-
-- `SECRET_KEY`
-- `INTERNAL_API_TOKEN`
-- Mongo credentials (`MONGO_ROOT_*`, `MONGO_APP_*`)
+Production services use a private application signing secret and separate
+credentials for their enabled integrations. The API connects using its configured
+runtime MongoDB URIs. The MongoDB administrator credential belongs to database
+provisioning. Use the supported file-mounted application secrets and rotation
+procedure in [Environments and secrets](../deployment/environments-and-secrets.md#credential-and-proxy-upgrade).
 
 ## Mongo security
 
-- Use dedicated app user with least required role (`readWrite` on target DB)
+- Grant the application the restricted `coyote4_runtime_identity` role on the identity database. A database-wide identity `readWrite` grant would permit changes to historical clinical audit events. [Runtime database privileges](../operations/audit-and-logging.md#runtime-database-privileges)
 - Use separate Mongo instances per environment for strict isolation
 - Never rely on unauthenticated DB in multi-user or non-local environments
 

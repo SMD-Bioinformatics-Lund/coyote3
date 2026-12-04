@@ -341,6 +341,7 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | `DASHBOARD_METRIC_CACHE_TTL_SECONDS` | No | Seconds | `300` | Freshness limit for each independently cached dashboard metric. Celery Beat schedules background refreshes at half this interval, with a minimum interval of 30 seconds. |
 | `DASHBOARD_METRIC_CACHE_RETENTION_SECONDS` | No | Seconds | `3600` | Redis retention for unused dashboard metric entries. This must be at least as long as the freshness limit. |
 | `API_WORKERS` | No | Positive integer | `1` | Uvicorn process count per API container. The built-in Prometheus counters are process-local, so the supported deployment uses one process per container. Scale with additional API containers only when the external monitoring stack aggregates each instance separately. |
+| `COYOTE4_INGRESS_MODE` | Production | `docker-proxy`, `trusted-proxy`, `direct` | Set by Docker | Native proxies require an explicit peer list. For direct TLS, set the list explicitly empty. Production requires an HTTPS public origin. |
 | `FORWARDED_ALLOW_IPS` | Review for proxied deployments | Trusted proxy IPs or CIDRs | `127.0.0.1` | Uvicorn's trust list for forwarded headers. Configure the actual ingress proxy or dedicated proxy network; do not use `*`. |
 | `COYOTE4_NGINX_PUBLIC_SCHEME` | Review for TLS deployments | `http` or `https` | `http` | Scheme emitted by Nginx in `X-Forwarded-Proto`; `https` also enables HSTS. This does not configure TLS itself. Use `https` only behind a TLS-enforcing entrypoint. |
 | `API_SESSION_COOKIE_NAME` | No; default `coyote4_api_session` | Cookie name | `coyote4_api_session` | Browser API session cookie name. Override it when multiple mounted environments share one browser origin. |
@@ -407,18 +408,20 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | `SMTP_INFO_FROM_EMAIL` | Mail deployments | Email address | `info@coyote4.local` | Unmonitored sender for broadcasts. Configure all senders on a relay-authorized center domain in production. |
 | `SMTP_FROM_NAME` | Mail deployments | Display name | `Coyote4` | Sender display name. |
 | `PASSWORD_TOKEN_TTL_SECONDS` | No | Seconds | `3600` | Invite/reset token lifetime. |
-| `COYOTE4_BIND_ADDRESS` | No | Host interface | `0.0.0.0` for existing deployments, loopback in the example | Bind the public Nginx listener to the intended interface. |
+| `COYOTE4_BIND_ADDRESS` | No | Host interface | `127.0.0.1` | Bind the public Nginx listener to the intended interface. |
 | `COYOTE4_NGINX_TRUSTED_PROXIES` | No | Comma-separated IPs or CIDRs | Empty | Upstream organizational proxies permitted to supply client addresses. Configure only dedicated proxy addresses. |
-| `LEGACY_INGEST_ASSAYS` | No | Comma-separated explicit assay IDs | Unset | Limit synchronous legacy submission to the listed assays during transition. Unset retains historical all-assay scope when legacy ingestion is enabled. Managed tokens use their own grants. |
-| `LEGACY_INGEST_ENABLED` | No | Boolean | `1` for existing deployments, `0` in the new example | Enables existing synchronous static and signed ingest credentials. Managed credentials and token-protected metrics are independent. |
-| `INGEST_SIGNING_KEY` / `INGEST_SIGNING_KEY_FILE` | No | Private secret | Internal token in legacy compatibility mode | An explicitly configured ingest signing key must be at least 16 characters and distinct from session, internal, metrics and ingest bearer credentials. Rotating it invalidates previously signed ingest tokens. |
+| `LEGACY_INGEST_ENVIRONMENTS` | Required for legacy ingest | Comma-separated clinical environments | Unset | A submission must match both an assigned assay and an environment. |
+| `LEGACY_INGEST_ASSAYS` | Required for legacy ingest | Comma-separated explicit assay IDs | Unset | Restrict synchronous legacy submission to the listed assays during transition. Managed tokens use their own grants. |
+| `LEGACY_INGEST_ENABLED` | No | Boolean | `0` | Enables existing synchronous static and signed ingest credentials. Managed credentials and token-protected metrics are independent. |
+| `INGEST_SIGNING_KEY` / `INGEST_SIGNING_KEY_FILE` | No | Private secret | Unset | An explicitly configured ingest signing key must be at least 16 characters and distinct from session, internal, metrics and ingest bearer credentials. Rotating it invalidates previously signed ingest tokens. |
 | `SECRET_KEY_FILE` / `INTERNAL_API_TOKEN_FILE` / `PASSWORD_TOKEN_SALT_FILE` | No | Absolute file path | Unset | Alternative to the corresponding inline credential. Mount the file readable only by the service UID, with mode 0400 or 0600. Both sources together reject startup. |
 | `API_BODY_LIMIT_BYTES` | No | Positive integer bytes | 16777216 | Maximum ordinary request body at Nginx and the ASGI parser, including streamed requests on native installations. |
 | `API_INGEST_BODY_LIMIT_BYTES` | No | Positive integer bytes | 209715200 | Maximum body for registered bundle and collection upload operations. Archive and expanded-content checks also apply. Set explicitly before upgrading a direct client that submits larger payloads. |
-| `METRICS_API_TOKEN` / `METRICS_API_TOKEN_FILE` | Optional | Private credential | Existing internal operations token | Dedicated token for the protected metrics scrape. Once configured, only this token is accepted there. |
-| `LEGACY_INGEST_TOKEN` / `LEGACY_INGEST_TOKEN_FILE` | Optional during migration | Private credential | Existing internal operations token | Only for previously supported synchronous ingestion with the internal header when legacy submission is enabled. Choose a value distinct from the reference, metrics, and signing credentials. |
-| `AUTH_KDF_CONCURRENCY` | No | Integer from 1 to 16 | `2` | Maximum simultaneous local password hash computations per process. Budget for the largest stored or configured scrypt work factor per slot, plus normal process memory. Saturation returns a temporary availability error. |
-| `AUTH_SCRYPT_N` | No | 32768, 65536 or 131072 | `32768` | Memory cost of new local password hashes, approximately 32, 64 or 128 MiB per active computation respectively. Higher settings upgrade eligible hashes on successful login. Lower settings retain stronger stored hashes. |
+| `METRICS_API_TOKEN` / `METRICS_API_TOKEN_FILE` | Optional | Private credential | Unset | Dedicated token for the protected metrics scrape. An unset credential disables scraping. |
+| `LEGACY_INGEST_TOKEN` / `LEGACY_INGEST_TOKEN_FILE` | Optional during migration | Private credential | Unset | Only for previously supported synchronous ingestion with the internal header when legacy submission is enabled. Choose a value distinct from the reference, metrics, and signing credentials. |
+| `AUTH_KDF_CONCURRENCY` | No | Integer from 1 to 16 | `2` | Maximum simultaneous local password hash computations per process. Budget for the largest supported stored verifier (128 MiB) per slot, plus normal process memory. Saturation returns a temporary availability error. |
+| `AUTH_PASSWORD_SCHEME` | No | `argon2id` or `scrypt` | `argon2id` | Selects the writer for local credentials. Use `scrypt` during a rolling upgrade until every API can verify Argon2id and a compatible rollback image is retained. |
+| `AUTH_ARGON2_MEMORY_KIB` | No | 32768, 65536 or 131072 KiB | `65536` | New local password hashes use Argon2id with three passes and one lane. Existing supported scrypt and PBKDF2 hashes upgrade on successful local login. |
 | `AUTH_FAILURE_FLOOR_MS` | No | 100 to 2000 milliseconds | `250` | Minimum time before returning a credential denial. Includes the elapsed verification time. Successful logins, admission rejections and outages have their usual response times. Tune using local and directory measurements. |
 | `AUTH_IP_BURST` | No | Positive integer | `50` | Requests per IP before progressive credential throttling. |
 | `AUTH_ACCOUNT_BURST` | No | Positive integer | `8` | Requests per account or recovery-token bucket before throttling. |
@@ -426,8 +429,8 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | `AUTH_WINDOW_SECONDS` | No | Integer from 1 to 3600 | `300` | Lifetime in seconds of each credential admission counter. Rejections do not prolong the lifetime. |
 | `API_PREAUTH_REQUESTS_PER_WINDOW` | No | Positive integer | `2400` | Per-client-IP budget before session lookup, using the API rate limit window. Size for clients sharing a trusted proxy or NAT. |
 | `API_RATE_LIMIT_ENABLED` | No | `1` or `0` | `1` | Enables API rate limiting. |
-| `API_RATE_LIMIT_REQUESTS_PER_MINUTE` | No | Positive integer | `600` | API rate limit threshold. |
-| `API_RATE_LIMIT_WINDOW_SECONDS` | No | Seconds | `60` | API rate limit window. |
+| `API_RATE_LIMIT_REQUESTS_PER_MINUTE` | No | Positive integer | `600` | Authenticated request bucket capacity. The configured window determines the sustained refill rate. |
+| `API_RATE_LIMIT_WINDOW_SECONDS` | No | Seconds | `60` | Time to replenish a fully depleted request bucket. The IP and authenticated budgets refill continuously. |
 | `API_CSRF_ENABLED` | No | `1` or `0` | `1` | Enforces a per-session CSRF header for cookie-authenticated mutation requests. Keep enabled outside isolated tests. |
 
 ### Internal wiring and build metadata
@@ -435,8 +438,8 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | Key | Requirement/default | Meaning and edit policy |
 | --- | --- | --- |
 | `COYOTE4_IMAGE_TAG` | Set by the version-aware wrapper | Application version from `release.toml`, with environment suffix outside production. Not a center setting. |
-| `COYOTE4_SDK_ARTIFACT_DIR` | Optional release-overlay build context; `.release/sdk` when omitted | Tested Coyote Core wheel and release record used only by `docker-compose.release.yml`. Normal source builds do not use this setting. |
-| `GIT_COMMIT` | Installer defaults to the current checkout commit | Image source revision. The optional verified-artifact build also requires it to match the selected Coyote Core release record. |
+| `COYOTE4_SDK_ARTIFACT_DIR` | Modern Docker or native production artifact directory; `.release/sdk` when omitted | Stage all five selected wheels and their accepted release record. Compose 1.29 uses the fixed build-context directory `.release/sdk`. Development and staging can build from source. |
+| `GIT_COMMIT` | Installer defaults to the current checkout commit | Image source revision. Production requires the full commit to match the clean checkout and the verified release record. |
 | `BUILD_TIME` | Optional build value; `unknown` when omitted | Build timestamp embedded in the API image. |
 | `CACHE_REDIS_URL` | Compose constructs authenticated Redis database `/0` | Cache connection. Setting this in the private env file alone does not override the Compose value. |
 | `CELERY_BROKER_URL` | Compose constructs authenticated Redis database `/1` | Job queue connection; same override restriction. |
