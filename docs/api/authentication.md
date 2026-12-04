@@ -30,12 +30,19 @@ the server does not return a reusable password in its response.
 
 ## OpenAPI Authorization Options
 
-Swagger UI shows two authorization schemes:
+Human sessions support two transports:
 
 | Scheme | Transport | Typical use |
 | --- | --- | --- |
 | `ApiSessionCookie` | Cookie named by `API_SESSION_COOKIE_NAME` | Browser sessions and Swagger used from the same browser session. |
 | `BearerAuth` | `Authorization: Bearer <token>` | API-only clients that capture the session token from login. |
+
+Managed service and personal bearer credentials are restricted to the documented ingestion operations and their owned jobs. The internal operations header authenticates reference reads. Protected metrics and compatible synchronous ingestion can use that header with their own separate secrets. A credential scoped to one of these operations is rejected by the others when separate keys are configured. Synchronous legacy submission can also accept a signed ingestion header when enabled. Submit one credential on a machine route. See [service credential migration and proxy configuration](../deployment/environments-and-secrets.md#credential-and-proxy-upgrade).
+
+Login, password change and recovery use separate Redis admission budgets.
+HTTP 429 means a temporary limit was reached. HTTP 503 can indicate that the
+admission service is unavailable. Wait for the `Retry-After` interval before
+retrying. Repeated attempts while throttled do not extend the credential window.
 
 The cookie name is environment-specific. In the development environment it is
 commonly `coyote4_dev_api_session`. Production and test deployments can use

@@ -35,17 +35,21 @@ Session resolution is cached on the FastAPI request state. Authentication,
 CSRF validation, and route dependencies therefore share one session lookup for
 the request instead of independently reading and updating the session record.
 
-Request quotas use an atomic Redis fixed-window counter. All API workers share
-the same counter, so adding Uvicorn workers does not multiply the configured
-limit. If request protection is enabled and Redis cannot update the counter,
-the API fails closed with `503` rather than silently disabling the quota.
+The API applies the client-IP quota before resolving a session and the authenticated
+quota after identifying the user. Workers share atomic Redis counters. Login and
+password recovery also reserve separate IP, identity and IP/identity budgets
+before credential verification. A throttled client receives HTTP 429 and a
+`Retry-After` delay. If Redis cannot enforce a required quota, the API returns
+HTTP 503. Configure trusted proxies so the client IP used for these decisions
+matches the address recorded in the security audit.
 
 Browser responses include CSP, frame, MIME-sniffing, referrer, permissions, and
 HTTPS transport headers. The public reverse proxy applies the policy to the
 React application, documentation, and API responses. The API also applies its
 own policy when reached directly in an internal deployment. The CSP permits the
-jsDelivr assets used by the local FastAPI documentation while keeping scripts,
-forms, frames, and connections restricted to their supported origins.
+integrity-checked assets used by the interactive FastAPI documentation and binds
+its bootstrap scripts to a per-response nonce. The production React application
+and static documentation serve their scripts locally.
 
 Roles, permissions, environments, assay groups, assays, and `superuser`
 visibility are resolved in the API security layer before request handlers run.
@@ -379,7 +383,7 @@ center-owned roles with a different combination of grants after initialization.
 ## Authentication providers
 
 - User documents carry `auth_type` as a provider list, for example `["ldap"]` or `["local", "ldap"]`.
-- Login flow resolves the provider from the submitted identifier: email login uses LDAP, username login uses local password auth.
+- Login requires the client to select an enabled provider explicitly. The local provider accepts a username and LDAP accepts the configured directory email identity.
 - Human center users default to `["ldap"]`. A user may be explicitly configured as `["local", "ldap"]` when the center wants both LDAP login by email and local password login by username.
 - Coyote service accounts (`coyote4.admin` and `coyote4.*`) default to `["local"]` and are kept separate from LDAP-only center users.
 - Local users (`local`) can use Coyote4-managed password flows:
@@ -389,6 +393,10 @@ center-owned roles with a different combination of grants after initialization.
   - authorized administrators can obtain invitation links for manual delivery when SMTP is unavailable
   - public reset requests return a neutral acknowledgement, never a reset URL
 - LDAP users authenticate against LDAP and should normally change passwords in the identity provider.
+
+A successful local login can upgrade a PBKDF2 hash or a lower-cost scrypt hash.
+The conditional write preserves a concurrent password reset. Older sessions for
+that account can require sign-in again. LDAP credentials stay in the directory.
 
 ### Auth and password lifecycle flow
 
@@ -447,9 +455,21 @@ prove that its email was delivered. See [email and notifications](../operations/
 
 ## Internal routes
 
-- Ingest routes under `/api/v1/internal/ingest/*` use authenticated user session + RBAC (admin-level for collection/bootstrap operations).
-- Selected infrastructure/internal metadata routes still use internal token gate.
-- All internal routes should remain network-restricted.
+Versioned routes require a session by default. The API registers public and
+machine-accessible exceptions by HTTP method and complete route pattern.
+An internal URL alone grants no access.
+
+- Sample submission and job-status routes accept the credential types documented
+  for that operation. Managed tokens enforce operation, assay and environment
+  scopes. Job polling also checks ownership.
+- Two reference lookups accept the internal operations token. The metrics route
+  accepts the configured scraper credential through a protected internal path.
+  The external Nginx listener blocks that route.
+- Existing synchronous ingestion clients can use legacy credentials during
+  migration. The example environment disables this compatibility mode. Inventory
+  existing clients, verify their replacements and then disable legacy ingestion.
+
+See the [credential and proxy upgrade procedure](../deployment/environments-and-secrets.md#credential-and-proxy-upgrade).
 
 ## Secrets and credentials
 

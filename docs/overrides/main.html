@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block site_meta %}
 <meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 {% if page and page.is_homepage %}<meta name="description" content="{{ config.site_description }}" />{% endif %}
@@ -13,6 +14,18 @@
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
 </button>
 <a href="{{ nav.homepage.url | url }}">Coyote4 documentation</a>
+{% endblock %}
+{% block libs %}
+<script src="{{ 'assets/highlightjs/highlight.min.js' | url }}"></script>
+<script src="{{ 'javascripts/docs-init.js' | url }}" data-base="{{ base_url | e }}"
+  {% if page %}data-name="{{ page.title | e }}" data-input="{{ page.file.src_path | e }}" data-url="{{ (page.abs_url or '') | e }}"{% endif %}
+  data-sticky="{{ 'true' if config.theme.sticky_navigation else 'false' }}"></script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ 'js/jquery-3.6.0.min.js' | url }}"></script>
+<script src="{{ 'js/theme_extra.js' | url }}"></script>
+<script src="{{ 'js/theme.js' | url }}"></script>
+{% for script in config.extra_javascript %}{{ script | script_tag }}{% endfor %}
 {% endblock %}
 {% block extrahead %}
 {{ super() }}

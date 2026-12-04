@@ -2,6 +2,12 @@
 
 ## v4.0.0
 
+- Login and password recovery use distributed credential quotas. Local passwords upgrade to scrypt
+  on successful authentication. Review proxy trust, secret mounts and service-token compatibility
+  before upgrading. Configure separate metrics and legacy ingest credentials during transition.
+  Native and proxied requests share body-size limits. The release gate scans the edge proxy as an
+  independent artifact. [Security configuration](docs/deployment/configuration-reference.md)
+
 - DNA, RNA and whole-genome findings share one workspace for somatic and germline review.
   Ratio-based CNVs follow configured size limits even when `ratio > 3`. MANE transcript
   selection for DNA translocations checks both gene partners. [Clinical changes](core/CHANGELOG.md)

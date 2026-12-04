@@ -136,3 +136,17 @@ For an urgent production correction, open an issue and a focused branch from the
 released master commit. Use the same review, validation and release requirements;
 issue a new patch version and tag. Bring the correction back into `dev-v4`. Never
 rewrite the released tag or bypass audit and clinical approval requirements.
+
+## Security evidence for an accepted candidate
+
+The release-candidate backend builds the production server image from the tested wheel directory. It also builds the production frontend, edge proxy, documentation and standalone Relay watcher images. The watcher takes its Core and Relay wheels from the tested artifact directory. It records each local image ID and generates CycloneDX inventories for all five images, wheels and locked frontend packages. The scanner evaluates each image's operating-system and language packages. A high or critical result blocks candidate acceptance. Update the affected base or dependency deliberately, refresh the multi-architecture digest, and rerun the gates on the new commit. Review changes in supported architectures, upstream changelogs and OS package support when refreshing a base.
+
+After merge, run the workflow on the exact `master` commit. The provenance job is restricted to that manual workflow after acceptance. It attests the wheel and inventory digests and the five compressed Docker archives made from the exact image bytes passed to the scanner. It also attests the image-ID files. Verify each downloaded artifact against the expected repository, source commit, ref and workflow before promotion. For example, with `RELEASE_COMMIT` and `ARTIFACT` set to the expected full SHA and downloaded file:
+
+```bash
+gh attestation verify "$ARTIFACT" --repo SMD-Bioinformatics-Lund/coyote3 \
+  --signer-workflow SMD-Bioinformatics-Lund/coyote3/.github/workflows/release-candidate.yml \
+  --source-ref refs/heads/master --source-digest "$RELEASE_COMMIT"
+```
+
+Verify the downloaded server, frontend, proxy, documentation and standalone Relay watcher archives individually before using `docker image load --input "$ARTIFACT"`. Check the loaded image ID against its verified ID file. The archives expire from candidate storage after seven days and must be retained for promotion and rollback. Registry manifests have separate digests and require registry-side verification. Sites promoting a registry image must separately bind and verify the promoted manifest digest and restrict push access. Archive evidence before workflow artifacts expire. Restrict changes to release workflows through review and configure required branch checks in GitHub administration. Signing support and organizational acceptance have to be exercised on a published candidate.

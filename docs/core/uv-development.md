@@ -31,7 +31,7 @@ independent Python client is not installed.
 
 ## Set up once
 
-Use Python 3.14.7 for the application environment. Install uv using the
+Use Python 3.14.10 for the application environment. Install uv using the
 [official installation instructions](https://docs.astral.sh/uv/getting-started/installation/).
 From the repository root:
 

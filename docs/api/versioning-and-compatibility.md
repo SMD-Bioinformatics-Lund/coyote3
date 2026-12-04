@@ -33,10 +33,13 @@ stable.
 
 ## Runtime baseline
 
-API and development Dockerfiles default to `python:3.14.7-slim-bookworm`.
+The modern API image uses Python 3.14.10 on Alpine 3.24. The editable development
+image uses Python 3.14.10 on Bookworm. The standalone Relay watcher uses Python
+3.12 on Alpine 3.24. Each production base is pinned by digest.
 Legacy Compose selects Python 3.12 on Bullseye through a separate legacy Dockerfile
 for the old deployment host; see [legacy build images](../deployment/containers-and-reverse-proxy.md#legacy-build-images).
-The `PYTHON_BASE_IMAGE` build argument can override that image. Shared scripts and
+The `PYTHON_BASE_IMAGE` override must support the package manager and native
+libraries used by the selected Dockerfile. Shared scripts and
 security tooling retain Python 3.12-compatible syntax; this compatibility target
 is separate from the container runtime. Changes to the runtime image require the
 application dependency, quality, and ingest checks.

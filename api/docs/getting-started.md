@@ -1,6 +1,6 @@
 # Install and start the API
 
-Python 3.12 or newer is required. Application images use Python 3.14.7.
+Python 3.12 or newer is required. Application images use Python 3.14.10.
 Install `coyote-server` with the core version declared in the repository root's
 `pyproject.toml`. The server distribution includes the API and MongoDB adapter.
 Use retained wheels or the repository workspace; the packages need not be

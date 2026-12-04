@@ -19,7 +19,7 @@ code change. Use the named references only when the change reaches that boundary
 ## Virtual Environment
 
 Use the project's virtual environment for Python commands. Full API development
-uses Python 3.14.7, matching the API images; Coyote Core and deployment helpers
+uses Python 3.14.10, matching the API images; Coyote Core and deployment helpers
 support Python 3.12 or later. Install the selected interpreter before creating the
 environment; do not rely on an older distribution's `python3` default.
 
@@ -28,7 +28,7 @@ adapter, API, Relay and Demo. Ordinary Python edits need a process reload, not a
 rebuild:
 
 ```bash
-uv sync --python 3.14.7 --all-packages --group test --group dev --group docs
+uv sync --python 3.14.10 --all-packages --group test --group dev --group docs
 source .venv/bin/activate
 ```
 

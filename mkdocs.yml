@@ -16,6 +16,10 @@ theme:
   name: readthedocs
   custom_dir: docs/overrides
   titles_only: false
+  highlightjs: false
+
+extra_css:
+  - assets/highlightjs/github.min.css
 
 extra:
   environment: !ENV [ENV_NAME, ""]
@@ -216,6 +220,7 @@ nav:
     - Charts and exports: development/charts-and-exports.md
     - Write and organize documentation: development/writing-documentation.md
     - Dependency security: development/dependency-security.md
+    - Security remediation: development/security-remediation.md
     - Script reference: development/script-reference.md
   - Testing:
     - Overview: testing/README.md

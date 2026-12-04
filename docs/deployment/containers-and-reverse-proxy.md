@@ -5,8 +5,9 @@
 Legacy Compose uses Python 3.12 on Bullseye for the existing Ubuntu 16.04 / Docker
 18.09 deployment. API, development and test targets live in
 `docker/Dockerfile.legacy`; docs use `docker/Dockerfile.docs.legacy`. Workers and beat
-share the API image. Modern Dockerfiles keep their Bookworm defaults and do not
-apply the legacy archive configuration.
+share the API image. The modern production server and standalone Relay watcher
+use digest-pinned Alpine Python images. The editable development image and the
+documentation builder use separate Bookworm bases.
 
 Use `./install.sh deploy --legacy --environment stage --env-file <profile>`
 for the older image definitions. The installer prefers the Compose plugin and
@@ -24,7 +25,7 @@ are a temporary compatibility baseline until the host is replaced.
 Private documentation build commands must select
 `PYTHON_BASE_IMAGE=python:3.12-slim-bullseye` with `docker/Dockerfile.docs.legacy`.
 Rebuild API and docs images after changing the build definitions. Frontend builds
-use Node and Nginx. Build downloads use host networking; runtime services keep
+use Node and Nginx. Modern builds use the default build network. Legacy build downloads use host networking. Runtime services keep
 their configured application network.
 
 ## Container resource limits
@@ -106,13 +107,28 @@ are only for live editing.
 
 Before building compiled API or worker images, prepare the
 [tested Coyote Core artifact](../core/compatibility.md#build-and-record-an-application-release).
-The production Dockerfile installs the retained wheel and validates its release
-record; it does not rebuild Coyote Core from the checkout. Development overlays use
+Release CI installs retained wheels and verifies their release record. Ordinary
+Compose installations build the application wheels from the checkout. Both
+targets check their installed dependencies and remove pip and its bootstrap
+bundle from the runtime. Rebuild the image to change installed packages.
+Development overlays use
 an editable source installation with bind-mounted backend sources. They do not
 start backend reload watchers: file changes become visible immediately, and an
 explicit service restart loads Python edits. Rebuild and recreate services when
 dependencies, the external Atlas revision or image contents change. For faster
 iteration, use [native editable development](../core/uv-development.md).
+
+Modern API, worker, beat and monitor containers run with read-only root
+filesystems. Keep reports and ingest staging on the existing data mount and logs
+on the log mount. Size the per-container temporary filesystem for concurrent
+uploads and disk-backed sorts. The default ceiling is 512 MiB. For working sets
+larger than available memory, mount a private, writable scratch filesystem at
+`/tmp` using a deployment override. Keep the existing read-only result mounts.
+Beat keeps its schedule at `/data/.celerybeat-<ENV_NAME>`. Stop the old scheduler
+before switching images. To retain its timing history, copy the stopped
+scheduler’s `/app/celerybeat-schedule` files to the new basename, preserving any
+database suffix and runtime UID ownership. Starting without previous state
+initializes a fresh schedule. Run one scheduler per environment.
 
 Logging defaults to `INFO` for production/prod and `DEBUG` elsewhere. `LOG_LEVEL`
 in the env file overrides that default. `CELERY_LOG_LEVEL` defaults to the effective
@@ -469,3 +485,7 @@ If a deployment fails badly:
 2. Revert to the previous known-good image version.
 3. If data corruption has occurred during migration, initiate the restoration of the most recent database snapshot.
 4. Confirm operational recovery through the secondary verification suite.
+
+## Proxy process and buffering
+
+The edge proxy runs as the image's nginx user, listens on container port 8088, drops all capabilities and uses a read-only root filesystem. The release image contains the renderer, base configuration and error page. Rebuild the proxy image after a routing-policy change. The static frontend and documentation images probe their local HTTP listeners. The renderer writes its per-deployment configuration and Nginx writes its PID under a 16 MiB temporary mount. A separate 512 MiB temporary mount holds aggregate request and response buffers. Size this mount and the container memory limit together for sustained concurrent large ingestion requests. Worker, beat and database services have different writable-state requirements.

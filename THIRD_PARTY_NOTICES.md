@@ -38,3 +38,5 @@ This file identifies authoritative manifests and existing notices. It is not a
 complete dependency-license inventory or certification of redistribution
 compatibility. Authorized distributors must retain the notices for the actual
 versions and materials included in their distribution.
+
+The documentation bundles Highlight.js 11.8.0 and its GitHub syntax theme from the @highlightjs/cdn-assets distribution. The upstream BSD 3-Clause license is included in `docs/assets/highlightjs/LICENSE.txt`.

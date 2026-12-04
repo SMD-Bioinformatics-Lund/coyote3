@@ -176,7 +176,7 @@ The archive-recovery case also requires a local Unix Docker socket and a cached
 `mongo:8.2` tools image. It uses two additional disposable replicas, a private
 archive directory and host networking on Linux/WSL; it does not pull images. It
 checks restored documents, indexes and audit-chain integrity. Proxy cases use the
-cached `nginx:1.27-alpine` image and loopback ports.
+cached `coyote4-proxy:tested` image built with `docker build --target coyote4_proxy -f docker/Dockerfile.frontend -t coyote4-proxy:tested .` and loopback ports.
 Check skipped tests in release evidence and explain whether their required environment
 was available. See [deployment acceptance](browser-and-release-validation.md) for
 real service and report checks.

@@ -22,6 +22,7 @@ class BuiltPage(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.targets: list[str] = []
         self.anchors: set[str] = set()
+        self.has_disallowed_script = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Record page links and local assets without executing scripts.
@@ -31,6 +32,13 @@ class BuiltPage(HTMLParser):
             attrs: Parsed attributes, with None for attributes without values.
         """
         attributes = dict(attrs)
+        if tag == "script" and attributes.get("type") not in {
+            "application/json",
+            "application/ld+json",
+        }:
+            src = attributes.get("src")
+            if not src or urlsplit(src).scheme or urlsplit(src).netloc:
+                self.has_disallowed_script = True
         if identity := attributes.get("id"):
             self.anchors.add(identity)
         if tag == "a" and (name := attributes.get("name")):
@@ -63,6 +71,10 @@ def check_site(directory: Path) -> tuple[int, list[str]]:
         return 0, [f"No built HTML pages in {root}; run mkdocs build first"]
     errors: set[str] = set()
     for source, page in pages.items():
+        if page.has_disallowed_script:
+            errors.add(
+                f"{source.relative_to(root)}: executable documentation scripts must be self-hosted files"
+            )
         for target in page.targets:
             parsed = urlsplit(target)
             if parsed.scheme or parsed.netloc:

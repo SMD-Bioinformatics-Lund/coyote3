@@ -6,7 +6,7 @@ applicability assessment, mitigation, regression tests, and a review date.
 
 ## Python runtime and tooling
 
-API and worker images use stable Python **3.14.7**, with the default GIL-enabled
+API and worker images use stable Python **3.14.10**, with the default GIL-enabled
 interpreter. Runtime CI tests the same patch release. Shared scripts, documentation,
 and security tooling also retain Python 3.12 compatibility. No prerelease Python
 runtime or Rust toolchain is required by the supplied Dockerfiles.
@@ -16,9 +16,20 @@ Starlette, pyasn1, and idna are explicitly pinned to patched releases. pyasn1
 0.141.1 uses nested router contexts; route contract and authorization tests inspect
 them with `fastapi.routing.iter_route_contexts`, including schema-hidden routes.
 
-Runtime pins include Brotli 1.2.1, dnspython 2.9.0, filelock 4.2.1, and PyMongo
+Runtime pins include Brotli 1.2.1, dnspython 2.9.2, filelock 4.2.1, and PyMongo
 4.18.3. Keep `requirements.txt` synchronized with `pyproject.toml` when changing
-them. Audit the declared dependencies as well as the installed environment:
+them. Docker uses `docker/python-constraints.txt` when resolving runtime packages for the API, development images, documentation builders and standalone Relay. The constraint export covers the workspace, all extras and all dependency groups. Each image still installs only its own requested packages. Platform markers select applicable versions. Atlas and the workspace distributions come from their separate artifacts.
+
+Regenerate the constraints after updating `uv.lock` with the workspace’s pinned uv version. CI compares the export byte for byte.
+
+```bash
+uv export --frozen --all-packages --all-extras --all-groups --no-emit-workspace \
+  --no-emit-package coyote-atlas --no-hashes --no-annotate --no-header > docker/python-constraints.txt
+```
+
+This export constrains package versions. The release manifest separately verifies the SHA-256 digests of the Coyote wheels. Index availability, OS repositories and build-time tools still affect rebuilds.
+
+Audit the declared dependencies and the installed environment:
 
 ```bash
 .venv/bin/pip-audit -r requirements.txt
@@ -58,3 +69,11 @@ Removing or relaxing either protection requires reassessing the renderer before 
 Passing dependency checks is not approval to render arbitrary HTML. PDF layout
 must also be reviewed before clinical deployment after renderer upgrades. See the
 [upstream advisory](https://github.com/advisories/GHSA-jhhc-3hcp-qhm5).
+
+## Finding disposition
+
+The security workflow scans a clean tracked tree and dependency locks with a digest-pinned Trivy image. The candidate gate separately scans the built server, edge proxy, frontend, documentation and standalone Relay watcher images. Review the scanner version, database date and skipped analyzers with each result. Do not copy secret match contents into issues or CI artifacts.
+
+Triage critical findings before promotion. High and critical findings block the candidate. Validate exposure and patched versions, including distribution backports, with the package owner. Track medium and lower findings in the maintenance backlog with an owner and review date. A proposed exception must identify the exact finding, artifact digest, compensating control, approving owner and expiry; it requires organizational review. The workflows do not automatically accept exceptions.
+
+The frontend lock contains a scoped override for the code-generation tool's transitive cross-spawn dependency. Review the override when upgrading the generator and remove it when its own dependency resolves to a patched version. Include development dependencies in the source scan because these tools run during builds.

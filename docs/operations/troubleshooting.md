@@ -35,7 +35,7 @@ migration is needed. The internal error-page URI cannot be opened directly.
 
 Proxy regression checks can run locally with
 `PYTHONPATH=. .venv/bin/pytest -q tests/integration/test_nginx_error_pages.py`.
-They require a local Unix Docker socket and an existing `nginx:1.27-alpine` image;
+They require a local Unix Docker socket and an existing `coyote4-proxy:tested` image built with the proxy target in `docker/Dockerfile.frontend`;
 they skip when those prerequisites are unavailable and never pull an image. Tests
 start isolated loopback containers and remove them afterward.
 
