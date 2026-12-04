@@ -50,8 +50,11 @@ access and traceable report snapshots.
 | Submit samples from a pipeline | [Submission guide](docs/api/submit-sample.md) |
 | Develop or troubleshoot | [Developer setup](docs/getting-started/developer-environment.md) · [Troubleshooting](docs/operations/troubleshooting.md) |
 
-Use `bash install.sh --help` for deployment commands and
-[profile selection](docs/deployment/installation-operations.md#entry-point-and-profiles).
+Provision transaction-capable MongoDB and Redis before installing the application.
+The installer requires host Python 3.12 or later and supports native deployments,
+Docker Compose and legacy `docker-compose` 1.29.2. The standard Docker API image
+runs Python 3.14.10. Run `bash install.sh --help` to see the available commands.
+[Deployment profiles](docs/deployment/installation-operations.md#entry-point-and-profiles)
 
 The [documentation index](docs/README.md) organizes user guides, configuration,
 operations and technical references. Each deploying center is responsible for
@@ -59,10 +62,12 @@ validating its clinical configuration and approving its use.
 
 ## Architecture
 
-The React interface calls the FastAPI API. Clinical workflows and contracts live
-in the independent `coyote` core; the MongoDB adapter implements its persistence
-interfaces. Celery and Redis handle background work. `smd-reports` renders HTML
-and PDF reports from the reviewed findings, comment and configuration snapshot.
+The React interface calls the FastAPI server. Clinical workflows and contracts
+live in this repository's `coyote-core` package (imported as `coyote`). The
+MongoDB adapter implements its persistence interfaces. Celery and Redis handle
+background work. Core renders report HTML with `smd-reports` and converts it
+to PDF with WeasyPrint. Saved [report snapshots](docs/reference/report-snapshots.md)
+retain the reviewed findings, comment and configuration.
 
 | Component | Responsibility |
 | --- | --- |
@@ -70,28 +75,40 @@ and PDF reports from the reviewed findings, comment and configuration snapshot.
 | [API](api/README.md) and [Mongo](adapters/mongo/README.md) | HTTP host and persistence, distributed together as `coyote-server` |
 | [Frontend](frontend/README.md) | Clinical review and administration interface |
 | [pyClient](docs/core/README.md#coyote-pyclient) | Independent Python HTTP client |
-| [Relay](services/relay/README.md) | Ingestion workers and pipeline submission tools |
+| [Relay](services/relay/README.md) | Submission tools, a standalone directory watcher, API ingestion routes and workers |
 | [Atlas](docs/core/README.md#coyote-atlas) | Reference resources and publication |
 | [Demo](services/demo/README.md) | Synthetic data and guarded demonstration installation |
+| [HOP](docs/operations/migrations/clinical-data.md) | Migration of historical Coyote v2 and v3 samples into v4 |
 
 Core, server, Relay, Demo and the frontend share this repository and review
-workflow. Atlas and pyClient are maintained separately.
+workflow. Atlas, pyClient and HOP are maintained in separate repositories.
 
 Each component owns its documentation and tests. Root `tests/` covers composed
 behavior; `deploy/`, `docker/` and `scripts/` contain maintained operational tools.
 See the [architecture](docs/architecture/application-architecture.md) and
 [packaging decision](docs/architecture/decisions/0004-installable-application-packages.md).
 
+For audited clinical writes, MongoDB commits the data change and its audit receipt
+in the same transaction. A worker delivers committed receipts to the audit store
+and retries interrupted deliveries. [Audit and logging](docs/operations/audit-and-logging.md)
+
 ## Configuration
 
-The API loads the deployment environment and distributes typed settings to each
-component. Start with [deploy/env/example.env](deploy/env/example.env); keep private
-connections, credentials and storage settings outside Git. Center contact,
-vocabulary and presentation settings live in a separately reviewed configuration
-directory. Assays, gene lists, users and published rules are persisted resources.
+The API loads backend settings. The frontend receives public configuration, and
+the [standalone Relay watcher](services/relay/docs/directory-service.md) has its own
+connection and credential settings. Start with [deploy/env/example.env](deploy/env/example.env)
+for the application. Keep private connections, credentials and storage settings
+outside Git. Center contact, vocabulary and presentation settings live in a
+separately reviewed configuration directory. Assays, gene lists, users and
+published rules are persisted resources.
 
-See [configuration ownership](docs/configuration/README.md) and the
-[environment reference](docs/deployment/configuration-reference.md).
+Production requires a public HTTPS URL and an explicit ingress mode. Behind a
+reverse proxy, configure the trusted peers so access logs, rate limits and audit
+events use the client address. Use scoped, expiring service tokens for Relay.
+Legacy ingestion credentials require explicit enablement and scope.
+[Proxy configuration](docs/deployment/containers-and-reverse-proxy.md#trusted-proxy-configuration)
+· [Configuration ownership](docs/configuration/README.md)
+· [Environment reference](docs/deployment/configuration-reference.md)
 
 ## Development and releases
 
@@ -100,8 +117,21 @@ and Vite. Source edits need no wheel rebuild. Docker development mounts backend
 sources but requires an explicit service restart after Python changes; dependency
 and image changes require a rebuild. Follow [editable development](docs/core/uv-development.md)
 for commands and [test selection](docs/testing/test-strategy-and-quality-gates.md)
-for component checks. GitHub CI runs fast smoke tests; broader validation is performed
-for substantive changes and release candidates.
+for component checks.
+
+Pull requests into `dev-v4` and `master` run smoke tests,
+type and API contract checks, and security scans. Release candidates for `master`
+also test the installed distributions, database transactions and browser workflows,
+and scan the built images. The release workflow generates software bills of
+materials. A successful manual run on the accepted `master` commit also produces
+provenance attestations for the release artifacts.
+
+The production installer checks the wheel versions and SHA-256 digests against
+the release record and requires a matching clean checkout. Before enabling
+Argon2id password writes during an upgrade, verify that the retained rollback
+image can authenticate those passwords.
+[Release artifacts](docs/core/compatibility.md#build-and-record-an-application-release)
+· [Rollback compatibility check](docs/deployment/application-upgrades.md#4-pause-writes-and-drain-active-work)
 
 Contributions follow issue → focused branch → PR into `dev-v4`. Releases use a reviewed
 PR from `dev-v4` into `master`, semantic versioning and an immutable version tag.
