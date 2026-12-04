@@ -305,3 +305,67 @@ def test_clinical_rule_insert_rolls_back_when_outbox_write_fails(databases, monk
     repository.insert(document, action="draft_created", actor="author")
     assert source.audit_outbox.count_documents({}) == 1
     assert source.audit_outbox.find_one()["event"]["metadata"]["revision_hash"]
+
+
+def _respond_after_mutation(uri, database_name, stop_at, reached):
+    """Run an isolated ASGI writer and block at a real response boundary."""
+    import asyncio
+
+    from coyote_mongo.repositories.mutations import write_with_audit
+    from starlette.responses import Response
+
+    outbound = []
+
+    async def send(message):
+        if stop_at == "before-response" and message["type"] == "http.response.start":
+            reached.send(stop_at)
+            await asyncio.Event().wait()
+        outbound.append(message["type"])
+
+    async def handle():
+        with MongoClient(uri, serverSelectionTimeoutMS=3000) as client:
+            write_with_audit(
+                client[database_name].samples,
+                "insert_one",
+                {"_id": "synthetic", "asp_id": "test", "environment": "test"},
+                context=audit_context(),
+                actor="synthetic-worker",
+            )
+            await Response(status_code=204)({"type": "http"}, None, send)
+            if outbound == ["http.response.start", "http.response.body"]:
+                reached.send("after-response")
+                await asyncio.Event().wait()
+
+    asyncio.run(handle())
+
+
+@pytest.mark.parametrize("stage", ["before-response", "after-response"])
+def test_writer_termination_at_response_boundary_preserves_audit(databases, stage):
+    """A committed change can be delivered after its request process is lost."""
+    import multiprocessing
+
+    source, target = databases
+    processes = multiprocessing.get_context("spawn")
+    reader, writer = processes.Pipe(duplex=False)
+    process = processes.Process(
+        target=_respond_after_mutation,
+        args=(os.environ["AUDIT_TEST_MONGO_URI"], source.name, stage, writer),
+    )
+    process.start()
+    writer.close()
+    try:
+        assert reader.poll(30) and reader.recv() == stage
+    finally:
+        process.kill()
+        process.join(timeout=10)
+        reader.close()
+    assert process.exitcode is not None
+    assert source.samples.count_documents({}) == source.audit_outbox.count_documents({}) == 1
+    delivery = AuditOutboxRepository(source)
+    assert (
+        delivery.deliver(target.audit_events, environment="test", route=audit_context().route) == 1
+    )
+    assert (
+        delivery.deliver(target.audit_events, environment="test", route=audit_context().route) == 0
+    )
+    assert verify_chain(target.audit_events)["valid"]
