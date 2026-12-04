@@ -156,7 +156,7 @@ describe("Dashboard page", () => {
     expect(screen.getByRole("img", { name: "OncoKB logo" })).toBeInTheDocument()
     expect(screen.getByText("IARC TP53")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /details/i })).toHaveAttribute("href", "/knowledgebases")
-    expect(screen.getByRole("link", { name: "TP53" })).toHaveAttribute("href", "/variants/gene-cohort?gene=TP53")
+    expect(await screen.findByRole("link", { name: "TP53" })).toHaveAttribute("href", "/variants/gene-cohort?gene=TP53")
     expect(screen.getByText("Protein (p)")).toBeInTheDocument()
     expect(screen.getByText("cDNA (c)")).toBeInTheDocument()
     expect(screen.queryByText("No active panel gene counts available")).not.toBeInTheDocument()

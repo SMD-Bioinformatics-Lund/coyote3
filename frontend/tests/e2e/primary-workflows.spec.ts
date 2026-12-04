@@ -58,7 +58,7 @@ test("dashboard presents distinct workload and panel capability information", as
   await expect(page.getByText("Panel Portfolio")).toBeVisible()
   await expect(page.getByText("Panel Review Workload")).toHaveCount(0)
   await expect(page.getByText("Pipeline throughput")).toBeVisible()
-  await expect(page.getByRole("img", { name: /SomaticPanelPipeline 3\.2\.0: 4 analysed, 2 awaiting review/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /SomaticPanelPipeline 3\.2\.0: 4 analysed, 2 awaiting review/ })).toBeVisible()
 
   const svgDownloadPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: "Export Gene coverage per assay chart as SVG" }).click()

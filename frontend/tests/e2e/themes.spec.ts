@@ -126,6 +126,7 @@ test("dark charts use readable axes, tooltips and clinical badge colors", async 
     if (path === "/api/v1/auth/whoami") return { json: { username: "demo", roles: ["admin"], role: "admin", permissions: [], access_level: 99999, ui_settings: { theme: "dark" } } }
     if (path.startsWith("/api/v1/dashboard/metrics/")) return { json: {
       total_samples: 8, analysed_samples: 5, pending_samples: 3,
+      tier_stats: { total: { tier1: 2, tier2: 3 } },
       sample_stats: { omics_layers: { dna: 6, rna: 2 }, profiles: { production: 8 } },
       panel_gene_stats_grouped: { demo: [{ asp_id: "demo", display_name: "Demo assay", covered_genes_count: 9, germline_genes_count: 1 }] },
     } }
@@ -133,7 +134,8 @@ test("dark charts use readable axes, tooltips and clinical badge colors", async 
   await page.addInitScript(() => localStorage.setItem("vite-ui-theme", "dark"))
   await page.goto("/")
   await expect(page.locator(".recharts-cartesian-axis-tick-value").first()).toBeVisible()
-  await page.locator(".recharts-pie-sector").first().dispatchEvent("mouseover")
+  const tierChart = page.locator(".chart-panel").filter({ hasText: "Tier distribution" })
+  await tierChart.locator(".recharts-pie-sector path").first().dispatchEvent("mouseover")
   await expect(page.locator(".recharts-default-tooltip").filter({ visible: true }).first()).toBeVisible()
   const results = await page.evaluate(() => {
     const canvas = document.createElement("canvas")

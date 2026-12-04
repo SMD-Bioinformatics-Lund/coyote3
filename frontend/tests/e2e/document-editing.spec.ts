@@ -17,6 +17,9 @@ test("a second editor is read-only until the first editor leaves", async ({ page
       if (path.endsWith("/acquire") && !owner) owner = editor
       return { json: { owned: owner === editor, owner: "editor.one", expires_at: new Date(Date.now() + 90_000).toISOString(), renew_after_seconds: 30 } }
     }
+    if (path === "/api/v1/resources/genelists") return { json: { genelists: [], pagination: { has_next: false } } }
+    if (path === "/api/v1/resources/diagnoses") return { json: { diagnoses: [] } }
+    if (path === "/api/v1/resources/asp/synthetic/diagnoses") return { json: { diagnoses: [] } }
     const panel = { asp_id: "synthetic", asp_group: "demo", display_name: savedName, version: revision, is_active: true }
     if (path === "/api/v1/resources/asp/synthetic/context") return { json: {
       panel, form: { fields: { display_name: { label: "Display name", display_type: "input", data_type: "str", value: savedName } } },

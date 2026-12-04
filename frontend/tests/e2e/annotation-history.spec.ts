@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test"
 import { installApiFixtures } from "./support/api-fixtures"
 
 for (const theme of ["light", "dark"]) {
-  test(`annotation deactivation and historical search in ${theme} mode`, async ({ page }, testInfo) => {
-    let inactive = false
+  test(`immutable annotation history and historical search in ${theme} mode`, async ({ page }, testInfo) => {
     const writes: unknown[] = []
     await installApiFixtures(page, (path, _url, route) => {
       if (path.endsWith("/auth/whoami")) return { json: {
@@ -15,7 +14,7 @@ for (const theme of ["light", "dark"]) {
         sample: { _id: "sample-1", name: "SYNTHETIC", asp_id: "demo-panel", environment: "testing" },
         variant: { _id: "finding-1", SAMPLE_ID: "sample-1", CHROM: "17", POS: 1, REF: "A", ALT: ["G"], GT: [],
           INFO: { selected_CSQ: { SYMBOL: "TP53", Feature: "NM_1", HGVSp: "p.Arg1Gly" } } },
-        latest_classification: { class: 2, is_active: !inactive, historical_sample_match: inactive,
+        latest_classification: { class: 2, is_active: true,
           author: "current.reviewer", time_created: "2026-03-01T10:00:00Z",
           history: [
             { _id: "prior", class: 1, text: "Previous matching interpretation.", author: "previous.reviewer", time_created: "2026-02-01T10:00:00Z", is_active: false },
@@ -26,8 +25,7 @@ for (const theme of ["light", "dark"]) {
       } }
       if (path.endsWith("/classifications/tier")) {
         writes.push(route.request().postDataJSON())
-        inactive = true
-        return { json: { status: "ok" } }
+        return { status: 409, json: { detail: "Annotations are immutable" } }
       }
       if (path.endsWith("/common/search/tiered_variants")) return { json: {
         docs: [
@@ -47,29 +45,20 @@ for (const theme of ["light", "dark"]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
       await page.screenshot({ path: testInfo.outputPath(`classification-card-${width}.png`) })
     }
-    const deactivate = page.getByRole("button", { name: "Deactivate", exact: true })
-    await expect(deactivate).toBeVisible()
-    await deactivate.focus()
-    await page.keyboard.press("Enter")
-    await expect(page.getByRole("alertdialog")).toContainText("history are retained")
-    await page.getByRole("button", { name: "Deactivate annotations", exact: true }).click()
-    await expect(page.getByText("Inactive", { exact: true }).first()).toBeVisible()
-    await expect(page.getByText(/Historical annotation linked to this sample/)).toBeVisible()
-    expect(writes).toEqual([{ resource_type: "small_variant", resource_ids: ["finding-1"], tier: 2, apply: false }])
-    await page.getByRole("button", { name: "Deactivate group annotations", exact: true }).click()
-    await expect(page.getByRole("alertdialog")).toContainText("every assay and diagnosis")
-    await page.getByRole("button", { name: "Deactivate annotations", exact: true }).click()
-    await expect.poll(() => writes.length).toBe(2)
-    expect(writes[1]).toEqual({ resource_type: "small_variant", resource_ids: ["finding-1"], tier: 2,
-      apply: false, deactivation_scope: "group" })
+    const history = page.getByRole("region", { name: "Classification history" })
+    await expect(history.getByRole("article")).toHaveCount(2)
+    await expect(history.getByRole("article").first()).toContainText("Previous matching interpretation.")
+    await expect(history.getByRole("article").last()).toContainText("Original matching interpretation.")
+    await expect(page.getByRole("button", { name: /deactivate|withdraw/i })).toHaveCount(0)
 
     await page.goto("/variants/search?search_str=TP53&search_mode=gene")
-    await expect(page.getByRole("note")).toContainText("even if inactive")
-    await expect(page.getByRole("link", { name: "SYNTHETIC", exact: true })).toBeVisible()
-    await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2)
+    const original = page.getByRole("row").filter({ hasText: "p.Arg1Gly" })
+    await expect(original.getByRole("link", { name: "SYNTHETIC", exact: true })).toBeVisible()
+    await expect(page.getByRole("row").filter({ hasText: "p.Arg2Gly" })).toBeVisible()
+    expect(writes).toEqual([])
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 })
-      await expect(page.getByRole("note")).toBeVisible()
+      await expect(original).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
       await page.screenshot({ path: testInfo.outputPath(`annotation-history-${width}.png`), fullPage: true })
     }
