@@ -105,7 +105,7 @@ jobs:
           docker build --target coyote4_verified_api -f docker/Dockerfile --build-context "sdk_artifact=$out/wheels" \
             --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "candidate:$GITHUB_SHA" .
           docker build --target coyote4_source_api -f docker/Dockerfile --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "source-server:$GITHUB_SHA" .
-          docker build --target demo_source -f docker/Dockerfile --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "demo-source:$GITHUB_SHA" .
+          docker build --target demo -f docker/Dockerfile --build-context "sdk_artifact=$out/wheels" --build-arg "GIT_COMMIT=$GITHUB_SHA" -t "demo:$GITHUB_SHA" .
           docker build -f docker/Dockerfile.frontend -t "frontend:$GITHUB_SHA" .
           docker build -f docker/Dockerfile.docs --build-context center_config=api/src/coyote_api/config/examples/center -t "docs:$GITHUB_SHA" .
           relay_context="$RUNNER_TEMP/relay-build"
@@ -115,6 +115,7 @@ jobs:
           docker build -f docker/Dockerfile.relay-watch -t "relay-watch:$GITHUB_SHA" "$relay_context"
           uv pip install --target "$RUNNER_TEMP/image-pytest" --only-binary=:all: -c docker/python-constraints.txt pytest
           isolated=(--rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:size=128m)
+          bash scripts/quality/check_password_rollback.sh "candidate:$GITHUB_SHA" "candidate:$GITHUB_SHA"
           docker run "${isolated[@]}" -e PYTHONPATH=/test-tools:/tests -e PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
             -v "$RUNNER_TEMP/image-pytest:/test-tools:ro" -v "$PWD/core/tests:/tests:ro" \
             -v "$PWD/scripts/quality/check_native_runtime.py:/checks/check_native_runtime.py:ro" \
@@ -126,7 +127,7 @@ jobs:
             'test "$(id -u)" -ne 0 && curl --version && ssh -V && ssh -G example.invalid >/dev/null'
           mkdir -p "$RUNNER_TEMP/image-scan"
           docker tag coyote4-proxy:tested "proxy:$GITHUB_SHA"
-          for service in server frontend docs proxy relay-watch source-server demo-source; do
+          for service in server frontend docs proxy relay-watch source-server demo; do
             tag="$service:$GITHUB_SHA"
             if [[ "$service" == server ]]; then tag="candidate:$GITHUB_SHA"; fi
             docker image inspect "$tag" --format '{{.Id}}' > "$out/$service-image.id"
@@ -136,7 +137,7 @@ jobs:
             "${scan[@]}" image --cache-dir /cache --input /image.tar --format cyclonedx > "$out/$service-image.cdx.json"
             "${scan[@]}" image --cache-dir /cache --input /image.tar --scanners vuln --severity HIGH,CRITICAL --format json |
               jq '[.Results[] | .Target as $target | .Vulnerabilities[]? | {target:$target, VulnerabilityID, Severity, PkgName, InstalledVersion, FixedVersion}]' > "$out/$service-findings.json"
-            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/master && "$service" != source-server && "$service" != demo-source ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/master && "$service" != source-server ]]; then
               mkdir -p "$RUNNER_TEMP/accepted-images"
               gzip -n -1 -c "$RUNNER_TEMP/candidate.tar" > "$RUNNER_TEMP/accepted-images/$service.tar.gz"
             fi
@@ -301,6 +302,7 @@ jobs:
         with:
           subject-path: |
             evidence/wheels/*.whl
+            evidence/wheels/release-record.json
             evidence/*.cdx.json
             evidence/*-image.id
             images/*.tar.gz

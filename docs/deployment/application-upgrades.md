@@ -55,12 +55,13 @@ collections, accounts, reports or files. Use a prepared target database and the
 applicable reviewed migration procedure before switching database names; do not
 bootstrap an empty replacement as an application upgrade.
 
-The normal application build packages Coyote Core inside Docker; it does not require a
-host `.release/sdk` directory. Only installations selecting
-`deploy/compose/docker-compose.release.yml` must supply the tested Coyote Core wheel and
-`release-record.json` using the
-[verified-artifact procedure](../core/compatibility.md#build-and-record-an-application-release).
-Export the target checkout's `GIT_COMMIT` before building either image variant.
+Before deploying a production release, stage all five verified wheels and
+`release-record.json` in the clean release checkout's `.release/sdk/`. Modern Compose
+and native installation also accept an absolute `COYOTE4_SDK_ARTIFACT_DIR`.
+Development, staging and integration builds have explicit source targets. Follow the
+[artifact verification procedure](../core/compatibility.md#build-and-record-an-application-release)
+and the [credential and proxy transition](environments-and-secrets.md#credential-and-proxy-upgrade)
+before recreating services.
 
 ## 1. Select the installation and maintenance record
 
@@ -219,6 +220,20 @@ application continues to use its existing images. Resolve the error before the
 maintenance window; do not proceed with a partly built release.
 
 ## 4. Pause writes and drain active work
+
+Before enabling Argon2id writes for the first time, test the candidate against the
+exact image retained for rollback. Load both verified images locally, set
+`CANDIDATE_IMAGE` and `ROLLBACK_IMAGE` to their references and run:
+
+```bash
+bash scripts/quality/check_password_rollback.sh "$CANDIDATE_IMAGE" "$ROLLBACK_IMAGE"
+```
+
+The check uses synthetic input and the installed login verifier in each image.
+It prints both image IDs on success. Set `AUTH_ARGON2_MEMORY_KIB` to the intended
+writer cost if it differs from 65536. Retain the output with the rollback archive.
+If the older reader fails, keep `AUTH_PASSWORD_SCHEME=scrypt` on all new replicas
+until an Argon2id-capable release is deployed, tested and retained for rollback.
 
 Notify users and pause external pipeline producers and manual submissions.
 Stop public application access and scheduled dispatch, then inspect workers:
