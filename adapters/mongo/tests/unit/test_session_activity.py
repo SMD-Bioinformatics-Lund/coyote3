@@ -111,3 +111,31 @@ def test_recent_lookups_skip_activity_write_but_recheck_credentials(sessions, mo
     assert collection.find_one()["expires_at"] == original["expires_at"]
     accounts["active"].credential_version = "new"
     assert repository.get(session.token) is None
+
+
+def test_simultaneous_activity_refreshes_modify_the_session_once(sessions, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    repository, accounts, collection = sessions
+    session = repository.create(accounts["active"])
+    collection.update_one({}, {"$unset": {"last_seen_at": ""}})
+    read, update = collection.find_one, collection.update_one
+    rendezvous = Barrier(4, timeout=10)
+    modifications = []
+
+    def concurrent_read(query):
+        document = read(query)
+        rendezvous.wait()
+        return document
+
+    def observe_update(*args, **kwargs):
+        result = update(*args, **kwargs)
+        modifications.append(result.modified_count)
+        return result
+
+    monkeypatch.setattr(collection, "find_one", concurrent_read)
+    monkeypatch.setattr(collection, "update_one", observe_update)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert all(pool.map(repository.get, [session.token] * 4))
+    assert sorted(modifications) == [0, 0, 0, 1]

@@ -39,7 +39,7 @@ def _request(
 
 
 @pytest.mark.asyncio
-async def test_security_headers_cover_browser_and_swagger_assets():
+async def test_main_api_headers_restrict_assets_to_local_origins():
     middleware = build_security_headers_middleware()
 
     async def downstream(_request: Request) -> Response:
@@ -48,7 +48,8 @@ async def test_security_headers_cover_browser_and_swagger_assets():
     response = await middleware(_request(), downstream)
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["Strict-Transport-Security"].startswith("max-age=")
-    assert "cdn.jsdelivr.net" in response.headers["Content-Security-Policy"]
+    assert "cdn.jsdelivr.net" not in response.headers["Content-Security-Policy"]
+    assert "img-src 'self' data: blob:" in response.headers["Content-Security-Policy"]
     assert "script-src 'self' 'unsafe-inline'" not in response.headers["Content-Security-Policy"]
 
 

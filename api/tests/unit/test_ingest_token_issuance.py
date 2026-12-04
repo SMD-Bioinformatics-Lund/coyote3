@@ -11,7 +11,6 @@ from coyote_api.app.application_factory import issue_ingest_credential
 from coyote_api.app.deps import services
 from coyote_api.app.deps.application import get_credentials
 from coyote_api.app.runtime_state import app as runtime_app
-from coyote_api.config import security
 from coyote_api.interfaces.http.v1.admin import operations
 from coyote_api.security import access
 from coyote_api.security.ingest_tokens import verify_token
@@ -24,8 +23,15 @@ from fastapi.testclient import TestClient
 def issuance(monkeypatch):
     audit = Mock()
     audit.record.return_value = "synthetic-audit-id"
-    monkeypatch.setattr(security, "get_internal_api_token", lambda config: "synthetic-signing-key")
-    monkeypatch.setattr(runtime_app, "config", {"ENV_NAME": "development"})
+    monkeypatch.setattr(
+        runtime_app,
+        "config",
+        {
+            "ENV_NAME": "development",
+            "LEGACY_INGEST_ENABLED": True,
+            "INGEST_SIGNING_KEY": "synthetic-signing-key",
+        },
+    )
     monkeypatch.setattr(access, "_audit_access_event", lambda **kwargs: None)
     monkeypatch.setattr(
         access, "get_roles_repository", lambda: SimpleNamespace(get_all_roles=lambda: [])
@@ -129,4 +135,16 @@ def test_issuer_cannot_override_server_scope(issuance, monkeypatch, payload):
         ).status_code
         == 422
     )
+    audit.record.assert_not_called()
+
+
+def test_disabled_issuer_denies_authorized_operator_without_signing(issuance, monkeypatch):
+    client, audit = issuance
+    user_session(monkeypatch, ["ingest.token:issue"])
+    monkeypatch.setitem(runtime_app.config, "LEGACY_INGEST_ENABLED", False)
+    response = client.post(
+        "/api/v1/admin/ingest-tokens", headers={"Authorization": "Bearer synthetic"}, json={}
+    )
+    assert response.status_code == 403
+    assert "token" not in response.json()
     audit.record.assert_not_called()

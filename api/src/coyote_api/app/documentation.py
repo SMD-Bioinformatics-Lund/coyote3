@@ -16,7 +16,7 @@ from coyote_api.version import APPLICATION_VERSION
 
 _OPENAPI_UI_CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
-    "form-action 'self'; img-src 'self' data: blob: https:; "
+    "form-action 'self'; img-src 'self' data: blob:; "
     "font-src 'self' data: https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
     "script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "

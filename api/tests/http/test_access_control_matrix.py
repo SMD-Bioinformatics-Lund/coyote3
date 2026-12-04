@@ -209,6 +209,12 @@ def test_sample_access_resolves_assay_group_and_denies_unknown_or_foreign(monkey
         "coyote_api.security.access.get_assay_panel_repository",
         lambda: SimpleNamespace(get_asp=lambda _: {"asp_group": group} if group else None),
     )
+    events = []
+    monkeypatch.setattr(
+        "coyote_api.security.access._audit_access_event", lambda **kw: events.append(kw)
+    )
+    sample["assay_group"] = sample["asp_group"] = "obsolete-example"
     with pytest.raises(HTTPException) as error:
         _get_sample_for_api("s1", user)
     assert error.value.status_code == 403
+    assert events[0]["extra"]["sample_assay_group"] == group

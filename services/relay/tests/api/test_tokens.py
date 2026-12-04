@@ -15,7 +15,17 @@ from coyote_relay.api import routes as internal
 @pytest.fixture
 def token_policy(monkeypatch):
     monkeypatch.setattr(access, "get_internal_api_token", lambda config: "synthetic-internal-token")
-    monkeypatch.setattr(access.runtime_app, "config", {"ENV_NAME": "development"})
+    monkeypatch.setattr(
+        access.runtime_app,
+        "config",
+        {
+            "ENV_NAME": "development",
+            "LEGACY_INGEST_ENABLED": True,
+            "LEGACY_INGEST_TOKEN": "synthetic-submit-token",
+            "LEGACY_INGEST_ASSAYS": ["synthetic"],
+            "LEGACY_INGEST_ENVIRONMENTS": ["production"],
+        },
+    )
     monkeypatch.setattr(
         access, "get_roles_repository", lambda: SimpleNamespace(get_all_roles=lambda: [])
     )
@@ -62,7 +72,7 @@ def test_upload_accepts_internal_token_but_collection_routes_do_not(token_policy
     )
     monkeypatch.setattr(access, "_audit_access_event", lambda **kwargs: None)
     client = TestClient(app)
-    headers = {"X-Coyote-Internal-Token": "synthetic-internal-token"}
+    headers = {"X-Coyote-Internal-Token": "synthetic-submit-token"}
     response = client.post(
         "/api/v1/internal/ingest/sample-bundle/upload",
         headers=headers,

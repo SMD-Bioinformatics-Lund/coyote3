@@ -80,15 +80,17 @@ def main() -> None:
                 )
 
                 def authenticated() -> None:
-                    backend.increment_window("preauth:local", window_seconds=60)
-                    backend.increment_window("user:synthetic", window_seconds=60)
+                    backend.take_token("preauth:local", window_seconds=60, capacity=100000)
+                    backend.take_token("user:synthetic", window_seconds=60, capacity=100000)
 
                 print(
                     f"Redis {client.info('server')['redis_version']}, Unix socket, 3000 sequential calls per workload"
                 )
                 _measure(
-                    "Original authenticated quota",
-                    lambda: backend.increment_window("user:synthetic", window_seconds=60),
+                    "Single token-bucket admission",
+                    lambda: backend.take_token(
+                        "user:synthetic", window_seconds=60, capacity=100000
+                    ),
                 )
                 _measure("Pre-authentication and authenticated quotas", authenticated)
                 _measure(
@@ -104,5 +106,76 @@ def main() -> None:
                 server.terminate()
 
 
+def measure_login_denials() -> None:
+    """Compare HTTP denial paths with in-memory synthetic identities and a local LDAP double."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from coyote_api.app.deps import services
+    from coyote_api.interfaces.http.v1.operations import auth
+    from coyote_api.security import auth_service, credential_limit, passwords
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    password_hash = passwords.hash_password("synthetic original credential")
+    identities = {
+        "local": {"password": password_hash, "auth_type": ["local"]},
+        "inactive": {"is_active": False, "auth_type": ["local"]},
+        "directory@example.invalid": {"auth_type": ["ldap"]},
+        "wrong-provider": {"auth_type": ["ldap"]},
+    }
+    inputs = {
+        "local": "local",
+        "unknown": "local",
+        "inactive": "local",
+        "wrong-provider": "local",
+        "directory@example.invalid": "ldap",
+        "absent@example.invalid": "ldap",
+    }
+    durations: dict[str, list[float]] = {name: [] for name in inputs}
+    app = FastAPI()
+    app.include_router(auth.router)
+    with (
+        patch.object(
+            credential_limit.runtime_app, "config", {"TESTING": True, "AUTH_FAILURE_FLOOR_MS": 250}
+        ),
+        patch.object(auth_service, "_lookup_user_doc", lambda name, **_: identities.get(name)),
+        patch.object(auth_service, "_ldap_authenticate", return_value=False),
+        patch.object(auth, "ldap_manager", SimpleNamespace(is_configured=True)),
+        patch.object(services, "get_audit_service", return_value=None),
+        TestClient(app) as client,
+    ):
+        for iteration in range(13):
+            for name, provider in inputs.items():
+                start = time.perf_counter()
+                response = client.post(
+                    "/api/v1/auth/sessions",
+                    json={
+                        "username": name,
+                        "provider": provider,
+                        "password": "synthetic incorrect credential",
+                    },
+                )
+                if (
+                    response.status_code != 401
+                    or response.json()["detail"]["error"] != "Invalid credentials"
+                ):
+                    raise RuntimeError("Unexpected authentication response")
+                if iteration:
+                    durations[name].append((time.perf_counter() - start) * 1000)
+    for name, values in durations.items():
+        p95 = statistics.quantiles(values, n=100, method="inclusive")[94]
+        print(f"{name}: n={len(values)} median={statistics.median(values):.1f} ms p95={p95:.1f} ms")
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--login-denials", action="store_true", help="Measure the synthetic HTTP denial paths"
+    )
+    if parser.parse_args().login_denials:
+        measure_login_denials()
+    else:
+        main()

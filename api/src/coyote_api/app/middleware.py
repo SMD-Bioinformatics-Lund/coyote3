@@ -27,7 +27,7 @@ from coyote_api.app.runtime_state import (
 from coyote_api.config.factory_defaults import api_default
 from coyote_api.infra.observability.logging import request_context_from_request
 from coyote_api.infra.observability.prometheus_metrics import observe_request, record_rate_limited
-from coyote_api.infra.rate_limit import RedisFixedWindowRateLimiter
+from coyote_api.infra.rate_limit import RedisRateLimiter
 from coyote_api.interfaces.http.errors import error_response
 from coyote_api.security.access import (
     requires_csrf_validation,
@@ -52,13 +52,13 @@ _API_ACCESS_LOG_EXCLUDED_PATHS = frozenset(
         "/api/v1/internal/metrics",
     }
 )
-_API_LIMITER: RedisFixedWindowRateLimiter | None = None
+_API_LIMITER: RedisRateLimiter | None = None
 _API_LIMITER_CFG: tuple[int, int, int] | None = None
 
 _API_CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
-    "form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; "
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "form-action 'self'; img-src 'self' data: blob:; font-src 'self' data:; "
+    "style-src 'self' 'unsafe-inline'; "
     "script-src 'self'; connect-src 'self'"
 )
 _OPENAPI_UI_PATHS = frozenset({"/api/v1/docs", "/api/v1/redoc"})
@@ -82,7 +82,7 @@ def _application_path(request: Request) -> str:
     return path
 
 
-def _get_api_limiter() -> RedisFixedWindowRateLimiter | None:
+def _get_api_limiter() -> RedisRateLimiter | None:
     """Reuse or rebuild the process-wide limiter for the current cache and settings.
 
     Returns:
@@ -121,15 +121,13 @@ def _get_api_limiter() -> RedisFixedWindowRateLimiter | None:
         raise RuntimeError("Redis cache must be initialized before API rate limiting")
     cfg = (limit, window_seconds, id(backend))
     if _API_LIMITER is None or _API_LIMITER_CFG != cfg:
-        _API_LIMITER = RedisFixedWindowRateLimiter(
-            backend=backend, limit=limit, window_seconds=window_seconds
-        )
+        _API_LIMITER = RedisRateLimiter(backend=backend, limit=limit, window_seconds=window_seconds)
         _API_LIMITER_CFG = cfg
     return _API_LIMITER
 
 
 def _check_quota(
-    limiter: RedisFixedWindowRateLimiter,
+    limiter: RedisRateLimiter,
     key: str,
     request: Request,
     start: float,

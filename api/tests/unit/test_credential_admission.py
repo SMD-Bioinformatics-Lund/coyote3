@@ -53,6 +53,17 @@ def test_workers_share_admissions_and_expiry(tmp_path):
             for c in clients
         ]
 
+        def take(i):
+            return workers[i % 2].take_token("shared", capacity=4, window_seconds=2)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            burst = list(pool.map(take, range(16)))
+        assert burst.count((True, 0)) == 4
+        assert burst.count((False, 1)) == 12
+        time.sleep(0.55)
+        assert take(0) == (True, 0)
+        assert take(1) == (False, 1)
+
         def reserve(i, ip="ip", account="account"):
             return workers[i % 2].reserve_credentials(
                 "login", [ip, account, ip + account], limits=[8, 2, 2], window=2
@@ -90,7 +101,7 @@ def test_saturation_and_redis_outage_do_not_start_verification(monkeypatch):
     slot = BoundedSemaphore(1)
     monkeypatch.setattr(passwords, "_slots", slot)
     encoder = Mock(return_value="encoded")
-    monkeypatch.setattr(passwords, "generate_password_hash", encoder)
+    monkeypatch.setattr(passwords, "_hasher", SimpleNamespace(hash=encoder))
     with slot, pytest.raises(HTTPException) as busy:
         passwords.hash_password("synthetic")
     assert busy.value.status_code == 503

@@ -12,7 +12,7 @@ from hashlib import sha256
 from typing import Any, Literal, cast
 
 from coyote.application.accounts.tokens import constant_time_equal
-from coyote.application.common.access import enforce_access, sample_scope_allowed
+from coyote.application.common.access import enforce_access, sample_scope_decision
 from coyote.config.constants import DEFAULT_AUTH_PROVIDER
 from coyote.config.policy import get_runtime_environment
 from coyote.contracts.service_tokens import SERVICE_TOKEN_PREFIX
@@ -127,13 +127,7 @@ def _api_error(
     """
     return HTTPException(
         status_code=status_code,
-        detail={
-            "status": status_code,
-            "error": message,
-            "details": details,
-            "category": category,
-            "hint": hint,
-        },
+        detail=AppError(status_code, message, details, category=category, hint=hint).detail,
     )
 
 
@@ -394,19 +388,16 @@ def _enforce_access(
                 SampleIngestPolicy(
                     InternalIngestPrincipal, scoped_principal_type=ServiceTokenPrincipal
                 )
-                if isinstance(actor, ServiceTokenPrincipal)
+                if isinstance(actor, (InternalIngestPrincipal, ServiceTokenPrincipal))
                 else build_access_policy(
                     user=actor,
                     roles_repository=get_roles_repository(),
                     permissions_repository=get_permissions_repository(),
                 )
             ),
-            internal_ingest=isinstance(user, InternalIngestPrincipal),
         )
     except AppError as exc:
-        raise _api_error(
-            exc.status_code, exc.message, exc.details, category=exc.category, hint=exc.hint
-        ) from exc
+        raise HTTPException(exc.status_code, detail=exc.detail) from exc
 
 
 def require_authenticated(request: Request) -> ApiUser:
@@ -675,7 +666,7 @@ def _require_ingestion_access(
     }:
         yield from require_access(permission=session_permission)(request)
         return
-    if not runtime_app.config.get("LEGACY_INGEST_ENABLED", True) and (
+    if not runtime_app.config.get("LEGACY_INGEST_ENABLED") and (
         "X-Coyote-Ingest-Token" in request.headers or "X-Coyote-Internal-Token" in request.headers
     ):
         raise _api_error(403, "Use a scoped service credential", category="auth")
@@ -708,6 +699,10 @@ def _require_ingestion_access(
 
 def _machine_principal(machine_id: str, *, ingestion: bool) -> InternalIngestPrincipal:
     """Bind the environment audience after the machine secret has been verified."""
+    assays = list(runtime_app.config.get("LEGACY_INGEST_ASSAYS") or ()) if ingestion else []
+    environments = (
+        list(runtime_app.config.get("LEGACY_INGEST_ENVIRONMENTS") or ()) if ingestion else []
+    )
     return InternalIngestPrincipal(
         id=machine_id,
         username=machine_id,
@@ -719,10 +714,11 @@ def _machine_principal(machine_id: str, *, ingestion: bool) -> InternalIngestPri
         permissions=["internal.ingest:manage", "sample:edit:own"]
         if ingestion
         else ["internal.ingest:manage"],
-        asp_ids=list(runtime_app.config.get("LEGACY_INGEST_ASSAYS") or ["*"]) if ingestion else [],
+        asp_ids=assays,
+        assay_access=[{"asp_id": assay, "environments": environments} for assay in assays],
         asp_groups=[],
         asp_map={},
-        envs=[get_runtime_environment(runtime_app.config)],
+        envs=environments,
         auth_type=["internal"],
     )
 
@@ -762,7 +758,7 @@ def _get_sample_for_api(
         raise _api_error(404, "Sample not found", category="not_found")
 
     sample_assay = sample.get("asp_id", "")
-    scope_allowed = sample_scope_allowed(
+    scope_allowed, assay_group = sample_scope_decision(
         user,
         sample,
         policy_factory=lambda actor: build_access_policy(
@@ -773,6 +769,11 @@ def _get_sample_for_api(
         assay_loader=lambda identity: get_assay_panel_repository().get_asp(identity),
     )
 
+    scope_metadata = {
+        "sample_assay": sample_assay,
+        "sample_profile": sample.get("environment"),
+        "sample_assay_group": assay_group,
+    }
     if not scope_allowed and sample_assay not in set(user.asp_ids or []):
         _audit_access_event(
             status="denied",
@@ -780,7 +781,7 @@ def _get_sample_for_api(
             request=request,
             user=user,
             sample_id=sample_id,
-            extra={"sample_assay": sample_assay},
+            extra=scope_metadata,
         )
         raise _api_error(
             403,
@@ -799,11 +800,7 @@ def _get_sample_for_api(
             request=request,
             user=user,
             sample_id=sample_id,
-            extra={
-                "sample_assay": sample_assay,
-                "sample_profile": sample.get("environment"),
-                "sample_assay_group": sample.get("assay_group"),
-            },
+            extra=scope_metadata,
         )
         raise _api_error(
             403,
@@ -826,8 +823,11 @@ def _require_internal_token(
         request: Active request.
     """
     try:
-        configured = runtime_app.config.get(dedicated) if dedicated else None
-        expected = str(configured) if configured else get_internal_api_token(runtime_app.config)
+        expected = (
+            str(runtime_app.config.get(dedicated) or "")
+            if dedicated
+            else get_internal_api_token(runtime_app.config)
+        )
     except RuntimeError:
         expected = ""
     _require_one_credential(request)

@@ -248,7 +248,7 @@ def test_fresh_accounts_use_fixed_logins_and_print_generated_passwords_once(
     fresh_installation, monkeypatch, capsys
 ):
     """Only successful first creation displays plaintext; MongoDB stores password hashes."""
-    from werkzeug.security import check_password_hash
+    from coyote_api.security.passwords import verify_password
 
     databases, args, _ = fresh_installation
     args.superuser_password = args.system_admin_password = None
@@ -263,7 +263,7 @@ def test_fresh_accounts_use_fixed_logins_and_print_generated_passwords_once(
     ):
         user = users.find_one({"username": username})
         assert user["must_change_password"] is True
-        assert check_password_hash(user["password"], password)
+        assert verify_password(user["password"], password)
         assert output.count(password) == 1
     generate.reset_mock()
     assert bootstrap_database.main() == 0

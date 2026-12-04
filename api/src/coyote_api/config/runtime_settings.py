@@ -11,7 +11,9 @@ center content is loaded from the host-selected profile; product metadata lives 
 import os
 from ipaddress import ip_network
 from typing import Any
+from urllib.parse import urlsplit
 
+from coyote.config.constants import normalize_clinical_identifier, normalize_environment
 from coyote.config.factory_defaults import factory_value
 from coyote.config.knowledgebase_sources import PUBLIC_KNOWLEDGEBASE_API_URLS
 from coyote.config.loaders.filter_flags import load_filter_flag_metadata
@@ -47,15 +49,42 @@ def _require_env(key: str, context: str = "production") -> str:
 
 def _validate_forwarded_peers() -> None:
     """Accept only explicit IPs and restricted networks in deployed ASGI trust lists."""
-    for entry in os.getenv("FORWARDED_ALLOW_IPS", "127.0.0.1").split(","):
+    production = os.getenv("ENV_NAME", "production").lower() in {"prod", "production"}
+    mode = os.getenv("COYOTE4_INGRESS_MODE", "").strip()
+    peers = os.getenv("FORWARDED_ALLOW_IPS")
+    if production:
+        if mode not in {"direct", "trusted-proxy", "docker-proxy"}:
+            raise RuntimeError("Set COYOTE4_INGRESS_MODE to direct, trusted-proxy or docker-proxy")
+        public = urlsplit(os.getenv("PUBLIC_BASE_URL", ""))
+        if public.scheme != "https" or not public.hostname or public.username or public.password:
+            raise RuntimeError("PUBLIC_BASE_URL must use HTTPS in production")
+        if mode == "direct":
+            if peers != "":
+                raise RuntimeError(
+                    "For direct TLS set FORWARDED_ALLOW_IPS to an explicit empty value"
+                )
+            return
+        if not peers:
+            raise RuntimeError("Set FORWARDED_ALLOW_IPS to the immediate trusted API proxy")
+        if mode == "docker-proxy" and os.getenv("COYOTE4_NGINX_PUBLIC_SCHEME") != "https":
+            raise RuntimeError(
+                "Set COYOTE4_NGINX_PUBLIC_SCHEME=https for the production TLS terminator"
+            )
+    if peers == "" and not production:
+        return
+    for entry in (peers if peers is not None else "127.0.0.1").split(","):
         try:
             network = ip_network(entry.strip())
-            if network.prefixlen == 0:
+            if network.prefixlen == 0 or network.is_multicast or network.is_unspecified:
                 raise ValueError
         except ValueError:
             raise RuntimeError(
                 "FORWARDED_ALLOW_IPS requires explicit proxy IPs or restricted CIDRs"
             ) from None
+        if production and mode == "docker-proxy" and network.is_loopback:
+            raise RuntimeError(
+                "Use the Docker proxy address in FORWARDED_ALLOW_IPS; loopback cannot identify a separate container"
+            )
 
 
 DEFAULT_ORGANIZATION_NAME = os.getenv(
@@ -126,17 +155,30 @@ class HttpSecuritySettings:
     """HTTP routing, browser-session, and security settings."""
 
     LEGACY_INGEST_ASSAYS = tuple(
-        part.strip() for part in os.getenv("LEGACY_INGEST_ASSAYS", "").split(",") if part.strip()
+        normalize_clinical_identifier(part, label="LEGACY_INGEST_ASSAYS")
+        for part in os.getenv("LEGACY_INGEST_ASSAYS", "").split(",")
+        if part.strip()
     )
-    if "*" in LEGACY_INGEST_ASSAYS:
-        raise ValueError("LEGACY_INGEST_ASSAYS requires explicit assay identifiers")
-    LEGACY_INGEST_ENABLED = _environment_bool("LEGACY_INGEST_ENABLED", True)
+    LEGACY_INGEST_ENVIRONMENTS = tuple(
+        normalize_environment(part.strip(), label="LEGACY_INGEST_ENVIRONMENTS")
+        for part in os.getenv("LEGACY_INGEST_ENVIRONMENTS", "").split(",")
+        if part.strip()
+    )
+    LEGACY_INGEST_ENABLED = _environment_bool("LEGACY_INGEST_ENABLED", False)
     SECRET_KEY: str = read_secret("SECRET_KEY")
     INGEST_SIGNING_KEY = read_secret("INGEST_SIGNING_KEY")
     SCRIPT_NAME = normalize_url_prefix(os.getenv("SCRIPT_NAME", ""))
     INTERNAL_API_TOKEN = read_secret("INTERNAL_API_TOKEN")
     METRICS_API_TOKEN = read_secret("METRICS_API_TOKEN")
     LEGACY_INGEST_TOKEN = read_secret("LEGACY_INGEST_TOKEN")
+    if LEGACY_INGEST_ENABLED and not (
+        LEGACY_INGEST_ASSAYS
+        and LEGACY_INGEST_ENVIRONMENTS
+        and (LEGACY_INGEST_TOKEN or INGEST_SIGNING_KEY)
+    ):
+        raise ValueError(
+            "Legacy ingestion requires explicit assay and environment grants and a dedicated credential"
+        )
     _scoped_tokens = [
         value for value in (METRICS_API_TOKEN, LEGACY_INGEST_TOKEN, INGEST_SIGNING_KEY) if value
     ]
@@ -164,9 +206,19 @@ class HttpSecuritySettings:
     )
     if not 1 <= AUTH_KDF_CONCURRENCY <= 16:
         raise ValueError("AUTH_KDF_CONCURRENCY must be 1 to 16 per process")
+    AUTH_PASSWORD_SCHEME = os.getenv(
+        "AUTH_PASSWORD_SCHEME", api_default("runtime.AUTH_PASSWORD_SCHEME")
+    )
+    if AUTH_PASSWORD_SCHEME not in {"argon2id", "scrypt"}:
+        raise ValueError("AUTH_PASSWORD_SCHEME must be argon2id or scrypt")
     AUTH_SCRYPT_N = int(os.getenv("AUTH_SCRYPT_N", api_default("runtime.AUTH_SCRYPT_N")))
     if AUTH_SCRYPT_N not in {32768, 65536, 131072}:
         raise ValueError("AUTH_SCRYPT_N must be 32768, 65536 or 131072")
+    AUTH_ARGON2_MEMORY_KIB = int(
+        os.getenv("AUTH_ARGON2_MEMORY_KIB", api_default("runtime.AUTH_ARGON2_MEMORY_KIB"))
+    )
+    if AUTH_ARGON2_MEMORY_KIB not in {32768, 65536, 131072}:
+        raise ValueError("AUTH_ARGON2_MEMORY_KIB must be 32768, 65536 or 131072")
     AUTH_FAILURE_FLOOR_MS = int(
         os.getenv("AUTH_FAILURE_FLOOR_MS", api_default("runtime.AUTH_FAILURE_FLOOR_MS"))
     )
@@ -542,10 +594,10 @@ class ProductionConfig(DefaultConfig):
     @classmethod
     def validate_required_env(cls) -> None:
         """Require critical secrets for production startup."""
-        _validate_forwarded_peers()
         _require_env("SECRET_KEY", "production")
         _require_env("INTERNAL_API_TOKEN", "production")
         _require_env("PASSWORD_TOKEN_SALT", "production")
+        _validate_forwarded_peers()
 
 
 class DevelopmentConfig(DefaultConfig):

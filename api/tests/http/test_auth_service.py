@@ -311,19 +311,46 @@ def test_successful_local_hash_upgrade_uses_verified_version(monkeypatch):
     assert auth_service.authenticate_credentials("example", "incorrect") is None
     assert writes == []
     result = auth_service.authenticate_credentials("example", password)
-    assert result["password"].startswith("scrypt:")
+    assert result["password"].startswith("$argon2id$")
     assert writes == [("example", original)]
     # A reset that wins the compare-and-set precludes issuing the stale session.
     assert auth_service.authenticate_credentials("example", password) is None
 
 
-def test_scrypt_upgrade_preserves_more_expensive_hashes(monkeypatch):
+def test_existing_scrypt_profiles_verify_and_migrate():
     from coyote_api.security import passwords
     from werkzeug.security import generate_password_hash
 
     password = "only a synthetic test credential"
-    monkeypatch.setattr(passwords.HttpSecuritySettings, "AUTH_SCRYPT_N", 65536)
-    for cost, upgrade in ((32768, True), (65536, False), (131072, False)):
+    for cost in (32768, 65536, 131072):
         stored = generate_password_hash(password, method=f"scrypt:{cost}:8:3")
         assert passwords.verify_password(stored, password)
-        assert passwords.needs_password_upgrade(stored) is upgrade
+        assert passwords.needs_password_upgrade(stored)
+
+
+def test_new_hashes_verify_without_rehash_and_malformed_credentials_fail_closed():
+    from coyote_api.security import passwords
+
+    stored = passwords.hash_password("synthetic verifier test")
+    assert passwords.verify_password(stored, "synthetic verifier test")
+    assert not passwords.needs_password_upgrade(stored)
+    assert not passwords.verify_password(stored, "incorrect")
+    for invalid in (
+        "",
+        "$argon2id$invalid",
+        stored.replace("t=3", "t=9999"),
+        "scrypt:999999999:8:3$salt$invalid",
+    ):
+        assert not passwords.verify_password(invalid, "synthetic verifier test")
+
+
+def test_mixed_version_rollout_verifies_both_without_downgrading(monkeypatch):
+    from coyote_api.security import passwords
+
+    credential = "synthetic rolling upgrade"
+    argon = passwords.hash_password(credential)
+    monkeypatch.setattr(passwords.HttpSecuritySettings, "AUTH_PASSWORD_SCHEME", "scrypt")
+    legacy = passwords.hash_password(credential)
+    assert legacy.startswith("scrypt:")
+    assert all(passwords.verify_password(value, credential) for value in (argon, legacy))
+    assert not any(passwords.needs_password_upgrade(value) for value in (argon, legacy))

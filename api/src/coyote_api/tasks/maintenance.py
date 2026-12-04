@@ -10,7 +10,7 @@ from typing import Any
 from celery.utils.log import get_task_logger
 from filelock import FileLock, Timeout
 
-from coyote_api.app.application_factory import maintenance_executor
+from coyote_api.app.maintenance import maintenance_executor
 from coyote_api.celery_app import celery_app
 from coyote_api.tasks.controls import disabled_result, task_family_enabled
 from coyote_api.tasks.runtime import ensure_worker_runtime, serializable

@@ -17,9 +17,9 @@ class _CounterBackend:
     def __init__(self) -> None:
         self.counts: dict[str, int] = {}
 
-    def increment_window(self, key: str, *, window_seconds: int) -> tuple[int, int]:
+    def take_token(self, key: str, *, capacity: int, window_seconds: int) -> tuple[bool, int]:
         self.counts[key] = self.counts.get(key, 0) + 1
-        return self.counts[key], window_seconds
+        return self.counts[key] <= capacity, window_seconds if self.counts[key] > capacity else 0
 
 
 @pytest.fixture(autouse=True)

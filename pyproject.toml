@@ -21,7 +21,6 @@ dependencies = [
     "python-dotenv==1.2.2",
     "Brotli==1.2.1",
     "celery[redis]==5.6.3",
-    "colorlog==6.10.1",
     "cffi==2.0.0",
     "click==8.3.3",
     "cssselect2==0.9.0",
@@ -49,6 +48,7 @@ dependencies = [
     "webencodings==0.5.1",
     "Werkzeug==3.1.9",
     "httpx==0.28.1",
+    "argon2-cffi==25.1.0",
 ]
 
 [project.optional-dependencies]
@@ -204,6 +204,8 @@ files = [
     "core/src/coyote/application/editing.py",
     "core/src/coyote/application/common/access.py",
     "api/src/coyote_api/app/application_factory.py",
+    "api/src/coyote_api/app/maintenance.py",
+    "api/src/coyote_api/infra/rate_limit.py",
     "api/src/coyote_api/app/container.py",
     "api/src/coyote_api/app/deps/application.py",
     "api/src/coyote_api/app/deps/repositories.py",
@@ -257,7 +259,7 @@ files = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["pydantic", "pydantic.*", "starlette.responses", "starlette.types"]
+module = ["argon2", "argon2.*", "pydantic", "pydantic.*", "starlette.responses", "starlette.types", "werkzeug.security"]
 follow_imports = "normal"
 
 [[tool.mypy.overrides]]

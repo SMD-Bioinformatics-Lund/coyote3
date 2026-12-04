@@ -43,14 +43,12 @@ def enforce_access(
     Raises:
         AppError: The credential is outside its audience or current grants deny access.
     """
-    if internal_ingest:
-        if permission not in {None, "internal.ingest:manage", "sample:edit:own"}:
-            raise api_error(
-                403,
-                "Ingestion credentials are limited to sample ingestion operations",
-                category="scope",
-            )
-        return
+    if internal_ingest and permission not in {None, "internal.ingest:manage", "sample:edit:own"}:
+        raise api_error(
+            403,
+            "Ingestion credentials are limited to sample ingestion operations",
+            category="scope",
+        )
     if user.is_superuser or (not permission and not context):
         return
     policy = policy_factory(user)
@@ -88,16 +86,32 @@ def sample_scope_allowed(
     Returns:
         True for a superuser or a sample matching every applicable attribute grant.
     """
+    allowed, _ = sample_scope_decision(
+        user, sample, policy_factory=policy_factory, assay_loader=assay_loader
+    )
+    return allowed
+
+
+def sample_scope_decision(
+    user: Any,
+    sample: dict[str, Any],
+    *,
+    policy_factory: Callable[[Any], ScopePolicy],
+    assay_loader: Callable[[str], dict[str, Any] | None],
+) -> tuple[bool, str | None]:
+    """Return the access decision and the registered assay group used in that decision."""
     if user.is_superuser:
-        return True
+        return True, None
     assay_id = sample.get("asp_id", "")
     group_restricted = bool(user.asp_groups) and "*" not in user.asp_groups
     assay = assay_loader(assay_id) if group_restricted else None
     group = assay.get("asp_group") if assay else None
-    return (not group_restricted or bool(group)) and policy_factory(user).scope_allowed(
+    allowed = (not group_restricted or bool(group)) and policy_factory(user).scope_allowed(
         user,
         {"asp_id": assay_id, "environment": sample.get("environment"), "asp_group": group},
     )
+
+    return allowed, group
 
 
 def enforce_assay_group(user: Any, group: str) -> None:

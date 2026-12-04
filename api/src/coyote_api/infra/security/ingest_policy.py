@@ -45,12 +45,8 @@ class SampleIngestPolicy:
                     )
                 )
             )
-        trusted = isinstance(user, self._principal_type) or (
-            self._scoped_principal_type is not None
-            and isinstance(user, self._scoped_principal_type)
-        )
         return (
-            trusted
+            isinstance(user, self._principal_type)
             and permission_id in user.permissions
             and self.scope_allowed(user, context)
             and permission_id
@@ -61,14 +57,14 @@ class SampleIngestPolicy:
         )
 
     def scope_allowed(self, user: Any, context: dict[str, Any] | None) -> bool:
-        """Apply explicit managed-token scopes while preserving fixed-machine audiences.
+        """Check the verified principal against its assigned assays and environments.
 
         Args:
             user: Verified fixed-audience machine or managed service-token principal.
             context: Authoritative manifest assay/environment; None performs a preflight check.
 
         Returns:
-            True for a fixed-audience machine or when every supplied managed scope matches.
+            True when the requested scope is within the verified credential grants.
             Destination deployment verification is separate from clinical environment selection.
         """
         if self._scoped_principal_type is not None and isinstance(
@@ -84,9 +80,9 @@ class SampleIngestPolicy:
             )
         if not isinstance(user, self._principal_type):
             return False
-        assay = AccessContext.from_mapping(context).asp_id
-        return (
-            context is None
-            or "*" in user.asp_ids
-            or assay in PrincipalScope.from_user(user).asp_ids
-        )
+        if context is None:
+            return True
+        required = AccessContext.from_mapping(context)
+        return bool(required.asp_id and required.environment) and PrincipalScope.from_user(
+            user
+        ).allows(required.asp_id, required.environment)

@@ -152,15 +152,18 @@ def get_internal_api_token(config: Mapping[str, Any]) -> str:
         The internal API token.
     """
     if _is_non_production(config):
-        return str(config.get("INTERNAL_API_TOKEN") or config.get("SECRET_KEY") or "")
+        return str(config.get("INTERNAL_API_TOKEN") or "")
     return _require_production_safe_setting(config, "INTERNAL_API_TOKEN")
 
 
 def legacy_ingest_signing_key(config: Mapping[str, Any]) -> str:
     """Resolve the compatibility signing key only when legacy submission is enabled."""
-    if not config.get("LEGACY_INGEST_ENABLED", True):
+    if not config.get("LEGACY_INGEST_ENABLED"):
         raise RuntimeError("Legacy ingestion credentials are disabled")
-    return str(config.get("INGEST_SIGNING_KEY") or get_internal_api_token(config))
+    key = config.get("INGEST_SIGNING_KEY")
+    if not key:
+        raise RuntimeError("Legacy signed ingestion requires INGEST_SIGNING_KEY")
+    return str(key)
 
 
 def get_api_session_cookie_name(config: Mapping[str, Any]) -> str:
@@ -209,6 +212,9 @@ def get_api_session_cookie_secure(
         cookie so browser login can proceed.
     """
     scheme = str(request_scheme or "").strip().lower()
+    deployment = str(config.get("ENV_NAME") or os.getenv("ENV_NAME") or "").lower()
+    if deployment in {"production", "prod"}:
+        return True
     if scheme:
         return scheme == "https"
     return not _is_non_production(config)

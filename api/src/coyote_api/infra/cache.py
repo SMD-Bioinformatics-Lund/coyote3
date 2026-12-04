@@ -77,7 +77,7 @@ class DisabledCacheBackend:
         """
         return False
 
-    def increment_window(self, _key: str, *, window_seconds: int) -> tuple[int, int]:
+    def take_token(self, _key: str, *, capacity: int, window_seconds: int) -> tuple[bool, int]:
         """Reject distributed-counter use when Redis is unavailable."""
         raise RuntimeError("Redis is required for distributed rate limiting")
 
@@ -275,20 +275,27 @@ class RedisCacheBackend:
         keys = [self._key(f"{{auth-login}}:{i}:{buckets[i]}") for i in (1, 2)]
         self._client.eval(script, 2, *keys, *epochs[1:], *limits[1:])
 
-    def increment_window(self, key: str, *, window_seconds: int) -> tuple[int, int]:
-        """Atomically increment a fixed-window counter and return count and TTL."""
-        cache_key = self._key(key)
-        ttl = max(int(window_seconds), 1)
-        script = """
-        local count = redis.call('INCR', KEYS[1])
-        if count == 1 then
-          redis.call('EXPIRE', KEYS[1], ARGV[1])
-        end
-        local remaining = redis.call('TTL', KEYS[1])
-        return {count, remaining}
+    def take_token(self, key: str, *, capacity: int, window_seconds: int) -> tuple[bool, int]:
+        """Reserve one request using Redis time and the bucket's next arrival time.
+
+        A full bucket permits a burst of capacity requests. Each interval of
+        window_seconds / capacity replenishes one slot. Denials never prolong expiry.
         """
-        count, remaining = self._client.eval(script, 1, cache_key, ttl)
-        return int(count), max(int(remaining), 1)
+        script = """
+        local now_parts = redis.call('TIME')
+        local now = tonumber(now_parts[1]) * 1000000 + tonumber(now_parts[2])
+        local window = tonumber(ARGV[1]) * 1000000
+        local interval = math.ceil(window / tonumber(ARGV[2]))
+        local previous = tonumber(redis.call('GET', KEYS[1])) or now
+        local arrival = math.max(now, previous) + interval
+        local wait = arrival - now - interval * tonumber(ARGV[2])
+        if wait > 0 then return {0, math.ceil(wait / 1000000)} end
+        redis.call('SET', KEYS[1], string.format('%.0f', arrival),
+                   'PX', math.max(1, math.ceil((arrival - now) / 1000)))
+        return {1, 0}
+        """
+        allowed, retry = self._client.eval(script, 1, self._key(key), window_seconds, capacity)
+        return bool(allowed), int(retry)
 
 
 def create_cache_backend(

@@ -23,13 +23,13 @@ from coyote_api.app.deps.repositories import (
 from coyote_api.app.runtime_state import app
 from coyote_api.infra.observability.auth_metrics import emit_auth_metric
 from coyote_api.security.models import UserModel
-from coyote_api.security.passwords import PASSWORD_METHOD, hash_password, needs_password_upgrade
+from coyote_api.security.passwords import DUMMY_PASSWORD_HASH, hash_password, needs_password_upgrade
 
 
 def _uniform_local_failure(provider: str, password: str) -> None:
     """Pay the current local verification cost even when no eligible hash exists."""
     if provider == AUTH_PROVIDER_LOCAL:
-        UserModel.validate_login(f"{PASSWORD_METHOD}$unused-synthetic-salt$" + "0" * 128, password)
+        UserModel.validate_login(DUMMY_PASSWORD_HASH, password)
 
 
 def _login_provider(login_identifier: str) -> str:
