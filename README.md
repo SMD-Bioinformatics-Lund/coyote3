@@ -1,29 +1,48 @@
-<div align="center" markdown="1">
+<p align="center">
+  <img src="docs/assets/coyote4-logo.svg" alt="Coyote4" width="320">
+</p>
 
-![Coyote4](docs/assets/coyote4-logo.svg)
-
-*DNA and RNA review, interpretation and reporting for clinical genomics.*
+<p align="center"><em>DNA and RNA review, interpretation and reporting for clinical genomics.</em></p>
 
 <!-- badges:start -->
-
-### Build and validation
-
-[Quality Checks](https://github.com/SMD-Bioinformatics-Lund/coyote3/actions/workflows/quality.yml) ![Coyote4: 4.0.0](https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat) ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat)
-
-### Core Stack
-
-![Python: 3.14.10](https://img.shields.io/badge/Python-3.14.10-3776AB?style=flat&logo=python&logoColor=white) ![API: FastAPI](https://img.shields.io/badge/API-FastAPI-009688?style=flat&logo=fastapi&logoColor=white) ![Contracts: Pydantic 2](https://img.shields.io/badge/Contracts-Pydantic%202-E92063?style=flat&logo=pydantic&logoColor=white) ![UI: React 19](https://img.shields.io/badge/UI-React%2019-087EA4?style=flat&logo=react&logoColor=white) ![Language: TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white) ![Database: MongoDB](https://img.shields.io/badge/Database-MongoDB-47A248?style=flat&logo=mongodb&logoColor=white) ![Tasks: Celery](https://img.shields.io/badge/Tasks-Celery-37814A?style=flat&logo=celery&logoColor=white) ![Broker & Cache: Redis](https://img.shields.io/badge/Broker%20%26%20Cache-Redis-DC382D?style=flat&logo=redis&logoColor=white) ![Deploy: Docker Compose](https://img.shields.io/badge/Deploy-Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white) ![Build: Vite](https://img.shields.io/badge/Build-Vite-646CFF?style=flat&logo=vite&logoColor=white) ![Styles: Tailwind CSS](https://img.shields.io/badge/Styles-Tailwind%20CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white) ![Documentation: MkDocs](https://img.shields.io/badge/Documentation-MkDocs-624080?style=flat) ![Backend tests: pytest](https://img.shields.io/badge/Backend%20tests-pytest-0A9EDC?style=flat&logo=pytest&logoColor=white) ![Frontend tests: Vitest](https://img.shields.io/badge/Frontend%20tests-Vitest-6E9F18?style=flat&logo=vitest&logoColor=white) ![Browser tests: Playwright](https://img.shields.io/badge/Browser%20tests-Playwright-2EAD33?style=flat)
-
-### Domain & Capabilities
-
-![Domain: Clinical Genomics](https://img.shields.io/badge/Domain-Clinical%20Genomics-1F6FEB?style=flat) ![DNA: Supported](https://img.shields.io/badge/DNA-Supported-1E90FF?style=flat) ![RNA: Supported](https://img.shields.io/badge/RNA-Supported-20B2AA?style=flat) ![Analysis: Somatic & Germline](https://img.shields.io/badge/Analysis-Somatic%20%26%20Germline-8B5E3C?style=flat) ![Reports: Immutable Snapshots](https://img.shields.io/badge/Reports-Immutable%20Snapshots-6B5B95?style=flat)
-
-### Security & Governance
-
-![Security: Casbin RBAC](https://img.shields.io/badge/Security-Casbin%20RBAC-2E8B57?style=flat) ![Audit: Enabled](https://img.shields.io/badge/Audit-Enabled-2E8B57?style=flat)
+<!-- Build and validation -->
+<p align="center">
+  <a href="https://github.com/SMD-Bioinformatics-Lund/coyote3/actions/workflows/quality.yml">Quality Checks</a>
+  <img alt="Coyote4: 4.0.0" src="https://img.shields.io/badge/Coyote4-4.0.0-4F46A5?style=flat">
+  <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/License-GPL--3.0--only-2E7D32?style=flat">
+</p>
+<!-- Core Stack -->
+<p align="center">
+  <img alt="Python: 3.14.10" src="https://img.shields.io/badge/Python-3.14.10-3776AB?style=flat&amp;logo=python&amp;logoColor=white">
+  <img alt="API: FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?style=flat&amp;logo=fastapi&amp;logoColor=white">
+  <img alt="Contracts: Pydantic 2" src="https://img.shields.io/badge/Contracts-Pydantic%202-E92063?style=flat&amp;logo=pydantic&amp;logoColor=white">
+  <img alt="UI: React 19" src="https://img.shields.io/badge/UI-React%2019-087EA4?style=flat&amp;logo=react&amp;logoColor=white">
+  <img alt="Language: TypeScript" src="https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&amp;logo=typescript&amp;logoColor=white">
+  <img alt="Database: MongoDB" src="https://img.shields.io/badge/Database-MongoDB-47A248?style=flat&amp;logo=mongodb&amp;logoColor=white">
+  <img alt="Tasks: Celery" src="https://img.shields.io/badge/Tasks-Celery-37814A?style=flat&amp;logo=celery&amp;logoColor=white">
+  <img alt="Broker &amp; Cache: Redis" src="https://img.shields.io/badge/Broker%20%26%20Cache-Redis-DC382D?style=flat&amp;logo=redis&amp;logoColor=white">
+  <img alt="Deploy: Docker Compose" src="https://img.shields.io/badge/Deploy-Docker%20Compose-2496ED?style=flat&amp;logo=docker&amp;logoColor=white">
+  <img alt="Build: Vite" src="https://img.shields.io/badge/Build-Vite-646CFF?style=flat&amp;logo=vite&amp;logoColor=white">
+  <img alt="Styles: Tailwind CSS" src="https://img.shields.io/badge/Styles-Tailwind%20CSS-06B6D4?style=flat&amp;logo=tailwindcss&amp;logoColor=white">
+  <img alt="Documentation: MkDocs" src="https://img.shields.io/badge/Documentation-MkDocs-624080?style=flat">
+  <img alt="Backend tests: pytest" src="https://img.shields.io/badge/Backend%20tests-pytest-0A9EDC?style=flat&amp;logo=pytest&amp;logoColor=white">
+  <img alt="Frontend tests: Vitest" src="https://img.shields.io/badge/Frontend%20tests-Vitest-6E9F18?style=flat&amp;logo=vitest&amp;logoColor=white">
+  <img alt="Browser tests: Playwright" src="https://img.shields.io/badge/Browser%20tests-Playwright-2EAD33?style=flat">
+</p>
+<!-- Domain & Capabilities -->
+<p align="center">
+  <img alt="Domain: Clinical Genomics" src="https://img.shields.io/badge/Domain-Clinical%20Genomics-1F6FEB?style=flat">
+  <img alt="DNA: Supported" src="https://img.shields.io/badge/DNA-Supported-1E90FF?style=flat">
+  <img alt="RNA: Supported" src="https://img.shields.io/badge/RNA-Supported-20B2AA?style=flat">
+  <img alt="Analysis: Somatic &amp; Germline" src="https://img.shields.io/badge/Analysis-Somatic%20%26%20Germline-8B5E3C?style=flat">
+  <img alt="Reports: Immutable Snapshots" src="https://img.shields.io/badge/Reports-Immutable%20Snapshots-6B5B95?style=flat">
+</p>
+<!-- Security & Governance -->
+<p align="center">
+  <img alt="Security: Casbin RBAC" src="https://img.shields.io/badge/Security-Casbin%20RBAC-2E8B57?style=flat">
+  <img alt="Audit: Enabled" src="https://img.shields.io/badge/Audit-Enabled-2E8B57?style=flat">
+</p>
 <!-- badges:end -->
-
-</div>
 
 ---
 
