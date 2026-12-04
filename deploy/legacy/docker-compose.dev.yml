@@ -3,7 +3,7 @@
 x-runtime-defaults: &runtime-defaults
   mem_limit: ${COYOTE4_CONTAINER_MEM_LIMIT:-2g}
   cpus: ${COYOTE4_CONTAINER_CPU_LIMIT:-2.0}
-  restart: on-failure:5
+  restart: unless-stopped
   logging:
     driver: json-file
     options:
@@ -22,9 +22,20 @@ x-app-environment: &app-environment
   IDENTITY_DB: ${IDENTITY_DB:?IDENTITY_DB is required}
   KNOWLEDGEBASE_DB: ${KNOWLEDGEBASE_DB:?KNOWLEDGEBASE_DB is required}
   BAM_DB: ${BAM_DB:?BAM_DB is required}
-  SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
-  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN is required}
-  PASSWORD_TOKEN_SALT: ${PASSWORD_TOKEN_SALT:?PASSWORD_TOKEN_SALT is required}
+  SECRET_KEY: ${SECRET_KEY:-}
+  LEGACY_INGEST_ASSAYS: ${LEGACY_INGEST_ASSAYS:-}
+  LEGACY_INGEST_ENABLED: ${LEGACY_INGEST_ENABLED:-1}
+  INGEST_SIGNING_KEY: ${INGEST_SIGNING_KEY:-}
+  INGEST_SIGNING_KEY_FILE: ${INGEST_SIGNING_KEY_FILE:-}
+  SECRET_KEY_FILE: ${SECRET_KEY_FILE:-}
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+  METRICS_API_TOKEN: ${METRICS_API_TOKEN:-}
+  METRICS_API_TOKEN_FILE: ${METRICS_API_TOKEN_FILE:-}
+  LEGACY_INGEST_TOKEN: ${LEGACY_INGEST_TOKEN:-}
+  LEGACY_INGEST_TOKEN_FILE: ${LEGACY_INGEST_TOKEN_FILE:-}
+  INTERNAL_API_TOKEN_FILE: ${INTERNAL_API_TOKEN_FILE:-}
+  PASSWORD_TOKEN_SALT: ${PASSWORD_TOKEN_SALT:-}
+  PASSWORD_TOKEN_SALT_FILE: ${PASSWORD_TOKEN_SALT_FILE:-}
   SCRIPT_NAME: ${SCRIPT_NAME:-}
   PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
   ORGANIZATION_NAME: ${ORGANIZATION_NAME:-Coyote4}
@@ -89,6 +100,15 @@ x-app-environment: &app-environment
   SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Coyote4}
   PASSWORD_TOKEN_TTL_SECONDS: ${PASSWORD_TOKEN_TTL_SECONDS:-3600}
   API_SESSION_COOKIE_NAME: ${API_SESSION_COOKIE_NAME:-coyote4_api_session}
+  API_SESSION_ACTIVITY_INTERVAL_SECONDS: ${API_SESSION_ACTIVITY_INTERVAL_SECONDS:-60}
+  API_BODY_LIMIT_BYTES: ${API_BODY_LIMIT_BYTES:-16777216}
+  API_INGEST_BODY_LIMIT_BYTES: ${API_INGEST_BODY_LIMIT_BYTES:-209715200}
+  AUTH_KDF_CONCURRENCY: ${AUTH_KDF_CONCURRENCY:-2}
+  AUTH_IP_BURST: ${AUTH_IP_BURST:-50}
+  AUTH_ACCOUNT_BURST: ${AUTH_ACCOUNT_BURST:-8}
+  AUTH_PAIR_BURST: ${AUTH_PAIR_BURST:-5}
+  AUTH_WINDOW_SECONDS: ${AUTH_WINDOW_SECONDS:-300}
+  API_PREAUTH_REQUESTS_PER_WINDOW: ${API_PREAUTH_REQUESTS_PER_WINDOW:-2400}
   API_SESSION_TTL_SECONDS: ${API_SESSION_TTL_SECONDS:-43200}
   API_SESSION_COOKIE_SAMESITE: ${API_SESSION_COOKIE_SAMESITE:-lax}
   API_RATE_LIMIT_ENABLED: ${API_RATE_LIMIT_ENABLED:-1}
@@ -111,10 +131,10 @@ x-app-environment: &app-environment
   BUILD_TIME: ${BUILD_TIME:-unknown}
 services:
   frontend:
-    image: node:22-alpine
+    image: node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
     <<: *runtime-defaults
     working_dir: /app
-    command: node scripts/log-runtime.mjs sh -c "npm install && exec npm run dev -- --port 3000 --host 0.0.0.0"
+    command: node scripts/log-runtime.mjs sh -c "npm ci --no-audit --no-fund && exec npm run dev -- --port 3000 --host 0.0.0.0"
     environment:
       ENV_NAME: ${ENV_NAME:?ENV_NAME is required}
       SCRIPT_NAME: ${SCRIPT_NAME:-}
@@ -146,7 +166,7 @@ services:
       dockerfile: docker/Dockerfile.docs.legacy
       network: host
       args:
-        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye
+        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
         ENV_NAME: ${ENV_NAME:?ENV_NAME is required}
         ORGANIZATION_NAME: ${ORGANIZATION_NAME:-Coyote4}
     volumes:
@@ -156,6 +176,9 @@ services:
       monitor:
         condition: service_started
   api:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
     cpus: ${COYOTE4_API_CPU_LIMIT:-2.0}
     mem_limit: ${COYOTE4_API_MEM_LIMIT:-2g}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
@@ -166,7 +189,7 @@ services:
       network: host
       target: coyote4_dev_api
       args:
-        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye
+        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
         GIT_COMMIT: ${GIT_COMMIT:-unknown}
         BUILD_TIME: ${BUILD_TIME:-unknown}
         COYOTE4_UID: ${COYOTE4_UID:-10001}
@@ -197,6 +220,9 @@ services:
       retries: 20
       start_period: 10s
   worker:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
     cpus: ${COYOTE4_WORKER_CPU_LIMIT:-2.0}
     mem_limit: ${COYOTE4_WORKER_MEM_LIMIT:-2g}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
@@ -207,6 +233,9 @@ services:
     volumes: *dev-app-volumes
     command: python3 -m coyote_api.infra.observability.run_service worker coyote-relay-worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --queues=ingest --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
   maintenance-worker:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
     cpus: ${COYOTE4_MAINTENANCE_CPU_LIMIT:-1.0}
     mem_limit: ${COYOTE4_MAINTENANCE_MEM_LIMIT:-1g}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
@@ -217,6 +246,9 @@ services:
     volumes: *dev-app-volumes
     command: python3 -m coyote_api.infra.observability.run_service worker celery -A coyote_api.celery_app:celery_app worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --queues=default --concurrency=${CELERY_MAINTENANCE_CONCURRENCY:-2}
   beat:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
     cpus: ${COYOTE4_BEAT_CPU_LIMIT:-0.25}
     mem_limit: ${COYOTE4_BEAT_MEM_LIMIT:-256m}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
@@ -228,6 +260,9 @@ services:
     volumes: *dev-app-volumes
     command: python3 -m coyote_api.infra.observability.run_service beat celery -A coyote_api.celery_app:celery_app beat --loglevel=${CELERY_LOG_LEVEL:-INFO} --pidfile=/tmp/celerybeat.pid
   monitor:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 256
     cpus: ${COYOTE4_MONITOR_CPU_LIMIT:-0.5}
     mem_limit: ${COYOTE4_MONITOR_MEM_LIMIT:-512m}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
@@ -239,22 +274,31 @@ services:
     command: python3 -m coyote_api.app.monitor
   proxy:
     <<: *runtime-defaults
-    image: nginx:1.27-alpine
+    user: nginx
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 256
+    tmpfs: ["/tmp:size=16m,mode=1777", "/var/cache/nginx:size=512m,mode=1777"]
+    image: coyote4-proxy:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.frontend
+      target: coyote4_proxy
+      network: host
     ports:
-      - ${COYOTE4_PORT:-6801}:8088
-    command:
-      - sh
-      - -c
-      - sh /etc/nginx/render-config.sh && nginx -g 'daemon off;'
+      - ${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6801}:8088
     environment:
+      COYOTE4_NGINX_OUTPUT_PATH: /tmp/coyote4-proxy.conf
       SCRIPT_NAME: ${SCRIPT_NAME:-}
+      ENV_NAME: ${ENV_NAME:?ENV_NAME is required}
+      API_BODY_LIMIT_BYTES: ${API_BODY_LIMIT_BYTES:-16777216}
+      API_INGEST_BODY_LIMIT_BYTES: ${API_INGEST_BODY_LIMIT_BYTES:-209715200}
+      COYOTE4_NGINX_TRUSTED_PROXIES: ${COYOTE4_NGINX_TRUSTED_PROXIES:-}
       COYOTE4_NGINX_FRONTEND_UPSTREAM: http://frontend:3000
       COYOTE4_NGINX_API_UPSTREAM: http://api:8001
       COYOTE4_NGINX_DOCS_UPSTREAM: http://docs:8080
       COYOTE4_NGINX_PUBLIC_SCHEME: ${COYOTE4_NGINX_PUBLIC_SCHEME:-http}
-    volumes:
-      - ../compose/nginx/render-config.sh:/etc/nginx/render-config.sh:ro
-      - ../compose/nginx/error-pages:/etc/nginx/error-pages:ro
     depends_on:
       frontend:
         condition: service_started

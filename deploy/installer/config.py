@@ -72,8 +72,18 @@ def validate_secrets(settings: dict[str, str]) -> None:
         "COYOTE4_MONGO_URI",
     )
     errors = []
+    if (
+        settings.get("COYOTE4_NGINX_PUBLIC_SCHEME") == "https"
+        or settings.get("COYOTE4_NGINX_TRUSTED_PROXIES")
+    ) and not settings.get("FORWARDED_ALLOW_IPS", "").strip():
+        errors.append("set FORWARDED_ALLOW_IPS to the immediate trusted API proxy for this ingress")
     for key in required:
         value = str(settings.get(key) or "")
+        path = settings.get(key + "_FILE") if key != "COYOTE4_MONGO_URI" else None
+        if path:
+            if value or not Path(path).is_absolute():
+                errors.append(f"configure only {key}_FILE with an absolute path")
+            continue
         if not value:
             errors.append(f"missing required key: {key}")
         elif "CHANGE_ME" in value or "${" in value:

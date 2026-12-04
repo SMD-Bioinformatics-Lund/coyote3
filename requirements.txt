@@ -8,7 +8,7 @@ colorlog==6.10.1
 cffi==2.0.0
 click==8.3.3
 cssselect2==0.9.0
-dnspython==2.9.0
+dnspython==2.9.2
 defusedxml==0.7.1
 filelock==4.2.1
 fonttools==4.68.0

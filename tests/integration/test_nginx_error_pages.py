@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = "nginx:1.27-alpine"
+IMAGE = "coyote4-proxy:tested"
 
 
 @pytest.fixture(scope="module", params=["", "/coyote4"])
@@ -48,6 +48,7 @@ def error_proxy(request, tmp_path_factory):
             "COYOTE4_NGINX_API_UPSTREAM": "http://127.0.0.1:8090",
             "COYOTE4_NGINX_DOCS_UPSTREAM": "http://127.0.0.1:1",
             "COYOTE4_NGINX_PUBLIC_SCHEME": "https",
+            "COYOTE4_NGINX_TRUSTED_PROXIES": "127.0.0.1,127.0.0.2",
         },
         capture_output=True,
         check=True,
@@ -55,21 +56,22 @@ def error_proxy(request, tmp_path_factory):
     )
     rendered = output.read_text()
     rendered = rendered.replace(
-        "access_log syslog:server=monitor:5514,tag=proxy,severity=info combined;",
+        "access_log syslog:server=monitor:5514,tag=proxy,severity=info coyote_access;",
         "access_log off;",
     ).replace("error_log syslog:server=monitor:5514,tag=proxy error;", "error_log /dev/stderr;")
-    output.write_text(rendered)
     synthetic_locations = "\n".join(
         f'location ~ /fault/{code}$ {{ return {code} "synthetic upstream"; }}'
         for code in [401, 403, 404, 500, 502, 503, 504]
     )
-    (directory / "nginx.conf").write_text(
-        "events {}\nhttp {\ninclude /etc/nginx/mime.types;\n"
-        "server { listen 8090;\n"
+    output.write_text(
+        rendered + "server { listen 8090;\n"
+        'location = /api/v1/test-peer { return 200 "$http_x_forwarded_for|$http_x_real_ip|$http_x_forwarded_proto"; }\n'
+        'location = /api/v1/test-hop { proxy_set_header X-Forwarded-For "192.0.2.14, 198.51.100.8, 127.0.0.2"; '
+        f"proxy_pass http://127.0.0.1:8088{prefix}/api/v1/test-peer; }}\n"
+        "location = /api/v1/docs { add_header Content-Security-Policy \"script-src 'nonce-syntheticNonce'\"; return 200 'docs'; }\n"
         'location /api/ { default_type application/json; return 503 \'{"detail":"synthetic API error"}\'; }\n'
         'location ~ /healthy$ { return 200 "synthetic healthy page"; }\n'
         f'{synthetic_locations}\nlocation / {{ return 503 "synthetic upstream"; }}\n}}\n'
-        "include /etc/nginx/test/proxy.conf;\n}\n"
     )
     container = subprocess.run(
         [
@@ -77,17 +79,19 @@ def error_proxy(request, tmp_path_factory):
             "run",
             "--rm",
             "--detach",
+            "--user=nginx",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--tmpfs=/tmp:size=16m,mode=1777",
+            "--tmpfs=/var/cache/nginx:size=32m,mode=1777",
             "--pull=never",
             "--publish",
             "127.0.0.1::8088",
             "--mount",
-            f"type=bind,src={directory},dst=/etc/nginx/test,readonly",
-            "--mount",
-            f"type=bind,src={ROOT / 'deploy/compose/nginx/error-pages'},dst=/etc/nginx/error-pages,readonly",
+            f"type=bind,src={output},dst=/tmp/coyote4-proxy.conf,readonly",
             IMAGE,
             "nginx",
-            "-c",
-            "/etc/nginx/test/nginx.conf",
             "-g",
             "daemon off;",
         ],
@@ -128,6 +132,25 @@ def _response(origin, path, *, method="GET", headers=None):
         response = error
     with response:
         return response.status, response.headers, response.read().decode()
+
+
+def test_proxy_reconstructs_client_identity_across_trusted_hops(error_proxy):
+    """Direct and multi-proxy requests use the same verified address for both IP headers."""
+    origin, prefix = error_proxy
+    status, _, body = _response(
+        origin,
+        f"{prefix}/api/v1/test-peer",
+        headers={
+            "X-Forwarded-For": "192.0.2.14",
+            "X-Real-IP": "192.0.2.15",
+            "X-Forwarded-Proto": "http",
+        },
+    )
+    forwarded, actual, scheme = body.split("|")
+    assert status == 200 and forwarded == actual
+    assert actual and actual not in {"192.0.2.14", "192.0.2.15"} and scheme == "https"
+    status, _, body = _response(origin, f"{prefix}/api/v1/test-hop")
+    assert status == 200 and body == "198.51.100.8|198.51.100.8|https"
 
 
 @pytest.mark.parametrize("code", [500, 502, 503, 504])
@@ -190,3 +213,15 @@ def test_error_page_handles_head_and_post_without_redirecting_browser(error_prox
     assert status == 500
     assert headers.get("Location") is None
     assert "Service temporarily unavailable" in body
+
+
+def test_docs_proxy_preserves_only_the_upstream_script_nonce(error_proxy):
+    origin, prefix = error_proxy
+    status, headers, _ = _response(origin, f"{prefix}/api/v1/docs")
+    assert status == 200
+    policies = headers.get_all("Content-Security-Policy")
+    assert len(policies) == 2
+    assert all("'nonce-syntheticNonce'" in policy for policy in policies)
+    assert all(
+        "'unsafe-inline'" not in policy.split("script-src ")[1].split(";")[0] for policy in policies
+    )

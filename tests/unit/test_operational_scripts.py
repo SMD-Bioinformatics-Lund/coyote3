@@ -19,19 +19,21 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         "deploy/legacy/docker-compose.dev.yml",
     ],
 )
-def test_proxy_mounts_standalone_error_page_in_every_stack(definition: str) -> None:
-    """Every proxy definition supplies the local page required by its shared Nginx config."""
-    path = REPOSITORY_ROOT / definition
-    proxy = yaml.safe_load(path.read_text())["services"]["proxy"]
-    mounts = [value.split(":") for value in proxy["volumes"] if isinstance(value, str)]
-    page_mounts = [value for value in mounts if value[1] == "/etc/nginx/error-pages"]
-    assert len(page_mounts) == 1
-    source, _, mode = page_mounts[0]
-    assert mode == "ro"
-    assert (path.parent / source).resolve() == (
-        REPOSITORY_ROOT / "deploy/compose/nginx/error-pages"
-    )
-    assert (path.parent / source / "unavailable.html").is_file()
+def test_proxy_serves_packaged_policy_and_error_page_in_every_stack(definition: str) -> None:
+    """The shipped profiles must run the same proxy policy exercised by Nginx integration tests."""
+    proxy = yaml.safe_load((REPOSITORY_ROOT / definition).read_text())["services"]["proxy"]
+    assert proxy["build"]["target"] == "coyote4_proxy"
+    policy_files = [
+        Path("/etc/nginx") / resource
+        for resource in (
+            "nginx.conf",
+            "render-config.sh",
+            "error-pages/unavailable.html",
+        )
+    ]
+    for mount in proxy.get("volumes", []):
+        target = Path(mount.split(":")[1] if isinstance(mount, str) else mount["target"])
+        assert all(not resource.is_relative_to(target) for resource in policy_files)
 
 
 def _run_script(script: str, *arguments: str) -> subprocess.CompletedProcess[str]:

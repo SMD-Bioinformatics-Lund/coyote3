@@ -1,4 +1,4 @@
-ARG PYTHON_BASE_IMAGE=python:3.14.7-slim-bookworm
+ARG PYTHON_BASE_IMAGE=python:3.14.10-slim-bookworm@sha256:e60ad028afdcdd14772a3d46decf0eaf616720f9102aeb4397a2045ff6718c3d
 FROM ${PYTHON_BASE_IMAGE} AS coyote4_dev_runtime_base
 ARG PYTHON_BASE_IMAGE
 
@@ -27,8 +27,8 @@ RUN apt-get update -o Acquire::Retries=5 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt docker/python-constraints.txt ./
+RUN pip install --no-cache-dir -c python-constraints.txt -r requirements.txt
 
 RUN apt-get update -o Acquire::Retries=5 && \
     apt-get install -y --no-install-recommends -o Acquire::Retries=5 \

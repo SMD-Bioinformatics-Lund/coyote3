@@ -8,6 +8,18 @@ services:
         RELAY_WATCH_UID: ${RELAY_WATCH_UID:-10001}
         RELAY_WATCH_GID: ${RELAY_WATCH_GID:-10001}
     restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    cpus: ${COYOTE4_CONTAINER_CPU_LIMIT:-2.0}
+    mem_limit: ${COYOTE4_CONTAINER_MEM_LIMIT:-2g}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     networks: [app]
     environment:
       COYOTE_RELAY_API_URL: ${COYOTE_RELAY_API_URL:?Set the Coyote4 application URL reachable from Relay}

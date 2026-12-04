@@ -142,7 +142,8 @@ def test_docker_services_run_directly_with_manual_backend_reload(folder):
 
     Loader.add_constructor("!reset", lambda loader, node: None)
     directory = config.ROOT / "deploy" / folder
-    dev = yaml.load((directory / "docker-compose.dev.yml").read_text(), Loader=Loader)["services"]
+    # This SafeLoader subclass recognizes the Compose-specific !reset tag.
+    dev = yaml.load((directory / "docker-compose.dev.yml").read_text(), Loader=Loader)["services"]  # noqa: S506
     production = yaml.safe_load((directory / "docker-compose.yml").read_text())["services"]
     for service in ("api", "worker", "maintenance-worker", "beat", "monitor"):
         assert "installer watch" not in dev[service]["command"]

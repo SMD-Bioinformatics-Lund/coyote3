@@ -2,11 +2,12 @@ name: coyote4_dev
 
 services:
   frontend:
+    read_only: false
     image: node:22-alpine
     build: !reset null
     pull_policy: always
     working_dir: /app
-    command: node scripts/log-runtime.mjs sh -c "npm install && exec npm run dev -- --port 3000 --host 0.0.0.0"
+    command: node scripts/log-runtime.mjs sh -c "npm ci --no-audit --no-fund && exec npm run dev -- --port 3000 --host 0.0.0.0"
     environment:
       ENV_NAME: ${ENV_NAME:?ENV_NAME is required}
       SCRIPT_NAME: ${SCRIPT_NAME:-}
@@ -29,7 +30,6 @@ services:
     build:
       additional_contexts: !reset {}
       dockerfile: docker/Dockerfile.dev
-      network: host
       target: coyote4_dev_api
     volumes: &dev-app-volumes
       - type: bind
@@ -60,7 +60,7 @@ services:
     volumes: *dev-app-volumes
 
   beat:
-    command: python3 -m coyote_api.infra.observability.run_service beat celery -A coyote_api.celery_app:celery_app beat --loglevel=${CELERY_LOG_LEVEL:-INFO} --pidfile=/tmp/celerybeat.pid
+    command: python3 -m coyote_api.infra.observability.run_service beat celery -A coyote_api.celery_app:celery_app beat --loglevel=${CELERY_LOG_LEVEL:-INFO} --pidfile=/tmp/celerybeat.pid --schedule=/data/.celerybeat-${ENV_NAME:?ENV_NAME is required}
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     volumes: *dev-app-volumes
 
@@ -74,7 +74,7 @@ services:
     volumes: *dev-app-volumes
 
   proxy:
-    ports: ["${COYOTE4_PORT:-6801}:8088"]
+    ports: ["${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6801}:8088"]
 
 volumes:
   frontend_node_modules:

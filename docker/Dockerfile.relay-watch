@@ -1,11 +1,14 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
 ARG RELAY_WATCH_UID=10001
 ARG RELAY_WATCH_GID=10001
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl openssh-client \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid "${RELAY_WATCH_GID}" relay \
-    && useradd --uid "${RELAY_WATCH_UID}" --gid relay --create-home relay
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates curl openssh-client-default tzdata \
+    && addgroup -g "${RELAY_WATCH_GID}" -S relay \
+    && adduser -D -u "${RELAY_WATCH_UID}" -G relay relay
 COPY dist/wheels/coyote_core-*-py3-none-any.whl dist/wheels/coyote_relay-*-py3-none-any.whl /wheels/
-RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels
+COPY docker/python-constraints.txt /wheels/constraints.txt
+RUN pip install --no-cache-dir -c /wheels/constraints.txt /wheels/*.whl && \
+    python -m pip check && python -m pip uninstall -y pip && \
+    python -c "import ensurepip, pathlib, shutil; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent)" && \
+    rm -rf /wheels
 USER relay
 ENTRYPOINT ["coyote-relay-watch"]

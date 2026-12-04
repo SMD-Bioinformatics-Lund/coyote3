@@ -1,4 +1,7 @@
 **
+!docker/
+docker/*
+!docker/python-constraints.txt
 !dist/
 !dist/wheels/
 !dist/wheels/coyote_core-*-py3-none-any.whl

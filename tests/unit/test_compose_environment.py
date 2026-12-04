@@ -50,10 +50,12 @@ def test_old_host_build_compatibility_is_confined_to_legacy_compose(definitions,
         "proxy",
     } <= services.keys()
     assert not {"mongo", "redis"} & services.keys()
+    assert services["proxy"]["build"]["target"] == "coyote4_proxy"
+    assert services["proxy"]["build"]["dockerfile"] == "docker/Dockerfile.frontend"
     builds = {
         name: service["build"]
         for name, service in services.items()
-        if service.get("build") and name != "frontend"
+        if service.get("build") and name not in {"frontend", "proxy"}
     }
     assert "api" in builds and "docs" in builds
     for name, build in builds.items():
@@ -62,12 +64,19 @@ def test_old_host_build_compatibility_is_confined_to_legacy_compose(definitions,
             assert dockerfile == (
                 "docker/Dockerfile.docs.legacy" if name == "docs" else "docker/Dockerfile.legacy"
             )
-            assert build["args"]["PYTHON_BASE_IMAGE"] == "python:3.12-slim-bullseye"
+            tag, digest = build["args"]["PYTHON_BASE_IMAGE"].split("@sha256:")
+            assert tag == "python:3.12-slim-bullseye"
+            assert len(bytes.fromhex(digest)) == 32
             assert build["network"] == "host"
         else:
+            assert build.get("network") != "host"
             assert ".legacy" not in dockerfile
             source = (ROOT / dockerfile).read_text()
-            assert "slim-bookworm" in source.splitlines()[0]
+            image = source.splitlines()[0].removeprefix("ARG PYTHON_BASE_IMAGE=")
+            tag, digest = image.split("@sha256:")
+            expected_family = "alpine" if dockerfile == "docker/Dockerfile" else "slim-bookworm"
+            assert tag.startswith("python:") and expected_family in tag
+            assert len(bytes.fromhex(digest)) == 32
             assert "archive.debian.org" not in source
 
 

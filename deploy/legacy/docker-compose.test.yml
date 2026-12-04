@@ -20,7 +20,7 @@ services:
       target: coyote4_dev_api
       network: host
       args:
-        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye
+        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
         COYOTE4_UID: ${COYOTE4_UID:-10001}
         COYOTE4_GID: ${COYOTE4_GID:-10001}
   beat:
@@ -31,12 +31,12 @@ services:
       target: coyote4_dev_api
       network: host
       args:
-        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye
+        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
         COYOTE4_UID: ${COYOTE4_UID:-10001}
         COYOTE4_GID: ${COYOTE4_GID:-10001}
   proxy:
     profiles: [with-ui]
-    ports: ["${COYOTE4_PORT:-6811}:8088"]
+    ports: ["${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6811}:8088"]
   test_runner:
     image: coyote4-all:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     profiles: [tests]
@@ -46,7 +46,7 @@ services:
       target: coyote4_dev_all
       network: host
       args:
-        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye
+        PYTHON_BASE_IMAGE: python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
         COYOTE4_UID: ${COYOTE4_UID:-10001}
         COYOTE4_GID: ${COYOTE4_GID:-10001}
     environment:

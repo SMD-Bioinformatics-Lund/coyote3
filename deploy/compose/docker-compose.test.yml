@@ -14,13 +14,11 @@ services:
         sdk_artifact: ../..
       dockerfile: docker/Dockerfile.dev
       target: coyote4_dev_api
-      network: host
   worker:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     build:
       dockerfile: docker/Dockerfile.dev
       target: coyote4_dev_api
-      network: host
       args:
         COYOTE4_UID: ${COYOTE4_UID:-10001}
         COYOTE4_GID: ${COYOTE4_GID:-10001}
@@ -29,13 +27,12 @@ services:
     build:
       dockerfile: docker/Dockerfile.dev
       target: coyote4_dev_api
-      network: host
       args:
         COYOTE4_UID: ${COYOTE4_UID:-10001}
         COYOTE4_GID: ${COYOTE4_GID:-10001}
   proxy:
     profiles: [with-ui]
-    ports: ["${COYOTE4_PORT:-6811}:8088"]
+    ports: ["${COYOTE4_BIND_ADDRESS:-0.0.0.0}:${COYOTE4_PORT:-6811}:8088"]
   test_runner:
     image: coyote4-all:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     profiles: [tests]
@@ -43,7 +40,6 @@ services:
       context: ../..
       dockerfile: docker/Dockerfile.dev
       target: coyote4_dev_all
-      network: host
       args:
         COYOTE4_UID: ${COYOTE4_UID:-10001}
         COYOTE4_GID: ${COYOTE4_GID:-10001}

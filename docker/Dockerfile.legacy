@@ -1,5 +1,5 @@
 # Docker 18.09 deployment path; modern builds use Dockerfile and Dockerfile.dev.
-ARG PYTHON_BASE_IMAGE=python:3.12-slim-bullseye
+ARG PYTHON_BASE_IMAGE=python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
 FROM ${PYTHON_BASE_IMAGE} AS coyote4_system_base
 ENV PIP_PROGRESS_BAR=off
 
@@ -19,10 +19,10 @@ RUN apt-get update -o Acquire::Retries=5 && \
       libssl-dev libffi-dev libjpeg-dev libpq-dev liblcms2-dev libblas-dev \
       libatlas-base-dev libglib2.0-dev && \
     rm -rf /var/lib/apt/lists/*
-COPY requirements.txt .
-RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt && \
+COPY requirements.txt docker/python-constraints.txt ./
+RUN pip wheel --no-cache-dir --wheel-dir /wheels -c python-constraints.txt -r requirements.txt && \
     pip install --no-cache-dir --no-index --ignore-installed --find-links=/wheels \
-      --prefix=/opt/runtime -r requirements.txt
+      --prefix=/opt/runtime -c python-constraints.txt -r requirements.txt
 
 FROM coyote4_system_base AS coyote4_runtime_base
 ARG PYTHON_BASE_IMAGE
@@ -44,6 +44,9 @@ RUN apt-get update -o Acquire::Retries=5 && \
       curl libxml2 libxslt1.1 zlib1g libsasl2-2 libldap-2.4-2 libssl1.1 libffi7 \
       libjpeg62-turbo libpq5 liblcms2-2 libblas3 libatlas3-base libglib2.0-0 \
       libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core && \
+    apt-get install -y --no-install-recommends --only-upgrade -o Acquire::Retries=5 \
+      libgnutls30 openssl libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 \
+      gpgv libpam-modules libpam-modules-bin libpam-runtime libpam0g && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 COPY --from=coyote4_dependency_builder /opt/runtime/ /usr/local/
