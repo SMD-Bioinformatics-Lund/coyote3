@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.4.8
+
+- Update the reporting dependency to `smd-reports==0.8.0`.
+
 ## v3.4.7
 
 - Fix a crash when opening the DNA variant list for samples with an interesting fusion whose annotation names only one gene (e.g. intragenic events or an unannotated partner). Such fusions are now summarized as “en genfusion involverande genen X”; fusions without any annotated gene name are skipped instead of failing.
