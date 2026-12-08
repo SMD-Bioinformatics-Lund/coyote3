@@ -7,7 +7,7 @@ and save the report.
 ## 1. Find the sample
 
 Open **Samples**, choose the assay and date range, and search for the sample or case
-identifier. Select the sample name to open it.
+identifier. Select the document icon beside the sample name to check Overview. Select the name to go directly to Findings.
 
 Check its ingest status. **Ready** means the required ingest completed; optional
 evidence may still be missing. **Reported** means a report has been saved, not that

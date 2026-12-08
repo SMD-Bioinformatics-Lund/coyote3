@@ -18,19 +18,9 @@ the full grouping model.
 
 Open `/api/v1/redoc` for the reference or `/api/v1/docs` for the interactive
 explorer, under the installation's URL prefix. Both use the same OpenAPI schema.
-The explorer groups resources by clinical and operational responsibility and
-shows an endpoint count for each resource. Resource search filters navigation;
-the endpoint filter searches the operation list. Resource links support direct
-navigation through URL fragments.
-Selecting a resource expands its endpoint group, clears any operation filter that
-would hide it, and scrolls to the group heading. Selecting the same resource again
-returns to that heading.
-
-The explorer's **API overview and authentication** section appears above the
-endpoint workspace and is expanded initially. It describes API scope, access
-requirements, and request handling; collapse it to focus on endpoints. **Authorize**
-and the browser-session settings apply to requests made against the installation,
-not a simulation. Changing the presentation does not change endpoint permissions.
+Start with the **Integration guide** for the base path and authentication options.
+Use the explorer’s filter to find an operation. **Authorize** and browser-session
+settings apply to live requests against the selected deployment.
 
 ## Read an endpoint contract
 
@@ -56,10 +46,10 @@ permissions and module availability remain separate from schema validation.
 
 ## Health Endpoint
 
-Use the health endpoint to check that the API is up:
+Use the public origin and mount prefix from the application environment to check that the API responds:
 
 ```bash
-curl -f "http://${COYOTE4_HOST:-localhost}:${COYOTE4_PORT:-5815}/api/v1/health"
+curl --fail --show-error "${PUBLIC_BASE_URL%/}${SCRIPT_NAME%/}/api/v1/health"
 ```
 
 ## Authentication

@@ -59,7 +59,7 @@ for individual metrics.
 ## Find samples
 
 Use the assay menus, profile scope, date range and search on **Samples**. Select a
-sample name to open it. **Live samples** and **Reported samples** separate the two
+sample name to open Findings, or the document icon beside it to open Overview. **Live samples** and **Reported samples** separate the two
 worklists. [Sample management](sample-management.md) explains the controls and exports.
 
 ## Sample workspace

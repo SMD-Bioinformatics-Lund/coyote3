@@ -12,7 +12,7 @@ assay, patient, sample or clinical reporting rule.
 | `deploy/compose/docker-compose.yml` | Production application services using independently configured MongoDB endpoints. | Required base for application deployment. |
 | `docker-compose.dev.yml` | Development source mounts and development services. | Development overlay only; not a production file. |
 | `docker-compose.stage.yml`, `docker-compose.test.yml` | Stage/test overrides. | Only for the corresponding environment. |
-| `docker-compose.redis-tls.yml` | Verified internal Redis TLS with a mounted CA and server certificate/key. | Optional for production only; complete [certificate setup](../operations/redis-tls.md) first. Exclude from development/staging. |
+| `docker-compose.redis-tls.yml` | Application clients trust the mounted Redis CA. The separate Redis server uses `docker-compose.redis-tls-server.yml` for its certificate and private key. | Optional for production only; complete [certificate setup](../operations/redis-tls.md) first. Exclude from development/staging. |
 | Private `storage.yml` copied from `docker-compose.storage.example.yml` | Additional read-only pipeline input mounts. | Optional; configure its source and target first. |
 | `docker-compose.mongo.yml` | Independently operated MongoDB deployment. | Not used when MongoDB is already provided. Its own environment/initialization rules apply. |
 | `docker-compose.mongo-backup.yml` | Optional backup-directory mount for the separate MongoDB stack. | Use only with that stack and a configured backup directory. |

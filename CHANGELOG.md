@@ -2,6 +2,10 @@
 
 ## v4.0.0
 
+- The installation and operations guides clarify production database privileges, HTTPS setup,
+  Relay credentials and metrics access. The workflow diagrams distinguish fresh bootstrap from
+  existing installations and show how requests and background tasks reach storage.
+
 - Login and password recovery use distributed credential quotas. Local passwords upgrade to Argon2id
   on successful authentication. Production requires an explicit HTTPS ingress configuration
   and the verified release wheel record. Legacy ingestion credentials require explicit

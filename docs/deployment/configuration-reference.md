@@ -303,7 +303,7 @@ Database/server settings apply only to the separately selected MongoDB Compose f
 | `MONGO_APP_USER` | Self-hosted MongoDB | Username | Empty string (separate MongoDB Compose) | Application MongoDB username created during first database initialization. |
 | `MONGO_APP_PASSWORD` | Self-hosted MongoDB | Secret password | Empty string (separate MongoDB Compose) | Application MongoDB password. |
 | `COYOTE4_MONGO_URI` | Yes | MongoDB URI | None; a nonempty value is required | API, worker, and beat MongoDB connection string. It must target a replica set or sharded cluster and include `replicaSet=<name>` for a replica set. |
-| `IDENTITY_MONGO_URI` | Defaults to app URI | MongoDB URI | Empty in Compose; application uses `COYOTE4_MONGO_URI` | Independent identity endpoint, with its own authentication and replica-set options. |
+| `IDENTITY_MONGO_URI` | Defaults to app URI | MongoDB URI | Empty in Compose; application uses `COYOTE4_MONGO_URI` | Effective identity endpoint, including when inherited. Production requires authentication and server-enforced append-only access to retained audit events. See [runtime privileges](../operations/audit-and-logging.md#runtime-database-privileges). |
 | `KNOWLEDGEBASE_MONGO_URI` | Defaults to app URI | MongoDB URI | Empty in Compose; application uses `COYOTE4_MONGO_URI` | Independent shared knowledgebase endpoint. Prefer a reader account for normal application access. |
 | `BAM_MONGO_URI` | Defaults to app URI | MongoDB URI | Empty in Compose; application uses `COYOTE4_MONGO_URI` | Independent BAM-service endpoint. |
 | `MONGO_MAX_POOL_SIZE` | No | Positive integer | `100` | Maximum PyMongo connections per application process. Size this with `API_WORKERS` and MongoDB capacity. |

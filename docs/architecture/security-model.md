@@ -17,10 +17,11 @@ notifications belong to the primary database.
 
 ## Layers
 
-1. Authentication (session/login)
-2. Authorization (role-derived permission checks)
-3. Internal token gate for selected system-to-system routes
-4. Environment secret hardening (prod/dev strict behavior)
+1. Authenticate with a session or the credential accepted by the route.
+2. Check the required permission and the caller’s assay and environment scope.
+3. Enforce CSRF protection for cookie-authenticated changes.
+
+For pipeline credentials and internal service secrets, see [API authentication](../api/authentication.md#internal-service-token).
 
 Cookie-authenticated mutation requests also require the per-session CSRF token
 returned by the login response. The React API client keeps this token in

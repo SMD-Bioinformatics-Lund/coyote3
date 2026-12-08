@@ -98,30 +98,20 @@ routes remain visible in Swagger, ReDoc, and generated clients. Protected
 operations declare cookie and bearer authentication and document `401` and
 `403` responses.
 
-Runtime plumbing is intentionally excluded from the generated schema:
+`GET /api/v1/health` appears in the schema. Internal metrics and reference
+operations, client-error reporting and selected notification routes are hidden.
+Their runtime access rules still apply. Installing Relay adds its ingestion
+router and exposes its documented operations in the same API explorer.
 
-```text
-/api/v1/health
-/api/v1/internal/*
-```
-
-These routes remain registered and callable. Health probes continue to serve
-Docker, reverse proxies, and monitoring systems. Internal metadata, ingest,
-task-status, and metrics routes retain their existing user-permission or
-internal-token checks. Hiding them from OpenAPI neither grants access nor
-replaces authentication, authorization, proxy policy, or auditing.
-
-Router visibility is declared once in `api/src/coyote_api/interfaces/http/registry.py`.
-Adding a new service-integration router requires an explicit schema-visibility
-decision there, which prevents internal endpoints from becoming supported
-client contracts accidentally.
+The registry in `api/src/coyote_api/interfaces/http/registry.py` controls visibility for built-in
+routers. Individual routes can also opt out of the schema.
 
 ## Router Ownership
 
 The HTTP layer lives in domain-oriented packages under `api/src/coyote_api/interfaces/http`:
 
 ```text
-api/src/coyote_api/interfaces/http/
+api/src/coyote_api/interfaces/http/v1/
   admin/          # governance, managed resources, clinical rules, users, roles, permissions
   clinical/
     samples.py    # sample lists, sample context, sample comments, settings
@@ -130,9 +120,11 @@ api/src/coyote_api/interfaces/http/
     rna/          # RNA findings
     reporting/    # report preview, save, and artifacts
   knowledgebase/  # shared gene/search/annotation endpoints
-  operations/     # health, dashboard, controls, internal ingest/maintenance
+  operations/     # health, dashboard, notifications and internal service operations
   public/         # unauthenticated catalog and reference endpoints
 ```
+
+Relay owns the optional ingestion routes in `services/relay/src/coyote_relay/api/`.
 
 Route modules should stay thin:
 
@@ -151,7 +143,7 @@ Clinical routes are grouped by the biological workflow that owns the data.
 
 | Package | Owns | Examples |
 | --- | --- | --- |
-| `clinical.samples` | Sample list, sample detail context, file/QC metadata, BAM-service file lookup, sample comments, and sample-level filter settings. | `/api/v1/samples`, `/api/v1/samples/{sample_id}`, `/api/v1/samples/{sample_name}/bam-files` |
+| `clinical.samples` | Sample list, sample detail context, file/QC metadata, BAM-service file lookup, sample comments, and sample-level filter settings. | `/api/v1/samples`, `/api/v1/resources/samples/{sample_id}/context`, `/api/v1/samples/{sample_name}/bam-files` |
 | `clinical.dna.small_variants` | SNVs and small indels. | `/api/v1/samples/{sample_id}/small-variants`, `/api/v1/samples/{sample_id}/small-variants/exports/snvs/context` |
 | `clinical.dna.cnvs` | Copy-number variants. | `/api/v1/samples/{sample_id}/cnvs`, `/api/v1/samples/{sample_id}/cnvs/exports/context` |
 | `clinical.dna.translocations` | DNA translocations and breakpoints. | `/api/v1/samples/{sample_id}/translocations`, `/api/v1/samples/{sample_id}/translocations/exports/context` |
@@ -159,7 +151,7 @@ Clinical routes are grouped by the biological workflow that owns the data.
 | `clinical.dna.biomarkers` | Enabled measurements and individual HRD, MSI, or TMB results. | `/api/v1/samples/{sample_id}/hrd`, `/api/v1/samples/{sample_id}/msi`, `/api/v1/samples/{sample_id}/tmb` |
 | `clinical.dna.classifications` | Tiering and classification state shared by DNA findings. | `/api/v1/samples/{sample_id}/classifications` |
 | `clinical.rna.fusions` | RNA fusion finding review. | `/api/v1/samples/{sample_id}/fusions` |
-| `clinical.reporting.reports` | Access-scoped saved-report library plus sample-owned preview, save, HTML, and PDF artifacts. | `/api/v1/reports`, `/api/v1/samples/{sample_id}/reports` |
+| `clinical.reporting.reports` | Access-scoped saved-report library plus sample-owned preview, save, HTML, and PDF artifacts. | `/api/v1/reports`, `/api/v1/samples/{sample_id}/reports/{report_id}/pdf` |
 
 Clinical rule creation and lifecycle operations are administrative rather than report
 execution routes. They live under `/api/v1/admin/clinical-rule-sets` and use separate

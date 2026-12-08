@@ -18,6 +18,8 @@ mount prefix, but not `/api/v1`.
 | `COYOTE_RELAY_PROVIDER` | `--provider` | Password login: `local` or `ldap` |
 | `COYOTE_RELAY_CA_BUNDLE` | `--ca-bundle` | Login and submission using a center's trusted CA file |
 
+For new pipelines, set `--auth bearer` explicitly and supply a scoped managed token. The CLI default is retained for existing installations; the server disables legacy ingest by default.
+
 The credential source options are mutually exclusive. `--token-env NAME` and
 `--password-env NAME` select exactly that variable; a missing selected value never
 falls back to another credential. Without an explicit token source, both commands

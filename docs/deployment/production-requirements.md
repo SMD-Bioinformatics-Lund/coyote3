@@ -1,17 +1,17 @@
 # Minimum Production Baseline
 
-This is the minimum baseline for a production-grade Coyote4 deployment.
+Use these checks before a first installation or production cutover. Record the results in the [deployment acceptance checklist](acceptance-checklist.md).
 
 ## Network and access
 
-- Put UI/API behind a reverse proxy with TLS
+- Publish the UI and API through an HTTPS ingress. Configure both proxy trust boundaries using the [production proxy settings](containers-and-reverse-proxy.md).
 - Restrict internal routes (`/api/v1/internal/*`) by network policy
 - Restrict Mongo and Redis to private network only
 
 ## Secrets
 
 - No `CHANGE_ME_*` values in runtime env files
-- Secrets stored in a secret manager or secured env distribution
+- Supply secrets using protected files readable by the service account. If an existing installation uses environment variables, set each secret in only one place. See [environment and secret configuration](environments-and-secrets.md).
 - Rotate `SECRET_KEY`, `INTERNAL_API_TOKEN`, DB credentials on schedule
 
 ## Database

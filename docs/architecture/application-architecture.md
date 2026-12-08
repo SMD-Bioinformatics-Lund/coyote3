@@ -4,9 +4,7 @@
 
 ![Application request lifecycle](../assets/diagrams/request-lifecycle.svg)
 
-Coyote4's interface, API, background workers, and database collections support the
-sample ingestion, clinical review, and reporting workflows. Their responsibilities
-and integration boundaries determine how requests are validated, processed, and stored.
+Follow a browser request from the proxy to the API, then use the ownership map to identify which component validates, executes and persists the operation.
 
 ## System Purpose
 

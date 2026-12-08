@@ -13,6 +13,8 @@ Prometheus. Increasing `API_WORKERS` inside one container would expose only the
 worker reached by a metrics request and is therefore not a supported monitoring
 topology.
 
+Use the [internal metrics endpoint](../api/sample-ingestion.md#internal-metrics-endpoint) with the dedicated scrape credential.
+
 ## Available Telemetry Signals
 
 The API emits structured log lines with stable prefixes:

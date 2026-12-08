@@ -42,7 +42,7 @@ availability states for the sample's analysis types.
 
 ## Open a sample
 
-Select the sample name or action button. The workspace displays only analyses
+Select the document icon for **Overview**, or the sample name for **Findings**. The workspace displays only analyses
 enabled by the sample omics layer and resolved ASPC.
 
 In **Overview → Workflow**, Diagnosis shows the current display name from the
