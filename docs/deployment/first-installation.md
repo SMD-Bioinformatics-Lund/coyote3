@@ -36,7 +36,7 @@ Have the following available before proceeding:
 - Docker Engine and Docker Compose v2, accessible to the deploying account.
 - Host Python 3.12 or later for the deployment wrapper, plus Bash and `curl`.
 - An existing MongoDB deployment, or permission to provision one using **step 6**.
-  Application and identity writes require a writable replica-set primary.
+  The installer checks all four endpoints for a writable replica-set primary or a sharded cluster reached through mongos.
 - Explicit application, identity, knowledgebase and BAM database names and the
   required database credentials. Names must be distinct when they use the same
   endpoint; independent endpoints can use the same logical name. Preserve an existing knowledgebase when installing
@@ -151,9 +151,9 @@ Set or confirm these values in the selected environment file:
 | Settings | Required decision |
 | --- | --- |
 | `ENV_NAME` | Use `production` for the production image and runtime profile. |
-| Four MongoDB URI settings | Set `COYOTE4_MONGO_URI` to a container-reachable endpoint. Set `IDENTITY_MONGO_URI`, `KNOWLEDGEBASE_MONGO_URI`, and `BAM_MONGO_URI` when a service needs a different connection; empty auxiliary settings inherit `COYOTE4_MONGO_URI`. Unauthenticated database connections produce a warning and do not block installation. Application authentication remains required. |
+| Four MongoDB URI settings | Set `COYOTE4_MONGO_URI` to a container-reachable endpoint. Set `IDENTITY_MONGO_URI`, `KNOWLEDGEBASE_MONGO_URI`, and `BAM_MONGO_URI` when a service needs a different connection; empty auxiliary settings inherit `COYOTE4_MONGO_URI`. Production requires an authenticated identity connection with enforced append-only audit privileges. Use scoped credentials for each service. See the [database access checks](production-requirements.md#database). |
 | Four database names | Set `COYOTE4_DB`, `IDENTITY_DB`, `KNOWLEDGEBASE_DB`, and `BAM_DB`; the selected namespaces must not overlap on the same endpoint. |
-| Secrets | Replace template values for `SECRET_KEY`, `INTERNAL_API_TOKEN` and `PASSWORD_TOKEN_SALT` with separate random values of at least 16 characters. Set explicit authenticated Redis URLs; the Redis server password belongs to its separate server environment file. |
+| Secrets | Generate separate random values of at least 16 characters for `SECRET_KEY`, `INTERNAL_API_TOKEN` and `PASSWORD_TOKEN_SALT`. For production, mount [secret files](environments-and-secrets.md) and clear the corresponding inline values. Set authenticated Redis URLs in the application file and the server password in the Redis server file. |
 | `COYOTE4_APP_NETWORK` | Choose the external Docker network name; **step 6** creates it if absent. |
 | `COYOTE4_DATA_HOST_ROOT`, `COYOTE4_LOGS_HOST_ROOT` | Absolute persistent host paths; **step 7** prepares them. |
 | `COYOTE4_UID`, `COYOTE4_GID` | Numeric container identity with access to those paths; defaults are `10001:10001`. |
@@ -178,29 +178,22 @@ Use the center's actual reviewed names, not these examples, when databases alrea
 exist. MongoDB users' grants must match those names. If provisioning the supplied
 MongoDB stack, copy the same names into its separate server environment file.
 
-For direct access through the included proxy on this local machine:
+For production behind the center’s TLS ingress, set the public origin and the application path separately:
 
 ```dotenv
-COYOTE4_PORT='6802'
+PUBLIC_BASE_URL='https://review.example.org'
 SCRIPT_NAME='/coyote4'
-PUBLIC_BASE_URL='http://localhost:6802'
-COYOTE4_NGINX_PUBLIC_SCHEME='http'
+COYOTE4_NGINX_PUBLIC_SCHEME='https'
 ```
 
-This configuration serves **http://localhost:6802/coyote4/**.
-`PUBLIC_BASE_URL` is the origin; do not include `/coyote4` in it.
-`SCRIPT_NAME` supplies that path prefix. Use `SCRIPT_NAME=''` to serve at `/`.
+With those example values, users open **https://review.example.org/coyote4/**.
+Use your own HTTPS hostname. The ingress needs a certificate and a route to the
+included HTTP proxy. Set `FORWARDED_ALLOW_IPS` for the hop from that proxy to the
+API, and `COYOTE4_NGINX_TRUSTED_PROXIES` for the hop from the center ingress to
+Nginx. Use the actual addresses described in the [proxy deployment table](containers-and-reverse-proxy.md).
+Use an empty `SCRIPT_NAME` when serving at the origin root.
 
-**The included proxy listens on HTTP.** Setting
-`COYOTE4_NGINX_PUBLIC_SCHEME='https'` changes forwarded scheme information and
-security headers; it does not install a certificate or enable a TLS listener.
-Do not use `https://localhost:6802` for the direct HTTP port.
-
-For a center-facing HTTPS deployment, first provision the center's TLS ingress
-with its certificate and route it to the application's HTTP proxy. Then set
-`PUBLIC_BASE_URL` to the external HTTPS origin and `COYOTE4_NGINX_PUBLIC_SCHEME`
-to `https`. The browser uses that external origin and `SCRIPT_NAME`, not the
-internal HTTP listener. Select the actual ingress trust settings for that topology.
+For local development over HTTP, use the [local quickstart](../getting-started/local-quickstart.md).
 
 ## 4. Prepare the center configuration directory
 
@@ -524,11 +517,10 @@ Use the following commands to inspect service state and diagnose access failures
 coyote_compose ps
 ```
 
-The installer must complete successfully. API and Redis must be healthy; other
-services must be running. If startup fails or a container restarts, inspect:
+Check the API and worker logs if startup fails or a container restarts. Inspect Redis separately through its own deployment.
 
 ```bash
-coyote_compose logs --tail=100 api redis proxy worker maintenance-worker beat monitor
+coyote_compose logs --tail=100 api proxy worker maintenance-worker beat monitor
 ```
 
 For a manual check of the public routes, run:
@@ -540,13 +532,11 @@ curl --fail --show-error --output /dev/null "$COYOTE_BROWSER_URL/"
 printf 'Open %s/ in the browser\n' "$COYOTE_BROWSER_URL"
 ```
 
-For the local values in **step 3**, open **http://localhost:6802/coyote4/**.
-Documentation is served at **http://localhost:6802/coyote4/docs-site/**.
-A running container does not imply that the published port supports HTTPS.
+Open the printed URL in a browser. Append `docs-site/` to that URL to check the operator guides through the same ingress.
 
 | Symptom | Check and next action |
 | --- | --- |
-| HTTPS fails but HTTP works | The direct listener is HTTP. Use the HTTP URL or provision a separate TLS ingress; changing the public scheme variable alone does not enable TLS. |
+| HTTPS fails but HTTP works | Check the certificate and forwarding route at the TLS ingress. The bundled Nginx listener receives HTTP from that ingress. |
 | Connection refused | Confirm `proxy` is running and `ps` shows the configured host port published to port `8088`. Read startup errors before retrying. |
 | `/` returns 404 while `/coyote4` works | A nonempty `SCRIPT_NAME` requires that prefix in the browser URL. |
 | Page loads but assets or API calls return 404 | Confirm `SCRIPT_NAME`, reload the environment, then rebuild and recreate services using the commands below. |

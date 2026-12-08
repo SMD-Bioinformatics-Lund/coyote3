@@ -11,7 +11,7 @@ Test data lives in these directories:
   expectations for the [clinical workflow exercises](clinical-workflow-demo.md).
 - `tests/fixtures/ingest/`: Synthetic input files for ingest tests.
 - `tests/fixtures/collections/`: Example documents for collection contract tests.
-- `tests/fixtures/api/`: API fixtures and payload snapshots.
+- `api/tests/conftest.py` and `api/tests/api_test_support/`: Fixtures and test helpers for API requests.
 
 ## Canonical Ingestion Datasets
 

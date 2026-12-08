@@ -283,7 +283,7 @@ The `--system-admin-*` options apply to the `sys_admin` account for account, acc
 and system operations. The `--superuser-*` options apply to the privileged recovery
 account. The clinical administrator role, `admin`, is assigned separately through
 authenticated user administration.
-MongoDB connections without authentication produce a warning and do not block installation.
+The production installer rejects anonymous identity connections and runtime grants that allow changes to retained audit events. Anonymous primary, BAM and knowledgebase connections generate warnings. Configure authenticated access for all production databases. See [production database requirements](production-requirements.md#database).
 
 Production Redis TLS is optional. When selected, prepare the
 [certificates](../operations/redis-tls.md) and repeat

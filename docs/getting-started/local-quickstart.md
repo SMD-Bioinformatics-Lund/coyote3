@@ -31,9 +31,8 @@ when resuming a local installation.
 
 Edit `.coyote4_dev_env`: replace every applicable placeholder secret, select four
 database names with separate namespaces and configure each URI to a writable replica set with its
-intended grants when authentication is enabled. Unauthenticated connections produce
-a warning and do not block the installer. The restricted identity role is needed
-for database-enforced audit protection, which is separate from application login.
+intended grants. Isolated development can use anonymous connections with a warning.
+Production requires an authenticated identity connection with restricted audit privileges.
 Compose pins MongoDB 7.0.41 when the optional database services
 are used. Database infrastructure has its own lifecycle; follow
 [first-time provisioning](../deployment/mongodb-first-setup.md) for a new server.

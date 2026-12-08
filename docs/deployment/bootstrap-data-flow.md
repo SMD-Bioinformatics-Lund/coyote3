@@ -1,7 +1,6 @@
 # Installation bootstrap and data flow
 
-This page explains the data installed during bootstrap and the order in which
-services and clinical configuration become available. Follow
+Use this page to see what the installer writes to a fresh database and what it preserves on a later run. Follow
 [first installation](first-installation.md) for setup commands and the
 [deployment acceptance checklist](acceptance-checklist.md) for the deployment handoff.
 
@@ -17,8 +16,6 @@ They supply supported clinical identifiers, base query settings and collection
 bindings on the first installation and subsequent releases. The
 [first-installation validation](first-installation.md#8-build-images-and-install-the-database-baseline)
 loads them together with the three editable center files before bootstrap writes.
-
-![URL and reverse-proxy request flow](../assets/diagrams/url-request-flow.svg)
 
 ![First-deployment bootstrap data flow](../assets/diagrams/bootstrap-data-flow.svg)
 
@@ -84,7 +81,7 @@ See [installation operations](installation-operations.md).
 
 ## Database bootstrap method
 
-- Run `scripts/bootstrap/bootstrap_database.py` before application services are started.
+- `install.sh deploy` runs the bootstrap before starting application services. The low-level command below is for operators invoking that stage separately.
 - The initial logins are fixed to `coyote4.superuser` and `coyote4.sysadmin`.
   Optionally set their contacts using `--superuser-email` and `--system-admin-email`.
 - Omit `--superuser-password` and `--system-admin-password` to generate independent temporary
@@ -97,7 +94,7 @@ See [installation operations](installation-operations.md).
   without a superuser is rejected for manual review.
 - Additional superusers must be created by an existing authenticated superuser.
 
-Standard command shape:
+Standalone account bootstrap:
 
 ```bash
 .venv/bin/python scripts/bootstrap/bootstrap_database.py \

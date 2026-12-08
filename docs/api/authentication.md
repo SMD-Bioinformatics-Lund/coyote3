@@ -256,10 +256,15 @@ checks are separate from sustained load on the application.
 
 ## Internal Service Token
 
-Some infrastructure-only routes use `X-Coyote-Internal-Token`. That token is
-configured with `INTERNAL_API_TOKEN` and is not the same as an API user session.
-Do not use the internal token for normal clinical UI, Swagger, or user-scoped
-automation.
+The route determines which credential the `X-Coyote-Internal-Token` header accepts:
+
+| Caller | Credential |
+| --- | --- |
+| Internal reference tooling | `INTERNAL_API_TOKEN` |
+| Metrics scraper on the monitoring network | `METRICS_API_TOKEN` |
+| Existing synchronous submission integration | `LEGACY_INGEST_TOKEN`, only when legacy ingestion is enabled and scoped |
+
+Use a managed bearer token with explicit assay and environment grants for new ingestion integrations.
 
 To submit samples after arranging authentication, prepare the
 [sample manifest](../reference/sample-manifest.md) and follow

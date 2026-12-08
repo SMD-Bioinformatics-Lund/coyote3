@@ -41,14 +41,12 @@ need `sample:edit:own` for the manifest's assay and environment. Non-superuser
 requests must supply both `asp_id` and `environment`. Ingest updates cannot
 change a sample's assay or environment; use sample administration for scope changes.
 
-The synchronous sample-bundle JSON and upload routes additionally accept
-`X-Coyote-Internal-Token`, using the deployment's existing `INTERNAL_API_TOKEN`.
-This creates a request-scoped `internal-ingest` machine identity, not a user
-account or session. It can ingest active assays in the deployment's `ENV_NAME`
-environment, including explicitly requested sample updates. It cannot use user
-administration, arbitrary collection ingestion, asynchronous submission, or task
-status routes. Missing/invalid tokens fail authentication; browser user sessions
-retain their existing RBAC and assay scope checks.
+Use a scoped managed bearer token for pipelines. During an explicitly enabled
+legacy transition, synchronous sample-bundle JSON and upload also accept
+`X-Coyote-Internal-Token` with `LEGACY_INGEST_TOKEN`, or a signed
+`X-Coyote-Ingest-Token`. Set `LEGACY_INGEST_ENABLED=1` and list the permitted
+assays and sample environments in `LEGACY_INGEST_ASSAYS` and
+`LEGACY_INGEST_ENVIRONMENTS`. These credentials cannot queue jobs or poll status.
 
 Managed service and personal tokens use `Authorization: Bearer <token>` and can
 select synchronous ingestion, background ingestion and token-owned job-status access
@@ -390,7 +388,7 @@ an unconfirmed upload or interrupted wait exits 2.
 
 ### Expiring credentials for unattended uploads
 
-An authenticated user with `ingest.token:issue` can call
+For existing integrations using signed tokens, the operator must first enable legacy ingestion, configure its scopes and set a dedicated `INGEST_SIGNING_KEY`. An authenticated user with `ingest.token:issue` can then call
 `POST /api/v1/admin/ingest-tokens` with `{"expires_hours": 24}`. Assign this
 permission explicitly through your role policy after synchronizing the RBAC
 catalog. User bearer sessions or browser sessions are accepted; browser sessions
@@ -420,17 +418,13 @@ Use `--auth ingest --token-env COYOTE4_INGEST_TOKEN` with `coyote-relay-submit`,
 expiry (default 24 hours, maximum 720 hours); it is not a single-use token. Issue
 a replacement before expiry for scheduled pipelines. Its audit identity includes
 a unique token identifier. It is limited to synchronous sample-bundle ingestion
-in the environment where it was issued; async and task endpoints require user
-authentication. Other administrative endpoints do not accept it.
+in the environment where it was issued; background submissions and status requests require an authorized session or an appropriately scoped managed token. Other administrative endpoints do not accept it.
 
-Issuing a new token does not revoke older tokens. Rotating `INTERNAL_API_TOKEN`
-and recreating the API invalidates all tokens signed with the previous secret
-and affects other clients using that internal secret. Individual token revocation
+Issuing a new token does not revoke older tokens. Rotating `INGEST_SIGNING_KEY` across all API replicas invalidates tokens signed with the previous key. Individual token revocation
 is not implemented. Distribute the expiring token, not the signing secret.
 
 The token's environment identifies the API deployment accepting the request,
-not the sample profile in the YAML. A development API can ingest a manifest with
-`profile: production` to test production analysis configuration. The manifest's
+not the sample profile in the YAML. Both the manifest’s assay and its clinical environment must fall within the configured legacy grants. The manifest's
 profile is preserved; database connections come from the deployment settings.
 The token remains invalid on a different deployment environment. User-session
 uploads retain their existing role and sample-scope checks.
@@ -466,7 +460,7 @@ Install `coyote-relay` and run `coyote-relay-submit` on the submission host. Use
 submit them to the API, then rename the original YAML through SSH after a terminal
 acknowledgement. SCP cannot rename remote files; SSH command access is required.
 The command requires Python 3.12+ and `curl`; remote acknowledgement also requires
-`ssh` and `scp`. The base ingestion package uses core and the Python HTTP client,
+`ssh` and `scp`. The base ingestion package uses Coyote Core and HTTPX,
 without a server or MongoDB-driver dependency. The analysis server needs
 a POSIX shell and `sha256sum`, `ln`, `rm`, `mktemp`, and `mv`, but no installed
 helper or API token. `mktemp` and `mv` preserve an existing completion file in
@@ -481,26 +475,19 @@ For unattended discovery on a read-only mount, use `coyote-relay-watch`
 with `--remote`. That service reads the input locally and uses SSH only to
 acknowledge the terminal result.
 
-The helper reads `COYOTE_RELAY_TOKEN` by default. Select another protected variable
-with `--token-env`; `--auth` determines the header sent. An internal credential
-must match the target deployment's secret. Expiring ingestion credentials use
-`--auth ingest` instead.
+Give the submission host a managed service credential scoped to this assay,
+environment and synchronous upload. The credential stays on the submission
+host when Relay reads input files over SSH.
 
 ```bash
-read -rsp 'Internal API token: ' INTERNAL_API_TOKEN; echo
-export INTERNAL_API_TOKEN
 coyote-relay-submit /pipeline/outgoing/sample.yaml \
   --remote-host pipeline@analysis.example.org \
   --base-url https://coyote.example.org/coyote4_dev \
-  --auth internal --token-env INTERNAL_API_TOKEN \
+  --auth bearer --token-file /run/secrets/coyote-token \
   --archive /pipeline/outgoing/sample.upload.zip
 ```
 
-Include the application path prefix in `--base-url`, but not `/api/v1`.
-For cron or a pipeline service, supply `INTERNAL_API_TOKEN` through its protected
-environment/secret configuration instead of prompting. Do not put the value in
-the command line or commit it. Existing user session tokens remain supported
-with `--auth bearer --token-env API_BEARER_TOKEN`.
+Include the application path prefix in `--base-url`. The helper appends `/api/v1`.
 
 Check connectivity without any credentials before submitting:
 
@@ -960,15 +947,11 @@ Rules:
 
 ### Internal metrics endpoint
 
-Route:
-
-- `GET /api/v1/internal/metrics`
-
-Command:
+Scrape each API instance from the protected monitoring network. Set `INTERNAL_API_ORIGIN` to its internal origin. The public Nginx listener blocks this route. Configure a dedicated `METRICS_API_TOKEN` on the API and scraper.
 
 ```bash
-curl -sS "${BASE_URL}/api/v1/internal/metrics" \
-  -H "X-Coyote-Internal-Token: ${INTERNAL_API_TOKEN}"
+curl --fail --silent --show-error "${INTERNAL_API_ORIGIN%/}/api/v1/internal/metrics" \
+  -H "X-Coyote-Internal-Token: ${METRICS_API_TOKEN}"
 ```
 
 ### Dependent analysis writes
