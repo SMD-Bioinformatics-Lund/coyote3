@@ -7,7 +7,7 @@ and does not build, start or recreate services.
 
 ## Entry point and profiles
 
-Run `bash install.sh --help` from the checkout. `deploy`, `plan`, `app`, `mongo`, `redis`, `compose`,
+Run `bash install.sh --help` from the checkout. `deploy`, `plan`, `app`, `indexes`, `mongo`, `redis`, `compose`,
 `check`, `center`, `data`, `demo`, `watch` and `dependencies` share this entry point; implementation modules
 live in `deploy/installer/`. Python 3.12 or later is required. The launcher prefers
 `PYTHON_BIN`, then the checkout virtual environment, then a supported system Python.
@@ -466,7 +466,39 @@ For a native staging installation, inspect and build indexes for the clinical sa
 
 Omit `--collection` to cover the entire scope. The default `application` scope covers primary, identity and configured BAM collections. Use `--scope knowledgebase` for reference datasets or `--scope all` for both. Supply the physical collection name from the installation's collection mapping. Qualify names shared by multiple databases, such as `primary.samples`.
 
-The installer already uses the MongoDB login from `--env-file`. If a knowledgebase plan succeeds but the build returns MongoDB code 13, that account can list indexes and lacks `createIndex` on the selected collection. Set `COYOTE_INSTALL_KB_URI` once in the same owner-only deployment env file to use a maintenance account, then repeat the original command. Use the same hosts and replica set as the runtime URI. Plans and status checks continue to use the runtime login by default. Operators who keep credentials in a separate secret file can override the login for one command with `--knowledgebase-maintenance-uri-file`.
+**Docker example.** Reuse the environment file, project and ordered Compose files
+from the [installation guide](first-installation.md#5-load-the-environment-and-define-the-compose-command).
+For an existing legacy deployment, keep its legacy file selection and center or
+storage overlays in their original order.
+
+```bash
+profile=(--mode docker --env-file "$COYOTE_ENV_FILE" --project "$COYOTE_PROJECT" "${COYOTE_INSTALL_ARGS[@]}")
+./install.sh indexes plan "${profile[@]}" --scope all
+```
+
+If the plan reports missing indexes on the knowledgebase release inventory,
+build and verify just that collection:
+
+```bash
+target=(--scope knowledgebase --collection knowledgebase.versions)
+./install.sh indexes apply "${profile[@]}" "${target[@]}" &&
+  ./install.sh indexes status "${profile[@]}" "${target[@]}"
+```
+
+Check that each expected index shows `present`, then repeat the all-scope plan
+to see what remains elsewhere. A `conflict` or `building` definition can block
+new builds in the same selection. A collection-specific apply lets you complete
+independent builds while you review the conflict or wait for the other build.
+
+**MongoDB code 13 during creation.** A successful plan checks read access. The
+build also requires `createIndex` on the target collection. For a separate
+knowledgebase maintenance login, save `COYOTE_INSTALL_KB_URI` in the exact
+`--env-file` used above, with file mode `600`. An assignment made only in the
+shell is ignored. Use the same hosts and replica set as the runtime URI. The
+installer reads the file again on each invocation, so retry the same collection
+command after saving. Plans and status checks use the runtime login by default.
+Operators who keep credentials in a separate secret file can override the login
+for one command with `--knowledgebase-maintenance-uri-file`.
 
 For CNV details, select `--scope knowledgebase --collection knowledgebase.cosmic_copy_number`. On an installed copy-number product, the plan checks `genomic_interval` for coordinate-only searches and `gene_genomic_interval` for searches with affected genes. Both support the interval match before COSMIC observations are grouped and counted.
 

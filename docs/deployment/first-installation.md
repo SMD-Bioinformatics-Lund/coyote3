@@ -353,10 +353,13 @@ account must be allowed to read `INFO`.
 
 Run the application installer after completing the environment, center configuration,
 MongoDB and database-user prerequisites in steps 1–7. Use the same shell session
-and the `COYOTE_ENV_FILE` and `COYOTE_PROJECT` values defined in **step 2**:
+and deployment settings from steps 2 and 5. The following command builds the
+application, identity and BAM indexes **and** the managed knowledgebase indexes.
+If the knowledgebase is shared or its builds have a separate maintenance window,
+omit `--with-knowledgebase-indexes` and schedule that scope separately.
 
 ```bash
-bash install.sh deploy --ensure-indexes \
+bash install.sh deploy --ensure-indexes --with-knowledgebase-indexes \
   --env-file "$COYOTE_ENV_FILE" \
   --project "$COYOTE_PROJECT" \
   "${COYOTE_INSTALL_ARGS[@]}"
@@ -386,10 +389,10 @@ or create or repair Docker networks. Complete those prerequisites before running
 > [Redis connection troubleshooting](../operations/troubleshooting.md#api-startup-fails-while-connecting-to-redis)
 > to correct the host configuration before retrying.
 
-Index checks report counts of present, missing and conflicting indexes. Missing
+Index checks report present, missing, building and conflicting indexes. Missing
 indexes are expected on a first installation. A conflict identifies the repository,
-collection and index name; it is not resolved by dropping data or indexes automatically.
-Use the index status command in **step 10** to inspect a conflicting contract.
+collection and index name. Use the plan in **step 10** to locate it before deciding
+how to reconcile the definition.
 
 > [!IMPORTANT]
 > Fresh installation includes bundled HGNC and VEP references. Populated reference
@@ -397,8 +400,9 @@ Use the index status command in **step 10** to inspect a conflicting contract.
 > CIViC, COSMIC or BRCA Exchange; follow their separate
 > [import procedures](../reference/knowledgebases/README.md).
 
-Knowledgebase-wide indexing remains a separate `--with-knowledgebase-indexes`
-operation because large existing collections can take considerable time. Review
+Some index definitions depend on which products are installed. For example, Coyote
+checks the COSMIC copy-number indexes once the copy-number collection exists.
+After importing an optional product, repeat the plan in **step 10**. Review
 [required data](required-data.md) before clinical use; a successful installation
 does not certify reference completeness or clinical readiness.
 
@@ -555,13 +559,19 @@ coyote_compose up -d --build --force-recreate --wait --wait-timeout 180
 
 ## 10. Review and apply the index plan
 
-The first deployment above already requested index creation. To check a prepared release ahead of a later deployment, run the plan against the same application profile.
+After installation, an upgrade or a knowledgebase import, run this read-only check
+with the same environment file, project and Compose files used for deployment.
+`--scope all` includes the application, identity, BAM and knowledgebase databases.
 
 ```bash
-./install.sh indexes plan --env-file "$COYOTE_ENV_FILE" --project "$COYOTE_PROJECT" "${COYOTE_INSTALL_ARGS[@]}"
+./install.sh indexes plan --scope all --env-file "$COYOTE_ENV_FILE" \
+  --project "$COYOTE_PROJECT" "${COYOTE_INSTALL_ARGS[@]}"
 ```
 
-To build or verify just the clinical samples collection, append `--collection primary.samples` to `indexes apply` or `indexes status`. Large builds can run during a scheduled low-traffic window. Review conflicts and index retirement separately. See [standalone index maintenance](installation-operations.md#standalone-index-maintenance).
+An empty `indexes` list means every managed definition in the selected scope is
+present. The separate `retired_indexes_present` list identifies obsolete indexes
+for review. To apply a missing index on one collection and verify the result while the
+application is running, follow [standalone index maintenance](installation-operations.md#standalone-index-maintenance).
 
 ## 11. Complete first sign-in
 
