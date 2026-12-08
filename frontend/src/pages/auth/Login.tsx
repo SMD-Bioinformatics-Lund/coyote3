@@ -174,7 +174,7 @@ export function Login() {
               ) : <div className="mb-6" />}
 
               {error && (
-                <Notice tone="danger" className="mb-4">
+                <Notice role="alert" tone="danger" className="mb-4">
                   {error}
                 </Notice>
               )}
