@@ -186,6 +186,18 @@ def test_compose_129_cannot_report_failed_or_unready_container_as_ready(state, f
         compose_v1.wait_for_containers(runner, ["container-api"], timeout=0)
 
 
+def test_compose_129_reports_every_failed_or_pending_service_in_one_snapshot():
+    runner = Mock()
+    runner.run.return_value = "/docs running healthy\n/frontend restarting unhealthy\n/proxy exited none\n/api running starting"
+    with pytest.raises(RuntimeError) as error:
+        compose_v1.wait_for_containers(runner, ["docs", "frontend", "proxy", "api"], timeout=0)
+    message = str(error.value)
+    assert "/frontend (restarting, unhealthy)" in message
+    assert "/proxy (exited, none)" in message
+    assert "/api (running, starting)" in message
+    assert "/docs" not in message
+
+
 def test_modern_standalone_compose_uses_native_json_and_wait(environment_file, monkeypatch):
     """A Compose v2 executable can also be installed under the hyphenated name."""
     runner = Mock(redactions={})

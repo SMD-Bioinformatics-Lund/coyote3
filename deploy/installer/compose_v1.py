@@ -83,13 +83,19 @@ def wait_for_containers(runner: Runner, containers: list[str], *, timeout: int) 
         rows = result.splitlines()
         if len(rows) != len(containers):
             raise RuntimeError("Missing container state during Compose startup")
+        failures = []
         pending = []
         for row in rows:
             name, state, health = row.split()
             if state in {"exited", "dead", "removing", "paused"} or health == "unhealthy":
-                raise RuntimeError(f"Container {name} failed startup ({state}, {health})")
-            if state != "running" or health not in {"healthy", "none"}:
-                pending.append(name)
+                failures.append(f"{name} ({state}, {health})")
+            elif state != "running" or health not in {"healthy", "none"}:
+                pending.append(f"{name} ({state}, {health})")
+        if failures:
+            message = "Containers failed startup: " + ", ".join(failures)
+            if pending:
+                message += ". Still waiting for: " + ", ".join(pending)
+            raise RuntimeError(message)
         if not pending:
             return
         remaining = deadline - time.monotonic()
