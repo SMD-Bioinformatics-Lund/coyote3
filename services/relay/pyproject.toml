@@ -26,7 +26,7 @@ test = ["pytest==9.0.3", "pytest-cov==7.1.0", "mongomock==4.3.0", "pip==26.2.1",
 coyote-relay-submit = "coyote_relay.submit:main"
 coyote-relay-watch = "coyote_relay.watch:main"
 coyote-relay-validate = "coyote_relay.validate:main"
-coyote-relay-login = "coyote_relay.login:main"
+coyote-relay-login = "coyote_relay.login:entrypoint"
 coyote-relay-worker = "coyote_relay.worker:main"
 
 [project.entry-points."coyote.api.routers"]

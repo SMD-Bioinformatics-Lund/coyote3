@@ -235,3 +235,80 @@ def test_force_requires_explicit_modules_with_configured_center(entry, monkeypat
     )
     assert result.returncode == 2
     assert "--modules" in result.stderr
+
+
+@pytest.mark.parametrize("status", [422, 503])
+def test_data_command_explains_the_failed_stage_without_dumping_response(
+    status, monkeypatch, capsys
+):
+    request = httpx.Request("POST", "https://synthetic.invalid/api/v1/admin/installation/data")
+    response = httpx.Response(
+        status,
+        request=request,
+        headers={"X-Request-ID": "test-ref", "Retry-After": "15"},
+        json={
+            "error": "Invalid catalog",
+            "details": [
+                {"field": "modules", "message": "Unknown choice", "input": "private-input"}
+            ],
+            "hint": "Select an installed module.",
+            "debug": "private-debug",
+        },
+    )
+    monkeypatch.setattr(
+        manage_data,
+        "manage_data",
+        Mock(
+            side_effect=httpx.HTTPStatusError("private-debug", request=request, response=response)
+        ),
+    )
+    assert (
+        manage_data.main(["--api-url", "https://synthetic.invalid", "--modules", "application"])
+        == 1
+    )
+    error = capsys.readouterr().err
+    assert all(
+        value in error
+        for value in ("Bundled data maintenance", str(status), "test-ref", "15 seconds")
+    )
+    assert "private-input" not in error and "private-debug" not in error
+    assert ("modules: Unknown choice" in error) == (status == 422)
+    assert ("before resubmitting" in error) == (status == 503)
+
+
+@pytest.mark.parametrize(
+    ("status", "text", "media", "visible"),
+    [
+        (507, "Archive volume is full", "text/plain", True),
+        (422, "Catalog is still being published", "text/plain", True),
+        (507, "Archive volume is full", "text/html", False),
+        (503, "Traceback (most recent call last):", "text/plain", False),
+        (403, "Restricted account name", "text/plain", False),
+    ],
+)
+def test_installer_fallback_uses_public_response_text(status, text, media, visible):
+    from deploy.installer.transport import maintenance_http_failure
+
+    request = httpx.Request("POST", "https://synthetic.invalid/admin/installation/data")
+    reply = httpx.Response(
+        status,
+        content=text,
+        headers={"Content-Type": media, "X-Request-ID": "test-ref"},
+        request=request,
+    )
+    message = maintenance_http_failure(
+        httpx.HTTPStatusError("private-debug", request=request, response=reply)
+    )
+    assert (text in message) is visible
+    assert str(status) in message and "test-ref" in message and "private-debug" not in message
+
+
+def test_installer_filters_upstream_excerpt_even_for_a_known_client_status():
+    from coyote.application.errors import response_failure
+
+    message = response_failure(
+        "Install catalog",
+        422,
+        {"error": "Catalog rejected", "category": "upstream_response", "details": "/private/file"},
+    )
+    assert "Catalog rejected" in message and "/private/file" not in message

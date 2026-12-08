@@ -10,8 +10,10 @@ import argparse
 import json
 import os
 import ssl
+import sys
 
 import httpx
+from coyote.application.errors import response_failure
 from pydantic import BaseModel, ConfigDict
 
 from coyote_relay.config import ApiConnection, configured_value, read_token
@@ -159,5 +161,28 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def entrypoint(argv: list[str] | None = None) -> int:
+    """Report CLI transport and protocol failures without revealing account or token data."""
+    try:
+        return main(argv)
+    except httpx.HTTPStatusError as exc:
+        response = exc.response
+        message = response_failure(
+            "Relay authentication",
+            response.status_code,
+            response.text,
+            content_type=response.headers.get("Content-Type", ""),
+            authentication=True,
+            reference=response.headers.get("X-Request-ID", ""),
+            retry_after=response.headers.get("Retry-After", ""),
+        )
+    except (OSError, httpx.RequestError):
+        message = "Relay authentication could not complete its connection. Check the API URL, trusted CA bundle and service availability."
+    except ValueError:
+        message = "Relay could not validate the session response. Check the API address and session cookie configuration."
+    print(message, file=sys.stderr)
+    return 1
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(entrypoint())

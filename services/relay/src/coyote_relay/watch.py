@@ -22,6 +22,7 @@ from typing import BinaryIO
 from uuid import uuid4
 
 import yaml
+from coyote.application.errors import diagnostic_line, ingest_failure_message
 from coyote.application.ingest.upload_archive import MAX_ARCHIVE_UNCOMPRESSED_BYTES
 from coyote.contracts.manifests import (
     ALL_MANIFEST_FILE_KEYS,
@@ -139,7 +140,12 @@ def submit_manifest(
             receipt = {
                 **identity,
                 "state": "terminal",
-                "acknowledgement": {"status": "failed", "message": str(exc)},
+                "acknowledgement": {
+                    "status": "failed",
+                    "message": ingest_failure_message(exc)
+                    if not isinstance(exc, TypeError)
+                    else "Invalid manifest structure. Check the declared input files.",
+                },
             }
         else:
             token = submit.load_token(args)
@@ -163,7 +169,12 @@ def submit_manifest(
                 receipt = {
                     **identity,
                     "state": "terminal",
-                    "acknowledgement": {"status": "failed", "message": str(exc)},
+                    "acknowledgement": {
+                        "status": "failed",
+                        "message": ingest_failure_message(exc)
+                        if not isinstance(exc, TypeError)
+                        else "Invalid manifest structure. Check the declared input files.",
+                    },
                 }
             else:
                 receipt = {**identity, "state": "accepted", "acknowledgement": ack}
@@ -265,10 +276,16 @@ def scan(args: argparse.Namespace, stop: threading.Event) -> None:
             if result in {".done", ".failed"}:
                 logger.info("Manifest %s marked %s", key, result)
         except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
-            logger.warning("Manifest %s held (%s)", key, type(exc).__name__)
+            logger.warning(
+                "Manifest %s held (%s). Inspect %s.error.json in the private state directory before resubmitting.",
+                key,
+                type(exc).__name__,
+                key,
+            )
             # Diagnostic details may contain clinical filenames. Only private state contains them.
             submit.save_receipt(
-                args.state_dir / f"{key}.error.json", {"source": str(path), "error": str(exc)}
+                args.state_dir / f"{key}.error.json",
+                {"source": str(path), "error": diagnostic_line(str(exc), 1600)},
             )
         else:
             (args.state_dir / f"{key}.error.json").unlink(missing_ok=True)

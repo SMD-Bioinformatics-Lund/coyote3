@@ -8,6 +8,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
+
+from coyote.application.errors import diagnostic_line
+from coyote.domain.exceptions import AppError
 
 from coyote_demo.deployment import (
     runtime_validator,
@@ -53,5 +57,32 @@ def main(argv: list[str] | None = None) -> None:
         print("Plan only; repeat with --apply to install synthetic resources")
 
 
+def entrypoint(argv: list[str] | None = None) -> int:
+    """Explain isolated demo failures without printing database connection diagnostics."""
+    args = sys.argv[1:] if argv is None else argv
+    operation = "Demo installation" if "--apply" in args else "Demo plan"
+    try:
+        main(args)
+    except Exception as exc:
+        if isinstance(exc, ValueError):
+            reason = diagnostic_line(str(exc))
+        elif isinstance(exc, AppError) and exc.status_code < 500:
+            reason = diagnostic_line(" ".join(filter(None, (exc.message, exc.hint))))
+        elif isinstance(exc, ImportError):
+            reason = "Install the demo package together with its server integration."
+        elif isinstance(exc, OSError):
+            reason = "Check access to the configured demo resources."
+        else:
+            reason = f"{type(exc).__name__} while accessing demo resources. Check the isolated database and its permissions."
+        print(f"{operation} failed. {reason}", file=sys.stderr)
+        if "--apply" in args:
+            print(
+                "Run the plan without --apply to check installed resources before retrying.",
+                file=sys.stderr,
+            )
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(entrypoint())

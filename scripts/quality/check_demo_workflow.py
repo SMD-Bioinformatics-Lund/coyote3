@@ -30,7 +30,9 @@ def check_demo_workflow(client: httpx.Client, *, username: str, password: str) -
     authenticate(client, username=username, password=password, provider="local")
     try:
         page = response_object(
-            client.get("samples", params={"search_str": "DEMO_STARTER_DNA", "live_per_page": 100})
+            client.get("samples", params={"search_str": "DEMO_STARTER_DNA", "live_per_page": 100}),
+            operation="Load demo samples",
+            recovery="Check the API address and try loading the samples again.",
         )
         samples = page.get("live_samples")
         if not isinstance(samples, list) or not all(isinstance(sample, dict) for sample in samples):

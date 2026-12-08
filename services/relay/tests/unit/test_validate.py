@@ -83,3 +83,11 @@ def test_structural_validation_does_not_impose_center_environment_vocabulary(man
     assert main(["--yaml", str(manifest)]) == 0
     with pytest.raises(SystemExit, match="Spec validation failed"):
         main(["--yaml", str(manifest), "--clinical"])
+
+
+def test_invalid_yaml_reports_line_without_printing_source(tmp_path):
+    path = tmp_path / "synthetic.yaml"
+    path.write_text("fields: [private-example\n")
+    with pytest.raises(SystemExit) as exc:
+        main(["--yaml", str(path)])
+    assert "line 2" in str(exc.value) and "private-example" not in str(exc.value)
