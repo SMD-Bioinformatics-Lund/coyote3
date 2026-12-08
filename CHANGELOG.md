@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- Small-variant genotype records can preserve an explicit null depth when the measurement is unavailable. The depth key remains required.
+
 - The UI, API documentation viewers and operator commands show the failed operation,
   a public diagnostic and a request reference when available. Unknown HTTP responses
   can include a bounded plain-text explanation. Update Core, server, frontend and
