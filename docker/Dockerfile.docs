@@ -39,7 +39,7 @@ COPY docker/nginx/patch-runtime.sh /usr/local/bin/patch-runtime.sh
 RUN sh /usr/local/bin/patch-runtime.sh
 
 # The PID and Nginx temporary directories share the docs container's /tmp mount.
-COPY docker/nginx/docs-temp-paths.conf /etc/nginx/conf.d/docs-temp-paths.conf
+COPY docker/nginx/temp-paths.conf /etc/nginx/conf.d/temp-paths.conf
 RUN sed -i -e '/^user[[:space:]]/d' -e 's@^pid[[:space:]].*;@pid /tmp/nginx.pid;@' /etc/nginx/nginx.conf
 USER nginx
 

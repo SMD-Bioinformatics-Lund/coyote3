@@ -115,11 +115,7 @@ jobs:
           docker build -f docker/Dockerfile.relay-watch -t "relay-watch:$GITHUB_SHA" "$relay_context"
           uv pip install --target "$RUNNER_TEMP/image-pytest" --only-binary=:all: -c docker/python-constraints.txt pytest
           isolated=(--rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:size=128m)
-          docker run "${isolated[@]}" --add-host monitor:127.0.0.1 "docs:$GITHUB_SHA" sh -ec '
-            test "$(id -u)" -ne 0
-            /docker-entrypoint.sh nginx
-            wget -q -O /tmp/docs-response http://127.0.0.1:8080/index.html
-            cmp /tmp/docs-response /usr/share/nginx/html/index.html'
+          bash scripts/quality/check_web_startup.sh "frontend:$GITHUB_SHA" "docs:$GITHUB_SHA" coyote4-proxy:tested
           bash scripts/quality/check_password_rollback.sh "candidate:$GITHUB_SHA" "candidate:$GITHUB_SHA"
           docker run "${isolated[@]}" -e PYTHONPATH=/test-tools:/tests -e PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
             -v "$RUNNER_TEMP/image-pytest:/test-tools:ro" -v "$PWD/core/tests:/tests:ro" \

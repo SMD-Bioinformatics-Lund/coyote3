@@ -498,10 +498,15 @@ If a deployment fails badly:
 
 ## Proxy process and buffering
 
-The edge proxy runs as the image's nginx user, listens on container port 8088, drops all capabilities and uses a read-only root filesystem. The release image contains the renderer, base configuration and error page. Rebuild the proxy image after a routing-policy change. The static frontend and documentation images probe their local HTTP listeners. The renderer writes its per-deployment configuration and Nginx writes its PID under a 16 MiB temporary mount. A separate 512 MiB temporary mount holds aggregate request and response buffers. Size this mount and the container memory limit together for sustained concurrent large ingestion requests. Worker, beat and database services have different writable-state requirements.
+The staging and production frontend, docs and proxy containers run as `nginx`
+with a read-only root filesystem and all capabilities dropped. Each writes its
+PID and temporary files under its own `/tmp` mount. Frontend and docs each have
+32 MiB. The proxy has 512 MiB for rendered configuration and request and response
+buffering. Size the proxy mount and its memory limit together for concurrent uploads.
 
-The staging and production documentation container serves its health check at
-`http://127.0.0.1:8080/index.html` inside the container. Nginx writes its PID
-and temporary files to the container's 32 MiB `/tmp` mount. If an older image
-exits with `mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)`,
-rebuild and recreate the `docs` service with the same deployment profile.
+The frontend checks its configured browser path on port 3000. Docs checks
+`/index.html` on port 8080. The proxy checks the browser path through its own
+listener on port 8088. The installer also checks the API through the proxy.
+If an older image exits with `mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)`,
+rebuild all three web services with the same profile and storage overlays, then
+run the startup and health stages. Index creation and bootstrap are separate stages.

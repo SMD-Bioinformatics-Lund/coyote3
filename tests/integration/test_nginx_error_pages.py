@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = "coyote4-proxy:tested"
+IMAGE = os.environ.get("COYOTE4_TEST_PROXY_IMAGE", "coyote4-proxy:tested")
 
 
 @pytest.fixture(scope="module", params=["", "/coyote4"])
@@ -65,6 +65,7 @@ def error_proxy(request, tmp_path_factory):
     )
     output.write_text(
         rendered + "server { listen 8090;\n"
+        "location = /api/v1/buffer-test { alias /tmp/upload-check.bin; dav_methods PUT; }\n"
         'location = /api/v1/test-peer { return 200 "$http_x_forwarded_for|$http_x_real_ip|$http_x_forwarded_proto"; }\n'
         'location = /api/v1/test-hop { proxy_set_header X-Forwarded-For "192.0.2.14, 198.51.100.8, 127.0.0.2"; '
         f"proxy_pass http://127.0.0.1:8088{prefix}/api/v1/test-peer; }}\n"
@@ -83,8 +84,7 @@ def error_proxy(request, tmp_path_factory):
             "--read-only",
             "--cap-drop=ALL",
             "--security-opt=no-new-privileges",
-            "--tmpfs=/tmp:size=16m,mode=1777",
-            "--tmpfs=/var/cache/nginx:size=32m,mode=1777",
+            "--tmpfs=/tmp:size=32m,mode=1777",
             "--pull=never",
             "--publish",
             "127.0.0.1::8088",
@@ -225,3 +225,15 @@ def test_docs_proxy_preserves_only_the_upstream_script_nonce(error_proxy):
     assert all(
         "'unsafe-inline'" not in policy.split("script-src ")[1].split(";")[0] for policy in policies
     )
+
+
+def test_proxy_buffers_uploads_with_a_read_only_root(error_proxy):
+    """Round-trip a body larger than Nginx's in-memory request buffer."""
+    origin, prefix = error_proxy
+    url = f"{origin}{prefix}/api/v1/buffer-test"
+    payload = bytes(range(256)) * 1024
+    request = urllib.request.Request(url, data=payload, method="PUT")
+    with urllib.request.urlopen(request, timeout=5) as response:
+        assert response.status == 201
+    with urllib.request.urlopen(url, timeout=5) as response:
+        assert response.read() == payload
