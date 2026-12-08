@@ -38,9 +38,9 @@ FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f666
 COPY docker/nginx/patch-runtime.sh /usr/local/bin/patch-runtime.sh
 RUN sh /usr/local/bin/patch-runtime.sh
 
-# The static server listens on an unprivileged port. Only its PID and cache are writable.
-RUN sed -i -e '/^user[[:space:]]/d' -e 's@^pid[[:space:]].*;@pid /tmp/nginx.pid;@' /etc/nginx/nginx.conf \
-    && chown -R nginx:nginx /var/cache/nginx
+# The PID and Nginx temporary directories share the docs container's /tmp mount.
+COPY docker/nginx/docs-temp-paths.conf /etc/nginx/conf.d/docs-temp-paths.conf
+RUN sed -i -e '/^user[[:space:]]/d' -e 's@^pid[[:space:]].*;@pid /tmp/nginx.pid;@' /etc/nginx/nginx.conf
 USER nginx
 
 
