@@ -4,7 +4,7 @@
 """Transaction-owned audit events and idempotent cross-database delivery."""
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from bson import ObjectId
 from coyote.application.audit.metadata import safe_audit_metadata
@@ -161,8 +161,101 @@ def enqueue_audit(
     """
     if session is None or not session.in_transaction or session.client is not database.client:
         raise ValueError("Audit outbox requires the owning database's active transaction")
+    event = _audit_event(
+        database,
+        context=context,
+        event_type=event_type,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        actor=actor,
+        metadata=metadata,
+        category=category,
+        resource_name=resource_name,
+        outcome=outcome,
+        change_set=change_set,
+        transaction_id=transaction_reference.get(),
+    )
+    identity = event["_id"]
+    queue = database[OPERATIONAL_COLLECTIONS.audit_outbox]
+    fragments = manifest_fragments(change_set["documents"]) if change_set else (None,)
+    for fragment, documents in enumerate(fragments, 1):
+        receipt = dict(event)
+        if change_set and documents is not None:
+            receipt["change_set"] = redact_diagnostics(
+                {
+                    "collection": change_set["collection"],
+                    "mutation_id": change_set["mutation_id"],
+                    "part": change_set["part"],
+                    "fragment": fragment,
+                    **manifest_payload(documents),
+                }
+            )
+        if fragment > 1:
+            # Only the primary event announces a business decision to subscribers.
+            receipt.update(
+                _id=ObjectId(),
+                category="database_mutation",
+                event_type="database.change_manifest",
+                message="Committed change manifest continuation",
+                metadata={"event_id": str(identity)},
+            )
+            receipt["source"] = {**receipt["source"], "causation_id": str(identity)}
+        queue.insert_one(
+            {"_id": receipt["_id"], "route": context.route, "event": receipt}, session=session
+        )
+    return str(identity)
+
+
+def enqueue_maintenance_receipt(
+    database: Any,
+    *,
+    context: AuditContext,
+    operation: str,
+    resource: str,
+    operation_id: str,
+    phase: Literal["started", "completed", "failed"],
+    error: str | None = None,
+) -> None:
+    """Durably insert one namespace-operation receipt before returning to the operator.
+
+    Each phase consists of a single insert. MongoDB can journal and majority-acknowledge
+    it without a separate transaction commit. An uncertain acknowledgement propagates.
+    """
+    event = _audit_event(
+        database,
+        context=context,
+        event_type=f"maintenance.{phase}",
+        resource_type=resource,
+        resource_id=operation_id,
+        actor="system",
+        metadata={"operation": operation, "error_type": error},
+        outcome={"started": "pending", "completed": "success", "failed": "failure"}[phase],
+        correlation_id=operation_id,
+    )
+    queue = database[OPERATIONAL_COLLECTIONS.audit_outbox].with_options(
+        write_concern=WriteConcern("majority", j=True)
+    )
+    queue.insert_one({"_id": event["_id"], "route": context.route, "event": event})
+
+
+def _audit_event(
+    database: Any,
+    *,
+    context: AuditContext,
+    event_type: str,
+    resource_type: str,
+    resource_id: Any,
+    actor: str | None,
+    metadata: dict | None,
+    outcome: str,
+    category: str = "business_transaction",
+    resource_name: str | None = None,
+    change_set: dict | None = None,
+    transaction_id: str | None = None,
+    correlation_id: str | None = None,
+) -> dict[str, Any]:
+    """Build the common redacted event for a business transaction or namespace receipt."""
     request = current_request_context()
-    route = context.route
     identity = ObjectId()
     username = actor or current_username()
     user = current_user() if username == current_username() else None
@@ -173,15 +266,16 @@ def enqueue_audit(
     )
     if kind == "unknown" and username in {"system", "api"}:
         kind = "system"
-    origin["transaction_id"] = transaction_reference.get()
+    origin["transaction_id"] = transaction_id
     origin["correlation_id"] = (
         origin["correlation_id"]
         or origin["transaction_id"]
         or (change_set or {}).get("mutation_id")
+        or correlation_id
         or str(identity)
     )
     action = domain_action(resource_type, change_set["documents"]) if change_set else None
-    event = redact_diagnostics(
+    return redact_diagnostics(
         {
             "_id": identity,
             "schema_version": 2,
@@ -221,32 +315,6 @@ def enqueue_audit(
             "metadata": safe_audit_metadata(metadata or {}),
         }
     )
-    queue = database[OPERATIONAL_COLLECTIONS.audit_outbox]
-    fragments = manifest_fragments(change_set["documents"]) if change_set else (None,)
-    for fragment, documents in enumerate(fragments, 1):
-        receipt = dict(event)
-        if change_set and documents is not None:
-            receipt["change_set"] = redact_diagnostics(
-                {
-                    "collection": change_set["collection"],
-                    "mutation_id": change_set["mutation_id"],
-                    "part": change_set["part"],
-                    "fragment": fragment,
-                    **manifest_payload(documents),
-                }
-            )
-        if fragment > 1:
-            # Only the primary event announces a business decision to subscribers.
-            receipt.update(
-                _id=ObjectId(),
-                category="database_mutation",
-                event_type="database.change_manifest",
-                message="Committed change manifest continuation",
-                metadata={"event_id": str(identity)},
-            )
-            receipt["source"] = {**receipt["source"], "causation_id": str(identity)}
-        queue.insert_one({"_id": receipt["_id"], "route": route, "event": receipt}, session=session)
-    return str(identity)
 
 
 class AuditOutboxRepository:

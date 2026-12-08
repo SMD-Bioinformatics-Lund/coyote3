@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- Index maintenance now records each audit receipt with a single journaled majority write. This removes a transaction commit that could expire during concurrent ingestion. Rebuild the staging API image to use the fix. [Standalone index maintenance](docs/deployment/installation-operations.md#standalone-index-maintenance)
+
 - Knowledgebase index writes and fresh reference installation can use an optional maintenance login in the existing deployment env file. [Installer configuration](docs/deployment/configuration-reference.md)
 
 - Small-variant genotype records can preserve an explicit null depth when the measurement is unavailable. The depth key remains required.

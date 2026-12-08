@@ -266,6 +266,23 @@ Locust's error exit status is not a latency service-level objective. A passing
 synthetic smoke test proves the generator can run, not that Coyote4 has passed
 capacity, recovery, browser, security, or clinical acceptance.
 
+### TODO: concurrent analysts, bulk ingestion and COSMIC index maintenance
+
+Run on a disposable replica set with synthetic data, representative collection
+sizes and the staging deployment's CPU, cache, storage and replica topology.
+Use the same data, request mix and ramp of 1, 25, 50 and 100 active analysts for
+each comparison. Analysts open samples and findings and save edits to assigned
+synthetic records. Agree on per-workflow p95 and p99 limits before the run.
+
+- [ ] Measure the analyst workload alone.
+- [ ] Repeat during a representative bulk variant and VEP import. Record the
+  transaction sizes, duration and ingest throughput.
+- [ ] Repeat with ingestion and one build of the missing COSMIC copy-number
+  gene/interval index. Restore the same initial dataset and index state between runs.
+- [ ] Compare throughput, tail latency, errors, audit receipt latency and backlog,
+  WiredTiger cache waits and storage latency. Verify the index is present, all
+  acknowledged edits retain their audit records and each sample is fully committed.
+
 ## Maintenance and verification
 
 Pure configuration and workflow tests live in `tests/unit/test_load_testing.py`.

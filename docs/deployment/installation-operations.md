@@ -472,6 +472,17 @@ For CNV details, select `--scope knowledgebase --collection knowledgebase.cosmic
 
 On populated collections, schedule large builds before the release cutover and allow for disk and I/O load. Each collection receives one request for its missing definitions. A rerun reads index metadata and skips complete indexes. An active build appears as `building`. Check status again after it finishes. A conflict requires review of the named definition. See the [VEP uniqueness upgrade](application-upgrades.md#vep-transcript-evidence-on-an-existing-v4-database).
 
-Each build records its start and outcome in the identity audit outbox. MongoDB builds indexes outside the clinical data transaction. After an interruption, inspect the plan to see which definitions still need work. Protected audit and service-token indexes are provisioned by the database administrator. [Restricted identity-role upgrade](../operations/audit-and-logging.md#runtime-database-privileges)
+Index maintenance can run alongside ingestion. The installer writes one journaled,
+majority-acknowledged receipt to the identity audit outbox before submitting the
+build and another after verification. Both receipts are single-document writes.
+The ingest transaction stays independent. The workloads still share cache and
+storage on a common MongoDB server.
+
+If acknowledgement fails, run `indexes status` with the original scope and
+collection. Retry `apply` for a missing definition, monitor a building definition,
+and leave a present definition in place. Use the operation ID from the error to
+review the [maintenance receipts](../operations/audit-and-logging.md#investigating-maintenance-receipts).
+Protected audit and service-token indexes are provisioned by the database administrator.
+[Restricted identity-role upgrade](../operations/audit-and-logging.md#runtime-database-privileges)
 
 A normal start checks the **whole application**. A successful repair of one collection can still leave another collection to prepare. Use the full application plan to find it.

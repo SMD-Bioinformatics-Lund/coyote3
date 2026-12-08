@@ -15,7 +15,7 @@ from coyote_mongo.repositories.anno_vep import AnnoVepRepository
 from coyote_mongo.repositories.query_rules import QueryRuleRepository
 from coyote_mongo.runtime_adapter import MongoAdapter
 from coyote_mongo.security_indexes import ensure_security_indexes
-from pymongo.errors import DuplicateKeyError, OperationFailure
+from pymongo.errors import DuplicateKeyError, OperationFailure, WriteConcernError
 
 from scripts.database import manage_mongo_indexes
 from tests.fixtures.mongo_settings import audit_context, mongo_runtime
@@ -234,14 +234,12 @@ def test_full_index_installation_and_rerun_preserve_records(batches):
 
 @pytest.fixture
 def index_command(monkeypatch):
-    from coyote_mongo.repositories import maintenance_audit
-
-    receipts = []
-    monkeypatch.setattr(maintenance_audit, "run_transaction", lambda client, write: write(object()))
-    monkeypatch.setattr(
-        maintenance_audit, "enqueue_audit", lambda db, session, **event: receipts.append(event)
-    )
     client = mongomock.MongoClient()
+    monkeypatch.setattr(client.admin, "command", Mock(return_value={"setName": "synthetic-rs"}))
+
+    def receipts():
+        return [row["event"] for row in client.identity.audit_outbox.find().sort("_id", 1)]
+
     collection = client.primary.anno_vep
     ensure_security_indexes(
         primary_db=client.primary,
@@ -266,6 +264,41 @@ def index_command(monkeypatch):
     return collection, run, receipts
 
 
+@pytest.mark.parametrize("phase", ["started", "completed"])
+def test_uncertain_audit_acknowledgement_never_starts_or_repeats_a_build(
+    index_command, batches, monkeypatch, phase
+):
+    collection, run, receipts = index_command
+    insert = mongomock.Collection.insert_one
+
+    def lose_acknowledgement(queue, document, **options):
+        result = insert(queue, document, **options)
+        if queue.full_name == "identity.audit_outbox":
+            assert queue.write_concern.document == {"w": "majority", "j": True}
+            if document["event"]["event_type"] == f"maintenance.{phase}":
+                raise WriteConcernError("synthetic acknowledgement failure", code=64)
+        return result
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(mongomock.Collection, "insert_one", lose_acknowledgement)
+        with pytest.raises(WriteConcernError) as error:
+            run("--collection", "primary.anno_vep")
+    assert f"maintenance.{phase}" in error.value.__notes__[0]
+    assert len(batches) == (0 if phase == "started" else 1)
+    assert receipts()[-1]["event_type"] == f"maintenance.{phase}"
+    assert run("--collection", "primary.anno_vep") == 0
+    assert [name for name, _ in batches] == [collection.full_name]
+
+
+def test_standalone_audit_database_blocks_index_apply(index_command, batches):
+    collection, run, receipts = index_command
+    collection.database.client.admin.command.return_value = {"ok": 1, "isWritablePrimary": True}
+    with pytest.raises(RuntimeError, match="replica set"):
+        run("--collection", "primary.anno_vep")
+    assert batches == []
+    assert receipts() == []
+
+
 @pytest.mark.parametrize("flags", [[], ["--summary"]])
 def test_index_apply_requires_verified_builds_in_both_output_modes(
     index_command, monkeypatch, flags
@@ -273,8 +306,8 @@ def test_index_apply_requires_verified_builds_in_both_output_modes(
     collection, run, receipts = index_command
     monkeypatch.setattr(collection, "create_indexes", lambda models: [])
     assert run(*flags) == 1
-    assert [event["outcome"] for event in receipts] == ["pending", "failure"]
-    assert receipts[0]["resource_id"] == receipts[1]["resource_id"]
+    assert [event["outcome"] for event in receipts()] == ["pending", "failure"]
+    assert receipts()[0]["resource"]["id"] == receipts()[1]["resource"]["id"]
 
 
 @pytest.mark.parametrize("alternate_name", [False, True])
@@ -289,7 +322,7 @@ def test_conflicting_indexes_block_other_builds_before_audited_writes(
     )
     assert run("--summary") == 1
     assert batches == []
-    assert receipts == []
+    assert receipts() == []
 
 
 def test_vep_upgrade_builds_replacement_and_requires_explicit_retirement(
@@ -319,8 +352,8 @@ def test_vep_upgrade_builds_replacement_and_requires_explicit_retirement(
     )
     assert run("--summary") == 0
     assert len(batches) == 1
-    assert [event["outcome"] for event in receipts] == ["pending", "success"] * 2
-    assert receipts[-1]["resource_type"] == f"primary.anno_vep/{old}"
+    assert [event["outcome"] for event in receipts()] == ["pending", "success"] * 2
+    assert receipts()[-1]["resource"]["type"] == f"primary.anno_vep/{old}"
     assert collection.count_documents(evidence) == 1
     collection.insert_one({**evidence, "genome_build": 38})
     with pytest.raises(DuplicateKeyError):
@@ -386,7 +419,7 @@ def test_failed_build_propagates_without_logging_record_values(index_command, mo
         run("--summary")
     assert "sensitive value" not in str(error.value)
     assert ("createIndex" in str(error.value)) == (code == 13)
-    assert [event["outcome"] for event in receipts] == ["pending", "failure"]
+    assert [event["outcome"] for event in receipts()] == ["pending", "failure"]
 
 
 def test_retry_builds_only_the_remaining_collection(index_command, batches, monkeypatch):
@@ -407,7 +440,12 @@ def test_retry_builds_only_the_remaining_collection(index_command, batches, monk
     assert [name for name, _ in batches] == [collection.full_name]
     assert run("--summary") == 0
     assert batches[1:] == [(tokens.full_name, ["idx_service_tokens_id"])]
-    assert [event["outcome"] for event in receipts] == ["pending", "failure", "pending", "success"]
+    assert [event["outcome"] for event in receipts()] == [
+        "pending",
+        "failure",
+        "pending",
+        "success",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -554,6 +592,8 @@ def test_scoped_apply_writes_only_the_selected_indexes_and_audits_the_target(
     collection, run, receipts = index_command
     assert run("--collection", "primary.anno_vep", "--summary") == 0
     assert {name for name, _ in batches} == {collection.full_name}
-    assert [event["resource_type"] for event in receipts] == ["application/primary.anno_vep"] * 2
+    assert [event["resource"]["type"] for event in receipts()] == [
+        "application/primary.anno_vep"
+    ] * 2
     assert run("--collection", "primary.anno_vep", "--summary") == 0
-    assert len(receipts) == 2
+    assert len(receipts()) == 2

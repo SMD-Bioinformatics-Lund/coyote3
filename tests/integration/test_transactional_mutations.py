@@ -183,6 +183,46 @@ def test_namespace_maintenance_records_intent_and_failed_outcome(database):
     assert "private error detail" not in str(events)
 
 
+def test_index_maintenance_while_a_separate_clinical_transaction_is_open(database):
+    from coyote_mongo.repositories.maintenance_audit import audit_maintenance
+    from pymongo import timeout
+
+    db, commits, _ = database
+    context = audit_context()
+    db.create_collection("variants")
+    db.create_collection("audit_outbox")
+    db.cosmic_copy_number.insert_one({"gene_symbol": "SYNTH", "chromosome": "1"})
+    with db.client.start_session() as writer, writer.start_transaction():
+        write_with_audit(
+            db.variants,
+            "insert_many",
+            [{"position": i} for i in range(32)],
+            context=context,
+            session=writer,
+        )
+        with (
+            timeout(15),
+            audit_maintenance(
+                db, context=context, operation="apply_indexes", resource="cosmic_copy_number"
+            ),
+        ):
+            assert db.audit_outbox.count_documents({"event.event_type": "maintenance.started"}) == 1
+            db.cosmic_copy_number.create_index(
+                [("gene_symbol", 1), ("chromosome", 1)], name="gene_interval"
+            )
+        assert "gene_interval" in db.cosmic_copy_number.index_information()
+        assert commits.count == 0
+        assert db.variants.count_documents({}) == 0
+        receipts = list(db.audit_outbox.find().sort("_id", 1))
+        assert [row["event"]["outcome"] for row in receipts] == ["pending", "success"]
+        start, end = [row["event"] for row in receipts]
+        assert start["resource"]["id"] == end["resource"]["id"]
+        assert start["source"]["correlation_id"] == end["source"]["correlation_id"]
+    assert commits.count == 1
+    assert db.variants.count_documents({}) == 32
+    assert db.audit_outbox.count_documents({"event.event_type": "database.insert_many"}) == 1
+
+
 def test_ingest_replacement_uses_same_transaction_as_its_receipt(database):
     from coyote_mongo.repositories.ingest_gateway import IngestCollectionGateway
 

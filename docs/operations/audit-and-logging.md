@@ -169,8 +169,11 @@ immediately after saving. Their occurrence timestamps remain the original transa
 MongoDB namespace operations are a separate boundary. Controlled index and
 knowledgebase publication tools journal `maintenance.started` before an operation
 and `maintenance.completed` or `maintenance.failed` afterwards, using the same
-operation ID. A missing outcome requires operator inspection: collection renames,
-index changes and drops cannot roll back with a data transaction. Knowledgebase
+operation ID. Each receipt is a single atomic outbox insert with journaled majority
+acknowledgement. The tool submits the namespace operation only after MongoDB
+acknowledges the start receipt. A missing outcome requires operator inspection
+because collection renames, index changes and drops cannot roll back with a data
+transaction. Use the operation ID and inspect the target before retrying. Knowledgebase
 imports commit bounded batches and publication state separately; they are not one
 transaction covering the complete reference database. Applied maintenance commands
 need the deployment's `IDENTITY_DB`, identity MongoDB endpoint and `ENV_NAME` to
