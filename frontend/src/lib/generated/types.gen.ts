@@ -666,7 +666,7 @@ export type ApiErrorPayload = {
     /**
      * Details
      *
-     * Field issues or safe application details; null for server failures.
+     * Field issues or a public upstream response excerpt. Internal server details are withheld.
      */
     details?: unknown | null;
     /**
@@ -687,6 +687,12 @@ export type ApiErrorPayload = {
      * Disabled module identifier, only present for module availability errors.
      */
     module?: string | null;
+    /**
+     * Operation
+     *
+     * Registered operation that failed, when routing completed.
+     */
+    operation?: string | null;
     /**
      * Request Id
      *

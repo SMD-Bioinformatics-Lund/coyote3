@@ -5,11 +5,11 @@
 
 from __future__ import annotations
 
+from coyote.application.errors import ERROR_POLICY
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
 from coyote_api.contracts.http import ApiErrorPayload
-from coyote_api.interfaces.http.errors import ERROR_GUIDANCE
 from coyote_api.interfaces.http.tags import OPENAPI_TAG_GROUPS, TAG_INGESTION
 from coyote_api.security.access import get_api_session_cookie_name, is_public_api_path
 from coyote_api.security.route_policy import RoutePolicy, route_policy
@@ -59,6 +59,7 @@ def apply_openapi_security_schema(app: FastAPI) -> dict:
         for group in OPENAPI_TAG_GROUPS
         if any(tag in used_tags for tag in group["tags"])
     ]
+    schema["x-coyote-error-policy"] = ERROR_POLICY
     components = schema.setdefault("components", {})
     components.setdefault("schemas", {})["ApiErrorPayload"] = ApiErrorPayload.model_json_schema()
     security_schemes = components.setdefault("securitySchemes", {})
@@ -120,7 +121,9 @@ def apply_openapi_security_schema(app: FastAPI) -> dict:
 
             responses = operation.setdefault("responses", {})
             for status in (429, 500, 503):
-                responses.setdefault(str(status), {"description": ERROR_GUIDANCE[status][1]})
+                responses.setdefault(
+                    str(status), {"description": ERROR_POLICY["statuses"][str(status)]["hint"]}
+                )
             for status, response in responses.items():
                 if not str(status).isdigit() or int(status) < 400:
                     continue

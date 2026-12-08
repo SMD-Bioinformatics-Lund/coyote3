@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from coyote.application.common.execution_context import current_task_audit
 from coyote.application.common.request_context import RequestContext, current_request_context
 from coyote.domain.common.diagnostics import redact_diagnostics, redact_text
 
@@ -83,7 +84,15 @@ class ConsoleFormatter(logging.Formatter):
             if details:
                 message += "\n" + json.dumps(details, indent=2, default=str, ensure_ascii=False)
         context = []
-        for key in ("request_id", "task_id", "method", "path", "status_code", "duration_ms"):
+        for key in (
+            "request_id",
+            "task_id",
+            "task_name",
+            "method",
+            "path",
+            "status_code",
+            "duration_ms",
+        ):
             value = getattr(record, key, None)
             if value is not None:
                 context.append(f"{key}={value}")
@@ -120,6 +129,15 @@ class ServiceFilter(logging.Filter):
             Always ``True`` so the handler retains the event.
         """
         record.service = "ui" if record.name == "coyote.ui" else self.service_name
+        task = current_task_audit.get()
+        if task:
+            for field, key in (
+                ("task_id", "id"),
+                ("task_name", "name"),
+                ("root_task_id", "root_id"),
+            ):
+                if task.get(key) and not hasattr(record, field):
+                    setattr(record, field, task[key])
         return True
 
 

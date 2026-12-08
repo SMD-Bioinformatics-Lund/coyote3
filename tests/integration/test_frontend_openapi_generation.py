@@ -25,6 +25,15 @@ def test_running_schema_endpoint_matches_source_generated_frontend_types():
 
         def do_GET(self):
             """Return the schema only at the explicitly mounted OpenAPI URL."""
+            if self.path == "/capacity":
+                self.send_response(507)
+                self.send_header("Content-Type", "application/problem+json")
+                self.send_header("X-Request-ID", "schema-capacity")
+                self.end_headers()
+                self.wfile.write(
+                    b'{"detail":"Archive volume is full","debug":"private-diagnostic"}'
+                )
+                return
             if self.path != "/synthetic-center/api/v1/openapi.json":
                 self.send_error(404)
                 return
@@ -49,6 +58,25 @@ def test_running_schema_endpoint_matches_source_generated_frontend_types():
                 timeout=60,
             )
             assert result.returncode == 0, result.stdout + result.stderr
+            failure = subprocess.run(
+                [
+                    "node",
+                    "frontend/scripts/generate-api-contracts.mjs",
+                    "--check",
+                    "--url",
+                    f"http://127.0.0.1:{server.server_port}/capacity",
+                ],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            assert failure.returncode != 0
+            assert all(
+                value in failure.stderr
+                for value in ("507", "Archive volume is full", "schema-capacity")
+            )
+            assert "private-diagnostic" not in failure.stderr
         finally:
             server.shutdown()
             thread.join(timeout=5)

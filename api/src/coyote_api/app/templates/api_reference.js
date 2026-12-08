@@ -34,8 +34,15 @@ const stylesReady = view === "explorer" ? new Promise((resolve) => {
 }) : Promise.resolve(true);
 // Fetch the contract while the renderer downloads. Neither needs to wait for login.
 const schemaRequest = fetch(schemaUrl, { credentials: "same-origin" })
-  .then((response) => {
-    if (!response.ok) throw new Error("Schema unavailable");
+  .then(async (response) => {
+    if (!response.ok) {
+      const payload = CoyoteErrors.decodeErrorBody(await response.text());
+      const reason = CoyoteErrors.responseMessage(response.status, payload, response.headers.get("Content-Type") || "", CoyoteErrors.errorPolicy.readHint);
+      const reference = CoyoteErrors.referenceId(response.headers.get("X-Request-ID"));
+      document.getElementById("docs-error-reason").textContent = reference ? `${reason} Reference: ${reference}` : reason;
+      fail();
+      return null;
+    }
     return response.json();
   })
   .catch(() => { fail(); return null; });

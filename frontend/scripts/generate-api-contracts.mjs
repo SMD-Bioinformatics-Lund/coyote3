@@ -8,9 +8,11 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { createClient, toCase } from "@hey-api/openapi-ts"
+import { build } from "vite"
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const root = path.dirname(frontend)
+const presenterUrl = new URL("../../api/src/coyote_api/app/templates/browser_errors.gen.js", import.meta.url)
 const output = path.join(frontend, "src/lib/generated")
 const check = process.argv.includes("--check")
 const urlIndex = process.argv.indexOf("--url")
@@ -33,7 +35,13 @@ try {
       throw new Error("Use an HTTP(S) schema URL without embedded credentials")
     }
     const response = await fetch(url, { signal: AbortSignal.timeout(30000), redirect: "error" })
-    if (!response.ok) throw new Error(`OpenAPI request failed with HTTP ${response.status}`)
+    if (!response.ok) {
+      const { decodeErrorBody, errorPolicy, referenceId, responseMessage } = (await import(presenterUrl.href)).default
+      const payload = decodeErrorBody(await response.text().catch(() => ""))
+      const reason = responseMessage(response.status, payload, response.headers.get("Content-Type") || "", errorPolicy.readHint)
+      const reference = referenceId(response.headers.get("X-Request-ID"))
+      throw new Error(`OpenAPI request failed (HTTP ${response.status}). ${reason}${reference ? ` Reference: ${reference}` : ""}`)
+    }
     const schema = await response.json()
     if (!schema.openapi || !schema.paths || !schema.components) throw new Error("Server did not return an OpenAPI contract")
     delete schema.servers
@@ -55,6 +63,10 @@ try {
     responses: { case: "preserve", name: "Responses_{{name}}", response: "Response_{{name}}" },
   }] })
   const schema = JSON.parse(await readFile(input, "utf8"))
+  const errorPolicy = schema["x-coyote-error-policy"]
+  if (!errorPolicy?.statuses) throw new Error("OpenAPI schema lacks the Coyote4 error policy")
+  await writeFile(path.join(generated, "error-policy.gen.ts"),
+    "// Generated from the Core error policy in OpenAPI. Do not edit.\nexport const errorPolicy = " + JSON.stringify(errorPolicy, null, 2) + " as const\n")
   const types = await readFile(path.join(generated, "types.gen.ts"), "utf8")
   const operations = []
   for (const [route, methods] of Object.entries(schema.paths).sort()) {
@@ -74,7 +86,17 @@ try {
   }
   await writeFile(path.join(generated, "operations.gen.ts"),
     "// Generated from FastAPI OpenAPI. Do not edit.\nimport type * as T from './types.gen'\n\nexport type ApiOperations = {\n" + operations.join("\n") + "\n}\n")
+  // The standalone API explorer also needs the browser presenter when the React app is offline.
+  const bundle = await build({
+    configFile: false, logLevel: "silent", root: frontend,
+    build: { write: false, minify: false, lib: {
+      entry: path.join(frontend, "src/lib/error-messages.ts"), name: "CoyoteErrors", formats: ["umd"],
+    } },
+  })
+  const docsCode = "// Generated from the browser error presenter. Do not edit.\n" + bundle[0].output[0].code
+  if (!check) await writeFile(presenterUrl, docsCode)
   if (check) {
+    if (await readFile(presenterUrl, "utf8") !== docsCode) throw new Error("Run npm run api:generate to refresh the shared error presenter.")
     const expected = (await readdir(generated)).sort()
     const existing = (await readdir(output)).sort()
     if (JSON.stringify(expected) !== JSON.stringify(existing)) throw new Error("Generated API contract file list is stale")

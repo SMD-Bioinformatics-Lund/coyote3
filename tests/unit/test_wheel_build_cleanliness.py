@@ -128,9 +128,11 @@ def test_wheel_excludes_deleted_modules_from_stale_build_output(tmp_path, distri
     if distribution == "core":
         assert not any(name.startswith(("api/", "coyote_api/", "coyote_mongo/")) for name in names)
         assert "coyote/application/reporting/document/builder.py" in names
+        assert "coyote/config/error_policy.json" in names
         assert not any(name.startswith("coyote/templates/reporting/") for name in names)
     elif distribution == "server":
         assert "coyote_api/app/main.py" in names
+        assert "coyote_api/app/templates/browser_errors.gen.js" in names
         assert "coyote_mongo/selection.py" in names
         assert not any(name.startswith(("coyote/", "coyote_pyclient/")) for name in names)
 
@@ -181,6 +183,7 @@ def test_server_source_distribution_rebuilds_both_components_without_checkout(tm
         "coyote_api/app/main.py",
         "coyote_api/config/application_release.toml",
         "coyote_api/app/templates/api_reference.html",
+        "coyote_api/app/templates/browser_errors.gen.js",
         "coyote_mongo/selection.py",
         "coyote_mongo/config/collections.toml",
     } <= names

@@ -7,7 +7,8 @@ from coyote.config.application_modules import APPLICATION_MODULE_BY_KEY
 from coyote_api.app import middleware
 from coyote_api.app.deps import services
 from coyote_api.app.deps.modules import RequireModules
-from coyote_api.interfaces.http.registry import ROUTERS, auth_http_exception_handler
+from coyote_api.interfaces.http.errors import http_exception_handler
+from coyote_api.interfaces.http.registry import ROUTERS
 from coyote_api.security.access import ApiUser
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -61,7 +62,7 @@ def boundary(monkeypatch):
     monkeypatch.setattr(middleware, "_API_LIMITER", None)
     monkeypatch.setattr(middleware, "_API_LIMITER_CFG", None)
     app = FastAPI()
-    app.add_exception_handler(HTTPException, auth_http_exception_handler)
+    app.add_exception_handler(HTTPException, http_exception_handler)
     app.middleware("http")(
         middleware.build_authentication_middleware(testing=True, development=False)
     )

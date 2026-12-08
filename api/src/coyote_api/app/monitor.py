@@ -64,20 +64,25 @@ def main() -> None:
     )
     try:
         while True:
+            stage = "scanning service logs"
             try:
                 monitor.scan()
+                stage = "resolving notification recipients"
                 if not settings.ERROR_EMAIL_GROUP.strip():
                     raise ValueError("ERROR_EMAIL_GROUP must name a recipient role")
                 recipients = users.list_active_users_for_notifications(
                     role_ids=[settings.ERROR_EMAIL_GROUP]
                 )
+                stage = "delivering queued error notifications"
                 monitor.deliver(
                     [str(user.get("email") or "") for user in recipients],
                     partial(send_email, config=config),
                 )
             except Exception:
                 logging.getLogger(__name__).warning(
-                    "Error email delivery pending; retrying", exc_info=True
+                    "Error monitor failed while %s. The next scan runs in five seconds.",
+                    stage,
+                    exc_info=True,
                 )
             time.sleep(5)
     finally:

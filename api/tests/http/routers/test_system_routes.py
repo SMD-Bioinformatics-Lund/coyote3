@@ -11,6 +11,7 @@ from api_test_support import mock_collections as fx
 from coyote.application.operations.account import Account
 from coyote.domain.exceptions import AppError
 from coyote_api.app.application_factory import open_password_recovery
+from coyote_api.interfaces.http.errors import http_exception_handler
 from coyote_api.interfaces.http.v1.operations import auth as auth_router
 from coyote_api.interfaces.http.v1.operations import health as health_router
 from coyote_api.security import password_flows
@@ -347,7 +348,7 @@ def test_password_reset_confirm_raises_on_invalid_token(monkeypatch):
 def test_http_exception_handler_preserves_dict_detail():
     exc = HTTPException(status_code=418, detail={"status": 418, "error": "teapot"})
 
-    response = asyncio.run(auth_router.http_exception_handler(_http_request(), exc))
+    response = asyncio.run(http_exception_handler(_http_request(), exc))
 
     assert response.status_code == 418
     assert b"teapot" in response.body
@@ -356,7 +357,7 @@ def test_http_exception_handler_preserves_dict_detail():
 def test_http_exception_handler_wraps_string_detail():
     exc = HTTPException(status_code=400, detail="bad request")
 
-    response = asyncio.run(auth_router.http_exception_handler(_http_request(), exc))
+    response = asyncio.run(http_exception_handler(_http_request(), exc))
 
     assert response.status_code == 400
     assert b"bad request" in response.body
