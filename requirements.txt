@@ -32,7 +32,7 @@ python-dotenv==1.2.2
 python-multipart==0.0.31
 PyYAML==6.0.3
 redis==7.4.0
-smd-reports==0.7.0
+smd-reports==0.8.0
 starlette==1.6.0
 tinycss2==1.5.1
 tinyhtml5==2.1.0

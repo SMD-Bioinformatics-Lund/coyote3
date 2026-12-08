@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- Update `smd-reports` to v0.8.0. Review and reapprove any report template profile
+  pinned to the previous renderer's content hash before issuing new reports.
 - Share public error formatting across applications and commands. Ingest validation
   identifies affected fields and file formats without echoing submitted records.
 - Require the genotype depth key in small variants and accept an integer or explicit null.

@@ -107,6 +107,7 @@ pyyaml-env-tag==1.1
 pyzmq==27.3.0
 redis==7.4.0
 requests==2.34.2
+resvg-py==0.5.0
 rich==15.0.0
 ruff==0.15.10
 sentinels==1.1.1
@@ -115,7 +116,7 @@ shellcheck-py==0.11.0.1
 simple-websocket==1.1.0
 simpleeval==1.0.8
 six==1.17.0
-smd-reports==0.7.0
+smd-reports==0.8.0
 sortedcontainers==2.4.0
 starlette==1.6.0
 tinycss2==1.5.1

@@ -118,10 +118,11 @@ def test_accreditation_is_printed_only_for_true_in_the_applied_assay(
             assert logo.width <= 25 * 96 / 25.4 + 0.01
             assert logo.width > 0 and logo.height > 0
             assert logo.style["object_fit"] == "contain"
-            _, _, intrinsic_ratio = logo.replacement.get_intrinsic_size(
+            image_width, image_height, _ = logo.replacement.get_intrinsic_size(
                 logo.style["image_resolution"], logo.style["font_size"]
             )
-            assert intrinsic_ratio == pytest.approx(24 / 28)
+            # The print copy fits the 24:28 source to whole raster pixels.
+            assert image_width == pytest.approx(image_height * 24 / 28, abs=1)
             assert logo.position_y >= page._page_box.content_box_y() + page._page_box.height
             assert page.height - (logo.position_y + logo.height) >= 5 * 96 / 25.4
             assert logo.position_x == pytest.approx(page._page_box.content_box_x(), abs=1)
@@ -163,16 +164,19 @@ def test_modern_header_embeds_both_logos_and_renders_metadata_cards_and_pdf(temp
             "genes_covered_in_panel": {},
         },
     )
-    assert html.count('src="data:image/svg+xml;base64,') == 2  # Center logo, screen and print.
     assert 'class="report-metadata"' in html and '<table class="report-patient-table"' in html
     assert ("SYNTHETIC_CASE" if analyte == "dna" else "SYNTHETIC_REPORT") in html
     assert "SYNTHETIC CENTER" in html
     assert "Synthetic reviewer" in html
     report = HTML(string=html)
-    for header_class in ("report-screen-brand", "report-page-header"):
-        product = report.etree_element.find(
-            f'.//div[@class="{header_class}"]//div[@class="report-product-brand"]'
-        )
+    for header_class, center_mime in (
+        ("report-screen-brand", "image/svg+xml"),
+        ("report-page-header", "image/png"),
+    ):
+        header = report.etree_element.find(f'.//div[@class="{header_class}"]')
+        (center_logo,) = header.findall('.//img[@class="center-logo"]')
+        assert center_logo.get("src").startswith(f"data:{center_mime};base64,")
+        product = header.find('.//div[@class="report-product-brand"]')
         (wordmark,) = product.findall(".//img")
         assert wordmark.get("alt") == "Coyote4"
         assert not "".join(product.itertext()).strip()
