@@ -374,16 +374,18 @@ def test_vep_retirement_keeps_a_custom_index_using_the_obsolete_name():
     assert collection.dropped == []
 
 
-def test_failed_build_propagates_without_logging_record_values(index_command, monkeypatch):
+@pytest.mark.parametrize("code", [11000, 13])
+def test_failed_build_propagates_without_logging_record_values(index_command, monkeypatch, code):
     collection, run, receipts = index_command
     monkeypatch.setattr(
         collection,
         "create_indexes",
-        Mock(side_effect=OperationFailure("sensitive value", code=11000)),
+        Mock(side_effect=OperationFailure("sensitive value", code=code)),
     )
-    with pytest.raises(RuntimeError, match="anno_vep.*11000") as error:
+    with pytest.raises(RuntimeError, match=rf"anno_vep.*{code}") as error:
         run("--summary")
     assert "sensitive value" not in str(error.value)
+    assert ("createIndex" in str(error.value)) == (code == 13)
     assert [event["outcome"] for event in receipts] == ["pending", "failure"]
 
 

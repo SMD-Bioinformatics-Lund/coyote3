@@ -2,6 +2,8 @@
 
 ## v1.0.0
 
+- Index builds that MongoDB denies now identify the collection and the required `createIndex` privilege.
+
 - Public OncoKB and ClinPGx lookup failures retain permitted upstream diagnostics.
   An OncoKB request with mixed outcomes still returns its successful lookups.
 

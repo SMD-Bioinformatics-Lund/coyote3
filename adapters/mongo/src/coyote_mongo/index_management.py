@@ -132,9 +132,15 @@ class IndexPlan:
                 try:
                     target.collection.create_indexes(list(target.missing.values()))
                 except PyMongoError as exc:
+                    code = getattr(exc, "code", None)
+                    hint = (
+                        " The MongoDB account needs createIndex on this collection."
+                        if code == 13
+                        else ""
+                    )
                     raise RuntimeError(
                         f"Index build failed on {target.collection.full_name} ({names}): "
-                        f"{type(exc).__name__} (code {getattr(exc, 'code', None)})."
+                        f"{type(exc).__name__} (code {code}).{hint}"
                     ) from None
 
 
