@@ -7,6 +7,9 @@
   can include a bounded plain-text explanation. Update Core, server, frontend and
   installed Relay or demo tools together. [Error handling](docs/api/routes-and-workflows.md)
 
+- The frontend OpenAPI generator now pins its build dependency `cross-spawn` to
+  7.1.1, which fixes a Windows command-handling vulnerability. [Security advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+
 - The installation and operations guides clarify production database privileges, HTTPS setup,
   Relay credentials and metrics access. The workflow diagrams distinguish fresh bootstrap from
   existing installations and show how requests and background tasks reach storage.
