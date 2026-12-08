@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.4.9
+
+- Open Samples after sign-in, when returning to the login page while signed in, and when clicking the Coyote logo. The Dashboard tab opens the statistics page.
+
 ## v3.4.8
 
 - Update the reporting dependency to `smd-reports==0.8.0`.

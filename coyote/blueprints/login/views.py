@@ -44,15 +44,14 @@ def login() -> str | Response:
     Renders the login form on GET requests. On POST, validates the form,
     authenticates the user using either internal (Coyote3) or LDAP authentication
     based on the user's configured auth type, and logs the user in if credentials
-    are valid. Redirects to the home page on success, or re-renders the login form
+    are valid. Redirects to the samples page on success, or re-renders the login form
     with error messages on failure.
 
     Returns:
         Response: Rendered login template or redirect to home page.
     """
     if current_user.is_authenticated:
-        # If user is already authenticated, redirect to the dashboard
-        return redirect(url_for("dashboard_bp.dashboard"))
+        return redirect(url_for("home_bp.samples_home"))
     form = LoginForm()
 
     if request.method == "POST" and form.validate_on_submit():
@@ -90,7 +89,7 @@ def login() -> str | Response:
         store.user_handler.update_user_last_login(user_doc["_id"])
         app.logger.info(f"User logged in: {email} (access_level: {user.access_level})")
 
-        return redirect(url_for("dashboard_bp.dashboard"))
+        return redirect(url_for("home_bp.samples_home"))
 
     return render_template("login.html", title="Login", form=form)
 
