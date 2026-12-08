@@ -3,8 +3,12 @@
 ## Legacy build images
 
 Legacy Compose uses Python 3.12 on Bullseye for the existing Ubuntu 16.04 / Docker
-18.09 deployment. API, development and test targets live in
-`docker/Dockerfile.legacy`; docs use `docker/Dockerfile.docs.legacy`. Workers and beat
+18.09 deployment. Production uses `docker/Dockerfile.legacy` and verifies the
+release wheels and record in `.release/sdk/`. Staging, development and tests use
+`docker/Dockerfile.source.legacy` with checkout sources and the pinned Atlas wheel
+prepared by the installer. Separate recipes keep each build's inputs independent
+when the classic builder executes every stage up to its target.
+Documentation uses `docker/Dockerfile.docs.legacy`. Workers and beat
 share the API image. The modern production server and standalone Relay watcher
 use digest-pinned Alpine Python images. The editable development image and the
 documentation builder use separate Bookworm bases.

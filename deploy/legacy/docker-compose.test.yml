@@ -9,14 +9,14 @@ services:
   api:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     build:
-      dockerfile: docker/Dockerfile.legacy
+      dockerfile: docker/Dockerfile.source.legacy
       target: coyote4_dev_api
       network: host
   worker:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.legacy
+      dockerfile: docker/Dockerfile.source.legacy
       target: coyote4_dev_api
       network: host
       args:
@@ -27,7 +27,7 @@ services:
     image: coyote4-api:${COYOTE4_IMAGE_TAG:?Run install.sh compose to select the environment image tag}
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.legacy
+      dockerfile: docker/Dockerfile.source.legacy
       target: coyote4_dev_api
       network: host
       args:
@@ -42,7 +42,7 @@ services:
     profiles: [tests]
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.legacy
+      dockerfile: docker/Dockerfile.source.legacy
       target: coyote4_dev_all
       network: host
       args:

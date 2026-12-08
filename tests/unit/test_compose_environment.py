@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -61,9 +62,26 @@ def test_old_host_build_compatibility_is_confined_to_legacy_compose(definitions,
     for name, build in builds.items():
         dockerfile = build["dockerfile"]
         if legacy:
-            assert dockerfile == (
-                "docker/Dockerfile.docs.legacy" if name == "docs" else "docker/Dockerfile.legacy"
-            )
+            assert dockerfile.endswith(".legacy")
+            if name != "docs":
+                # The classic builder executes the entire prefix through the selected target.
+                # Check the artifacts an operator must stage, including unrelated earlier stages.
+                release_inputs = set()
+                reached_target = False
+                for line in (ROOT / dockerfile).read_text().splitlines():
+                    if line.startswith("FROM "):
+                        if reached_target:
+                            break
+                        reached_target = line.split()[-1] == build["target"]
+                    elif line.startswith("COPY "):
+                        release_inputs.update(
+                            path.rstrip("/")
+                            for path in shlex.split(line)[1:-1]
+                            if path.startswith(".release/")
+                        )
+                assert reached_target, build["target"]
+                production = definitions == ["deploy/legacy/docker-compose.yml"]
+                assert release_inputs == ({".release/sdk"} if production else {".release/atlas"})
             tag, digest = build["args"]["PYTHON_BASE_IMAGE"].split("@sha256:")
             assert tag == "python:3.12-slim-bullseye"
             assert len(bytes.fromhex(digest)) == 32

@@ -187,7 +187,7 @@ services:
     <<: *runtime-defaults
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.legacy
+      dockerfile: docker/Dockerfile.source.legacy
       network: host
       target: coyote4_dev_api
       args:

@@ -1,0 +1,114 @@
+# Source builds for the classic Docker builder. Keep release-only inputs in Dockerfile.legacy.
+ARG PYTHON_BASE_IMAGE=python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
+FROM ${PYTHON_BASE_IMAGE} AS coyote4_system_base
+ENV PIP_PROGRESS_BAR=off
+
+# Frozen archive metadata has no freshness guarantee; signatures remain required.
+RUN . /etc/os-release && test "$VERSION_CODENAME" = bullseye && \
+    printf '%s\n' \
+      'deb [check-valid-until=no] https://archive.debian.org/debian bullseye main' \
+      'deb [check-valid-until=no] https://archive.debian.org/debian bullseye-updates main' \
+      'deb [check-valid-until=no] https://archive.debian.org/debian-security bullseye-security main' \
+      > /etc/apt/sources.list
+
+FROM coyote4_system_base AS coyote4_dependency_builder
+WORKDIR /build
+RUN apt-get update -o Acquire::Retries=5 && \
+    apt-get install -y --no-install-recommends -o Acquire::Retries=5 \
+      build-essential libxml2-dev libxslt1-dev zlib1g-dev libsasl2-dev libldap2-dev \
+      libssl-dev libffi-dev libjpeg-dev libpq-dev liblcms2-dev libblas-dev \
+      libatlas-base-dev libglib2.0-dev && \
+    rm -rf /var/lib/apt/lists/*
+COPY requirements.txt docker/python-constraints.txt ./
+RUN pip wheel --no-cache-dir --wheel-dir /wheels -c python-constraints.txt -r requirements.txt && \
+    pip install --no-cache-dir --no-index --ignore-installed --find-links=/wheels \
+      --prefix=/opt/runtime -c python-constraints.txt -r requirements.txt
+
+FROM coyote4_system_base AS coyote4_runtime_base
+ARG PYTHON_BASE_IMAGE
+LABEL base_image="${PYTHON_BASE_IMAGE}"
+LABEL about.home="https://github.com/SMD-Bioinformatics-Lund/coyote3"
+WORKDIR /app
+
+# Fontconfig and rendering caches use the service-owned temporary filesystem.
+ENV XDG_CACHE_HOME=/tmp/coyote4-cache
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ARG GIT_COMMIT="unknown"
+ARG BUILD_TIME="unknown"
+ARG COYOTE4_UID=10001
+ARG COYOTE4_GID=10001
+ENV GIT_COMMIT=${GIT_COMMIT}
+ENV BUILD_TIME=${BUILD_TIME}
+
+RUN apt-get update -o Acquire::Retries=5 && \
+    apt-get install -y --no-install-recommends -o Acquire::Retries=5 \
+      curl libxml2 libxslt1.1 zlib1g libsasl2-2 libldap-2.4-2 libssl1.1 libffi7 \
+      libjpeg62-turbo libpq5 liblcms2-2 libblas3 libatlas3-base libglib2.0-0 \
+      libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core && \
+    apt-get install -y --no-install-recommends --only-upgrade -o Acquire::Retries=5 \
+      libgnutls30 openssl libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 \
+      gpgv libpam-modules libpam-modules-bin libpam-runtime libpam0g && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+COPY --from=coyote4_dependency_builder /opt/runtime/ /usr/local/
+RUN python -c "from kombu.transport import get_transport_cls; get_transport_cls('redis')"
+
+RUN groupadd --gid "${COYOTE4_GID}" coyote4 && \
+    useradd --uid "${COYOTE4_UID}" --gid coyote4 --create-home coyote4 && \
+    mkdir -p ./logs ./redis_data && chown -R coyote4:coyote4 /app
+
+FROM coyote4_runtime_base AS coyote4_server_files
+EXPOSE 8001
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/v1/health',timeout=2).close()"]
+COPY --chown=coyote4:coyote4 scripts/ ./scripts/
+COPY --chown=coyote4:coyote4 deploy/installer/ ./deploy/installer/
+COPY --chown=coyote4:coyote4 CHANGELOG.md README.md LICENSE.txt COPYRIGHT.txt NOTICE.txt ./
+COPY --chown=coyote4:coyote4 LICENSING.md THIRD_PARTY_NOTICES.md ./
+COPY --chown=coyote4:coyote4 release.toml ./
+
+FROM coyote4_system_base AS coyote4_sdk_builder
+WORKDIR /build
+COPY pyproject.toml release.toml README.md LICENSE.txt COPYRIGHT.txt NOTICE.txt ./
+COPY LICENSING.md THIRD_PARTY_NOTICES.md CHANGELOG.md MANIFEST.in package_build.py ./
+COPY core/ ./core/
+COPY api/ ./api/
+COPY adapters/mongo/ ./adapters/mongo/
+COPY services/relay/ ./services/relay/
+COPY services/demo/ ./services/demo/
+COPY scripts/release/build_sdk.py ./scripts/release/build_sdk.py
+COPY .release/atlas/ /opt/coyote-atlas/
+RUN python scripts/release/build_sdk.py --output-dir /wheels --atlas-artifact /opt/coyote-atlas
+
+FROM coyote4_server_files AS coyote4_source_api
+LABEL coyote4.artifact.mode="source"
+COPY --from=coyote4_sdk_builder /wheels/ /opt/coyote4-sdk/
+RUN pip install --no-cache-dir --no-deps \
+    /opt/coyote4-sdk/coyote_core-*.whl /opt/coyote4-sdk/coyote_server-*.whl \
+    /opt/coyote4-sdk/coyote_relay-*.whl \
+    /opt/coyote4-sdk/coyote_atlas-*.whl
+USER coyote4:coyote4
+RUN python3 scripts/database/manage_mongo_indexes.py --help > /dev/null
+CMD ["python3", "-m", "uvicorn", "coyote_api.app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
+
+FROM coyote4_server_files AS coyote4_dev_api
+RUN apt-get update -o Acquire::Retries=5 && \
+    apt-get install -y --no-install-recommends -o Acquire::Retries=5 \
+      less vim build-essential libxml2-dev libxslt1-dev zlib1g-dev libsasl2-dev \
+      libldap2-dev libssl-dev libffi-dev libjpeg-dev libpq-dev liblcms2-dev \
+      libblas-dev libatlas-base-dev libglib2.0-dev && \
+    rm -rf /var/lib/apt/lists/*
+COPY tests/ ./tests/
+COPY core/ ./core/
+COPY services/relay/ ./services/relay/
+COPY pyproject.toml MANIFEST.in package_build.py ./
+COPY api/ ./api/
+COPY adapters/mongo/ ./adapters/mongo/
+RUN pip install --no-cache-dir --no-deps -e core -e . -e services/relay
+COPY .release/atlas/ /opt/coyote-atlas/
+RUN python -c 'from pathlib import Path; from scripts.release.build_sdk import ExternalArtifact; ExternalArtifact(Path.cwd(), "coyote-atlas", Path("/opt/coyote-atlas")).validate()' && \
+    pip install --no-cache-dir --no-deps /opt/coyote-atlas/coyote_atlas-*.whl && pip check
+USER coyote4:coyote4
+CMD ["python3", "-m", "uvicorn", "coyote_api.app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]
+
+FROM coyote4_dev_api AS coyote4_dev_all
