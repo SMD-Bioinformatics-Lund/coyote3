@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { SurfacePanel } from "@/components/cards/Panel"
 import { AppLoader } from "@/components/layout/AppLoader"
@@ -59,7 +60,7 @@ function AssessmentEditor({ recordId, method, measurement, sampleId, canEdit }: 
       </div>
       {editor.pending && <p className="type-meta text-muted-foreground">Starting editing session…</p>}
       {editor.owner && !editor.owned && <p role="status" className="type-body-sm text-muted-foreground">Being edited by {editor.owner}.</p>}
-      {(mutation.error || editor.error) && <p role="alert" className="type-body-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : editor.error}</p>}
+      {(mutation.error || editor.error) && <p role="alert" className="type-body-sm text-destructive">{displayError(mutation.error, editor.error || "Unable to save the biomarker assessment.")}</p>}
     </> : <div className="flex flex-wrap items-center gap-3">
       <span className="type-body font-semibold">{measurement.clinical_assessment?.value || "Not assessed"}</span>
       {canEdit && <Button size="sm" variant="outline" onClick={() => {
@@ -81,7 +82,7 @@ export function BiomarkersTab({ sampleId, production }: { sampleId: string; prod
     && (!production || hasPermission(access.data, "annotation:publish"))
   const query = useSampleBiomarkers(sampleId)
   if (query.isLoading) return <AppLoader />
-  if (query.error) return <p role="alert" className="text-destructive type-body">{query.error.message}</p>
+  if (query.error) return <p role="alert" className="text-destructive type-body">{displayError(query.error, "The operation failed.")}</p>
   return <SurfacePanel title="Biomarker analysis" description="Review measured results and assign a clinical assessment. Assessments are saved separately from the scores and are used in the report summary. No assessment is calculated automatically.">
     {!query.data?.biomarkers.length && <p className="type-body text-muted-foreground">No measured biomarkers are available for the enabled analyses.</p>}
     <div className="grid gap-4 lg:grid-cols-2">

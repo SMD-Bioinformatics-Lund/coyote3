@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Badge } from "@/components/ui/badge"
 import { AppLoader } from "@/components/layout/AppLoader"
@@ -14,7 +15,7 @@ export function Loading() {
 export function ErrorBox({ error }: { error: unknown }) {
   return (
     <Notice tone="danger">
-      {error instanceof Error ? error.message : "Unable to load data"}
+      {displayError(error, "Unable to load data")}
     </Notice>
   )
 }

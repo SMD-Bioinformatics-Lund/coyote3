@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { FindingCommentComposer, FindingCommentLists } from "@/components/comments/FindingComments"
 import {
@@ -84,12 +85,12 @@ export function VariantDetail() {
   const canonicalReview = Boolean(data?.variant && (!data.sample?.name || data.sample.name === id))
   const knowledge = useQuery({
     queryKey: [...variantQueryKey, "knowledge", data?.variant?.INFO?.selected_CSQ?.Feature],
-    queryFn: ({ signal }) => api.get(`${endpoint}/knowledge`, { signal }).then(res => res.data),
+    queryFn: ({ signal }) => api.get(`${endpoint}/knowledge`, { signal, errorNotice: "inline" }).then(res => res.data),
     enabled: canonicalReview,
   })
   const occurrences = useQuery({
     queryKey: [...variantQueryKey, "occurrences", data?.variant?.INFO?.selected_CSQ?.Feature],
-    queryFn: ({ signal }) => api.get(`${endpoint}/occurrences`, { signal }).then(res => res.data),
+    queryFn: ({ signal }) => api.get(`${endpoint}/occurrences`, { signal, errorNotice: "inline" }).then(res => res.data),
     enabled: canonicalReview,
   })
   const { data: filterFlagMetadata } = useQuery({
@@ -124,7 +125,7 @@ export function VariantDetail() {
     return (
       <FindingError
         title="Error loading variant"
-        message={error instanceof Error ? error.message : "Unknown error"}
+        message={displayError(error, "No usable response was received. Reload this view to try again.")}
         backTo={sampleDetailPath(null, id)}
       />
     )
@@ -357,7 +358,7 @@ export function VariantDetail() {
             </DetailCard>
 
             <DetailCard className="finding-seen" title="Seen In Other Samples" tone="info">
-              {occurrences.isError ? <p role="alert">Other samples could not be loaded. <button className="link-text" onClick={() => void occurrences.refetch()}>Retry</button></p>
+              {occurrences.isError ? <p role="alert">Other samples could not be loaded. {displayError(occurrences.error, "")} <button className="link-text" onClick={() => void occurrences.refetch()}>Retry</button></p>
                 : !occurrences.data ? <p role="status">Loading other samples…</p>
                 : <SearchableEvidenceTable key={variant._id}
                 rows={occurrences.data}
@@ -387,7 +388,7 @@ export function VariantDetail() {
           </>
         }
       >
-        {knowledge.isError ? <DetailCard title="Knowledge Bases"><p role="alert">Knowledgebase evidence could not be loaded. <button className="link-text" onClick={() => void knowledge.refetch()}>Retry</button></p></DetailCard>
+        {knowledge.isError ? <DetailCard title="Knowledge Bases"><p role="alert">Knowledgebase evidence could not be loaded. {displayError(knowledge.error, "")} <button className="link-text" onClick={() => void knowledge.refetch()}>Retry</button></p></DetailCard>
           : knowledge.data ? <VariantEvidencePanel key={variant._id} selectedTranscript={selectedFeature} data={{ ...knowledge.data, sample }} geneSymbol={csq.SYMBOL} id={id} varId={varId} />
           : <DetailCard title="Knowledge Bases"><p role="status">Loading knowledgebase evidence…</p></DetailCard>}
 

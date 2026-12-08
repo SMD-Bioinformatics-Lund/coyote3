@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -59,7 +60,7 @@ export default function DemoInstallationPage() {
       <PageShell eyebrow="Administration" title="Demo installation" description="Install the packaged synthetic workflow bundle in this deployment." actions={<AdminHomeLink />}>
         <Surface as="section" variant="panel" className="space-y-4 p-4">
           {modules.isLoading ? <p role="status" className="type-body-sm">Checking demo availability…</p>
-            : modules.isError ? <p role="alert" className="type-body-sm">Unable to check demo availability. <Button variant="outline" onClick={() => void modules.refetch()}>Retry</Button></p>
+            : modules.isError ? <p role="alert" className="type-body-sm">Unable to check demo availability. {displayError(modules.error, "")} <Button variant="outline" onClick={() => void modules.refetch()}>Retry</Button></p>
               : <p role="status" className="type-body-sm">Demo installation is not enabled in this deployment.</p>}
         </Surface>
       </PageShell>
@@ -76,7 +77,7 @@ export default function DemoInstallationPage() {
         <p className="type-body-sm text-muted-foreground">The demo catalog is published when no public catalog exists; otherwise it remains a draft. Myeloid and lymphoid groups remain available for legacy samples. New example assays belong to hematology or solid.</p>
         <p className="type-body-sm text-muted-foreground">These artificial findings are for training and validation. They are not clinical evidence. No accounts, external knowledgebases, BAM files or saved clinical reports are installed. Sample visibility requires access to the testing environment and the relevant assays.</p>
         {plan.isLoading && <p role="status">Loading demo installation status…</p>}
-        {plan.error && <p role="alert">Unable to load installation status. <Button variant="outline" onClick={() => void plan.refetch()}>Retry</Button></p>}
+        {plan.error && <p role="alert">Unable to load installation status. {displayError(plan.error, "")} <Button variant="outline" onClick={() => void plan.refetch()}>Retry</Button></p>}
         {plan.data && <>
           <p className="type-body-sm font-semibold">Starter demo · {plan.data.starter_installed ? "Installed" : "Not installed"}</p>
           <p className="type-body-sm text-muted-foreground">Requires the application baseline, including hematology and solid groups, a working ingest service and access to the testing environment.</p>
@@ -98,7 +99,7 @@ export default function DemoInstallationPage() {
           </details>
         </>}
         {progress && <p role="status" className="type-body-sm">{progress}</p>}
-        {install.error && <p role="alert" className="type-body-sm text-destructive">{install.error instanceof Error ? install.error.message : "Unable to install demonstration data."}</p>}
+        {install.error && <p role="alert" className="type-body-sm text-destructive">{displayError(install.error, "Unable to install demonstration data.")}</p>}
       </Surface>
     </PageShell>
   )

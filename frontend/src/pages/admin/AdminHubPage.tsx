@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState, type ComponentType } from "react"
 import { Link } from "react-router-dom"
@@ -192,7 +193,7 @@ export function AdminHubPage() {
         <AppLoader label="Loading administration access" />
       ) : accessQuery.isError ? (
         <Surface variant="panel" role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <p>Unable to load administration access.</p>
+          <p>Unable to load administration access. {displayError(accessQuery.error, "")}</p>
           <Button variant="outline" onClick={() => void accessQuery.refetch()}><icon.refreshCw className="size-4" />Retry</Button>
         </Surface>
       ) : visibleResources.length === 0 && authorizedUtilities.length === 0 ? (
@@ -212,7 +213,7 @@ export function AdminHubPage() {
               <span role="status" className="type-meta text-muted-foreground">{matching.reduce((total, section) => total + section.items.length, 0)} destinations</span>
             </div>
           </Surface>
-          {modulesQuery.isError && hasPermission(user, ADMIN_UTILITY_PERMISSIONS.ingestManage) && <div role="alert" className="flex flex-wrap items-center gap-3 type-body-sm"><p>Ingest availability could not be checked.</p><Button variant="outline" onClick={() => void modulesQuery.refetch()}><icon.refreshCw className="size-4" />Retry module status</Button></div>}
+          {modulesQuery.isError && hasPermission(user, ADMIN_UTILITY_PERMISSIONS.ingestManage) && <div role="alert" className="flex flex-wrap items-center gap-3 type-body-sm"><p>Ingest availability could not be checked. {displayError(modulesQuery.error, "")}</p><Button variant="outline" onClick={() => void modulesQuery.refetch()}><icon.refreshCw className="size-4" />Retry module status</Button></div>}
           {!matching.length && <div className="py-6 text-center"><p className="type-body text-muted-foreground">No administrative pages match this search.</p><Button className="mt-3" variant="outline" onClick={() => setSearch("")}><icon.x className="size-4" />Clear search</Button></div>}
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {matching.map((section) => {

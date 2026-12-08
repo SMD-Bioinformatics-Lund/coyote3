@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
@@ -45,7 +46,7 @@ export function SessionActivityPanel() {
         </Button>
       </div>
       {activity.isError ? (
-        <p role="alert" className="text-sm text-destructive">Login activity is unavailable. Refresh to try again.</p>
+        <p role="alert" className="text-sm text-destructive">Login activity is unavailable. {displayError(activity.error, "Refresh to try again.")}</p>
       ) : activity.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">Loading login activity…</p>
       ) : (

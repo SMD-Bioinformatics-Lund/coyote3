@@ -3,6 +3,24 @@
 Use the symptom below to identify the failing component and its recovery procedure.
 Keep the deployment's actual environment file and complete Compose overlay list in each command.
 
+## Identify the failed operation
+
+| Where the failure appears | What to check |
+| --- | --- |
+| API, web form or data installer | Read the operation and validation fields. Follow the recovery hint. Give support the request reference so they can find the matching API log entry. A rate-limited response may include a retry time. |
+| Page or evidence panel | Retry the read. An unavailable panel or inbox has not established that its results are empty. A page-rendering error can show a support reference after the API accepts its browser diagnostic. |
+| Save, upload or password change | A timeout or interrupted response can occur after the server accepted the change. Check the current record, job or session before submitting again. |
+| Background job | Look up the task ID in the worker logs. A pending job can run again. A terminal failure requires inspection of the rejection before submitting corrected input. |
+| Relay watcher | For a held manifest, open the named error journal in the private state directory. Keep the receipt. An accepted job can be polled again. A marker failure after confirmation requires acknowledgement of the existing result. |
+| Demo installation | Use the same isolated settings and actor to run the plan without `--apply`. Review the installed resources before repeating a write. |
+| Identity or knowledgebase database migration | If `--apply` stops, run a dry-run to verify the target. If only saving the report fails, the completed operation's JSON result is available on standard output. |
+
+For an unfamiliar status, read the response excerpt along with the operation and
+reference. For example, HTTP 507 with “Archive volume is full” identifies the
+storage problem even if the application has no message defined for 507. A lost
+connection may have no response text. Use the job or request reference to check
+the outcome before repeating a write.
+
 ## Service temporarily unavailable
 
 The public Nginx proxy serves a branded fallback page for browser-facing 500, 502,

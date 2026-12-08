@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -31,7 +32,7 @@ export function QueryRuleTestingPage() {
         </select>
       </label>
       {versions.isLoading && <p role="status">Loading versions…</p>}
-      {versions.isError && <p role="alert">Unable to load query-rule versions. <Button variant="outline" onClick={() => void versions.refetch()}>Retry</Button></p>}
+      {versions.isError && <p role="alert">Unable to load query-rule versions. {displayError(versions.error, "")} <Button variant="outline" onClick={() => void versions.refetch()}>Retry</Button></p>}
       {selected && <div className="flex flex-wrap items-center gap-2 type-body-sm"><ClinicalRuleStatusBadge status={selected.status} prefix={`v${selected.version} `} /><span>{selected.scope.assay_group ?? "All groups"} · {selected.scope.asp_id ?? "All assays"} · {selected.scope.diagnosis_id ?? "All diagnoses"}</span></div>}
       <p className="type-body-sm text-muted-foreground">Save draft changes in the editor before testing. Only ready samples within your assay and environment access are available.</p>
     </Surface>

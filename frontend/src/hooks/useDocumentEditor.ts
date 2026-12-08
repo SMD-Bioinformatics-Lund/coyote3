@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { api } from "@/lib/api"
 import { useEffect, useRef, useState } from "react"
 
@@ -70,7 +71,7 @@ export function useDocumentEditor(kind: string, identity: string, enabled: boole
         update(data)
         timer = setTimeout(renew, data.renew_after_seconds * 1000)
       } catch (error) {
-        if (!disposed) update(null, error instanceof Error ? error.message : "Editing session lost.")
+        if (!disposed) update(null, displayError(error, "Editing session lost."))
       }
     }
     update(null)
@@ -86,7 +87,7 @@ export function useDocumentEditor(kind: string, identity: string, enabled: boole
       update(data)
       if (data.owned) timer = setTimeout(renew, data.renew_after_seconds * 1000)
     }).catch((error) => {
-      if (!disposed) update(null, error instanceof Error ? error.message : "Unable to start editing.")
+      if (!disposed) update(null, displayError(error, "Unable to start editing."))
     })
     return () => {
       disposed = true

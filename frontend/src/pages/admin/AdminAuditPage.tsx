@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { Badge } from "@/components/ui/badge"
 import { Surface } from "@/components/ui/surface"
@@ -344,7 +345,7 @@ export function AdminAuditPage() {
 
       <Surface as="section" variant="panel" className="p-3">
         {error ? (
-          <div className="p-4"><ModuleNotice>{error instanceof Error ? error.message : "Unable to load audit events."}</ModuleNotice></div>
+          <div className="p-4"><ModuleNotice>{displayError(error, "Unable to load audit events.")}</ModuleNotice></div>
         ) : isLoading ? (
           <AppLoader label="Loading audit events" />
         ) : (

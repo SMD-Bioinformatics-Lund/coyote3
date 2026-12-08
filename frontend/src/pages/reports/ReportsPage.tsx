@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Surface } from "@/components/ui/surface"
 import { useEffect, useMemo, useState } from "react"
@@ -190,7 +191,7 @@ export function ReportsPage() {
       {query.isLoading && <AppLoader label="Loading saved reports" />}
       {query.error && (
         <Notice tone="danger">
-          {query.error instanceof Error ? query.error.message : "Unable to load saved reports"}
+          {displayError(query.error, "Unable to load saved reports")}
         </Notice>
       )}
       {query.data && (

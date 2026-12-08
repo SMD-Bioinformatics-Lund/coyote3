@@ -15,7 +15,7 @@ export function NotificationBell({ open, onOpenChange }: {
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { notifications, unreadCount } = useNotifications()
+  const { notifications, inboxError, unreadCount } = useNotifications()
   const trigger = useRef<HTMLButtonElement>(null)
   return (
     <div className="sm:relative" onBlur={event => {
@@ -42,6 +42,7 @@ export function NotificationBell({ open, onOpenChange }: {
             onOpenChange(false)
           }}><icon.x aria-hidden="true" /></Button>
         </div>
+        {inboxError && <output className="block px-4 py-2 text-sm text-muted-foreground">{inboxError}</output>}
         {notifications.length ? <ul className="divide-y divide-border/60 overflow-y-auto overscroll-contain">
           {notifications.slice(0, 5).map(item => <li key={item.id} data-read={Boolean(item.read)} className="notification-row flex items-start gap-2 px-3 py-2">
             <NotificationSeverityBadge notification={item} iconOnly />
@@ -55,7 +56,7 @@ export function NotificationBell({ open, onOpenChange }: {
             </div>
             <NotificationRowActions notification={item} beforeDismiss={() => trigger.current?.focus()} />
           </li>)}
-        </ul> : <p className="px-4 py-4 text-sm text-muted-foreground">No notifications yet</p>}
+        </ul> : !inboxError && <p className="px-4 py-4 text-sm text-muted-foreground">No notifications yet</p>}
         <Link to="/notifications" onClick={() => onOpenChange(false)} className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2.5 text-sm font-semibold text-primary hover:bg-muted">
           Open notification center <icon.chevronRight className="size-4" />
         </Link>

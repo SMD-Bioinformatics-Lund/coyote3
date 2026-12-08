@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { DataTable } from "@/components/data-table/DataTable";
 import { GeneCohortCharts } from "@/components/gene-cohort/GeneCohortCharts";
@@ -107,9 +108,7 @@ export function GeneCohortExplorer() {
       {cohortQuery.isLoading && <AppLoader label="Loading gene cohort" />}
       {cohortQuery.error && (
         <Surface as="section" variant="panel" className="border-destructive/40 p-5 text-destructive">
-          {cohortQuery.error instanceof Error
-            ? cohortQuery.error.message
-            : "The gene cohort could not be loaded."}
+          {displayError(cohortQuery.error, "The gene cohort could not be loaded.")}
         </Surface>
       )}
 

@@ -11,6 +11,7 @@ function Probe({ title = "Local warning" }: { title?: string }) {
   const inbox = useNotifications()
   return (
     <div>
+      {inbox.inboxError && <p>{inbox.inboxError}</p>}
       <output aria-label="Unread count">{inbox.unreadCount}</output>
       <output aria-label="Server read state">{String(inbox.notifications.find(item => item.id === "server-1")?.read)}</output>
       {inbox.notifications.map((item) => <span key={item.id}>{item.title}</span>)}
@@ -25,11 +26,25 @@ function Probe({ title = "Local warning" }: { title?: string }) {
 }
 
 function response(data: unknown, ok = true) {
-  return Promise.resolve({ ok, text: () => Promise.resolve(JSON.stringify(data)), json: () => Promise.resolve(data) } as Response)
+  return Promise.resolve(new Response(JSON.stringify(data), { status: ok ? 200 : 503 }))
 }
 
 describe("NotificationProvider", () => {
   afterEach(() => { vi.unstubAllGlobals(); window.sessionStorage.clear() })
+
+  it("distinguishes an unavailable inbox from an empty successful refresh", async () => {
+    let available = false
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      if (url.includes("whoami")) return response({ username: "reader" })
+      return available ? response({ notifications: [] }) : Promise.resolve(new Response("Inbox storage busy", { status: 507 }))
+    }))
+    render(<NotificationProvider><Probe /></NotificationProvider>)
+    expect(await screen.findByText(/Could not refresh notifications/)).toHaveTextContent("Inbox storage busy")
+    available = true
+    act(() => window.dispatchEvent(new Event("focus")))
+    await waitFor(() => expect(screen.queryByText(/Could not refresh notifications/)).toBeNull())
+    expect(screen.getByLabelText("Unread count")).toHaveTextContent("0")
+  })
 
   it("shows a live change before older pages finish and closes the stream on unmount", async () => {
     const events = new EventTarget()

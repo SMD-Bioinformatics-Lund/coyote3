@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { AppLoader } from "@/components/layout/AppLoader"
 import { PageShell } from "@/components/layout/PageShell"
@@ -58,7 +59,7 @@ export function PublicCatalog({ previewDocument, onMatrix, onCompare }: { previe
       {onMatrix ? <Button variant="outline" onClick={onMatrix}>Matrix</Button>
       : <Button variant="outline" nativeButton={false} render={<Link to="/public/matrix" />}>Gene coverage matrix</Button>}</>}>
     {isLoading ? <AppLoader label="Loading published tests" /> : error ? <Surface variant="panel" role="alert" className="space-y-3 p-4">
-      <p>Unable to load published services.</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button>
+      <p>Unable to load published services. {displayError(error, "")}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button>
     </Surface> : !nodes.length && !offerings.length ? <Surface as="section" variant="panel" role="status" className="space-y-2 p-5">
       <h2 className="type-section-title">No published services</h2><p>Published genomic test information will appear here.</p>
     </Surface> : <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">

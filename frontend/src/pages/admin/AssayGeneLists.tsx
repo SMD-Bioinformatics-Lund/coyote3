@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { Link } from "react-router-dom"
@@ -59,7 +60,7 @@ export function AssayGeneLists({ aspId, aspGroup, readonly }: Props) {
       <SearchInput aria-label="Search existing gene lists" value={search}
         onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
       {registry.isLoading && <p role="status">Loading gene lists…</p>}
-      {registry.error && <p role="alert">Unable to load gene lists.</p>}
+      {registry.error && <p role="alert">Unable to load gene lists. {displayError(registry.error, "")}</p>}
       <ul className="divide-y divide-border">{registry.data?.genelists.map((row) => {
         const linked = row.asp_ids.includes(aspId)
         const protectedList = row.system_installed || row.system_managed

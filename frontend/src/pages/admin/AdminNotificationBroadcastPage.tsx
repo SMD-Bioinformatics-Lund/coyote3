@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -129,7 +130,7 @@ export function AdminNotificationBroadcastPage() {
       </div>
       <Surface as="section" variant="panel" className="mt-4 p-4">
         <h2 className="mb-3 font-semibold">Sent broadcasts</h2>
-        {sentQuery.isError && <p role="alert">Unable to load sent broadcasts.</p>}
+        {sentQuery.isError && <p role="alert">Unable to load sent broadcasts. {displayError(sentQuery.error, "")}</p>}
         {sentQuery.data?.notifications.map((item) => <details key={item.id} className="border-b border-border py-3">
           <summary className="flex cursor-pointer flex-wrap items-center gap-2"><NotificationSeverityBadge notification={item} /><span className="min-w-0 break-words font-medium">{item.title}</span><span className="ml-auto type-meta text-muted-foreground">{item.withdrawn_at ? "Withdrawn" : item.expires_at && new Date(item.expires_at).getTime() <= Date.now() ? "Expired" : "Active"}</span></summary>
           <MarkdownText text={item.message} className="mt-3 break-words [overflow-wrap:anywhere]" />

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
@@ -110,7 +111,7 @@ export function DiagnosisDefinitionsPage() {
       title={`${statusTarget?.is_active ? "Deactivate" : "Activate"} ${statusTarget?.display_name || "diagnosis"}`}
       confirmLabel={statusTarget?.is_active ? "Deactivate diagnosis" : "Activate diagnosis"}
       isPending={statusMutation.isPending}
-      description={<><p>{statusTarget?.is_active ? "This diagnosis will be unavailable for new assignments across all associated assays. Existing samples, annotations and saved reports are preserved." : "This diagnosis will become globally available. Each assay association must also be active for new assignments."}</p>{statusMutation.error && <p role="alert" className="mt-2 text-destructive">{statusMutation.error.message}</p>}</>}
+      description={<><p>{statusTarget?.is_active ? "This diagnosis will be unavailable for new assignments across all associated assays. Existing samples, annotations and saved reports are preserved." : "This diagnosis will become globally available. Each assay association must also be active for new assignments."}</p>{statusMutation.error && <p role="alert" className="mt-2 text-destructive">{displayError(statusMutation.error, "The operation failed.")}</p>}</>}
       onCancel={() => setStatusTarget(null)} onConfirm={() => statusMutation.mutate()} />
     <DocumentEditorNotice editor={documentEditor} />
     <Surface as="section" variant="card" aria-label="Diagnosis registry" className="min-w-0 space-y-3 p-3">
@@ -123,7 +124,7 @@ export function DiagnosisDefinitionsPage() {
         asp_ids: row.associated_asp_ids || [] }))} />}
     {access.isLoading ? <p role="status">Loading access...</p> : !allowed ? <p role="alert">Assay list and view permissions are required.</p> : <>
       {definitions.isLoading && <p role="status">Loading diagnoses...</p>}
-      {definitions.error && <p role="alert" className="text-destructive">Unable to load shared diagnoses.</p>}
+      {definitions.error && <p role="alert" className="text-destructive">Unable to load shared diagnoses. {displayError(definitions.error, "")}</p>}
       {!editing && !definitions.isLoading && !definitions.error && <DataTable
         data={rows}
         stateKey="diagnosis-definitions"
@@ -192,13 +193,13 @@ export function DiagnosisDefinitionsPage() {
           <SearchInput aria-label="Search available assays" placeholder="Search assays" value={assaySearch} onChange={(event) => setAssaySearch(event.target.value)} />
           <p className="type-meta text-muted-foreground">{values.asp_ids.length} selected</p>
           {assays.isLoading && <p role="status">Loading assays...</p>}
-          {assays.error && <p role="alert" className="text-destructive">Unable to load available assays.</p>}
+          {assays.error && <p role="alert" className="text-destructive">Unable to load available assays. {displayError(assays.error, "")}</p>}
           <div className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">{(assays.data ?? []).filter((assay) => assay.is_active && `${assay.name || ""} ${assay.display_name} ${assay.asp_id}`.toLowerCase().includes(assaySearch.toLowerCase())).map((assay) => {
             const linked = editing !== "new" && Boolean(editing.associated_asp_ids?.includes(assay.asp_id))
             return <label key={assay.asp_id} className="form-option flex min-w-0 items-start gap-2 p-2 type-body" title={assay.display_name}><input type="checkbox" disabled={linked} checked={linked || values.asp_ids.includes(assay.asp_id)} onChange={(event) => setValues({ ...values, asp_ids: event.target.checked ? [...values.asp_ids, assay.asp_id] : values.asp_ids.filter((id) => id !== assay.asp_id) })} /><span className="min-w-0 break-words">{shortResourceName(assay, assay.asp_id)}<span className="block type-meta text-muted-foreground">{assay.asp_id}{linked ? " (Associated)" : ""}</span></span></label>
           })}</div>
         </fieldset>
-        {mutation.error && <p role="alert" className="text-destructive md:col-span-2">{mutation.error.message}</p>}
+        {mutation.error && <p role="alert" className="text-destructive md:col-span-2">{displayError(mutation.error, "The operation failed.")}</p>}
         <div className="flex gap-2 md:col-span-2"><Button type="submit" disabled={mutation.isPending || !validId || !values.display_name.trim() || editing === "new" && (assays.isLoading || Boolean(assays.error))}><icon.save className="h-4 w-4" />Save diagnosis</Button><Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => setEditing(null)}><icon.x className="h-4 w-4" />Cancel</Button></div>
       </fieldset></form>}
     </>}

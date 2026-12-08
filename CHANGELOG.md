@@ -2,6 +2,11 @@
 
 ## v4.0.0
 
+- The UI, API documentation viewers and operator commands show the failed operation,
+  a public diagnostic and a request reference when available. Unknown HTTP responses
+  can include a bounded plain-text explanation. Update Core, server, frontend and
+  installed Relay or demo tools together. [Error handling](docs/api/routes-and-workflows.md)
+
 - The installation and operations guides clarify production database privileges, HTTPS setup,
   Relay credentials and metrics access. The workflow diagrams distinguish fresh bootstrap from
   existing installations and show how requests and background tasks reach storage.

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
@@ -68,7 +69,7 @@ export default function VepReferencePage() {
         {data && <p className="type-meta text-muted-foreground">{Object.keys(data.conseq_translations).length} consequences · {Object.keys(data.consequence_groups).length} groups · {Object.keys(data.variant_class_translations).length} variant classes</p>}
       </div>
       {(versions.isLoading || reference.isLoading) && <AppLoader label="Loading VEP reference" />}
-      {(versions.isError || reference.isError) && <div role="alert" className="flex flex-wrap items-center gap-3"><p>Unable to load the selected VEP reference.</p><Button variant="outline" onClick={() => { void versions.refetch(); void reference.refetch() }}>Retry</Button></div>}
+      {(versions.isError || reference.isError) && <div role="alert" className="flex flex-wrap items-center gap-3"><p>Unable to load the selected VEP reference. {displayError(versions.error || reference.error, "")}</p><Button variant="outline" onClick={() => { void versions.refetch(); void reference.refetch() }}>Retry</Button></div>}
       {!versions.isLoading && !versions.isError && !versions.data?.versions.length && <p>No VEP references are installed.</p>}
       {data && <>
         <details open>

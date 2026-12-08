@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -47,7 +48,7 @@ export function AssayDiagnosesPage() {
           {(assays.data?.panels || []).map((assay) => <option key={assay.asp_id} value={assay.asp_id} title={assay.display_name}>{shortResourceName(assay, assay.asp_id)}</option>)}
         </select></label>
         {assays.isLoading && <AppLoader label="Loading assays" />}
-        {assays.error && <p role="alert" className="text-destructive">Unable to load assays.</p>}
+        {assays.error && <p role="alert" className="text-destructive">Unable to load assays. {displayError(assays.error, "")}</p>}
         {assays.data && <div className="flex items-center gap-3 sm:col-span-2">
           <span className="type-body text-muted-foreground">{assays.data.pagination.total} assays</span>
           <Button variant="outline" size="icon" aria-label="Previous assay page" title="Previous assay page" disabled={page === 1 || assays.isFetching} onClick={() => setPage(page - 1)}><icon.chevronLeft /></Button>

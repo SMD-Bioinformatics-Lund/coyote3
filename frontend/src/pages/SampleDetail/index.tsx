@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { api } from "@/lib/api"
 import { useQuery } from "@tanstack/react-query"
@@ -238,7 +239,7 @@ export function SampleDetail() {
     return (
       <div className="p-8 text-destructive">
         <h2 className="text-2xl font-bold mb-4">Error loading sample</h2>
-        <p>{error instanceof Error ? error.message : "Unknown error"}</p>
+        <p>{displayError(error, "No usable response was received. Reload this view to try again.")}</p>
       </div>
     )
   }

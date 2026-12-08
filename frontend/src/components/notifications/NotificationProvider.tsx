@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { icon } from "@/lib/assets"
 import { cn } from "@/lib/utils"
 import { apiPath, appPath } from "@/lib/runtime-paths"
+import { displayError } from "@/lib/error-messages"
 import { api, ApiClientError } from "@/lib/api"
 import { NotificationSeverityBadge } from "./NotificationSeverityBadge"
 import { NOTIFICATION_STORAGE_PREFIX, SESSION_CHANGED_EVENT } from "@/lib/session-state"
@@ -40,6 +41,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const seenServerIds = useRef(new Set<string>())
   const hiddenIds = useRef(new Set<string>())
   const sessionKey = () => `${NOTIFICATION_STORAGE_PREFIX}${usernameRef.current}`
+  const [inboxError, setInboxError] = useState("")
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [visibleToasts, setVisibleToasts] = useState<AppNotification[]>([])
 
@@ -54,6 +56,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     hiddenIds.current.clear()
     seenServerIds.current.clear()
     initializedServerInbox.current = false
+    setInboxError("")
     setStreamUser("")
     setNotifications([])
     setVisibleToasts([])
@@ -75,17 +78,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const refreshServerInbox = useCallback(async (latestOnly = false) => {
     let generation = sessionGeneration.current
     const request = ++inboxRequest.current
+    const options = { errorNotice: "inline", observeSession: false, credentials: "same-origin" } as const
+    let current = () => generation === sessionGeneration.current && request === inboxRequest.current
+    let failedAction = "Could not refresh notifications."
     pendingReads.current++
     try {
-      const identityResponse = await fetch(apiPath("/auth/whoami"), { credentials: "same-origin" })
-      if (generation !== sessionGeneration.current || request !== inboxRequest.current) return
-      if (!identityResponse.ok) {
-        if (identityResponse.status !== 401 && identityResponse.status !== 403) return
-        resetInbox(true)
-        return
-      }
-      const identity = await identityResponse.json() as { username?: string; must_change_password?: boolean }
-      if (generation !== sessionGeneration.current || request !== inboxRequest.current) return
+      const { data: identity } = await api.get<{ username?: string; must_change_password?: boolean }>("/auth/whoami", options)
+      if (!current()) return
       if (identity.must_change_password) {
         resetInbox(true)
         return
@@ -109,17 +108,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         } catch { hiddenIds.current.clear() }
       }
 
-      const inboxResponse = await fetch(apiPath("/notifications?limit=200"), {
-        credentials: "same-origin",
-      })
-      const isCurrent = () => generation === sessionGeneration.current && request === inboxRequest.current && usernameRef.current === nextUsername
-      if (!inboxResponse.ok) {
-        if (isCurrent() && [401, 403].includes(inboxResponse.status)) resetInbox(true)
-        return
-      }
-      const payload = await inboxResponse.json() as { notifications?: ServerNotification[] }
-      if (!isCurrent()) return
-      let rows = payload.notifications || []
+      const { data: payload } = await api.get<{ notifications?: ServerNotification[] }>("/notifications?limit=200", options)
+      if (!current()) return
+      if (!Array.isArray(payload.notifications)) throw new Error("Invalid inbox response")
+      setInboxError("")
+      let rows = payload.notifications
       const newest = rows.map(mapServerNotification)
       if (initializedServerInbox.current) {
         newest.filter(item => !item.read && !hiddenIds.current.has(item.id) && !seenServerIds.current.has(item.id))
@@ -151,22 +144,24 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       applySnapshot(newest)
       if (latestOnly && !changedUser) return
       const history = ++historyRequest.current
-      const historyIsCurrent = () => history === historyRequest.current && generation === sessionGeneration.current && usernameRef.current === nextUsername
+      current = () => history === historyRequest.current && generation === sessionGeneration.current && usernameRef.current === nextUsername
+      failedAction = "Older notifications could not be loaded."
       const all = [...newest]
       let offset = rows.length
       while (rows.length === 200) {
-        const page = await fetch(apiPath(`/notifications?limit=200&offset=${offset}`), { credentials: "same-origin" })
-        if (!page.ok || !historyIsCurrent()) return
-        const older = await page.json() as { notifications?: ServerNotification[] }
-        if (!historyIsCurrent()) return
-        rows = older.notifications || []
+        const { data: older } = await api.get<{ notifications?: ServerNotification[] }>(`/notifications?limit=200&offset=${offset}`, options)
+        if (!current()) return
+        if (!Array.isArray(older.notifications)) throw new Error("Invalid inbox history response.")
+        rows = older.notifications
         offset += rows.length
         all.push(...rows.map(mapServerNotification))
       }
       applySnapshot(newestPage.current, all)
       seenServerIds.current = new Set([...newestPage.current, ...all].map(item => item.id))
-    } catch {
-      // A later focus, stream signal or recovery poll retries the inbox read.
+    } catch (error) {
+      if (!current()) return
+      if (error instanceof ApiClientError && (error.status === 401 || error.status === 403)) resetInbox(true)
+      else setInboxError(`${failedAction} ${displayError(error, "")} The inbox will retry automatically.`)
     } finally {
       pendingReads.current--
     }
@@ -242,7 +237,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       else await api.delete(path)
       return true
     } catch (error) {
-      if (!(error instanceof ApiClientError)) notify({ tone: "error", title: "Notification update failed", message: "Your change was not saved. Please try again." })
+      if (!(error instanceof ApiClientError)) notify({ tone: "error", title: "Notification update failed", message: "Refresh the inbox to check whether the change was saved before trying again." })
       return false
     }
   }, [])
@@ -311,7 +306,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<NotificationContextValue>(
     () => ({
-      notifications,
+      notifications, inboxError,
       unreadCount: notifications.filter((notification) => !notification.read).length,
       push,
       markRead,
@@ -320,7 +315,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
     }),
-    [clear, markAllRead, markRead, markUnread, notifications, push, remove]
+    [clear, markAllRead, markRead, markUnread, notifications, inboxError, push, remove]
   )
 
   return (

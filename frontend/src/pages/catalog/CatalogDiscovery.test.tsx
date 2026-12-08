@@ -50,7 +50,7 @@ function show({ data = publication, preview = false, path = "/", failOnce = fals
   vi.mocked(api.get).mockImplementation(async url => ({ data: String(url).includes("/asp/")
     ? { gene_details: [] } : data, status: 200 }))
   vi.mocked(api.post).mockResolvedValue({ data, status: 200 })
-  if (failOnce) vi.mocked(api.get).mockRejectedValueOnce(new Error("Temporarily unavailable"))
+  if (failOnce) vi.mocked(api.get).mockRejectedValueOnce(new Error("Temporarily unavailable. Reference: catalog-test"))
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={[path]}><PublicCatalog previewDocument={preview
       ? { header: "Preview", description: "", layout: { order: [] }, modalities: {} } : undefined} /></MemoryRouter>
@@ -245,7 +245,9 @@ describe("Published catalog hierarchy", () => {
 
   it("allows retry after the publication fails to load", async () => {
     show({ failOnce: true })
-    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load published services.")
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent("Unable to load published services.")
+    expect(alert).toHaveTextContent("Reference: catalog-test")
     fireEvent.click(screen.getByRole("button", { name: "Retry" }))
     expect(await screen.findByText("Published service introduction")).toBeVisible()
   })

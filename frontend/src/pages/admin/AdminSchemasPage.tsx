@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Badge } from "@/components/ui/badge"
 import { Surface } from "@/components/ui/surface"
@@ -45,7 +46,7 @@ export default function AdminSchemasPage() {
           <Badge variant="outline" className="border-border bg-background text-muted-foreground">{rows.length} contracts</Badge>
         </div>
         {isLoading ? <AppLoader label="Loading schema contracts" /> : error ? (
-          <Notice tone="warning">{error instanceof Error ? error.message : "Unable to load schema contracts."}</Notice>
+          <Notice tone="warning">{displayError(error, "Unable to load schema contracts.")}</Notice>
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             {Object.entries(groupedRows).map(([group, contracts]) => (

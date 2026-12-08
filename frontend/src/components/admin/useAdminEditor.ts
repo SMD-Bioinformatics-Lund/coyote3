@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import type { CurrentUserAccess } from "@/lib/access-control"
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control"
 import { api } from "@/lib/api"
@@ -167,7 +168,7 @@ export function useAdminEditor({ spec, mode, documentKey, requestBodyKey, usesSc
       navigate(`/admin/${spec.key}`)
     },
     onError: (error) => {
-      setEditorError(error instanceof Error ? error.message : "Unable to save resource.")
+      setEditorError(displayError(error, "Unable to save resource."))
       notifyActionError(`Unable to save ${spec.title.toLowerCase()}`, error, `Admin ${spec.key}`, {
         type: spec.key,
         id,

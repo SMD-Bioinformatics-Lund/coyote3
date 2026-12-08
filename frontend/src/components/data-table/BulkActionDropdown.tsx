@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { useEffect, useRef, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
@@ -74,7 +75,7 @@ export function BulkActionDropdown({
         setIncludeAutomaticText(false)
         setConfirming(false)
       } catch (error) {
-        setApplyError(error instanceof Error ? error.message : "The bulk action could not be completed.")
+        setApplyError(displayError(error, "The bulk action could not be completed."))
         // A failed write may reflect a newer publication; require a fresh preview.
         preview.reset()
       } finally {
@@ -141,7 +142,7 @@ export function BulkActionDropdown({
             {canIncludeAutomaticText && includeAutomaticText && <div className="mt-3 space-y-2">
               <Button type="button" size="sm" variant="outline" disabled={busy || preview.isPending} onClick={() => preview.mutate({ requestedAction: action, selectionKey })}>Preview annotation text</Button>
               {preview.isPending && <p role="status" className="type-meta">Generating annotation preview…</p>}
-              {preview.error && <p role="alert" className="type-body-sm text-destructive">{preview.error instanceof Error ? preview.error.message : "Preview failed"}</p>}
+              {preview.error && <p role="alert" className="type-body-sm text-destructive">{displayError(preview.error, "Preview failed")}</p>}
               {preview.data && !preview.isPending && !validPreview && <p role="alert" className="type-body-sm text-destructive">The preview does not match the selected findings and one rule version. Preview again before applying.</p>}
             {preview.data && validPreview && <><p className="type-meta">{preview.data.filter(item => item.text).length} with annotation text; {preview.data.filter(item => !item.text).length} without a matching template. All selected findings receive the chosen tier.</p><div className="max-h-64 space-y-2 overflow-y-auto">{preview.data.map(item => <div key={item.resource_id} className="paper-inset rounded-lg p-2"><p className="type-label">{item.gene || "Finding"} · {item.rule_id || "No matching template"}</p>{item.text && <MarkdownText text={item.text} />}</div>)}</div></>}
             </div>}

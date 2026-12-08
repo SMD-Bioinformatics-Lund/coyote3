@@ -12,13 +12,14 @@ import { NotificationSeverityBadge } from "@/components/notifications/Notificati
 import { useNotifications } from "@/components/notifications/use-notifications"
 
 export function NotificationHistoryPage() {
-  const { notifications, unreadCount, markRead, markAllRead, clear } = useNotifications()
+  const { notifications, inboxError, unreadCount, markRead, markAllRead, clear } = useNotifications()
   return <PageShell eyebrow="Account" title="Notifications" actions={<>
     <Button variant="outline" onClick={markAllRead} disabled={!unreadCount}><icon.checkCheck className="h-4 w-4" />Mark read</Button>
     <Button variant="outline" onClick={clear} disabled={!notifications.length} title="Remove notifications from your inbox"><icon.trash2 className="h-4 w-4" />Clear</Button>
   </>}>
     <Surface as="section" variant="panel" className="divide-y divide-border overflow-hidden">
-      {!notifications.length && <div className="flex min-h-48 items-center justify-center gap-3 text-muted-foreground"><icon.bell className="h-6 w-6" /><p>No notifications yet</p></div>}
+      {inboxError && <output className="block px-3 py-2 text-sm text-muted-foreground">{inboxError}</output>}
+      {!notifications.length && !inboxError && <div className="flex min-h-48 items-center justify-center gap-3 text-muted-foreground"><icon.bell className="h-6 w-6" /><p>No notifications yet</p></div>}
       {notifications.map((notification) => <article key={notification.id} data-read={Boolean(notification.read)} className="notification-row flex items-start gap-2 px-3 py-3">
         <details className="min-w-0 flex-1" onToggle={(event) => { if (event.currentTarget.open && !notification.read) markRead(notification.id) }}>
           <summary className="cursor-pointer rounded px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring">

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Surface } from "@/components/ui/surface"
@@ -37,7 +38,7 @@ export function PasswordRecoveryPanel() {
     </div>
     <p className="text-sm text-muted-foreground">Verify the account owner before acting. Reset LDAP passwords through your external directory service. For local accounts without email, associate a verified email in account administration and send a reset link. Coyote records completion; it does not reset LDAP passwords.</p>
     {requests.isPending && <p role="status">Loading recovery requests…</p>}
-    {requests.isError && <Notice tone="danger">Unable to load recovery requests. Refresh to try again.</Notice>}
+    {requests.isError && <Notice tone="danger">Unable to load recovery requests. Refresh to try again. {displayError(requests.error, "")}</Notice>}
     {requests.data?.length === 0 && <p className="text-sm text-muted-foreground">No pending requests.</p>}
     {requests.data?.map(request => <div key={request.request_id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
       <div><p className="text-sm font-semibold">{request.username} · {request.provider.toUpperCase()}</p><p className="text-xs text-muted-foreground">Requested {fullDateTime(request.requested_at)}</p></div>

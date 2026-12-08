@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Surface } from "@/components/ui/surface"
 import { Link, useParams } from "react-router-dom"
@@ -50,7 +51,7 @@ export function TieredVariantContext() {
       <PageShell eyebrow="Reported Variant" title="Unable to load tiered variant">
         <Notice tone="danger">
           <icon.alertTriangle className="mr-2 inline h-4 w-4" />
-          {error instanceof Error ? error.message : "The reported variant context could not be loaded."}
+          {displayError(error, "The reported variant context could not be loaded.")}
         </Notice>
       </PageShell>
     )

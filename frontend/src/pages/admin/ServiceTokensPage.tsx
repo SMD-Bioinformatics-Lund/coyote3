@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { Link } from "react-router-dom"
@@ -105,7 +106,7 @@ export function ServiceTokensPage({ personal = false }: { personal?: boolean }) 
       <div className="space-y-5 p-5 sm:p-6">
       {options.isPending && <p role="status">Loading available owners and scopes…</p>}
       {personal && options.data && !options.data.operations.length && <p className="type-body text-muted-foreground">Your account currently has no supported ingestion permissions. You can still revoke your existing tokens below.</p>}
-      {options.isError && <p role="alert">Unable to load token options. <Button type="button" variant="outline" onClick={() => void options.refetch()}>Retry</Button></p>}
+      {options.isError && <p role="alert">Unable to load token options. {displayError(options.error, "")} <Button type="button" variant="outline" onClick={() => void options.refetch()}>Retry</Button></p>}
       <div className={cn("grid gap-4", personal ? "sm:grid-cols-2" : "md:grid-cols-3")}>
         <div><label className="mb-2 block type-label" htmlFor="token-name">Name</label><Input id="token-name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="Sequencing pipeline" /><p className="mt-2 type-meta text-muted-foreground">A recognizable name for this script or integration.</p></div>
         {!personal && <div><label htmlFor="token-owner" className="mb-2 block type-label">Owner</label><select id="token-owner" required className="form-control w-full rounded-lg px-3 py-2 type-body" value={owner} onChange={event => setOwner(event.target.value)}><option value="">Select an owner</option>{options.data?.owners.map(user => <option key={user.username} value={user.username}>{user.name} ({user.username})</option>)}</select><p className="mt-2 type-meta text-muted-foreground">Disabling this account also disables its tokens.</p></div>}
@@ -127,7 +128,7 @@ export function ServiceTokensPage({ personal = false }: { personal?: boolean }) 
     </form>
     <Surface as="section" variant="card" className="min-w-0 p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h2 className="type-card-title">{personal ? "Your tokens" : "Managed tokens"}</h2><p className="mt-1 type-body-sm text-muted-foreground">Review access, expiry and recent use. Revoke credentials you no longer need.</p></div>{tokens.data && <Badge variant="secondary">{tokens.data.items.length} total</Badge>}</div>
-      {tokens.isPending ? <p role="status">Loading tokens…</p> : tokens.isError ? <p role="alert">Unable to load tokens. <Button variant="outline" onClick={() => void tokens.refetch()}>Retry</Button></p> : <DataTable columns={columns} data={tokens.data?.items || []} emptyMessage="No tokens yet. Create one above to connect a script or pipeline." filename={personal ? "personal-token-metadata.csv" : "service-token-metadata.csv"} />}
+      {tokens.isPending ? <p role="status">Loading tokens…</p> : tokens.isError ? <p role="alert">Unable to load tokens. {displayError(tokens.error, "")} <Button variant="outline" onClick={() => void tokens.refetch()}>Retry</Button></p> : <DataTable columns={columns} data={tokens.data?.items || []} emptyMessage="No tokens yet. Create one above to connect a script or pipeline." filename={personal ? "personal-token-metadata.csv" : "service-token-metadata.csv"} />}
     </Surface>
     <ConfirmationDialog open={!!revoking} title={personal ? "Revoke personal token?" : "Revoke service token?"} description={`Future requests using ${revoking?.name || "this token"} will be rejected. Work already in progress may complete.`} confirmLabel="Revoke token" variant="destructive" isPending={revoke.isPending} onCancel={() => setRevoking(null)} onConfirm={() => { if (revoking) revoke.mutate(revoking.token_id) }} />
   </PageShell>

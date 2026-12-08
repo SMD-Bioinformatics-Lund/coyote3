@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { MarkdownComposer } from "@/components/comments/MarkdownComposer"
@@ -38,7 +39,7 @@ export function SentenceOutputEditor({ nodes, facts, onChange, onErrorChange, re
       emitted.current = JSON.stringify(output)
       onChange(output)
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Check the inline placeholders."
+      const message = displayError(reason, "Check the inline placeholders.")
       setError(message)
       onErrorChange?.(message)
     }

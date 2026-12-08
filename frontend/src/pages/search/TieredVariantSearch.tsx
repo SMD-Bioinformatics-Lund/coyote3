@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Surface } from "@/components/ui/surface"
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
@@ -494,7 +495,7 @@ export function TieredVariantSearch() {
           <AppLoader label="Loading tiered finding search" />
         ) : error ? (
           <Notice tone="danger">
-            {error instanceof Error ? error.message : "Unable to search tiered findings"}
+            {displayError(error, "Unable to search tiered findings")}
           </Notice>
         ) : (
           <>

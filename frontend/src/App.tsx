@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Suspense, lazy, type ReactNode } from "react"
 import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useLocation, useParams, useRouteError } from "react-router-dom"
@@ -90,13 +91,12 @@ const queryClient = new QueryClient({
     },
   },
   queryCache: new QueryCache({
-    onError: (error, query) => {
+    onError: (error) => {
       if ((error as { notificationShown?: boolean })?.notificationShown || (error as { handledInline?: boolean })?.handledInline) return
       notify({
         tone: "error",
         title: "Unable to load data",
-        message: error instanceof Error ? error.message : "A data request failed.",
-        source: query.queryKey.map(String).join(" / "),
+        message: displayError(error, "Refresh this view to reload its data. If it still fails, contact support."),
       })
     },
   }),
@@ -105,8 +105,8 @@ const queryClient = new QueryClient({
       if ((error as { notificationShown?: boolean })?.notificationShown || (error as { handledInline?: boolean })?.handledInline) return
       notify({
         tone: "error",
-        title: "Action failed",
-        message: error instanceof Error ? error.message : "The requested change could not be completed.",
+        title: "Change could not be confirmed",
+        message: displayError(error, "Check the current record before submitting the change again."),
       })
     },
   }),

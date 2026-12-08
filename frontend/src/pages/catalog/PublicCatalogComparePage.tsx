@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -44,7 +45,7 @@ export function PublicCatalogCompare({ previewDocument, onCatalog }: {
     actions={onCatalog ? <Button variant="outline" onClick={onCatalog}>Catalog</Button>
       : <Button variant="outline" nativeButton={false} render={<Link to="/public/catalog" />}>Catalog</Button>}>
     {isLoading ? <AppLoader label="Loading published assays" /> : error ? <Surface as="section" variant="panel" role="alert" className="space-y-3 p-4">
-      <p>Unable to load published assays.</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button>
+      <p>Unable to load published assays. {displayError(error, "")}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button>
     </Surface> : <>
       <Surface as="section" variant="panel" className="space-y-3 p-4" aria-label="Choose assays to compare">
         <SearchInput aria-label="Search assays to compare" placeholder="Search assays, groups and diagnoses…" value={search} onChange={event => setSearch(event.target.value)} />
