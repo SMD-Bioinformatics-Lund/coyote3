@@ -9,6 +9,7 @@ exports are implementation details.
 """
 
 from coyote.application.common.analysis_query import AnalysisQuery
+from coyote.application.errors import error_payload, public_http_error
 from coyote.application.operations.account import Account, PasswordRecovery
 from coyote.application.operations.administration import (
     AdministrationServices,
@@ -81,6 +82,8 @@ __all__ = [
     "ResourceReadRepository",
     "ResourceReads",
     "configure_resource_hasher",
+    "error_payload",
+    "public_http_error",
     "using_resource_hasher",
     "Account",
     "AdministrationServices",

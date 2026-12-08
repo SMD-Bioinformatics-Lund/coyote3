@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Any, Protocol, cast
 
 from coyote.application.common.observability import timed_operation
-from coyote.application.ingest.failures import ingest_failure_message
+from coyote.application.errors import ingest_failure_message
 
 logger = logging.getLogger(__name__)
 
@@ -222,7 +222,9 @@ class IngestJobRunner:
                             recipients=[job.get("credential_owner") or job["submitted_by"]],
                             tone="error",
                             category="application",
-                            title="Ingest failed",
+                            title="Sample ingestion failed"
+                            if job["kind"] == "sample_bundle"
+                            else "Collection ingestion failed",
                             message=f"{error}\nTask ID: {job_id}",
                             source="Ingest workspace",
                             created_by="system",

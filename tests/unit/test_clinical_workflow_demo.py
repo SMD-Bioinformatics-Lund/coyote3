@@ -292,7 +292,7 @@ def test_report_drafts_have_passing_embedded_cases():
         (
             "missing_required_file.yaml",
             FileNotFoundError,
-            "Declared ingest file.*not readable: vcf_files=",
+            r"not readable: vcf_files\b",
         ),
         ("missing_aspc.yaml", ValueError, "No active ASPC.*environment='validation'"),
         ("rna_with_snv.yaml", ValueError, "does not accept declared ingest file.*vcf_files"),
@@ -325,6 +325,8 @@ def test_negative_manifests_reject_before_writes(filename, error, reason):
                 assert resource.is_file(), f"Unintentionally missing fixture: {resource}"
             payload[key] = str(resource)
     counts = {name: db[name].count_documents({}) for name in names}
-    with pytest.raises(error, match=reason):
+    with pytest.raises(error, match=reason) as failure:
         service.ingest_sample_bundle(payload, ingested_by="demo.ingester", ingest_source="api")
+    if filename == "missing_required_file.yaml":
+        assert payload["vcf_files"] not in str(failure.value)
     assert counts == {name: db[name].count_documents({}) for name in names}
