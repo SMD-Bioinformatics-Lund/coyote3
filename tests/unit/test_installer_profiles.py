@@ -7,6 +7,7 @@ import pytest
 
 from deploy.installer import cli, compose, compose_v1, config
 from deploy.installer.config import Profile
+from deploy.installer.native import NativeInstaller
 from deploy.installer.process import CommandFailure, Runner
 from deploy.installer.workflow import Installer, Options, Target
 
@@ -29,6 +30,53 @@ def environment_file(tmp_path, monkeypatch):
     path = tmp_path / "settings.env"
     path.write_text("".join(f"{key}={value}\n" for key, value in settings.items()))
     return path
+
+
+def test_native_index_writes_use_profile_maintenance_login_only_for_knowledgebase(
+    environment_file, tmp_path, monkeypatch
+):
+    reader = "mongodb://reader@synthetic.invalid/"
+    builder = "mongodb://index-builder@synthetic.invalid/"
+    monkeypatch.setenv("COYOTE_INSTALL_KB_URI", "mongodb://ambient.invalid/")
+    with environment_file.open("a") as profile_file:
+        profile_file.write(
+            "PUBLIC_BASE_URL=http://synthetic.invalid\nCOYOTE4_DB=app\nIDENTITY_DB=identity\n"
+            f"KNOWLEDGEBASE_MONGO_URI={reader}\nCOYOTE_INSTALL_KB_URI={builder}\n"
+        )
+    environment_file.chmod(0o600)
+    runner = Mock(redactions={})
+    installer = NativeInstaller(
+        Profile.load(environment_file, mode="native"), Options(), runner=runner
+    )
+    assert "COYOTE_INSTALL_KB_URI" not in installer.environment
+    for action, scope, collection, expected in (
+        ("apply", "knowledgebase", "knowledgebase.cosmic_copy_number", builder),
+        ("plan", "knowledgebase", "knowledgebase.cosmic_copy_number", None),
+        ("status", "knowledgebase", "knowledgebase.cosmic_copy_number", None),
+        ("apply", "all", "primary.samples", None),
+    ):
+        runner.reset_mock()
+        installer.manage_indexes(action, scope, collection, None)
+        overrides = [call.kwargs["extra_env"] for call in runner.run.call_args_list]
+        assert overrides == (
+            [{"COYOTE_INSTALL_KB_URI": expected}, {"KNOWLEDGEBASE_MONGO_URI": expected}]
+            if expected
+            else [{}]
+        )
+        assert installer.environment["KNOWLEDGEBASE_MONGO_URI"] == reader
+
+    environment_file.chmod(0o640)
+    runner.reset_mock()
+    with pytest.raises(ValueError, match="owner-only"):
+        installer.manage_indexes("apply", "knowledgebase", "cosmic_copy_number", None)
+    runner.run.assert_not_called()
+    override = tmp_path / "one-time-login"
+    override.write_text("mongodb://other-builder@synthetic.invalid/")
+    override.chmod(0o600)
+    installer.manage_indexes("apply", "knowledgebase", "cosmic_copy_number", override)
+    assert runner.run.call_args.kwargs["extra_env"] == {
+        "KNOWLEDGEBASE_MONGO_URI": override.read_text()
+    }
 
 
 @pytest.mark.parametrize(("responses", "failure"), [([7, 0], None), ([7, 7, 7], 7), ([22], 22)])

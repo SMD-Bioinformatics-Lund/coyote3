@@ -430,8 +430,9 @@ data migrations.
 
 ### Prompts and options
 
-Fresh reference installation uses the configured knowledgebase connection or the
-maintenance URI from **step 6**, targeting the same endpoint and logical database.
+Fresh reference installation uses the configured knowledgebase connection. If that
+login is read-only, set `COYOTE_INSTALL_KB_URI` in the same owner-only deployment env
+file using the maintenance account from **step 6** and the same hosts and replica set.
 Existing deployments skip initial data operations completely.
 
 Fresh targets create the fixed local logins `coyote4.sysadmin` (`sys_admin`) and

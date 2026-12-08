@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import stat
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+KB_MAINTENANCE_URI = "COYOTE_INSTALL_KB_URI"
 ENVIRONMENTS = {"production": "prod", "development": "dev", "staging": "stage", "testing": "test"}
 STEPS = ("network", "directories", "build", "validate", "indexes", "bootstrap", "start", "health")
 DEFAULT_STEPS = tuple(step for step in STEPS if step != "indexes")
@@ -193,6 +195,7 @@ class Profile:
             if mode == "native"
             else dict(os.environ if process_environment is None else process_environment)
         )
+        process_env.pop(KB_MAINTENANCE_URI, None)
         configured = process_env.get("ENV_NAME", values.get("ENV_NAME"))
         selected = environment_name(environment or configured or "production")
         if environment and configured and selected != environment_name(configured):
@@ -245,6 +248,23 @@ class Profile:
         """Check selected file credentials with Compose's process-environment precedence."""
         validate_secrets(read_environment(self.env_file) | self.process_env)
 
+    def knowledgebase_maintenance_uri(self) -> str:
+        """Read the optional installer credential from the operator-selected profile."""
+        uri = read_environment(self.env_file).get(KB_MAINTENANCE_URI, "").strip()
+        if uri:
+            mode = self.env_file.stat().st_mode
+            if not stat.S_ISREG(mode) or mode & 0o077:
+                raise ValueError(
+                    f"{KB_MAINTENANCE_URI} requires an owner-only --env-file (chmod 600)"
+                )
+            if (
+                not uri.startswith(("mongodb://", "mongodb+srv://"))
+                or "${" in uri
+                or "CHANGE_ME" in uri
+            ):
+                raise ValueError(f"Set {KB_MAINTENANCE_URI} to a complete MongoDB maintenance URI")
+        return uri
+
     def arguments(self) -> list[str]:
         """Return global Compose selections without including secret values."""
         args = ["--project-name", self.project, "--env-file", str(self.env_file)]
@@ -283,6 +303,7 @@ def native_environment(path: Path) -> dict[str, str]:
         }
     }
     values = read_environment(path)
+    values.pop(KB_MAINTENANCE_URI, None)
     pattern = re.compile(r"\$\{([A-Za-z_][A-Za-z_0-9]*)(?::-([^}]*))?\}")
 
     def resolve(key: str, pending: frozenset[str] = frozenset()) -> str:

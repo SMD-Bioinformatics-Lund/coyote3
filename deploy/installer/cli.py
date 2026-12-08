@@ -310,7 +310,11 @@ def _index_command(argv: list[str]) -> int:
         metavar="NAME",
         help="Collection name, optionally qualified by primary, identity, bam or knowledgebase",
     )
-    parser.add_argument("--knowledgebase-maintenance-uri-file", type=Path)
+    parser.add_argument(
+        "--knowledgebase-maintenance-uri-file",
+        type=Path,
+        help="Override the knowledgebase login for this command with an owner-only URI file",
+    )
     parser.add_argument("--index", help="Exact MongoDB index name for retirement")
     parser.add_argument("--confirm-index-name", help="Repeat the index name to confirm retirement")
     args = parser.parse_args(argv)

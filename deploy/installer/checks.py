@@ -19,6 +19,8 @@ from coyote_mongo.runtime_roles import verify_runtime_audit_permissions
 from pydantic import ValidationError
 from pymongo import MongoClient
 
+from .config import KB_MAINTENANCE_URI
+
 _MIN_REDIS_BROKER_VERSION = (6, 2, 0)  # Kombu binding expiry uses ZADD GT.
 
 
@@ -171,7 +173,7 @@ def validate_maintenance_endpoint() -> None:
         ValueError: The maintenance URI changes the configured server or replica set.
     """
     runtime = mongo_endpoints(os.environ)["knowledgebase"]
-    maintenance = MongoEndpoint(os.environ.get("COYOTE_INSTALL_KB_URI", ""), runtime.database)
+    maintenance = MongoEndpoint(os.environ.get(KB_MAINTENANCE_URI, ""), runtime.database)
     if runtime.namespace != maintenance.namespace:
         raise ValueError("Knowledgebase maintenance URI must use the runtime hosts and replica set")
 

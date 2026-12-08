@@ -340,12 +340,11 @@ db.getSiblingDB("admin").createUser({
 });
 ```
 
-This account is for index/reference maintenance, not routine API connections.
-Keep its URI in a restricted secret file and supply that file through
-`--knowledgebase-maintenance-uri-file` in [installation step 8](first-installation.md#8-build-images-and-install-the-database-baseline) for fresh knowledgebase installation
-or selected knowledgebase indexes. This override leaves the API connection
-unchanged. Application and identity bootstrap use their
-configured read/write accounts.
+To use this account for index builds and fresh reference installation, set
+`COYOTE_INSTALL_KB_URI` in the same owner-only application env file you pass to the installer.
+The running API uses its configured knowledgebase login. If your deployment keeps
+maintenance credentials in a separate file, pass `--knowledgebase-maintenance-uri-file`
+for that operation. [Installation step 8](first-installation.md#8-build-images-and-install-the-database-baseline)
 
 After editing application endpoints, reload the trusted file in the original shell:
 

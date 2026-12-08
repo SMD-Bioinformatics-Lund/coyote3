@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from scripts.release.verify_sdk_artifact import verify_compose_artifacts
 
 from .compose import Compose
-from .config import DEFAULT_STEPS, ROOT, STEPS, Profile
+from .config import DEFAULT_STEPS, KB_MAINTENANCE_URI, ROOT, STEPS, Profile
 from .process import CommandFailure, Console, Runner
 from .storage import prepare
 
@@ -161,6 +161,13 @@ def private_uri(path: Path) -> str:
     if not value or "\n" in value or "\r" in value:
         raise ValueError("Maintenance URI file must contain one nonempty URI")
     return value
+
+
+def _includes_knowledgebase(scope: str, collection: str | None) -> bool:
+    """Return whether the selected index operations can reach a knowledgebase collection."""
+    return scope != "application" and not (collection or "").startswith(
+        ("primary.", "identity.", "bam.")
+    )
 
 
 class Installer:
@@ -312,6 +319,14 @@ class Installer:
             state = output[-1] if output else ""
             if state not in {"fresh", "existing"}:
                 raise ValueError("Unrecognized target state; stopping before bootstrap")
+        install_knowledgebase = (
+            state == "fresh" and "bootstrap" in selected and not options.skip_knowledgebase
+        )
+        kb_indexes = options.with_knowledgebase_indexes and _includes_knowledgebase(
+            "all", options.collection
+        )
+        if not knowledge_uri and (install_knowledgebase or kb_indexes):
+            knowledge_uri = self.profile.knowledgebase_maintenance_uri()
         if knowledge_uri:
             self._check_index_credential(knowledge_uri)
         if "indexes" in selected:
@@ -349,7 +364,7 @@ class Installer:
                 for name in ("skip_users", "skip_application", "skip_knowledgebase"):
                     if getattr(options, name):
                         arguments.append("--" + name.replace("_", "-"))
-                self._execute(arguments, maintenance=knowledge_uri)
+                self._execute(arguments, maintenance=knowledge_uri if install_knowledgebase else "")
                 if not options.skip_users:
                     state = "existing"
             else:
@@ -424,7 +439,7 @@ class Installer:
     def _check_index_credential(self, uri: str) -> None:
         self._execute(
             ["-m", "deploy.installer.checks", "maintenance"],
-            extra_env={"COYOTE_INSTALL_KB_URI": uri},
+            extra_env={KB_MAINTENANCE_URI: uri},
         )
 
     def manage_indexes(
@@ -444,6 +459,12 @@ class Installer:
             self.compose.validate()
             self._check_network(Target.from_config(config).network)
         uri = private_uri(credential_file) if credential_file else ""
+        if (
+            not credential_file
+            and operation in {"apply", "retire"}
+            and _includes_knowledgebase(scope, collection)
+        ):
+            uri = self.profile.knowledgebase_maintenance_uri()
         if uri:
             self._check_index_credential(uri)
         self._indexes(

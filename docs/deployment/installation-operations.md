@@ -464,7 +464,9 @@ For a native staging installation, inspect and build indexes for the clinical sa
 ./install.sh indexes status --mode native --env-file "$COYOTE_ENV_FILE" --collection primary.samples
 ```
 
-Omit `--collection` to cover the entire scope. The default `application` scope covers primary, identity and configured BAM collections. Use `--scope knowledgebase` for reference datasets or `--scope all` for both. Supply the physical collection name from the installation's collection mapping. Qualify names shared by multiple databases, such as `primary.samples`. A knowledgebase maintenance credential can be supplied with `--knowledgebase-maintenance-uri-file`.
+Omit `--collection` to cover the entire scope. The default `application` scope covers primary, identity and configured BAM collections. Use `--scope knowledgebase` for reference datasets or `--scope all` for both. Supply the physical collection name from the installation's collection mapping. Qualify names shared by multiple databases, such as `primary.samples`.
+
+The installer already uses the MongoDB login from `--env-file`. If a knowledgebase plan succeeds but the build returns MongoDB code 13, that account can list indexes and lacks `createIndex` on the selected collection. Set `COYOTE_INSTALL_KB_URI` once in the same owner-only deployment env file to use a maintenance account, then repeat the original command. Use the same hosts and replica set as the runtime URI. Plans and status checks continue to use the runtime login by default. Operators who keep credentials in a separate secret file can override the login for one command with `--knowledgebase-maintenance-uri-file`.
 
 For CNV details, select `--scope knowledgebase --collection knowledgebase.cosmic_copy_number`. On an installed copy-number product, the plan checks `genomic_interval` for coordinate-only searches and `gene_genomic_interval` for searches with affected genes. Both support the interval match before COSMIC observations are grouped and counted.
 

@@ -637,6 +637,29 @@ def test_configured_knowledgebase_uri_is_used_without_prompt(fake_installation, 
     assert "up -d" in calls
 
 
+@pytest.mark.parametrize("state", ["fresh", "existing"])
+def test_bootstrap_uses_profile_maintenance_login_only_for_fresh_reference_data(
+    fake_installation, state
+):
+    command, env, log = fake_installation
+    profile_file = Path(command[command.index("--env-file") + 1])
+    with profile_file.open("a") as selected:
+        selected.write("\nCOYOTE_INSTALL_KB_URI=mongodb://index-builder@synthetic.invalid/\n")
+    profile_file.chmod(0o600)
+    result = subprocess.run(
+        command + ["--steps", "bootstrap"],
+        env={**env, "INSTALL_TEST_STATE": state},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    calls = log.read_text()
+    assert ("checks maintenance" in calls) == (state == "fresh")
+    assert (
+        "-e KNOWLEDGEBASE_MONGO_URI api python3 scripts/bootstrap/bootstrap_database.py" in calls
+    ) == (state == "fresh")
+
+
 def test_empty_maintenance_override_stops_before_writes(fake_installation):
     command, env, log = fake_installation
     secret = log.parent / "maintenance-uri"
@@ -984,6 +1007,38 @@ def test_standalone_indexes_only_runs_selected_maintenance(fake_installation, ac
     assert "bootstrap_database.py" not in calls
     assert "up -d" not in calls
     assert "checks state" not in calls
+
+
+def test_standalone_knowledgebase_index_uses_the_deployment_env_file(fake_installation):
+    command, env, log = fake_installation
+    profile_file = Path(command[command.index("--env-file") + 1])
+    uri = "mongodb://index-builder@synthetic.invalid/"
+    with profile_file.open("a") as selected:
+        selected.write(f"\nCOYOTE_INSTALL_KB_URI={uri}\n")
+    profile_file.chmod(0o600)
+    result = subprocess.run(
+        [
+            *command[:2],
+            "indexes",
+            "apply",
+            *command[3 : command.index("--system-admin-username")],
+            "--scope",
+            "knowledgebase",
+            "--collection",
+            "knowledgebase.cosmic_copy_number",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    calls = log.read_text()
+    assert "-e COYOTE_INSTALL_KB_URI api python3 -m deploy.installer.checks maintenance" in calls
+    assert (
+        "-e KNOWLEDGEBASE_MONGO_URI api python3 scripts/database/manage_mongo_indexes.py apply"
+        in calls
+    )
+    assert uri not in calls + result.stdout + result.stderr
 
 
 def test_index_retirement_requires_confirmation_before_using_the_selected_profile(

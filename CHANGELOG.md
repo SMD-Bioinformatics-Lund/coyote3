@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- Knowledgebase index writes and fresh reference installation can use an optional maintenance login in the existing deployment env file. [Installer configuration](docs/deployment/configuration-reference.md)
+
 - Small-variant genotype records can preserve an explicit null depth when the measurement is unavailable. The depth key remains required.
 
 - The UI, API documentation viewers and operator commands show the failed operation,
