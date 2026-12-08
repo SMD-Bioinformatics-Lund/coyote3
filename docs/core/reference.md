@@ -5486,6 +5486,26 @@ Notes:
     database driver or silently substitute a different persisted hash format.
 ```
 
+### `error_payload`
+
+```python
+error_payload(status: int, reference: str, *, error: str | None = None, details: object = None, category: str | None = None, hint: str | None = None, read_only: bool = False) -> dict[str, typing.Any]
+```
+
+```text
+Build the public error envelope, keeping private server diagnostics in logs.
+```
+
+### `public_http_error`
+
+```python
+public_http_error(status: int, detail: object) -> coyote.domain.exceptions.AppError
+```
+
+```text
+Translate an intentional protocol failure, preserving permitted diagnostic fields.
+```
+
 ### `using_resource_hasher`
 
 ```python

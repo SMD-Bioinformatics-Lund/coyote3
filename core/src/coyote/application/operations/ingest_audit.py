@@ -11,6 +11,8 @@ from typing import Any
 from uuid import uuid4
 
 from coyote.application.audit.service import AuditService
+from coyote.application.errors import ingest_failure_message
+from coyote.contracts.manifests import manifest_syntax_message
 from coyote.domain.exceptions import AppError
 
 
@@ -69,7 +71,7 @@ class IngestionAuditAttempt:
         if stage != "started":
             metadata["duration_ms"] = round((monotonic() - self.started) * 1000)
         if error is not None:
-            metadata.update(error=str(error), error_type=type(error).__name__)
+            metadata.update(error=ingest_failure_message(error), error_type=type(error).__name__)
         if result:
             metadata["counts"] = result.get("counts") or result.get("data_counts")
         try:
@@ -96,7 +98,10 @@ class IngestionAuditAttempt:
 
     def failed(self, error: Exception) -> None:
         """Distinguish known rejections from exceptions with an uncertain commit outcome."""
-        known = isinstance(error, (ValueError, FileNotFoundError, UnicodeDecodeError, AppError))
+        known = (
+            isinstance(error, (ValueError, FileNotFoundError, AppError))
+            or manifest_syntax_message(error) is not None
+        )
         self._record(
             "failed" if known else "unconfirmed",
             "Ingestion rejected" if known else "Ingestion outcome needs reconciliation",

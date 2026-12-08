@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { MetricCard, SurfacePanel } from "@/components/cards/Panel"
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton"
@@ -159,7 +160,7 @@ export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: a
     return (
       <div className="space-y-3">{scopeControl}<Notice tone="danger">
         <icon.alertTriangle className="mr-2 inline h-4 w-4" />
-        {error instanceof Error ? error.message : "Error loading coverage"}
+        {displayError(error, "Error loading coverage")}
       </Notice></div>
     )
   }

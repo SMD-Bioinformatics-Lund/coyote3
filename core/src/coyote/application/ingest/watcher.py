@@ -15,7 +15,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from coyote.application.common.observability import timed_operation
-from coyote.application.ingest.failures import ingest_failure_message
+from coyote.application.errors import ingest_failure_message
 from coyote.contracts.manifests import ALL_MANIFEST_FILE_KEYS
 
 logger = logging.getLogger(__name__)

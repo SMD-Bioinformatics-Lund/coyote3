@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -105,7 +106,7 @@ export function AdminIngestionAuditPage() {
   return <PageShell eyebrow="Admin" title="Ingestion audit"
     description="Trace ingestion attempts, outcomes and recovery details across API uploads and workers."
     actions={<Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}><icon.refreshCw className="h-4 w-4" /> Refresh</Button>}>
-    {query.isLoading ? <AppLoader /> : query.error ? <Surface variant="card" role="alert" className="p-4 text-destructive">Unable to load ingestion audit. Use Refresh to retry.</Surface> : <>
+    {query.isLoading ? <AppLoader /> : query.error ? <Surface variant="card" role="alert" className="p-4 text-destructive">Unable to load ingestion audit. Use Refresh to retry. {displayError(query.error, "")}</Surface> : <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {["All events", "Succeeded", "Failed", "Needs reconciliation"].map((label) => <button
           key={label} type="button" aria-pressed={outcome === (label === "All events" ? "" : label)}

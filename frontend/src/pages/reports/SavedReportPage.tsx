@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Surface } from "@/components/ui/surface"
 import { useMemo } from "react"
@@ -93,7 +94,7 @@ export function SavedReportPage() {
 
   const loading = htmlQuery.isLoading || contextQuery.isLoading
   const failure = htmlQuery.error || contextQuery.error
-  const error = failure instanceof Error ? failure.message : failure ? "Unable to load saved report" : ""
+  const error = failure ? displayError(failure, "Unable to load saved report") : ""
   const context = contextQuery.data
 
   return (

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { useTablePreferences } from "@/components/data-table/table-preferences"
 import { AppLoader } from "@/components/layout/AppLoader"
@@ -126,7 +127,7 @@ export function PublicCatalogMatrix({ previewDocument, onCatalog }: { previewDoc
         <AppLoader label="Loading assay matrix" />
       ) : error ? (
         <Notice tone="danger">
-          {error instanceof Error ? error.message : "Unable to load matrix"}
+          {displayError(error, "Unable to load matrix")}
         </Notice>
       ) : (
         <AssayMatrixTable

@@ -101,7 +101,7 @@ class Runner:
                 command, cwd=ROOT, env=environment, capture_output=True, text=True, check=False
             )
             if result.returncode:
-                detail = redact(result.stderr, sensitive).strip()
+                detail = redact(result.stderr, sensitive).strip()[-1500:]
                 raise CommandFailure(
                     result.returncode,
                     f"{label} failed (exit {result.returncode})"

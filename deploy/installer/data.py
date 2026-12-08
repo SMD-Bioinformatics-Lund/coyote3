@@ -21,7 +21,13 @@ from coyote_api.contracts.deployment_data import (
 # isort: split
 from coyote.config.constants import AUTH_PROVIDER_LDAP, AUTH_PROVIDER_LOCAL
 
-from deploy.installer.transport import api_client, authenticate, logout, response_object
+from deploy.installer.transport import (
+    api_client,
+    authenticate,
+    logout,
+    maintenance_http_failure,
+    response_object,
+)
 
 
 def manage_data(
@@ -81,19 +87,26 @@ def manage_data(
                 client.post(
                     "admin/installation/data",
                     json=payload.model_dump(),
-                )
+                ),
+                operation="Bundled data maintenance",
+                recovery="Check the installed catalog statuses before repeating the command.",
             )
             results = response.get("collections")
             if not isinstance(results, dict) or not all(
                 isinstance(key, str) and isinstance(value, str) for key, value in results.items()
             ):
-                raise ValueError("API installation response lacks collection statuses")
+                raise ValueError(
+                    "The API returned no usable installation statuses. Check the selected catalogs before running data maintenance again."
+                )
             return results
         finally:
             try:
                 logout(client)
-            except httpx.HTTPError:
-                pass
+            except httpx.HTTPError as error:
+                print(
+                    f"Session revocation could not be confirmed. {maintenance_http_failure(error)}",
+                    file=sys.stderr,
+                )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -127,12 +140,12 @@ def main(argv: list[str] | None = None) -> int:
             provider=args.provider,
         )
     except (httpx.HTTPError, PermissionError, ValueError, EOFError, KeyboardInterrupt) as error:
-        if isinstance(error, httpx.HTTPStatusError):
-            message = f"API rejected the operation (HTTP {error.response.status_code})."
+        if isinstance(error, httpx.HTTPError):
+            message = maintenance_http_failure(error)
         elif isinstance(error, (PermissionError, ValueError)):
             message = str(error)
         else:
-            message = "API login or data maintenance failed."
+            message = "Interactive data maintenance was interrupted. Check the installed collection statuses before running it again."
         print(message, file=sys.stderr)
         return 1
     for name, status in results.items():

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useEffect, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
@@ -55,7 +56,7 @@ export function ChangePassword() {
       await clearSessionState(client)
       navigate("/login?password=changed", { replace: true })
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Unable to change password.")
+      setError(displayError(failure, "Unable to change password."))
     } finally {
       setPending(false)
     }
@@ -65,8 +66,8 @@ export function ChangePassword() {
       await api.delete("/auth/sessions/current")
       await clearSessionState(client)
       navigate("/login", { replace: true })
-    } catch {
-      setError("Unable to sign out. Please try again.")
+    } catch (failure) {
+      setError(displayError(failure, "Unable to sign out. Please try again."))
     }
   }
   return <div className="flex h-dvh flex-col overflow-hidden bg-background">

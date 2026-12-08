@@ -2,17 +2,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
 import { renderWithRouter } from "@/test/render"
+import { ChangePassword } from "./ChangePassword"
 import { ForgotPassword } from "./ForgotPasswordPage"
 import { ResetPassword } from "./ResetPasswordPage"
 
-vi.mock("@/lib/api", () => ({ api: { post: vi.fn() } }))
+vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
 
 describe("password recovery pages", () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it("shows a sign-out failure and its reference on the password-change form", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { username: "test-user" }, status: 200 })
+    vi.mocked(api.delete).mockRejectedValue(new Error("Session service unavailable. Reference: session-test"))
+    renderWithRouter(<QueryClientProvider client={new QueryClient()}><ChangePassword /></QueryClientProvider>, "/change-password")
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }))
+    expect(await screen.findByText(/Session service unavailable\. Reference: session-test/)).toBeVisible()
+  })
 
   it("submits a password reset request", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: {} } as never)

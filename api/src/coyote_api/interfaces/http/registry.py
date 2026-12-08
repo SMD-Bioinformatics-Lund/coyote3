@@ -46,9 +46,6 @@ from coyote_api.interfaces.http.v1.clinical.rna.fusions import router as fusions
 from coyote_api.interfaces.http.v1.clinical.samples import router as samples_router
 from coyote_api.interfaces.http.v1.knowledgebase.common import router as common_router
 from coyote_api.interfaces.http.v1.operations.app_controls import router as app_controls_router
-from coyote_api.interfaces.http.v1.operations.auth import (
-    http_exception_handler as auth_http_exception_handler,
-)
 from coyote_api.interfaces.http.v1.operations.auth import router as auth_router
 from coyote_api.interfaces.http.v1.operations.client_errors import router as client_errors_router
 from coyote_api.interfaces.http.v1.operations.dashboard import router as dashboard_router
@@ -109,4 +106,4 @@ ROUTERS = (
     RouterRegistration(users_router),
 )
 
-__all__ = ["ROUTERS", "RouterRegistration", "auth_http_exception_handler"]
+__all__ = ["ROUTERS", "RouterRegistration"]

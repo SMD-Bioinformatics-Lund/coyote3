@@ -407,19 +407,23 @@ def test_unconfirmed_upload_leaves_manifest_unchanged(args, monkeypatch, returnc
     assert json.loads(Path(args.yaml + ".ack.json").read_text())["state"] == "pending"
 
 
-def test_http_error_displays_server_reason_without_finalizing(args, monkeypatch):
+@pytest.mark.parametrize("status", [422, 500])
+def test_http_error_displays_server_reason_without_finalizing(args, monkeypatch, status):
     monkeypatch.setattr(
         client.subprocess,
         "run",
         lambda *a, **kw: SimpleNamespace(
             returncode=0,
-            stdout='{"error":"Ingest failed","hint":"Check translocation annotations","request_id":"synthetic-request"}\n500',
+            stdout='{"error":"Ingest failed","hint":"Check translocation annotations","request_id":"synthetic-request"}\n'
+            + str(status),
         ),
     )
-    with pytest.raises(
-        ValueError, match="Ingest failed.*Check translocation annotations.*synthetic-request"
-    ):
+    with pytest.raises(client.UploadResponseError, match="synthetic-request") as caught:
         client.submit(args)
+    assert caught.value.status == status
+    assert ("Check translocation annotations" in str(caught.value)) == (status == 422)
+    if status == 500:
+        assert "before resubmitting" in str(caught.value)
     assert Path(args.yaml).exists()
 
 

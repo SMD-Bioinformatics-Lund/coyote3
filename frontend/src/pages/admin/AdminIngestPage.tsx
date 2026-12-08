@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Surface } from "@/components/ui/surface"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
@@ -136,7 +137,7 @@ export function AdminIngestPage() {
               {taskStatus.isLoading ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground"><LoadingIndicator className="h-4 w-4" /> Checking worker state...</div>
               ) : taskStatus.error ? (
-                <ModuleNotice>{taskStatus.error instanceof Error ? taskStatus.error.message : "Unable to read task state."}</ModuleNotice>
+                <ModuleNotice>{displayError(taskStatus.error, "Unable to read task state.")}</ModuleNotice>
               ) : (
                 <div className="space-y-2">
                   <div className="grid gap-2 sm:grid-cols-3">

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useRef, useState, type CSSProperties } from "react"
 import { icon } from "@/lib/assets"
@@ -200,7 +201,7 @@ export function QueryRulesPage() {
       onImport={hasPermission(access, "query_rules:draft") ? importDraft : undefined}
       fields={["name", "scope", "content"]} required={["name", "scope", "content"]}
       disabled={mutation.isPending || deletion.isPending} />
-    {(list.isError || options.isError) && <p role="alert">Unable to load query rules. Refresh to retry.</p>}
+    {(list.isError || options.isError) && <p role="alert">Unable to load query rules. Refresh to retry. {displayError(list.error || options.error, "")}</p>}
     <div className={cn("query-rules-layout clinical-rules-workspace surface-panel overflow-hidden", listCollapsed && "is-rule-list-collapsed")} style={{ "--rule-list-width": `${listWidth}px`, "--preview-width": `${previewWidth}px` } as CSSProperties}>
       <aside className="flex min-h-0 min-w-0 flex-col border-b border-border xl:border-b-0" aria-label="Query-rule navigation">
         {listCollapsed ? <button type="button" className="clinical-rules-rail" aria-label="Expand query-rule list" onClick={() => setListCollapsed(false)}><icon.panelLeftOpen /><span>Rule sets</span></button> : <>
@@ -277,7 +278,7 @@ export function QueryRulesPage() {
           <label className="flex flex-col gap-1">Exception list<select className={control} value={draft.content.exceptions === null ? "inherit" : draft.content.exception_mode ?? "replace"} onChange={e => changeExceptionMode(e.target.value)}><option value="inherit">Inherit parent exceptions</option><option value="extend">Inherit and add exceptions</option><option value="replace">Replace inherited exceptions</option></select></label>
           <p className="text-muted-foreground">Inherited rules are read-only. Additions use unique identifiers and run alongside parent rules; exclusions take precedence. To redefine a parent rule, choose Replace inherited exceptions and define the complete local list.</p>
           {(draft.content.exceptions === null || draft.content.exception_mode === "extend") && <PolicySummary title="Parent rules · read-only" value={parent.data} analysis={draft.scope.analysis} compact />}
-          {parent.isError && <p role="alert">Unable to load parent rules. Retry the policy preview before saving.</p>}
+          {parent.isError && <p role="alert">Unable to load parent rules. Retry the policy preview before saving. {displayError(parent.error, "")}</p>}
           {!options.data?.conditions && <p role="status">{options.isLoading ? "Loading condition fields…" : "Condition fields are unavailable. Refresh to load the editor."}</p>}
           {draft.content.exceptions !== null && <>
             <p className="text-muted-foreground">{draft.content.exception_mode === "extend" ? "These local exceptions are added to the parent list. An empty list keeps all inherited exceptions." : "This complete list replaces inherited exceptions. An empty list removes them."} Each exception can contain nested logical groups. Additional field criteria are combined with its condition tree using AND.</p>
@@ -318,7 +319,7 @@ export function QueryRulesPage() {
           <Button size="sm" variant={previewTab === "published" ? "default" : "outline"} aria-pressed={previewTab === "published"} onClick={() => setPreviewTab("published")}>Currently published</Button>
         </div>
         <PolicySummary title={previewTab === "published" ? "Currently published" : editable ? "Draft result" : "Selected version"} value={previewTab === "published" ? baseline : preview} analysis={draft.scope.analysis} />
-        {selected && <details onToggle={event => setHistoryOpen(event.currentTarget.open)}><summary className="cursor-pointer type-label">Revision history</summary>{history.isLoading ? <p>Loading revisions…</p> : history.isError ? <p role="alert">Unable to verify revision history.</p> : history.data?.map(row => <details key={row.revision} className="rounded border p-3"><summary className="cursor-pointer">Revision {row.revision} · {row.action} · {row.actor} · {row.occurred_at}</summary><pre className="overflow-auto text-sm">{JSON.stringify(row.document, null, 2)}</pre></details>)}</details>}
+        {selected && <details onToggle={event => setHistoryOpen(event.currentTarget.open)}><summary className="cursor-pointer type-label">Revision history</summary>{history.isLoading ? <p>Loading revisions…</p> : history.isError ? <p role="alert">Unable to verify revision history. {displayError(history.error, "")}</p> : history.data?.map(row => <details key={row.revision} className="rounded border p-3"><summary className="cursor-pointer">Revision {row.revision} · {row.action} · {row.actor} · {row.occurred_at}</summary><pre className="overflow-auto text-sm">{JSON.stringify(row.document, null, 2)}</pre></details>)}</details>}
       </aside>
     </div>
     <ConfirmationDialog open={confirmation !== null} title={confirmation?.title ?? "Confirm"} description={confirmation?.description ?? ""} onCancel={() => setConfirmation(null)} onConfirm={() => { confirmation?.run(); setConfirmation(null) }} />

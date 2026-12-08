@@ -151,8 +151,10 @@ def test_declared_resources_reject_missing_and_unreadable_files(tmp_path: Path):
         validate_declared_file_resources(collection, base_payload)
 
     unreadable = {**base_payload, "files": {"vcf_files": str(tmp_path / "missing.vcf")}}
-    with pytest.raises(FileNotFoundError, match="not readable"):
+    with pytest.raises(FileNotFoundError, match="not readable") as failure:
         validate_declared_file_resources(collection, unreadable)
+    assert "vcf_files" in str(failure.value)
+    assert str(tmp_path) not in str(failure.value)
 
 
 def test_aspc_analyses_do_not_add_file_requirements(tmp_path):
@@ -200,5 +202,6 @@ def test_parser_input_excludes_unavailable_paths_without_losing_metadata(tmp_pat
     collection = resolver(
         panels=[dna_panel(required_files=["vcf_files", "cnv"])], configurations=[]
     )
-    with pytest.raises(FileNotFoundError, match="cnv="):
+    with pytest.raises(FileNotFoundError, match="not readable: cnv") as failure:
         validate_declared_file_resources(collection, payload)
+    assert "/missing/cnv.json" not in str(failure.value)

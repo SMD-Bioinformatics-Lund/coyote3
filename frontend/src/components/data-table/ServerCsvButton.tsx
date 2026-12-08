@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { Button } from "@/components/ui/button"
 import { useMutation } from "@tanstack/react-query"
@@ -44,7 +45,7 @@ export function ServerCsvButton({
       type="button"
       onClick={() => exportCsv.mutate()}
       disabled={exportCsv.isPending}
-      title={exportCsv.error instanceof Error ? exportCsv.error.message : "Download backend-generated CSV"}
+      title={displayError(exportCsv.error, "Download backend-generated CSV")}
     >
       {exportCsv.isPending ? <LoadingIndicator className="h-4 w-4" /> : <icon.download className="h-4 w-4" />}
       {label}

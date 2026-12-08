@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useEffect, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
@@ -123,7 +124,7 @@ export function BulkAnnotationPreview({ documentId, revision, saved, tier, scope
     {findingKind !== "small_variant" && structuralFields.map(([key, label]) => <label key={key} className="type-label block">{label}<Input className="mt-1" value={structural[key] || ""} type={["start", "end"].includes(key) ? "number" : "text"} min={0} step={1} onChange={event => setStructural(current => ({ ...current, [key]: event.target.value }))} /></label>)}
     <Button type="button" variant="outline" disabled={!saved || preview.isPending} onClick={() => preview.mutate()}>Preview annotation</Button>
     {!saved && <p role="status" className="type-meta text-muted-foreground">Waiting for valid edits to save.</p>}
-    {preview.error && <p role="alert" className="type-body-sm text-destructive">{preview.error instanceof Error ? preview.error.message : "Annotation preview failed."}</p>}
+    {preview.error && <p role="alert" className="type-body-sm text-destructive">{displayError(preview.error, "Annotation preview failed.")}</p>}
     {preview.data && <div className="paper-inset space-y-2 rounded-lg p-3"><p className="type-meta">{preview.data.rule_id ? `Matched template: ${preview.data.rule_id}` : "No enabled template matched. Bulk tiering will add no automatic annotation text."}</p>{preview.data.text && <MarkdownText text={preview.data.text} />}</div>}
   </section>
 }

@@ -6,8 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 from coyote_api.infra.observability.logging import JsonFormatter, request_context_from_request
-from coyote_api.interfaces.http.errors import error_response
-from coyote_api.interfaces.http.v1.operations.auth import http_exception_handler
+from coyote_api.interfaces.http.errors import error_response, http_exception_handler
 from fastapi import HTTPException
 from starlette.requests import Request
 
@@ -111,3 +110,73 @@ async def test_unhandled_error_preserves_actor_and_context_and_survives_audit_fa
     assert response.headers["x-request-id"] == "failure-reference"
     assert b"private diagnostic" not in response.body
     recorder.record.assert_called_once()
+
+
+def test_registered_operation_and_read_recovery_exclude_private_request_values():
+    from types import SimpleNamespace
+
+    req = request()
+    req.scope.update(
+        path="/samples/private-record",
+        route=SimpleNamespace(name="get_sample", summary="Load sample"),
+    )
+    body = json.loads(error_response(req, 503, "internal database details").body)
+    assert body["operation"] == "Load sample"
+    assert "loading" in body["hint"]
+    assert "private-record" not in str(body) and "internal database details" not in str(body)
+    req.scope["method"] = "PATCH"
+    assert "operation status" in json.loads(error_response(req, 503).body)["hint"]
+
+
+def test_worker_failure_log_carries_task_identity_without_task_arguments():
+    from coyote.application.common.execution_context import current_task_audit
+    from coyote_api.infra.observability.logging import ServiceFilter
+
+    token = current_task_audit.set(
+        {"id": "test-job", "name": "maintenance.refresh", "root_id": "test-run"}
+    )
+    try:
+        record = logging.makeLogRecord({"msg": "Refresh unavailable"})
+        ServiceFilter("worker").filter(record)
+        event = json.loads(JsonFormatter().format(record))
+        assert (event["task_name"], event["task_id"], event["root_task_id"]) == (
+            "maintenance.refresh",
+            "test-job",
+            "test-run",
+        )
+    finally:
+        current_task_audit.reset(token)
+
+
+def test_upstream_response_is_bounded_and_correlated_through_http():
+    from coyote.application.errors import upstream_error
+
+    req = request()
+    req.state.request_id = "upstream-test"
+    failure = upstream_error(
+        507,
+        "Load public evidence",
+        '{"detail":"Capacity reached token=test-only","record":"unrelated document"}',
+        content_type="application/problem+json",
+    )
+    response = error_response(
+        req,
+        failure.status_code,
+        failure.message,
+        details=failure.details,
+        category=failure.category,
+    )
+    body = json.loads(response.body)
+    assert body["details"] == "Capacity reached token=[redacted]"
+    assert body["request_id"] == response.headers["X-Request-ID"] == "upstream-test"
+    assert b"unrelated document" not in response.body
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("detail", ["Index is warming up", {"reason": "Index is warming up"}])
+async def test_custom_http_failure_preserves_its_public_response(detail):
+    response = await http_exception_handler(request(), HTTPException(529, detail))
+    body = json.loads(response.body)
+    assert response.status_code == 529
+    assert body["details"] == "Index is warming up"
+    assert body["request_id"] == response.headers["X-Request-ID"]

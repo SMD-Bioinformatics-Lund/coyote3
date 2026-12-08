@@ -31,7 +31,10 @@ def submit_ingest_job(repository, publish, *, submitted_by, **submission):
     try:
         publish(job_id)
     except Exception:
-        logger.exception("Ingest job persisted; broker notification deferred")
+        logger.exception(
+            "Ingest job %s was saved. Broker notification was deferred; the dispatcher can resume this job.",
+            job_id,
+        )
     return job_id
 
 

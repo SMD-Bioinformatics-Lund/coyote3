@@ -79,7 +79,7 @@ interface DataTableProps<TData, TValue> {
   stateKey?: string;
   enablePagination?: boolean;
   findingPageSizes?: boolean;
-  progressive?: { hasMore: boolean; busy: boolean; failed: boolean; load: () => void };
+  progressive?: { hasMore: boolean; busy: boolean; failed: boolean; errorMessage?: string; load: () => void };
   exportColumns?: CsvExportColumn<TData>[];
 }
 
@@ -524,7 +524,7 @@ export function DataTable<TData, TValue>({
                 : `Showing ${visibleRows.length} of ${allFilteredRows.length} row(s)`}
           </span>
           {progressive?.hasMore && <div ref={moreRef} className="flex items-center gap-1">
-            {progressive.failed && <span role="alert">Could not load more findings.</span>}
+            {progressive.failed && <span role="alert">Could not load more findings. {progressive.errorMessage}</span>}
             <Button type="button" size="sm" variant="outline" disabled={progressive.busy} onClick={progressive.load}>
               {progressive.failed ? "Retry" : progressive.busy ? "Loading…" : "Load more"}
             </Button>

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useId, useMemo, useRef, useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -61,7 +62,7 @@ export function BulkInstall(props: { kind: Exclude<BulkKind, "assay-diagnoses"> 
     try {
       return { records: parseBulkFile(draft, `pasted.${format}`, Object.keys(contract.data.example), contract.data.required, definition.identity), error: "" }
     } catch (failure) {
-      return { records: [], error: failure instanceof Error ? failure.message : "Invalid content" }
+      return { records: [], error: displayError(failure, "Invalid content") }
     }
   }, [mode, draft, format, contract.data, definition.identity])
   if (!allowed) return null
@@ -83,7 +84,7 @@ export function BulkInstall(props: { kind: Exclude<BulkKind, "assay-diagnoses"> 
         completed.push({ row: index + 1, identity, status: unresolved?.length
           ? [status, "Unresolved assay IDs: " + unresolved.join(", ")].join(" · ") : status })
       } catch (failure) {
-        completed.push({ row: index + 1, identity, status: failure instanceof Error ? failure.message : "Creation failed" })
+        completed.push({ row: index + 1, identity, status: displayError(failure, "Creation failed") })
         // Stop when authentication is lost, access is denied, or the outcome is uncertain.
         if (!(failure instanceof ApiClientError) || !failure.status || failure.status === 401 || failure.status === 403 || failure.status >= 500 || failure.status === 429) {
           completed.push(...records.slice(index + 1).map((remaining, offset) => ({ row: index + offset + 2, identity: identityParts(remaining, definition.identity).join(" / "), status: "Not attempted" })))
@@ -116,14 +117,14 @@ export function BulkInstall(props: { kind: Exclude<BulkKind, "assay-diagnoses"> 
         setRecords(await readBulkFiles(files, keys, contract.data.required, definition.identity))
         setSource("file")
         setMode("preview")
-      } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to read file") }
+      } catch (failure) { setError(displayError(failure, "Unable to read file")) }
       finally { setReading(false) }
     }} />
     <Button size="sm" variant="outline" disabled={running || reading || !contract.data} onClick={() => input.current?.click()}><icon.fileUp aria-hidden="true" />Upload JSON / YAML</Button>
     <Button size="sm" variant="ghost" disabled={running || reading || !contract.data} onClick={() => setMode("paste")}><icon.clipboardPaste aria-hidden="true" />Paste JSON / YAML</Button>
     <Button size="sm" variant="ghost" disabled={running || reading || !contract.data} onClick={() => setMode("example")}><icon.fileJson aria-hidden="true" />Show example</Button>
     {contract.isLoading && <span role="status" className="type-meta">Loading accepted fields…</span>}
-    {(error || contract.error) && <p role="alert" className="type-body-sm text-destructive">{error || contract.error?.message}</p>}
+    {(error || contract.error) && <p role="alert" className="type-body-sm text-destructive">{error || displayError(contract.error, "Unable to load the import contract.")}</p>}
     <Dialog.Root open={mode !== null} onOpenChange={(open) => { if (!open && !running) setMode(null) }}>
       <Dialog.Portal><Dialog.Backdrop className="fixed inset-0 z-50 bg-background/80" />
         <Dialog.Popup className="fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[min(48rem,95vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-border bg-card p-5 text-card-foreground shadow-lg">

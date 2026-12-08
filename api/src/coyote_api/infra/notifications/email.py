@@ -97,6 +97,7 @@ def send_email(
     from_email = str(config.get("SMTP_FROM_EMAIL")).strip()
     from_name = str(config.get("SMTP_FROM_NAME") or api_default("product.name")).strip()
 
+    stage = "preparing the message"
     try:
         sender_key = {
             "account": "SMTP_FROM_EMAIL",
@@ -145,23 +146,33 @@ def send_email(
             host=host,
             transport="ssl" if use_ssl else ("starttls" if use_tls else "plain"),
         )
+        stage = "connecting to the configured SMTP service"
         if use_ssl:
             with smtplib.SMTP_SSL(
                 host, port, timeout=15, context=ssl.create_default_context()
             ) as server:
                 if username:
+                    stage = "authenticating the SMTP account"
                     server.login(username, password)
+                stage = "submitting the message for delivery"
                 server.send_message(msg)
         else:
             with smtplib.SMTP(host, port, timeout=15) as server:
                 if use_tls:
+                    stage = "negotiating STARTTLS"
                     server.starttls(context=ssl.create_default_context())
                 if username:
+                    stage = "authenticating the SMTP account"
                     server.login(username, password)
+                stage = "submitting the message for delivery"
                 server.send_message(msg)
         emit_mail_metric("send_result", outcome="success", host=host)
         return True
     except Exception as exc:
         emit_mail_metric("send_result", outcome="failed", host=host, error=type(exc).__name__)
-        log.warning("SMTP delivery failed error_type=%s", type(exc).__name__)
+        log.warning(
+            "SMTP delivery failed while %s. Check the mail service logs for acceptance before resending. error_type=%s",
+            stage,
+            type(exc).__name__,
+        )
         return False

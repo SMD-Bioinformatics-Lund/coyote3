@@ -387,7 +387,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> int:
     """Run the command and optionally persist its report."""
     args = parse_args()
-    return run_migration_command(lambda: run(args), report_path=args.report)
+    return run_migration_command(
+        lambda: run(args),
+        report_path=args.report,
+        label="Knowledgebase migration",
+        apply=args.apply,
+    )
 
 
 if __name__ == "__main__":

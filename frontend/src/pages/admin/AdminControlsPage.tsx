@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Surface } from "@/components/ui/surface"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
@@ -215,10 +216,10 @@ export function AdminControlsPage() {
         disabled={saveControls.isPending || imported !== null}
         onImport={canEdit ? document => { saveControls.reset(); setImported(document) } : undefined} />}
       {imported && <JsonDocumentEditor label="Application controls" document={imported} allowUnchanged
-        readOnly={!canEdit} isSaving={saveControls.isPending} serverError={saveControls.error?.message}
+        readOnly={!canEdit} isSaving={saveControls.isPending} serverError={saveControls.error ? displayError(saveControls.error, "Unable to save application controls.") : undefined}
         onCancel={() => setImported(null)} onSave={document => saveControls.mutate(document as AppControls)} />}
       {controlsQuery.error ? (
-        <ModuleNotice>{controlsQuery.error instanceof Error ? controlsQuery.error.message : "Unable to load application controls."}</ModuleNotice>
+        <ModuleNotice>{displayError(controlsQuery.error, "Unable to load application controls.")}</ModuleNotice>
       ) : controlsQuery.isLoading || !controls ? (
         <Surface as="section" variant="panel">
           <AppLoader label="Loading controls" />

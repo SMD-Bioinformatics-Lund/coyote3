@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { AppLoader } from "@/components/layout/AppLoader"
 import { DocumentEditorNotice } from "@/components/admin/DocumentEditorNotice"
@@ -131,7 +132,7 @@ export function AdminEditorContent({ state, usesSchema = true, children }: { sta
       <Surface as="section" variant="panel" className="p-4">
         <h2 className="text-lg font-bold">Unable to load form</h2>
         <p className="mt-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-          {contextQuery.error instanceof Error ? contextQuery.error.message : "The form schema was not returned by the backend."}
+          {displayError(contextQuery.error, "The form schema was not returned by the backend.")}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           A 403 means the backend denied access to this workflow. A 404 means the requested record was not found; for users, reopen edit from the Users table so the username business key is used.

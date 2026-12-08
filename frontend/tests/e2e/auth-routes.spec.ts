@@ -5,7 +5,11 @@ test("login renders configured providers and reports failed sign-in", async ({ p
     await route.fulfill({ json: { providers: ["local", "ldap"] } })
   })
   await page.route("**/api/v1/auth/sessions", async (route) => {
-    await route.fulfill({ status: 401, json: { error: "Invalid local credentials." } })
+    await route.fulfill({
+      status: 401,
+      headers: { "X-Request-ID": "login-test-reference" },
+      json: { error: "Invalid local credentials." },
+    })
   })
 
   await page.goto("/login")
@@ -13,7 +17,10 @@ test("login renders configured providers and reports failed sign-in", async ({ p
   await page.getByLabel("Username").fill("clinical.user")
   await page.getByLabel("Password", { exact: true }).fill("wrong-password")
   await page.getByRole("button", { name: "Sign in" }).click()
-  await expect(page.getByText("Invalid local credentials.")).toBeVisible()
+  const alert = page.getByRole("alert")
+  await expect(alert).toContainText("Check your credentials and sign in again.")
+  await expect(alert).toContainText("login-test-reference")
+  await expect(alert).not.toContainText("Invalid local credentials.")
 })
 
 test("password reset route handles a successful API result", async ({ page }) => {

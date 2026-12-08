@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
+from coyote.application.errors import response_failure
 
 
 def reference_genome_from_sample(sample: dict[str, Any]) -> str:
@@ -101,8 +102,18 @@ class PublicOncoKbClient:
         for intent in analysis_context["analysis_intents"]:
             try:
                 responses[intent] = self.annotate_genomic_change(intent=intent, query=query)
-            except httpx.HTTPError as exc:
-                failures[intent] = str(exc)
+            except httpx.HTTPStatusError as exc:
+                failures[intent] = response_failure(
+                    "Public OncoKB lookup",
+                    exc.response.status_code,
+                    exc.response.text,
+                    content_type=exc.response.headers.get("Content-Type", ""),
+                    read_only=True,
+                )
+            except httpx.TimeoutException:
+                failures[intent] = "Public OncoKB timed out. Try loading the evidence again."
+            except httpx.HTTPError:
+                failures[intent] = "Public OncoKB is unavailable. Try loading the evidence again."
         return {
             "status": "ok" if responses else "unavailable",
             "source": "public.api.oncokb.org",

@@ -40,6 +40,15 @@ def normalize_null_placeholders(value: Any) -> Any:
     return value
 
 
+def manifest_syntax_message(exc: Exception) -> str | None:
+    """Describe a YAML syntax failure without quoting the source line or input filename."""
+    if not isinstance(exc, yaml.YAMLError):
+        return None
+    mark = getattr(exc, "problem_mark", None)
+    location = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+    return f"Invalid manifest YAML{location}. Check indentation and quoting."
+
+
 def parse_yaml_payload(yaml_content: str) -> dict[str, Any]:
     """Parse the pipeline YAML envelope and canonicalize its declared field names.
 

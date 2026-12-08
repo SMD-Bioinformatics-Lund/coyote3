@@ -39,6 +39,27 @@ parameter names. A displayed example illustrates a request; it is not a default.
 | Default | Used only where that operation defines omission behavior; never inferred from an example. |
 | Response schema | Returned fields; IDs, counts and lifecycle state may be service-generated. |
 
+A routed failure can include `operation`, the registered handler’s public name.
+Use `code` and the HTTP status for programmatic decisions. Show the safe `error`,
+field-level `details` and `hint` to the caller. Include `request_id` when reporting
+a problem. Core owns the public error policy in `coyote/config/error_policy.json`.
+The API, Relay, workers and command-line tools use `coyote.application.errors`
+to format failures. Domain code supplies the cause and any corrective action.
+FastAPI publishes it in OpenAPI as `x-coyote-error-policy`. The UI, standalone
+API explorer and URL-based contract generator share the same error presenter.
+It can explain a failure even when a proxy answers before the API receives the
+request. After changing the policy or presenter,
+run `npm --prefix frontend run api:generate` and `npm --prefix frontend run api:check`.
+
+An unrecognized response can show its original plain-text explanation or a
+standard JSON diagnostic field. Clients display up to 450 characters from a
+body or field of up to 4,096 characters. Credential diagnostics, recognizable
+secrets, markup, stack traces and arbitrary data documents are suppressed or
+redacted. For an empty or unsuitable body, use the HTTP status and request
+reference. An unexpected server exception has its own reference in the API logs.
+Keep credentials and clinical records out of upstream diagnostic text. Redaction
+can recognize common secret formats but cannot identify every free-text value.
+
 For a field error, compare the named location with the request schema and correct
 the input. Do not retry a rejected clinical payload unchanged. For an uncertain
 write outcome, inspect the record or job before resubmitting. Authentication,

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
@@ -84,7 +85,7 @@ export function ConfigurationApplyButton({ sampleId, pending, apply }: {
         <label className="flex items-center gap-2"><input type="checkbox" checked={retain}
           disabled={pending} onChange={event => { setRetain(event.target.checked); setAccepted(false) }} />Retain compatible sample overrides</label>
         {preview.isFetching && <p role="status">Preparing configuration preview…</p>}
-        {preview.isError && <p role="alert">{preview.error.message}</p>}
+        {preview.isError && <p role="alert">{displayError(preview.error, "The operation failed.")}</p>}
         {preview.data && <>
           <p>{preview.data.previous_configuration ? `${preview.data.previous_configuration.aspc_id} v${preview.data.previous_configuration.version}` : "No pinned configuration"} → {preview.data.configuration.aspc_id} v{preview.data.configuration.version}</p>
           {preview.data.gene_list_changes?.filter(list => list.added_genes?.length || list.removed_genes?.length).map(list => <div key={list.isgl_id}>

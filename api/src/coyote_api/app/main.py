@@ -28,8 +28,8 @@ from coyote_api.config.runtime_settings import DefaultConfig, HttpSecuritySettin
 from coyote_api.config.security import get_runtime_mode_flags
 from coyote_api.contracts.http import ApiValidationIssue
 from coyote_api.infra.observability.logging import request_context_from_request
-from coyote_api.interfaces.http.errors import error_response
-from coyote_api.interfaces.http.registry import ROUTERS, auth_http_exception_handler
+from coyote_api.interfaces.http.errors import error_response, http_exception_handler
+from coyote_api.interfaces.http.registry import ROUTERS
 from coyote_api.interfaces.http.tags import OPENAPI_TAGS
 
 
@@ -178,8 +178,8 @@ def create_api_app() -> FastAPI:
         ),
     )
 
-    app.add_exception_handler(HTTPException, auth_http_exception_handler)
-    app.add_exception_handler(StarletteHTTPException, auth_http_exception_handler)
+    app.add_exception_handler(HTTPException, http_exception_handler)
+    app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_middleware(

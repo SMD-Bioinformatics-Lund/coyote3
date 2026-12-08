@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { icon } from "@/lib/assets"
@@ -97,12 +98,12 @@ export function AssayDiagnoses({ aspId, canEdit }: { aspId: string; canEdit: boo
         </label>
         <Button disabled={!selectedDiagnosis || link.isPending || loading || Boolean(error) || Boolean(definitions.error)} onClick={() => link.mutate()}>Associate diagnosis</Button>
       </div>
-      {definitions.error && <p role="alert" className="text-destructive">Unable to load available diagnoses.</p>}
-      {link.error && <p role="alert" className="text-destructive">{link.error.message}</p>}
+      {definitions.error && <p role="alert" className="text-destructive">Unable to load available diagnoses. {displayError(definitions.error, "")}</p>}
+      {link.error && <p role="alert" className="text-destructive">{displayError(link.error, "The operation failed.")}</p>}
     </div>}
     {loading && <p role="status">Loading associations...</p>}
-    {error && <p role="alert" className="text-destructive">Unable to load diagnosis associations.</p>}
-    {mutation.error && <p role="alert" className="text-destructive">{mutation.error.message}</p>}
+    {error && <p role="alert" className="text-destructive">Unable to load diagnosis associations. {displayError(error, "")}</p>}
+    {mutation.error && <p role="alert" className="text-destructive">{displayError(mutation.error, "The operation failed.")}</p>}
     {!loading && !error && <DataTable
       data={rows}
       stateKey={`assay-diagnoses-${aspId}`}

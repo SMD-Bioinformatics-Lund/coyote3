@@ -270,6 +270,18 @@ test("explorer shell stays usable while the vendor stylesheet is loading", async
   await expect(page.getByRole("navigation", { name: "Endpoint groups" }).getByRole("link").first()).toBeVisible()
 })
 
+test("the API explorer shows a schema failure with its request reference", async ({ page }) => {
+  await mockPortal(page)
+  await page.route("**/api/v1/openapi.json", route => route.fulfill({
+    status: 507, contentType: "text/plain", body: "Archive volume is full",
+    headers: { "X-Request-ID": "schema-capacity" },
+  }))
+  await page.goto("/api/v1/docs")
+  const alert = page.getByRole("alert")
+  await expect(alert).toContainText("Archive volume is full")
+  await expect(alert).toContainText("Reference: schema-capacity")
+})
+
 test("a failed explorer stylesheet offers the OpenAPI contract", async ({ page }) => {
   await mockPortal(page)
   await page.route("**/swagger-ui.css", route => route.abort())

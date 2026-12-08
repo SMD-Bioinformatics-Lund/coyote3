@@ -45,7 +45,7 @@ def test_logs_arrive_before_completion_and_exclude_other_threads(caplog):
     assert events[-1]["data"]["status"] == "ok"
 
 
-@pytest.mark.parametrize("failure", ["validation", "http", "unexpected", "response"])
+@pytest.mark.parametrize("failure", ["validation", "http", "custom", "unexpected", "response"])
 def test_terminal_errors_and_acknowledgements(failure):
     def operation():
         """Represent the possible upload route outcomes."""
@@ -53,6 +53,8 @@ def test_terminal_errors_and_acknowledgements(failure):
             return {"status": "failed", "message": "Invalid input"}
         if failure == "http":
             raise HTTPException(403, "Forbidden")
+        if failure == "custom":
+            raise HTTPException(507, "Archive volume is full")
         if failure == "unexpected":
             raise RuntimeError("synthetic failure")
         return JSONResponse({"error": "synthetic failure", "request_id": "trace"}, status_code=500)
@@ -69,8 +71,12 @@ def test_terminal_errors_and_acknowledgements(failure):
         }
     else:
         assert terminal["event"] == "error"
-        assert terminal["status_code"] == (403 if failure == "http" else 500)
-        if failure == "unexpected":
+        assert terminal["status_code"] == {"http": 403, "custom": 507}.get(failure, 500)
+        if failure == "custom":
+            assert terminal["data"]["details"] == "Archive volume is full"
+            assert terminal["data"]["request_id"]
+        if failure in {"unexpected", "response"}:
+            assert terminal["data"]["request_id"]
             assert "synthetic failure" not in json.dumps(terminal)
             assert "RuntimeError" not in json.dumps(terminal)
 

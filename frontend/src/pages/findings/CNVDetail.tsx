@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useEffect } from "react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -78,7 +79,7 @@ export function CNVDetail() {
   const routeSample = data?.sample
   const cosmic = useQuery({
     queryKey: ["cnv-cosmic", id, varId],
-    queryFn: ({ signal }) => api.get(`${endpoint}/cosmic`, { signal }).then(res => res.data),
+    queryFn: ({ signal }) => api.get(`${endpoint}/cosmic`, { signal, errorNotice: "inline" }).then(res => res.data),
     enabled: Boolean(id && varId),
   })
   useEffect(() => {
@@ -98,7 +99,7 @@ export function CNVDetail() {
     return (
       <FindingError
         title="Error loading CNV"
-        message={error instanceof Error ? error.message : "Unknown error"}
+        message={displayError(error, "No usable response was received. Reload this view to try again.")}
         backTo={sampleDetailPath(null, id)}
       />
     )
@@ -238,7 +239,7 @@ export function CNVDetail() {
             <p role="status" className="type-body-sm text-muted-foreground">Loading COSMIC evidence…</p>
           ) : cosmic.isError ? (
             <div role="alert" className="flex items-center gap-2 type-body-sm">
-              COSMIC evidence could not be loaded.
+              COSMIC evidence could not be loaded. {displayError(cosmic.error, "")}
               <button type="button" className="text-link underline" onClick={() => cosmic.refetch()}>Retry</button>
             </div>
           ) : <CosmicKnowledgeBlock evidence={cosmic.data} />}

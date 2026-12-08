@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { HpaExpressionChart } from "@/components/detail/HpaExpressionChart"
 import { Surface } from "@/components/ui/surface"
 import {
@@ -159,9 +160,7 @@ export function VariantEvidencePanel({ data, geneSymbol, selectedTranscript, id,
             ) : null}
             {oncokbPublic.isError ? (
               <p className="mt-3 type-meta text-destructive" role="alert">
-                {oncokbPublic.error instanceof Error
-                  ? oncokbPublic.error.message
-                  : "The public OncoKB lookup could not be completed."}
+                {displayError(oncokbPublic.error, "The public OncoKB lookup could not be completed.")}
               </p>
             ) : null}
           </div>
@@ -310,9 +309,7 @@ export function VariantEvidencePanel({ data, geneSymbol, selectedTranscript, id,
             ) : null}
             {clinpgxPublic.isError ? (
               <p className="mt-3 type-meta text-destructive" role="alert">
-                {clinpgxPublic.error instanceof Error
-                  ? clinpgxPublic.error.message
-                  : "The public ClinPGx lookup could not be completed."}
+                {displayError(clinpgxPublic.error, "The public ClinPGx lookup could not be completed.")}
               </p>
             ) : null}
           </VariantKnowledgeBlock>

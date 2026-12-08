@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useEffect, useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { icon } from "@/lib/assets"
@@ -62,7 +63,7 @@ export function ConfigurationTransfer({ label, filename, document, metadataDocum
           } catch (failure) {
             if (generation !== importGeneration.current || !mounted.current) return
             setError(failure instanceof SyntaxError ? "The selected file is not valid JSON."
-              : failure instanceof Error ? failure.message : "Unable to import configuration")
+              : displayError(failure, "Unable to import configuration"))
           } finally { if (mounted.current) setReading(false) }
         }} />
       <Button type="button" variant="outline" disabled={disabled || reading}

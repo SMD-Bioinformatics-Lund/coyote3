@@ -2,6 +2,9 @@
 
 ## v1.0.0
 
+- Submission, polling, login and streaming errors report the failed operation and
+  available public diagnostic. An interrupted submission still requires reconciliation.
+
 - Run a standalone mounted-directory watcher in Docker or natively. It resumes accepted API jobs and acknowledges manifests locally or through SSH.
 - Use core as the single owner of reusable models and manifest validation; the
   base install supports structural checks and `--clinical` without reporting or

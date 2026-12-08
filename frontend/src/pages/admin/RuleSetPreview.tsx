@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { MarkdownText } from "@/components/comments/MarkdownText"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
@@ -39,12 +40,12 @@ export function RuleSetPreview({ draft, facts, saved, canTest }: {
       <Input aria-label="Find preview sample" value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a sample for actual values…" />
       <label className="flex items-center gap-2 type-body-sm"><input type="checkbox" checked={matchDiagnosis} onChange={event => { setMatchDiagnosis(event.target.checked); setSampleId("") }} /> Match rule-set diagnosis only</label>
       <label className="type-label block">Preview sample<select className="paper-inset mt-1 w-full rounded-lg p-2 type-body" value={sampleId} onChange={event => setSampleId(event.target.value)}><option value="">Composition only - choose a sample for actual results</option>{(samples.data || []).map(sample => <option key={sample.id} value={sample.id}>{sample.name} · {sample.diagnosis_id}</option>)}</select></label>
-      {samples.error && <p role="alert" className="type-body-sm text-destructive">Unable to load authorized preview samples.</p>}
+      {samples.error && <p role="alert" className="type-body-sm text-destructive">Unable to load authorized preview samples. {displayError(samples.error, "")}</p>}
     </div> : <p className="type-body-sm text-muted-foreground">Sample evaluation requires the clinical rule testing permission.</p>}
     {sampleId && canTest ? <>
       {!saved ? <p role="status" className="type-body-sm text-muted-foreground">Waiting for valid edits to save before evaluating all conditions.</p>
         : result.isFetching ? <p role="status" className="type-body-sm">Evaluating the complete rule set…</p>
-          : result.error ? <p role="alert" className="type-body-sm text-destructive">{result.error instanceof Error ? result.error.message : "Unable to evaluate this rule set."}</p>
+          : result.error ? <p role="alert" className="type-body-sm text-destructive">{displayError(result.error, "Unable to evaluate this rule set.")}</p>
             : result.data && <><div className="paper-inset space-y-3 rounded-lg p-3"><h3 className="type-section-title">Report summary</h3><MarkdownText text={result.data.summary || "No summary rules matched this sample."} /><h3 className="type-section-title">Analysis description</h3><MarkdownText text={result.data.analysis_description || "No analysis description rules matched this sample."} /></div><p className="type-meta text-muted-foreground">Actual sample values · saved revision {draft.revision} · {result.data.evaluation.trace.filter(item => item.matched).length} rules matched. No report is saved.</p></>}
     </> : <RuleCompositionPreview draft={draft} facts={facts} />}
   </section>

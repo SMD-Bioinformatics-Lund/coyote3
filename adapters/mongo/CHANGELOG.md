@@ -2,6 +2,9 @@
 
 ## v1.0.0
 
+- Public OncoKB and ClinPGx lookup failures retain permitted upstream diagnostics.
+  An OncoKB request with mixed outcomes still returns its successful lookups.
+
 - Capture permitted before-and-after values in the owning MongoDB transaction. Advance
   notification reconciliation checkpoints with a revision check and omit routine checkpoint receipts.
 - Apply library search and active-state filters to the latest revision of each

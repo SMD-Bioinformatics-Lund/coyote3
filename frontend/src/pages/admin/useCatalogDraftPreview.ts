@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
@@ -69,7 +70,7 @@ export function useCatalogDraftPreview(catalog: Catalog) {
   return {
     data: current && !query.isFetching && !query.isError ? query.data : undefined,
     pending: !incomplete && (!current || query.isFetching),
-    issue: incomplete || (current ? failure : undefined),
+    issue: incomplete || (current && failure ? [failure, displayError(query.error, "")].filter(Boolean).join(" ") : undefined),
     canRetry: Boolean(current && query.isError),
     retry: () => void query.refetch(),
   }

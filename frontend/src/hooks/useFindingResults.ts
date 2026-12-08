@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useMemo } from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
@@ -38,7 +39,7 @@ export function useFindingResults(sampleId: string, kind: Kind, intent?: "somati
       if (sortParam) params.set("sort", sortParam)
       if (intent) params.set("intent", intent)
       const endpoint = kind === "variants" ? "small-variants" : kind
-      return (await api.get(`/samples/${sampleId}/${endpoint}?${params}`, { signal })).data
+      return (await api.get(`/samples/${sampleId}/${endpoint}?${params}`, { signal, errorNotice: pageParam > start && all ? "inline" : "toast" })).data
     },
     getNextPageParam: (last, _pages, previousPage) => all && last.meta?.has_next ? previousPage + 1 : undefined,
     staleTime: CLINICAL_TABLE_STALE_MS,
@@ -52,6 +53,7 @@ export function useFindingResults(sampleId: string, kind: Kind, intent?: "somati
       emptyMessage: "No findings match the current filters.",
       progressive: all ? {
         hasMore: query.hasNextPage, busy: query.isFetching, failed: query.isFetchNextPageError,
+        errorMessage: query.isFetchNextPageError ? displayError(query.error, "Unable to load more findings.") : undefined,
         load: () => { void query.fetchNextPage({ cancelRefetch: false }) },
       } : undefined,
     },

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { DataTable } from "@/components/data-table/DataTable"
 import { PageSizeSelect } from "@/components/data-table/PageSizeSelect"
@@ -216,7 +217,7 @@ export function Samples() {
       <div className="p-8">
         <div className="bg-destructive/10 text-destructive border-l-4 border-destructive p-4 rounded">
           <p className="font-bold">Failed to load samples</p>
-          <p>{error instanceof Error ? error.message : "Unknown error"}</p>
+          <p>{displayError(error, "No usable response was received. Reload this view to try again.")}</p>
         </div>
       </div>
     )

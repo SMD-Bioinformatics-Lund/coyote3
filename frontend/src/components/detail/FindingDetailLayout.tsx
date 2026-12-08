@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { type ComponentType, type ReactNode, useState } from "react"
 import { Link } from "react-router-dom"
 import { icon as appIcon } from "@/lib/assets"
@@ -145,10 +146,10 @@ export function DetailHeroSubtitle({
 }
 
 function DnaFindingMetrics({ sample, sampleName }: { sample: HeaderSample; sampleName: string }) {
-  const { data, isError } = useSampleBiomarkers(sampleName)
+  const { data, error, isError } = useSampleBiomarkers(sampleName)
   return <>
     <SampleMetricBadges sample={sample} analyses={data?.analysis_types} biomarkers={data?.biomarkers} />
-    {isError && <p role="status" className="type-meta text-muted-foreground">Sample biomarkers could not be loaded.</p>}
+    {isError && <p role="status" className="type-meta text-muted-foreground">Sample biomarkers could not be loaded. {displayError(error, "")}</p>}
   </>
 }
 

@@ -9,7 +9,9 @@ import os
 import re
 from contextlib import ExitStack
 
+from coyote.application.errors import diagnostic_line, field_issues
 from coyote.config.policy import get_runtime_environment
+from coyote.domain.common.diagnostics import redact_text
 from coyote_mongo.config.collections import load_collection_section
 from coyote_mongo.config.endpoints import MONGO_SERVICES, MongoEndpoint, mongo_endpoints
 from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
@@ -323,7 +325,7 @@ def main() -> int:
         else:
             check_indexes(require_present=args.operation == "indexes-ready", scope=args.scope)
     except IndexReadinessError as error:
-        print(str(error))
+        print(redact_text(str(error)))
         return 1
     except Exception as error:
         # Driver errors may contain credentials or operational addresses.
@@ -335,11 +337,13 @@ def main() -> int:
             )
         if args.operation == "configuration":
             if isinstance(error, ValidationError):
-                for issue in error.errors(include_input=False, include_url=False):
-                    field = ".".join(map(str, issue["loc"])) or "configuration"
-                    print(f"{field}: {issue['msg']}")
+                print(
+                    field_issues(
+                        error.errors(include_input=False, include_context=False, include_url=False)
+                    )
+                )
             elif isinstance(error, (ValueError, RuntimeError, OSError)):
-                print(str(error))
+                print(diagnostic_line(str(error), 1500))
         if isinstance(error, ValueError) and args.operation in {
             "state",
             "maintenance",
@@ -347,7 +351,7 @@ def main() -> int:
             "indexes-ready",
             "redis",
         }:
-            print(str(error))
+            print(diagnostic_line(str(error), 1500))
         return 1
     return 0
 

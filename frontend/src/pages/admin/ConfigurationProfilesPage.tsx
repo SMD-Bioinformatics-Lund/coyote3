@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -113,11 +114,11 @@ export function ConfigurationProfilesPage() {
         </select></label>
         <Button variant="outline" aria-expanded={retiredOpen} onClick={() => { setRetiredOpen(!retiredOpen); setProfileStatus(retiredOpen ? "published" : "retired") }}>{retiredOpen ? "Hide retired versions" : "Browse retired versions"}</Button>
       </div>}
-      {rows.isError ? <p role="alert">Configuration records could not be loaded. <Button variant="link" onClick={() => void rows.refetch()}>Retry</Button></p>
+      {rows.isError ? <p role="alert">Configuration records could not be loaded. {displayError(rows.error, "")} <Button variant="link" onClick={() => void rows.refetch()}>Retry</Button></p>
         : rows.isPending ? <p role="status">Loading configuration records…</p>
         : <DataTable columns={columns} data={rows.data || []} filename={`configuration-${section}.csv`} />}
       {draft && <JsonDocumentEditor document={draft} label="Configuration" onCancel={() => setDraft(null)}
-        onSave={(value) => create.mutate(value)} isSaving={create.isPending} serverError={create.error?.message} />}
+        onSave={(value) => create.mutate(value)} isSaving={create.isPending} serverError={create.error ? displayError(create.error, "Unable to save the configuration.") : undefined} />}
       {review && <section className="space-y-3" aria-label="Configuration review">
         <JsonDocumentEditor document={review} label="Configuration" readOnly onCancel={() => setReview(null)} onSave={() => undefined} />
         {canPublish && ["draft", "pending"].includes(review.status) && review.created_by !== access.data?.username && <>

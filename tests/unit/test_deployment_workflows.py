@@ -98,6 +98,7 @@ def deployment(tmp_path):
     config = {
         "services": {
             "api": {
+                "image": "example.invalid/coyote-api@sha256:" + "a" * 64,
                 "user": f"{os.getuid()}:{os.getgid()}",
                 "environment": settings,
                 "volumes": [
@@ -124,10 +125,20 @@ def deployment(tmp_path):
         "args = sys.argv[1:]\n"
         "with open(os.environ['TEST_DOCKER_LOG'], 'a') as stream: stream.write(json.dumps(args) + '\\n')\n"
         "if 'config' in args: print(pathlib.Path(os.environ['TEST_COMPOSE_JSON']).read_text())\n"
+        "elif args[:2] == ['image', 'inspect']: print('sha256:' + 'b' * 64 + ' production')\n"
         "elif 'inspect' in args: print('bridge')\n"
         "elif 'state' in args: print('fresh')\n"
     )
     docker.chmod(0o755)
+    git = tmp_path / "git"
+    git.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        "if args == ['rev-parse', 'HEAD']: print('c' * 40)\n"
+        "elif args != ['status', '--porcelain']: sys.exit(2)\n"
+    )
+    git.chmod(0o755)
     obsolete = tmp_path / "python3"
     obsolete.write_text("#!/bin/bash\necho obsolete-python-used >&2\nexit 55\n")
     obsolete.chmod(0o755)
@@ -202,6 +213,9 @@ def test_install_validation_accepts_an_origin_without_starting_services(deployme
     assert result.returncode == 0, result.stdout + result.stderr
     calls = [json.loads(line) for line in log.read_text().splitlines()]
     assert any("state" in call for call in calls)
+    assert any(
+        "scripts/release/verify_sdk_artifact.py" in call and "c" * 40 in call for call in calls
+    )
     assert not any(
         "up" in call or "build" in call or "bootstrap_database.py" in call for call in calls
     )

@@ -11,10 +11,10 @@ import json
 from pathlib import Path
 
 import yaml
+from coyote.application.errors import ingest_failure_message
 from coyote.contracts.manifests import parse_yaml_payload
 from coyote.contracts.sample_manifest import SampleManifest
 from coyote.contracts.schemas.samples import SamplesDoc
-from pydantic import ValidationError
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -82,15 +82,11 @@ def main(argv: list[str] | None = None) -> int:
     if not spec_path.exists():
         raise SystemExit(f"YAML file not found: {spec_path}")
 
-    yaml_content = spec_path.read_text(encoding="utf-8")
-    payload = yaml.safe_load(yaml_content)
-    if not isinstance(payload, dict):
-        raise SystemExit("YAML must decode to an object")
-
     try:
+        yaml_content = spec_path.read_text(encoding="utf-8")
         model = model_type.model_validate(parse_yaml_payload(yaml_content))
-    except (ValidationError, ValueError) as exc:
-        raise SystemExit(f"Spec validation failed:\n{exc}") from exc
+    except (ValueError, yaml.YAMLError, OSError) as exc:
+        raise SystemExit(f"Spec validation failed: {ingest_failure_message(exc)}") from None
 
     resolved_files: list[tuple[str, Path]] = []
     for field, resource in model.files.items():

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { Badge } from "@/components/ui/badge"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
@@ -41,7 +42,7 @@ export function Profile() {
       notifySuccess("Password changed", "Your local password was updated.", "Profile")
     },
     onError: (err) => {
-      setMessage(err instanceof Error ? err.message : "Unable to change password.")
+      setMessage(displayError(err, "Unable to change password."))
       notifyActionError("Unable to change password", err, "Profile")
     },
   })
@@ -86,7 +87,7 @@ export function Profile() {
         <AppLoader label="Loading profile" />
       ) : error ? (
         <Notice tone="danger">
-          {error instanceof Error ? error.message : "Unable to load profile"}
+          {displayError(error, "Unable to load profile")}
         </Notice>
       ) : (
         <div className="account-profile grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">

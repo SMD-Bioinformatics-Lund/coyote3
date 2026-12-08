@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { useState } from "react"
 import { useReportPreview } from "@/hooks/useReportPreview"
@@ -116,7 +117,7 @@ export function ReportsTab({ sampleId, reportType: fixedReportType }: { sampleId
             <icon.alertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-semibold">Error loading report preview</p>
-              <p className="mt-1 type-body-sm">{error instanceof Error ? error.message : "Unknown error"}</p>
+              <p className="mt-1 type-body-sm">{displayError(error, "No usable response was received. Reload this view to try again.")}</p>
             </div>
           </CardContent>
         </Card>

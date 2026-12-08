@@ -1,0 +1,129 @@
+{
+  "statuses": {
+    "400": {
+      "code": "invalid_request",
+      "message": "The request could not be accepted.",
+      "hint": "Check the request values and try again."
+    },
+    "401": {
+      "code": "authentication_required",
+      "message": "Check your credentials and sign in again.",
+      "hint": "Sign in again to continue."
+    },
+    "403": {
+      "code": "access_denied",
+      "message": "Access was denied.",
+      "hint": "Contact an administrator if this access is expected."
+    },
+    "404": {
+      "code": "not_found",
+      "message": "The requested resource was not found.",
+      "hint": "Refresh the page and check that the resource is still available."
+    },
+    "405": {
+      "code": "method_not_allowed",
+      "message": "This action is not supported at this address.",
+      "hint": "Use one of the methods listed in the Allow response header."
+    },
+    "406": {
+      "code": "not_acceptable",
+      "message": "The requested response format is not supported.",
+      "hint": "Request a response format supported by this endpoint."
+    },
+    "408": {
+      "code": "request_timeout",
+      "message": "The request timed out.",
+      "hint": "Check whether the operation completed before submitting it again."
+    },
+    "409": {
+      "code": "conflict",
+      "message": "The change conflicts with the current record.",
+      "hint": "Reload the current record and review your changes before retrying."
+    },
+    "410": {
+      "code": "gone",
+      "message": "This resource is no longer available.",
+      "hint": "This resource is no longer available. Refresh the resource list."
+    },
+    "412": {
+      "code": "precondition_failed",
+      "message": "The record has changed.",
+      "hint": "Reload the current version before retrying the change."
+    },
+    "413": {
+      "code": "payload_too_large",
+      "message": "The upload is too large.",
+      "hint": "Reduce the upload size or ask an administrator about the upload limit."
+    },
+    "415": {
+      "code": "unsupported_media_type",
+      "message": "This file or request format is not supported.",
+      "hint": "Use the content type and file format documented for this endpoint."
+    },
+    "422": {
+      "code": "validation_failed",
+      "message": "Validation failed.",
+      "hint": "Correct the listed fields or conditions before retrying."
+    },
+    "428": {
+      "code": "precondition_required",
+      "message": "This action requires a record version or precondition.",
+      "hint": "Supply the version or precondition required by this endpoint."
+    },
+    "429": {
+      "code": "rate_limited",
+      "message": "Too many requests.",
+      "hint": "Wait before retrying. Follow Retry-After when provided."
+    },
+    "500": {
+      "code": "internal_error",
+      "message": "The server could not complete the request.",
+      "hint": "Check the operation status before retrying. Contact support with the reference ID."
+    },
+    "502": {
+      "code": "upstream_error",
+      "message": "A dependent service failed.",
+      "hint": "A dependent service failed. Check the operation status before retrying."
+    },
+    "503": {
+      "code": "service_unavailable",
+      "message": "Coyote4 is temporarily unavailable.",
+      "hint": "The service is temporarily unavailable. Check the operation status before retrying."
+    },
+    "504": {
+      "code": "upstream_timeout",
+      "message": "A dependent service timed out.",
+      "hint": "A dependent service timed out. Check whether the operation completed before retrying."
+    }
+  },
+  "readHint": "Check your connection and try loading the data again. Contact support if it persists.",
+  "writeHint": "Check the operation status before resubmitting.",
+  "disabled": "This feature is temporarily unavailable. Follow Retry-After or contact an administrator.",
+  "unknownHint": "Contact support with the reference ID.",
+  "protectedStatuses": [
+    401,
+    403,
+    407
+  ],
+  "privateTextPattern": "[<>\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]|^\\s*[\\[{]|(?:^|\\n)\\s*(?:traceback\\b|at\\s+\\S+\\s*\\(|file\\s+[\"']|caused by:)|(?:^|\\s)(?:/[\\w.-]+/|[A-Za-z]:\\\\)|\\b(?:patient|specimen|sample|case)[ _-]*(?:id|name|number)\\s*[:=]|\\b(?:set-cookie|cookie|authorization|x-[\\w-]*(?:key|token))\\s*:|-----BEGIN |\\b(?:mongodb(?:\\+srv)?|redis|https?)://",
+  "responseMediaTypes": [
+    "",
+    "text/plain",
+    "application/json",
+    "application/problem+json"
+  ],
+  "maxResponseCharacters": 4096,
+  "excerptCharacters": 450,
+  "reasonFields": [
+    "detail",
+    "title",
+    "message",
+    "error",
+    "reason",
+    "error_description"
+  ],
+  "responseCategories": [
+    "upstream_response",
+    "http_response"
+  ]
+}

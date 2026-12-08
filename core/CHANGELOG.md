@@ -2,6 +2,9 @@
 
 ## v4.0.0
 
+- Share public error formatting across applications and commands. Ingest validation
+  identifies affected fields and file formats without echoing submitted records.
+
 - Audit events distinguish clinical, security and operational activity and carry available
   request, task and sample context. The retention policy remains independent of the audit class.
 - Preserve the optional boolean `cnvs.interesting` report-selection flag during ingestion and migration.

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -40,7 +41,7 @@ export function ResourceVersionHistory({ spec, identifier, onClose }: {
       <Input autoFocus aria-label="Resource identifier for history" placeholder={spec.idKeys[0]} value={search} onChange={event => setSearch(event.target.value)} />
       <Button type="submit" variant="outline" disabled={!search.trim() || versions.isFetching}>Load versions</Button>
     </form>
-    {versions.isFetching ? <p role="status">Loading versions…</p> : versions.isError ? <p role="alert">Unable to load version history. <Button variant="link" onClick={() => void versions.refetch()}>Retry</Button></p>
+    {versions.isFetching ? <p role="status">Loading versions…</p> : versions.isError ? <p role="alert">Unable to load version history. {displayError(versions.error, "")} <Button variant="link" onClick={() => void versions.refetch()}>Retry</Button></p>
       : selected && !versions.data?.length ? <p role="status">No retained versions for this identifier.</p>
       : versions.data?.map((version, index) => <details key={String(version._id ?? index)} className="paper-inset rounded-lg border border-border p-3">
         <summary className="cursor-pointer type-body-sm">Version {String(version.version ?? "—")} · {version.is_active ? "Current" : "Retired"}{version.updated_by ? ` · ${String(version.updated_by)}` : ""}</summary>

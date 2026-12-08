@@ -4,12 +4,7 @@
 import { notify } from "@/components/notifications/notification-store"
 import type { NotificationResource } from "@/components/notifications/notification-store"
 import { ApiClientError } from "@/lib/api"
-
-function errorMessage(error: unknown, fallback: string) {
-  if (error instanceof Error && error.message) return error.message
-  if (typeof error === "string" && error.trim()) return error
-  return fallback
-}
+import { displayError } from "@/lib/error-messages"
 
 export function notifySuccess(title: string, message?: string, source?: string, resource?: NotificationResource) {
   notify({ tone: "success", title, message, source, resource })
@@ -24,7 +19,7 @@ export function notifyActionError(title: string, error: unknown, source?: string
   notify({
     tone: "error",
     title,
-    message: errorMessage(error, "The action could not be completed."),
+    message: displayError(error, "The action could not be completed."),
     source,
     resource,
   })

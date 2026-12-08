@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, overload
 
 SENSITIVE_KEY_RE = re.compile(
     r"password|passwd|secret|token|cookie|authorization|api[_-]?key|private[_-]?key|session[_-]?(?:id|key|credential)|sequence|report_body|file_content",
@@ -37,6 +37,14 @@ def redact_text(value: str) -> str:
     value = _URL_CREDENTIALS.sub(r"\1[redacted]@", value)
     value = _BEARER.sub(r"\1 [redacted]", value)
     return _ASSIGNMENT.sub(r"\1[redacted]", value)
+
+
+@overload
+def redact_diagnostics(value: dict[str, Any]) -> dict[str, Any]: ...
+
+
+@overload
+def redact_diagnostics(value: Any) -> Any: ...
 
 
 def redact_diagnostics(value: Any) -> Any:

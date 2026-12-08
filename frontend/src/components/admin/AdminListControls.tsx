@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { AppLoader } from "@/components/layout/AppLoader"
 import { BulkInstall } from "./BulkInstall"
@@ -73,7 +74,7 @@ export function AdminListContent({ state, spec, children }: { state: AdminListSt
       <AppLoader label={`Loading ${spec.title.toLowerCase()}`} />
     ) : error ? (
       <Notice tone="danger">
-        {error instanceof Error ? error.message : "Unable to load resource"}
+        {displayError(error, "Unable to load resource")}
       </Notice>
     ) : (
       <>

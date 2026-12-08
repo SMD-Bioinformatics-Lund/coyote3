@@ -2,6 +2,9 @@
 
 ## v1.0.0
 
+- API failures include recovery guidance and a request reference. The API publishes
+  Core's error policy with the OpenAPI contract for the UI and documentation viewers.
+
 - Attach the executing Celery task and its correlation identifiers to audit events.
 - Share the branded integration guide across API reference and explorer pages;
   retain native Swagger UI and ReDoc endpoint styling and browser credential handling.

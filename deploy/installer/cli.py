@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from contextlib import nullcontext
@@ -28,7 +29,7 @@ from .development import main as watch
 from .infrastructure import main as infrastructure
 from .native import NativeInstaller
 from .native_services import operation_lock
-from .process import Console, Runner
+from .process import Console, Runner, redact
 from .workflow import Installer, Options, reject_infrastructure
 
 
@@ -351,6 +352,26 @@ def main(argv: list[str] | None = None) -> int:
     """
     argv = list(sys.argv[1:] if argv is None else argv)
     console = Console()
+    # Only recognized verbs are safe labels. Arbitrary argv may carry config or credentials.
+    operations = {
+        "app",
+        "mongo",
+        "redis",
+        "indexes",
+        "compose",
+        "check",
+        "watch",
+        "dependencies",
+        "test-browser",
+        "center",
+        "data",
+        "demo",
+        "deploy",
+        "plan",
+        "build",
+        "bootstrap",
+    }
+    operation = argv[0] if argv and argv[0] in operations else "installation"
     try:
         if argv and argv[0] in {"mongo", "redis"}:
             return infrastructure(argv[0], argv[1:])
@@ -431,10 +452,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except subprocess.CalledProcessError as error:
         console.log(
-            f"Installation subprocess failed (exit {error.returncode}); selected operation stopped",
+            f"{operation}: a subprocess exited with code {error.returncode}. Review the preceding stage output before repeating the command.",
             "ERROR",
         )
         return 1
     except (OSError, ValueError, RuntimeError) as error:
-        console.log(str(error), "ERROR")
+        console.log(f"{operation}: {redact(str(error), os.environ)}", "ERROR")
         return 1

@@ -43,3 +43,15 @@ def test_cli_rejects_blank_actor_before_host_use(settings, monkeypatch):
     with pytest.raises(ValueError, match="Actor"):
         cli.main(["--actor", " "])
     install.assert_not_called()
+
+
+def test_console_explains_uncertain_installation_without_database_exception(
+    settings, monkeypatch, capsys
+):
+    monkeypatch.setattr(
+        host, "install_resources", Mock(side_effect=RuntimeError("private-database-address"))
+    )
+    assert cli.entrypoint(["--actor", "demo.admin", "--apply"]) == 1
+    diagnostic = capsys.readouterr().err
+    assert "Demo installation" in diagnostic and "without --apply" in diagnostic
+    assert "private-database-address" not in diagnostic

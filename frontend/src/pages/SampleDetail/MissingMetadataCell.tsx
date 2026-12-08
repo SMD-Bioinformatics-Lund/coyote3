@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { useState, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { api, ApiClientError } from "@/lib/api"
@@ -58,7 +59,7 @@ export function MissingMetadataCell({ sampleId, version, mayEdit, section, field
     : <input {...common} type={field === "reads" || field === "purity" ? "number" : "text"}
       min={0} max={field === "purity" ? 100 : undefined} step={field === "purity" ? "any" : 1}
       placeholder={field === "purity" ? "0–100%" : undefined} onChange={event => setInput(event.target.value)} />}
-    {save.isError && <p role="alert" className="text-xs text-fail">{save.error.message}</p>}
+    {save.isError && <p role="alert" className="text-xs text-fail">{displayError(save.error, "The operation failed.")}</p>}
     <div className="flex flex-wrap gap-1">
       <Button type="submit" size="xs" disabled={save.isPending || !input.trim()}>Save</Button>
       <Button type="button" size="xs" variant="ghost" disabled={save.isPending} onClick={() => edit(null)}>Cancel</Button>

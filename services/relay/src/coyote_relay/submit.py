@@ -28,6 +28,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote
 
+from coyote.application.errors import diagnostic_line, response_failure
+
 from coyote_relay.config import ApiConnection, configured_value, read_token
 
 
@@ -192,7 +194,6 @@ def upload(args: argparse.Namespace, manifest: Path, token: str) -> dict:
     command = [
         "curl",
         "--silent",
-        "--show-error",
         "--config",
         "-",
         "--connect-timeout",
@@ -233,27 +234,25 @@ def upload(args: argparse.Namespace, manifest: Path, token: str) -> dict:
             command, input=config, text=True, stdout=subprocess.PIPE, check=False
         )
     if result.returncode:
-        if result.returncode in {5, 6, 7, 60}:
+        connection_failures = {
+            5: "Could not resolve the proxy hostname. Check the proxy address and DNS.",
+            6: "Could not resolve the API hostname. Check the API URL and DNS.",
+            7: "Could not connect to the API. Check its listener, port and network access.",
+            60: "The API certificate could not be verified. Check the hostname and trusted CA bundle.",
+        }
+        if result.returncode in connection_failures:
             raise UploadConnectionError(
-                f"Unable to connect to the API (curl exit {result.returncode})"
+                f"{connection_failures[result.returncode]} (curl exit {result.returncode})"
             )
         raise ValueError(
-            f"Upload transport failed (curl exit {result.returncode}); ingest outcome is unconfirmed"
+            f"Upload transport failed (curl exit {result.returncode}); ingest outcome is unconfirmed. Keep the receipt and reconcile before resubmitting."
         )
     body, _, code = result.stdout.rpartition("\n")
     if not code.isdigit() or not 200 <= int(code) < 300:
-        try:
-            error = json.loads(body)
-        except ValueError:
-            error = {}
-        reason = ""
-        if isinstance(error, dict):
-            parts = [error.get(key) for key in ("error", "message", "detail", "hint", "request_id")]
-            reason = "; ".join(str(part)[:1000] for part in parts if isinstance(part, str) and part)
-        detail = f": {reason}" if reason else ""
+        status = int(code) if code.isdigit() else 0
+        message = response_failure("Submit ingest bundle", status, body)
         raise UploadResponseError(
-            int(code) if code.isdigit() else 0,
-            f"API returned HTTP {code or 'unknown'}{detail}; no terminal ingest acknowledgement",
+            status, f"{message}. No terminal ingest acknowledgement was received."
         )
     try:
         acknowledgement = json.loads(body)
@@ -290,7 +289,6 @@ def fetch_job_status(args: argparse.Namespace, task_id: str, token: str, *, time
     command = [
         "curl",
         "--silent",
-        "--show-error",
         "--config",
         "-",
         "--connect-timeout",
@@ -311,10 +309,15 @@ def fetch_job_status(args: argparse.Namespace, task_id: str, token: str, *, time
         check=False,
     )
     body, _, code = response.stdout.rpartition("\n")
-    if response.returncode or code != "200":
+    if response.returncode:
         raise ValueError(
-            f"Unable to read accepted job status (HTTP {code or 'unknown'}); the saved job can be polled again"
+            f"Job status lookup lost its connection (curl exit {response.returncode}). Keep the receipt and resume polling."
         )
+    if code != "200":
+        message = response_failure(
+            "Read accepted job status", int(code) if code.isdigit() else 0, body, read_only=True
+        )
+        raise ValueError(f"{message}. Keep the receipt and resume polling the saved job.")
     try:
         status = json.loads(body)
     except ValueError as exc:
@@ -509,8 +512,17 @@ def remote_command(args: argparse.Namespace, script: str, *parameters: str) -> N
     ]
     result = subprocess.run(command, input=script, text=True, capture_output=True, check=False)
     if result.returncode:
+        # Only messages emitted deliberately by the bundled acknowledgement script are public.
+        reason = result.stderr.strip()
+        if reason in {
+            "Remote YAML changed; acknowledgement retained, file not renamed",
+            "Neither original YAML nor acknowledged destination exists",
+            "Remote YAML is not a regular file",
+            "Could not acknowledge manifest without overwriting a marker",
+        }:
+            raise ValueError(reason)
         raise ValueError(
-            f"Remote operation failed: {result.stderr.strip() or 'SSH connection failed'}"
+            f"Remote manifest check or rename failed (SSH exit {result.returncode}). Check SSH access and the manifest and marker permissions."
         )
 
 
@@ -527,7 +539,9 @@ def fetch_remote(args: argparse.Namespace, source: str, destination: Path) -> No
     ]
     result = subprocess.run(command, text=True, capture_output=True, check=False)
     if result.returncode:
-        raise ValueError(f"SCP failed: {result.stderr.strip() or 'file transfer failed'}")
+        raise ValueError(
+            f"Remote input transfer failed (SCP exit {result.returncode}). Check SSH access and read permission on the source file."
+        )
 
 
 def finalize_remote(args: argparse.Namespace, receipt: dict) -> int:
@@ -835,7 +849,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return submit_remote(args) if args.remote_host else submit(args)
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        print(f"Submission not finalized: {exc}", file=sys.stderr)
+        print(
+            f"Submission not finalized: {diagnostic_line(exc.strerror if isinstance(exc, OSError) else str(exc), 1600)}",
+            file=sys.stderr,
+        )
         return 2
 
 

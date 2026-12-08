@@ -15,8 +15,11 @@ from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
+from coyote.application.common.request_context import current_request_context
+from coyote.application.errors import error_payload, ingest_failure_message, response_failure
 from coyote.application.operations.ingest import Ingestion
 from coyote.application.operations.ingest_audit import IngestionAuditAttempt
+from coyote.contracts.manifests import manifest_syntax_message
 from coyote.domain.exceptions import AppError
 from coyote_api.app.deps.application import (
     get_ingestion,
@@ -61,20 +64,25 @@ router = APIRouter(tags=[TAG_INGESTION])
 def _record_upload_error(user: ApiUser, exc: Exception, *, error_id: str = "") -> None:
     """Record the actionable upload rejection in both logs and the audit."""
     logger = logging.getLogger(__name__)
-    logger.exception("Ingest failed: %s: %s error_id=%s", type(exc).__name__, exc, error_id)
+    reason = (
+        response_failure("Submit sample bundle", exc.status_code, {"detail": exc.detail})
+        if isinstance(exc, HTTPException)
+        else ingest_failure_message(exc)
+    )
+    logger.exception("Ingest failed: %s: %s error_id=%s", type(exc).__name__, reason, error_id)
     try:
         audit = get_audit_service()
         if audit:
             audit.record(
                 "ingest.upload.rejected",
-                f"Ingest upload rejected: {exc}"[:500],
+                f"Ingest upload rejected: {reason}"[:500],
                 category="data",
                 severity="warning",
                 outcome="failure",
                 actor=user,
                 tags=["ingest", "upload"],
                 metadata={
-                    "error": str(exc)[:1000],
+                    "error": reason,
                     "error_type": type(exc).__name__,
                     "error_id": error_id,
                 },
@@ -89,22 +97,18 @@ def _ingest_failure(user: ApiUser, exc: Exception, *, acknowledge: bool = False)
     Validation failures may produce a terminal acknowledgement. Unexpected
     exceptions retain HTTP 500 and an error ID shared with logs and audit.
     """
-    error_id = uuid4().hex
+    context = current_request_context()
+    error_id = context.request_id if context else uuid4().hex
     _record_upload_error(user, exc, error_id=error_id)
     if isinstance(exc, (HTTPException, AppError)):
         raise exc
-    if isinstance(exc, (ValueError, FileNotFoundError, UnicodeDecodeError)):
+    if isinstance(exc, (ValueError, FileNotFoundError)) or manifest_syntax_message(exc):
         if acknowledge:
             return _ingest_acknowledgement(error=exc)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=ingest_failure_message(exc)) from exc
     return JSONResponse(
         status_code=500,
-        content={
-            "status": 500,
-            "error": "Ingest failed. Contact an administrator with the request ID.",
-            "request_id": error_id,
-            "hint": "See the matching error_id in the API log and ingest audit; outcome is unconfirmed.",
-        },
+        content={**error_payload(500, error_id), "operation": "Submit sample bundle"},
     )
 
 
@@ -158,7 +162,9 @@ def get_ingest_collection_status_internal(
     try:
         count = ingest_service.collection_count(collection)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ingest_failure_message(exc)
+        ) from exc
     return {
         "status": "ok",
         "collection": collection,
@@ -230,7 +236,7 @@ def _ingest_acknowledgement(
             "status": "failed",
             "sample_name": None,
             "sample_id": None,
-            "message": str(error),
+            "message": ingest_failure_message(error),
             "result": None,
         }
     payload = dict(result or {})
@@ -366,7 +372,7 @@ def enqueue_ingest_sample_bundle_internal(
             source, allow_update=payload.update_existing, increment=payload.increment
         )
     except (ValueError, FileNotFoundError) as exc:
-        raise HTTPException(400, str(exc)) from exc
+        raise HTTPException(400, ingest_failure_message(exc)) from exc
 
 
 @router.post(
@@ -446,7 +452,9 @@ def ingest_collection_document_internal(
         )
         return convert_to_serializable(result)
     except (ValueError, ValidationError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ingest_failure_message(exc)
+        ) from exc
 
 
 @router.post(
@@ -464,7 +472,7 @@ def enqueue_ingest_collection_document_internal(
     try:
         return ingest_service.enqueue_collection("insert_document", payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
+        raise HTTPException(400, ingest_failure_message(exc)) from exc
 
 
 @router.post(
@@ -487,7 +495,9 @@ def ingest_collection_documents_internal(
         )
         return convert_to_serializable(result)
     except (ValueError, ValidationError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ingest_failure_message(exc)
+        ) from exc
 
 
 @router.post(
@@ -505,7 +515,7 @@ def enqueue_ingest_collection_documents_internal(
     try:
         return ingest_service.enqueue_collection("insert_documents", payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
+        raise HTTPException(400, ingest_failure_message(exc)) from exc
 
 
 @router.put(
@@ -529,7 +539,9 @@ def upsert_collection_document_internal(
         )
         return convert_to_serializable(result)
     except (ValueError, ValidationError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ingest_failure_message(exc)
+        ) from exc
 
 
 @router.put(
@@ -547,7 +559,7 @@ def enqueue_upsert_collection_document_internal(
     try:
         return ingest_service.enqueue_collection("upsert_document", payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
+        raise HTTPException(400, ingest_failure_message(exc)) from exc
 
 
 @router.post(
@@ -589,7 +601,7 @@ def ingest_collection_upload_internal(
     except (OSError, EOFError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid JSON/NDJSON upload: {exc}",
+            detail=ingest_failure_message(exc),
         ) from exc
     finally:
         try:
@@ -632,7 +644,9 @@ def ingest_collection_upload_internal(
         result["mode"] = normalized_mode
         return convert_to_serializable(result)
     except (ValueError, ValidationError, json.JSONDecodeError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ingest_failure_message(exc)
+        ) from exc
 
 
 @router.get(

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { parseDocument } from "yaml"
 import { configurationContent } from "@/lib/configuration-transfer"
 
@@ -82,7 +83,7 @@ export async function readBulkFiles(files: File[], keys: string[], required: str
       records.push(...parseBulkFile(await file.text(), file.name, keys, required, identity, seen))
       if (records.length > BULK_LIMIT) throw new Error(`Select at most ${BULK_LIMIT} records per upload`)
     } catch (error) {
-      throw new Error(`${file.name}: ${error instanceof Error ? error.message : "Unable to read file"}`)
+      throw new Error(`${file.name}: ${displayError(error, "Unable to read file")}`)
     }
   }
   return records

@@ -131,7 +131,7 @@
     </div>
     {% endif %}
     <div id="docs-loading" role="status">Loading API {{ view }}...</div>
-    <div id="docs-error" role="alert" hidden>The API documentation could not load. Reload this page or <a href="{{ schema_url }}">open the OpenAPI schema</a>.</div>
+    <div id="docs-error" role="alert" hidden>The API documentation could not load. <span id="docs-error-reason"></span> Reload this page or <a href="{{ schema_url }}">open the OpenAPI schema</a>.</div>
     <div class="native-documentation"><div id="api-renderer"></div></div>
     <noscript>JavaScript is required for the interactive reference. <a href="{{ schema_url }}">Open the OpenAPI schema</a>.</noscript>
     </section>
@@ -139,6 +139,7 @@
   <script nonce="{{ csp_nonce }}">
     const schemaUrl = {{ schema_url | tojson }};
     const view = {{ view | tojson }};
+    {% include 'browser_errors.gen.js' %}
     {% include 'api_reference.js' %}
   </script>
 </body>

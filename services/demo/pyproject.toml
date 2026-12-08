@@ -19,7 +19,7 @@ worker = ["coyote-server==1.0.0", "coyote-relay==1.0.0"]
 test = ["pytest==9.0.3", "pytest-cov==7.1.0", "mongomock==4.3.0"]
 
 [project.scripts]
-coyote-demo-install = "coyote_demo.cli:main"
+coyote-demo-install = "coyote_demo.cli:entrypoint"
 
 [project.entry-points."coyote.api.routers"]
 demo = "coyote_demo.api:routers"

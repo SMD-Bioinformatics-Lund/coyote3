@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { icon } from "@/lib/assets"
 import { AppLoader } from "@/components/layout/AppLoader"
@@ -52,7 +53,7 @@ export function ReportDocumentPreview({ reportType, sampleName, hasRenderedHtml,
           html={hasRenderedHtml ? html ?? "" : "<p>No report preview available.</p>"}
           className="report-paper"
         /> : pdfError ? <div role="alert" className="space-y-3 p-4 type-body-sm text-destructive">
-          <p>{pdfError instanceof Error ? pdfError.message : "Unable to prepare PDF preview."}</p>
+          <p>{displayError(pdfError, "Unable to prepare PDF preview.")}</p>
           <Button variant="outline" onClick={() => onRetryPdf()}>Retry PDF preview</Button>
         </div> : !pdfData ? <AppLoader label="Preparing PDF preview" /> :
           <ReportPdfFrame title="Report PDF preview" blob={pdfData} filename={`${sampleName}_${reportType}_preview.pdf`} />}

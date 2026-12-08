@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -90,12 +91,12 @@ export function AssayGroupsPage() {
       onCancel={() => { setTarget(null); if (impact.data && impact.data.group.version !== target?.version) void client.invalidateQueries({ queryKey: ["assay-groups"] }) }} onConfirm={() => { if (!reason.trim()) { setReasonError(true); return } if (impact.data && !impact.error) status.mutate() }}
       description={<div className="space-y-3">
         <p>{target?.is_active ? "New ingest, activation and publication will be blocked for this group. Existing clinical records remain accessible." : "Individually active assays become available again. Inactive child records stay inactive."}</p>
-        {impact.error ? <p role="alert" className="text-destructive">Unable to load affected assays. Close and try again.</p> : <div><p className="font-medium">Affected assays ({impact.data?.assays.length ?? 0})</p><ul className="max-h-40 overflow-auto break-words">{impact.data?.assays.map((id) => <li key={id}>{id}</li>)}</ul></div>}
+        {impact.error ? <p role="alert" className="text-destructive">Unable to load affected assays. Close and try again. {displayError(impact.error, "")}</p> : <div><p className="font-medium">Affected assays ({impact.data?.assays.length ?? 0})</p><ul className="max-h-40 overflow-auto break-words">{impact.data?.assays.map((id) => <li key={id}>{id}</li>)}</ul></div>}
         {impact.isFetching && <p role="status">Loading affected assays...</p>}
         {impact.data && impact.data.group.version !== target?.version && <p role="alert" className="text-destructive">This group has changed. Close and reload the group list before trying again.</p>}
         <div><label className="block" htmlFor={reasonId}>Reason</label><textarea id={reasonId} className="paper-inset mt-1 w-full rounded-md border border-border p-2" maxLength={2000} rows={3} value={reason} aria-invalid={reasonError} onChange={(event) => { setReason(event.target.value); setReasonError(false) }} /></div>
         {reasonError && <p role="alert" className="text-destructive">Enter a reason for this change.</p>}
-        {status.error && <p role="alert" className="text-destructive">{status.error.message}</p>}
+        {status.error && <p role="alert" className="text-destructive">{displayError(status.error, "The operation failed.")}</p>}
       </div>} />
     <Surface as="section" variant="card" aria-label="Assay group registry" className="min-w-0 space-y-3 p-3">
     {allowed && canCreate && <BulkInstall kind="assay-groups" />}
@@ -105,7 +106,7 @@ export function AssayGroupsPage() {
         description: row.description, parent_group_id: row.parent_group_id }))} />}
     {access.isLoading ? <p role="status">Loading access...</p> : !allowed ? <p role="alert">Assay view permission is required.</p> : <>
       {groups.isLoading && <p role="status">Loading assay groups...</p>}
-      {groups.error && <p role="alert" className="text-destructive">Unable to load assay groups.</p>}
+      {groups.error && <p role="alert" className="text-destructive">Unable to load assay groups. {displayError(groups.error, "")}</p>}
       {creating && canCreate && <form className="grid gap-4 border-t border-border py-4 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (validId && values.display_name.trim()) save.mutate() }}>
         <h2 className="type-section-title md:col-span-2">New assay group</h2>
         <div><label className="type-label">Display name<Input required maxLength={200} aria-describedby="group-name-help" value={values.display_name} onChange={(event) => {
@@ -121,7 +122,7 @@ export function AssayGroupsPage() {
           </select>
           <span className="type-meta text-muted-foreground">Parent classifications provide fallback evidence and require confirmation for this assay and diagnosis. Access and assay assignments remain explicit.</span>
         </label>
-        {save.error && <p role="alert" className="text-destructive md:col-span-2">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-destructive md:col-span-2">{displayError(save.error, "The operation failed.")}</p>}
         <div className="flex gap-2 md:col-span-2"><Button type="submit" disabled={save.isPending || !validId || !values.display_name.trim()}><icon.save className="h-4 w-4" />Save group</Button><Button type="button" variant="outline" disabled={save.isPending} onClick={() => setCreating(false)}><icon.x className="h-4 w-4" />Cancel</Button></div>
       </form>}
       {!groups.isLoading && !groups.error && <DataTable

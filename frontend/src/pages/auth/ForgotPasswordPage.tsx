@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { Button } from "@/components/ui/button"
@@ -28,7 +29,7 @@ export function ForgotPassword() {
       await api.post("/auth/password/reset/request", { username, provider })
       setMessage("If the account is eligible, recovery instructions will be sent to its saved email or a request will be sent to administrators.")
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to request password reset.")
+      setError(displayError(err, "Unable to request password reset."))
     } finally {
       setLoading(false)
     }

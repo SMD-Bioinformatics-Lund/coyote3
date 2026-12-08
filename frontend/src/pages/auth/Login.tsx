@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Notice } from "@/components/ui/notice"
 import { LoadingIndicator } from "@/components/ui/loading-indicator"
 import { useEffect, useState } from "react"
@@ -16,8 +17,8 @@ import { BrandLogo } from "@/components/layout/BrandLogo"
 import { AppFooter } from "@/components/layout/AppFooter"
 import { icon, illustration } from "@/lib/assets"
 import { useTheme } from "next-themes"
-import { apiPath, appPath } from "@/lib/runtime-paths"
-import { setCsrfToken } from "@/lib/api"
+import { appPath } from "@/lib/runtime-paths"
+import { api, setCsrfToken } from "@/lib/api"
 
 export function Login() {
   const queryClient = useQueryClient()
@@ -35,19 +36,15 @@ export function Login() {
 
   useEffect(() => {
     let active = true
-    fetch(apiPath("/auth/providers"))
-      .then(async response => {
-        if (!response.ok) throw new Error("Login providers are unavailable")
-        return response.json() as Promise<{ providers?: string[] }>
-      })
-      .then(data => {
+    api.get<{ providers?: string[] }>("/auth/providers", { errorNotice: "inline", redirectOnUnauthorized: false })
+      .then(({ data }) => {
         const enabled = (data.providers || []).filter(value => value === "local" || value === "ldap")
         if (!active) return
         setProviders(enabled)
         setProvider(enabled[0] || "")
       })
       .catch(error => {
-        if (active) setError(error instanceof Error ? error.message : "Login providers are unavailable")
+        if (active) setError(displayError(error, "Login providers are unavailable"))
       })
     return () => { active = false }
   }, [])
@@ -58,28 +55,14 @@ export function Login() {
     setLoading(true)
 
     try {
-      const res = await fetch(apiPath("/auth/sessions"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, provider })
-      })
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({})) as {
-          error?: string
-          detail?: string | { error?: string }
-        }
-        const detail = typeof data.detail === "string" ? data.detail : data.detail?.error
-        setError(data.error || detail || "Sign in failed")
-        return
-      }
-
-      const data = await res.json().catch(() => ({})) as { csrf_token?: string; user?: { must_change_password?: boolean } }
+      const { data } = await api.post<{ csrf_token?: string; user?: { must_change_password?: boolean } }>(
+        "/auth/sessions", { username, password, provider }, { errorNotice: "inline", redirectOnUnauthorized: false },
+      )
       await clearSessionState(queryClient)
       setCsrfToken(data.csrf_token)
       navigate(data.user?.must_change_password ? "/change-password" : "/")
-    } catch (err: any) {
-      setError(err.message || "Sign in failed")
+    } catch (err) {
+      setError(displayError(err, "Sign in failed. Check your connection and try again."))
     } finally {
       setLoading(false)
     }
@@ -191,7 +174,7 @@ export function Login() {
               ) : <div className="mb-6" />}
 
               {error && (
-                <Notice tone="danger" className="mb-4">
+                <Notice role="alert" tone="danger" className="mb-4">
                   {error}
                 </Notice>
               )}

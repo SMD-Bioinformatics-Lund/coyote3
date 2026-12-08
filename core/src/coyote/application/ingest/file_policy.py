@@ -9,6 +9,7 @@ import os
 from collections.abc import Callable
 from typing import Any
 
+from coyote.application.errors import UnreadableIngestInput
 from coyote.application.ingest.parsers import infer_asp_category, runtime_file_path
 from coyote.config.constants import (
     SAMPLE_FILE_KEYS,
@@ -131,8 +132,7 @@ def validate_declared_file_resources(
     }
     unreadable = sorted(required - available)
     if unreadable:
-        details = ", ".join(f"{key}={runtime_file_path(payload, key)}" for key in unreadable)
-        raise FileNotFoundError(f"Declared ingest file(s) are not readable: {details}")
+        raise UnreadableIngestInput(*unreadable)
     return available
 
 

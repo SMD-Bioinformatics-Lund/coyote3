@@ -7,9 +7,10 @@ import { icon } from "@/lib/assets"
 import { Button } from "@/components/ui/button"
 import { AppFooter } from "@/components/layout/AppFooter"
 import { reportUiError } from "@/lib/api"
+import { displayError } from "@/lib/error-messages"
 
 type Props = { children: ReactNode }
-type State = { error: Error | null }
+type State = { error: Error | null; reference?: string }
 
 export class AppErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
@@ -19,8 +20,10 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("Uncaught UI error", error, info.componentStack)
-    reportUiError(error, info.componentStack || "")
+    console.error("Uncaught UI error", displayError(error, "Page rendering failed."))
+    void reportUiError(error, info.componentStack || "").then(reference => {
+      if (reference) this.setState({ reference })
+    })
   }
 
   render() {
@@ -32,9 +35,10 @@ export class AppErrorBoundary extends Component<Props, State> {
             <icon.alertTriangle className="mb-4 h-8 w-8 text-destructive" aria-hidden="true" />
             <h1 className="text-xl font-bold text-foreground">This view could not be displayed</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              The application encountered an unexpected interface error. Reload the page to restore
-              the current view.
+              Reload this page. If you were saving a change, check the record after reloading.
+              If the error persists, contact support.
             </p>
+            {this.state.reference && <p className="mt-2 text-sm">Support reference: {this.state.reference}</p>}
             <Button className="mt-5" onClick={() => window.location.reload()}>
               <icon.refreshCw className="h-4 w-4" />
               Reload page

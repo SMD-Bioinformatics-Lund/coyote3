@@ -420,31 +420,3 @@ def confirm_password_reset(
         HTTPException: Raises 400 Bad Request upon token invalidation, expiration, or failure to meet password constraints.
     """
     return service.confirm_reset(payload)
-
-
-async def http_exception_handler(_request: Request, exc: HTTPException):
-    """Normalize an HTTPException into standard JSON API error representation.
-
-    Overrides the default FastAPI error handlers to ensure the platform returns API
-    errors with consistent structural keys (`status`, `error`) to client applications.
-
-    Args:
-        _request: Incoming request with correlation context.
-        exc: HTTP error carrying client-safe details and protocol headers.
-
-    Returns:
-        JSON response preserving the HTTP status and required response headers.
-    """
-    from coyote_api.interfaces.http.errors import error_response
-
-    detail = exc.detail if isinstance(exc.detail, dict) else {"error": str(exc.detail)}
-    return error_response(
-        _request,
-        exc.status_code,
-        detail.get("error") or detail.get("message"),
-        details=detail.get("details"),
-        category=detail.get("category"),
-        hint=detail.get("hint"),
-        headers=exc.headers,
-        module=detail.get("module"),
-    )

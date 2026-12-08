@@ -57,10 +57,13 @@ class ApiErrorPayload(BaseModel):
     error: str = Field(description="Client-safe explanation.", examples=["Validation failed"])
     details: Any | None = Field(
         default=None,
-        description="Field issues or safe application details; null for server failures.",
+        description="Field issues or a public upstream response excerpt. Internal server details are withheld.",
     )
     category: str | None = Field(
         default=None, description="Specific application reason, when available."
+    )
+    operation: str | None = Field(
+        default=None, description="Registered operation that failed, when routing completed."
     )
     code: str | None = Field(
         default=None,

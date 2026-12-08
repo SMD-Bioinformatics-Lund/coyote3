@@ -6,6 +6,7 @@
 from typing import Any
 
 import httpx
+from coyote.application.errors import upstream_error
 from coyote.domain.common.errors import api_error
 
 from coyote_mongo.knowledgebase.clinpgx_public import ClinPgxPublicClient
@@ -24,27 +25,25 @@ class PublicVariantLookups:
         try:
             return dict(self._oncokb.annotate_variant(sample=sample, variant=variant))
         except httpx.HTTPStatusError as exc:
-            raise api_error(
+            raise upstream_error(
                 exc.response.status_code,
                 "Public OncoKB request failed",
-                details=exc.response.text[:500],
+                exc.response.text,
+                content_type=exc.response.headers.get("Content-Type", ""),
             ) from exc
         except httpx.HTTPError as exc:
-            raise api_error(
-                502, "Public OncoKB is currently unavailable", details=str(exc)
-            ) from exc
+            raise api_error(502, "Public OncoKB is currently unavailable") from exc
 
     def clinpgx(self, *, clinpgx_id: str | None, symbol: str | None) -> dict[str, Any]:
         """Fetch public gene context with the existing bounded failure translation."""
         try:
             return dict(self._clinpgx.get_gene_knowledge(clinpgx_id=clinpgx_id, symbol=symbol))
         except httpx.HTTPStatusError as exc:
-            raise api_error(
+            raise upstream_error(
                 exc.response.status_code,
                 "Public ClinPGx request failed",
-                details=exc.response.text[:500],
+                exc.response.text,
+                content_type=exc.response.headers.get("Content-Type", ""),
             ) from exc
         except httpx.HTTPError as exc:
-            raise api_error(
-                502, "Public ClinPGx is currently unavailable", details=str(exc)
-            ) from exc
+            raise api_error(502, "Public ClinPGx is currently unavailable") from exc

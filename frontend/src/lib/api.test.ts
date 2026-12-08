@@ -255,6 +255,7 @@ describe("typed API client", () => {
     [409, '{"message":"Already exists"}', "Already exists", "warning"],
     [422, '{"error":"Invalid payload","details":"name is required"}', "Invalid payload: name is required", "warning"],
     [500, '{"error":"Internal error","details":"database unavailable"}', "The server could not complete the request.", "error"],
+    [503, '{"category":"module_disabled","debug":"private detail"}', "This feature is temporarily unavailable.", "error"],
   ])("converts HTTP %s responses into actionable client errors", async (status, body, message, tone) => {
     vi.mocked(fetch).mockResolvedValue(response(body, status, "Failure"))
 
@@ -270,18 +271,48 @@ describe("typed API client", () => {
     )
   })
 
-  it("does not expose non-JSON proxy responses in the user-facing error", async () => {
+  it("includes the proxy explanation alongside guidance for a known status", async () => {
     vi.mocked(fetch).mockResolvedValue(response("upstream unavailable", 502, "Bad Gateway"))
 
-    await expect(api.get("/health")).rejects.toThrow(
-      "A dependent service failed.",
-    )
+    await expect(api.get("/health")).rejects.toThrow("A dependent service failed. upstream unavailable")
+  })
+
+  it.each([
+    [507, "text/plain", "Archive volume is full", true],
+    [422, "text/plain", "Catalog is still being published", true],
+    [507, "text/html", "<pre>private upstream trace</pre>", false],
+    [503, "text/plain", "Traceback (most recent call last):", false],
+    [403, "text/plain", "Restricted account name", false],
+  ] as const)("handles an undefined %i response safely", async (status, type, body, visible) => {
+    vi.mocked(fetch).mockResolvedValue(new Response(body, {
+      status, headers: { "Content-Type": type, "X-Request-ID": "test-ref" },
+    }))
+    const error = await api.get("/samples").catch((failure: unknown) => failure)
+    expect(error).toBeInstanceOf(ApiClientError)
+    expect((error as ApiClientError).message.includes(body)).toBe(visible)
+    expect((error as ApiClientError).requestId).toBe("test-ref")
   })
 
   it("explains proxy upload limits without displaying an HTML error page", async () => {
     vi.mocked(fetch).mockResolvedValue(response("<html>nginx internal address</html>", 413))
     await expect(api.post("/upload", {})).rejects.toThrow("The upload is too large.")
     expect(JSON.stringify(notifyMock.mock.calls)).not.toContain("nginx")
+  })
+
+  it("filters a peer's diagnostic even when the response has a known client status", async () => {
+    vi.mocked(fetch).mockResolvedValue(response(JSON.stringify({
+      error: "Catalog rejected", category: "upstream_response", details: "/private/file",
+    }), 422))
+    await expect(api.get("/records")).rejects.toThrow("Catalog rejected")
+    expect(JSON.stringify(notifyMock.mock.calls)).not.toContain("/private/file")
+  })
+
+  it("reads a problem response from a dependency without serializing unrelated fields", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({
+      detail: "Index is warming up", context: "private-backend-value",
+    }), { status: 503, headers: { "Content-Type": "application/problem+json" } }))
+    await expect(api.get("/records")).rejects.toThrow("Index is warming up")
+    expect(JSON.stringify(notifyMock.mock.calls)).not.toContain("private-backend-value")
   })
 
   it("preserves validation fields, hints, reference IDs and retry headers", async () => {
@@ -295,6 +326,18 @@ describe("typed API client", () => {
     })
     expect(notifyMock.mock.calls[0][0].message).toContain("Choose an associated diagnosis.")
     expect(notifyMock.mock.calls[0][0].message).toContain("Reference: reference-42")
+  })
+
+  it("shows a routed operation and gives different recovery for reads and uncertain writes", async () => {
+    const reply = (operation: string) => new Response(JSON.stringify({
+      status: 503, operation, details: "private-backend-value", request_id: "safe-reference",
+    }), { status: 503 })
+    vi.mocked(fetch).mockResolvedValueOnce(reply("Load sample reports")).mockResolvedValueOnce(reply("Save draft"))
+    await expect(api.get("/samples/private-id/reports?patient=private-query")).rejects.toThrow(/Load sample reports:.*loading the data again/)
+    await expect(api.patch("/reports/private-id", {})).rejects.toThrow(/Save draft:.*operation status before resubmitting/)
+    const output = JSON.stringify(notifyMock.mock.calls)
+    expect(output).toContain("safe-reference")
+    for (const hidden of ["private-id", "private-query", "private-backend-value"]) expect(output).not.toContain(hidden)
   })
 
   it("normalizes network failures without notifying cancelled requests", async () => {

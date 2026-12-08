@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { BulkInstall } from "@/components/admin/BulkInstall"
 import { Surface } from "@/components/ui/surface"
 import { AppLoader } from "@/components/layout/AppLoader"
@@ -280,7 +281,7 @@ export function ClinicalRulesPage() {
   if ([listQuery, factsQuery, optionsQuery].some(query => query.isError && !query.data)) return (
     <PageShell eyebrow="Clinical reporting" title="Reporting Rule Sets">
       <Notice tone="danger" role="alert" className="space-y-2">
-        <p>Unable to load the reporting rule configuration.</p>
+        <p>Unable to load the reporting rule configuration. {displayError(listQuery.error || factsQuery.error || optionsQuery.error, "")}</p>
         <Button variant="outline" disabled={listQuery.isFetching || factsQuery.isFetching || optionsQuery.isFetching} onClick={() => {
           void Promise.all([listQuery.refetch(), factsQuery.refetch(), optionsQuery.refetch()])
         }}>Retry</Button>
@@ -294,7 +295,7 @@ export function ClinicalRulesPage() {
       {dirty && nameProblem && <p role="status" className="mb-3 type-body-sm text-muted-foreground">Autosave is waiting. {nameProblem}</p>}
       {dirty && incompleteSentence && <p role="status" className="mb-3 type-body-sm text-muted-foreground">Autosave is waiting for sentence text. Finish the empty sentence or remove its template to save your draft.</p>}
       {localProblem && <p role="alert" className="mb-3 rounded-lg border border-warning p-3 type-body">Correct the current edit before saving: {localProblem}</p>}
-      {saveMutation.isError && failedSaveGeneration === editGeneration.current && <div role="alert" className="mb-3 rounded-lg border border-destructive p-3 type-body"><p>Autosave paused. {saveMutation.error instanceof Error ? saveMutation.error.message : "The draft could not be saved."} Correct the draft or retry when ready.</p><Button variant="outline" size="sm" disabled={saveBlocked} onClick={() => { saveMutation.reset(); setFailedSaveGeneration(null) }}>Retry save</Button></div>}
+      {saveMutation.isError && failedSaveGeneration === editGeneration.current && <div role="alert" className="mb-3 rounded-lg border border-destructive p-3 type-body"><p>Autosave paused. {displayError(saveMutation.error, "The draft could not be saved.")} Correct the draft or retry when ready.</p><Button variant="outline" size="sm" disabled={saveBlocked} onClick={() => { saveMutation.reset(); setFailedSaveGeneration(null) }}>Retry save</Button></div>}
       {creating && (
         <Surface as="section" variant="panel" className="mb-3 p-4" aria-label="Create clinical rule set">
           <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Draft creation method">
@@ -324,7 +325,7 @@ export function ClinicalRulesPage() {
           <nav className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="Clinical rule sets">
             {viewingRetired && draft && <p className="p-2 type-meta text-muted-foreground">Retired versions of {draft.name}</p>}
             {retiredVersions.isFetching && viewingRetired && <p role="status">Loading retired versions…</p>}
-            {retiredVersions.isError && viewingRetired && <p role="alert">Unable to load retired versions. <Button variant="link" onClick={() => void retiredVersions.refetch()}>Retry</Button></p>}
+            {retiredVersions.isError && viewingRetired && <p role="alert">Unable to load retired versions. {displayError(retiredVersions.error, "")} <Button variant="link" onClick={() => void retiredVersions.refetch()}>Retry</Button></p>}
             {listedVersions.map((item) => <button type="button" key={item._id} disabled={!workflowReady} className={cn("mb-1 w-full rounded-lg p-3 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60", selectedId === item._id && "bg-primary/10 ring-1 ring-primary/30")} onClick={() => openRuleSet(item._id)}><span className="block truncate text-sm font-semibold">{item.name}</span><span className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{item.scope.asp_id} · {item.scope.diagnosis_id}</span><ClinicalRuleStatusBadge status={item.status === "published" && !item.active ? "retired" : item.status} prefix={`v${item.content_version} `} /></span></button>)}
           </nav>
           </>}

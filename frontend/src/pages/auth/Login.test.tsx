@@ -22,7 +22,7 @@ vi.mock("react-router-dom", async (importOriginal) => {
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }))
 
 function response(body: unknown, ok = true) {
-  return { ok, json: vi.fn().mockResolvedValue(body) } as unknown as Response
+  return new Response(JSON.stringify(body), { status: ok ? 200 : 401 })
 }
 
 describe("Login page", () => {
@@ -68,13 +68,13 @@ describe("Login page", () => {
     await user.type(screen.getByLabelText("Username"), "tester")
     await user.type(password, "wrong")
     await user.click(screen.getByRole("button", { name: "Sign in" }))
-    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument()
+    expect(await screen.findByText(/Check your credentials/)).toBeInTheDocument()
   })
 
   it("reports unavailable providers and network failures", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({}, false)))
     const unavailable = renderLogin()
-    expect(await screen.findByText("Login providers are unavailable")).toBeInTheDocument()
+    expect(await screen.findByText(/Load sign-in options:/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled()
     unavailable.unmount()
 
@@ -86,6 +86,6 @@ describe("Login page", () => {
     await user.type(await screen.findByLabelText("Username"), "tester")
     await user.type(screen.getByLabelText("Password"), "secret")
     await user.click(screen.getByRole("button", { name: "Sign in" }))
-    expect(await screen.findByText("Network disconnected")).toBeInTheDocument()
+    expect(await screen.findByText(/Sign in: Could not reach Coyote4/)).toBeInTheDocument()
   })
 })

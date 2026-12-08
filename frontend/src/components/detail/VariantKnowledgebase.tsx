@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Surface } from "@/components/ui/surface"
 import { Notice } from "@/components/ui/notice"
 
@@ -70,6 +71,7 @@ export function FindingKnowledgebases({ sampleVersions, children }: {
     sample: sampleVersions,
     registryState: registry.data ? undefined : registry.isError ? "Unavailable" : "Loading…",
   }}>
+    {registry.isError && <output className="block type-meta text-muted-foreground">Release information could not be refreshed. {displayError(registry.error, "")}</output>}
     <KnowledgebaseExplorer>{children}</KnowledgebaseExplorer>
   </SourceVersionContext.Provider>
 }

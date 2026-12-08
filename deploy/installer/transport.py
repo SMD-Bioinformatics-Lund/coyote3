@@ -7,6 +7,7 @@ import os
 from typing import Any
 
 import httpx
+from coyote.application.errors import response_failure
 from coyote_api.config.security import get_api_session_cookie_name
 
 
@@ -50,15 +51,17 @@ def api_client(
     )
 
 
-def response_object(response: httpx.Response) -> dict[str, Any]:
+def response_object(response: httpx.Response, *, operation: str, recovery: str) -> dict[str, Any]:
     """Reject HTTP errors and non-object responses without reflecting response bodies."""
     response.raise_for_status()
     try:
         result = response.json()
     except ValueError:
-        raise ValueError("The API returned an invalid JSON response") from None
+        raise ValueError(
+            f"{operation}: the API returned an invalid JSON response. {recovery}"
+        ) from None
     if not isinstance(result, dict):
-        raise ValueError("The API response must be an object")
+        raise ValueError(f"{operation}: the API response must be an object. {recovery}")
     return result
 
 
@@ -86,7 +89,11 @@ def authenticate(
         response = client.post(
             "auth/sessions", json={"username": username, "password": password, "provider": provider}
         )
-        payload = response_object(response)
+        payload = response_object(
+            response,
+            operation="Administrator sign-in",
+            recovery="Check the configured API URL and deployment prefix.",
+        )
         user = payload.get("user")
         if not isinstance(user, dict):
             raise ValueError("API login response is missing the user record")
@@ -112,3 +119,34 @@ def logout(client: httpx.Client) -> None:
     finally:
         client.headers.pop("Authorization", None)
         client.cookies.clear()
+
+
+def maintenance_http_failure(error: httpx.HTTPError) -> str:
+    """Explain which administration request failed without printing its URL or raw response."""
+    try:
+        path = error.request.url.path
+    except RuntimeError:
+        path = ""
+    if path.endswith("/auth/sessions/current"):
+        action = "Administrator sign-out"
+    elif path.endswith("/auth/sessions"):
+        action = "Administrator sign-in"
+    elif path.endswith("/auth/password/change"):
+        action = "Password change"
+    else:
+        action = "Bundled data maintenance"
+    if isinstance(error, httpx.HTTPStatusError):
+        response = error.response
+        return response_failure(
+            action,
+            response.status_code,
+            response.text,
+            content_type=response.headers.get("Content-Type", ""),
+            authentication=action
+            in {"Administrator sign-in", "Administrator sign-out", "Password change"},
+            reference=response.headers.get("X-Request-ID", ""),
+            retry_after=response.headers.get("Retry-After", ""),
+        )
+    if isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)):
+        return f"{action}: could not establish a connection. Check the API URL, TLS configuration and service availability."
+    return f"{action}: no complete response was received. Check the operation status before resubmitting."

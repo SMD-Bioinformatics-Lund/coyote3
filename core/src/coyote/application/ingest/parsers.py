@@ -10,6 +10,7 @@ import os
 from collections.abc import Callable
 from typing import Any
 
+from coyote.application.errors import UnreadableIngestInput
 from coyote.config.constants import TRANSCRIPT_SELECTION_ORDER
 from coyote.contracts.database_versions import vep_genome_build
 from coyote.contracts.sample_manifest import DNA_SAMPLE_FILE_KEYS, RNA_SAMPLE_FILE_KEYS
@@ -48,7 +49,7 @@ def require_exists(label: str, path: str | None) -> None:
         FileNotFoundError: If path is None, empty, or does not exist.
     """
     if not _exists(path):
-        raise FileNotFoundError(f"{label} missing or not readable: {path}")
+        raise UnreadableIngestInput(label)
     logging.getLogger(__name__).info("Reading %s: %s", label, path)
 
 

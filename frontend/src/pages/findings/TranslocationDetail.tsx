@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { displayError } from "@/lib/error-messages"
 import { Fragment, useEffect } from "react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -93,7 +94,7 @@ export function TranslocationDetail() {
     return (
       <FindingError
         title="Error loading translocation"
-        message={error instanceof Error ? error.message : "Unknown error"}
+        message={displayError(error, "No usable response was received. Reload this view to try again.")}
         backTo={sampleDetailPath(null, id)}
       />
     )
