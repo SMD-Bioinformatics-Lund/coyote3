@@ -11,6 +11,15 @@ from coyote.contracts.schemas.dna import VariantGtDoc
 from pydantic import ValidationError
 
 
+def test_genotype_depth_preserves_explicit_null_and_integer_measurements():
+    fields = {"AF": 0.1, "VD": 1, "GT": "0/1", "sample": "SYNTHETIC", "type": "case"}
+    for depth in (None, 0, 17):
+        assert VariantGtDoc(**fields, DP=depth).model_dump()["DP"] == depth
+    for invalid in ({}, {"DP": ""}, {"DP": "None"}, {"DP": False}, {"DP": 2.5}):
+        with pytest.raises(ValidationError):
+            VariantGtDoc(**fields, **invalid)
+
+
 @pytest.mark.parametrize("frequency", [True, False, float("nan"), float("inf"), -0.1, 1.1])
 def test_genotype_contract_rejects_unusable_allele_fractions(frequency):
     with pytest.raises(ValidationError):

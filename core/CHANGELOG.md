@@ -4,6 +4,7 @@
 
 - Share public error formatting across applications and commands. Ingest validation
   identifies affected fields and file formats without echoing submitted records.
+- Require the genotype depth key in small variants and accept an integer or explicit null.
 
 - Audit events distinguish clinical, security and operational activity and carry available
   request, task and sample context. The retention policy remains independent of the audit class.
