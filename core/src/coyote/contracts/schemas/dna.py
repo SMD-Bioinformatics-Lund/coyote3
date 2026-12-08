@@ -130,7 +130,9 @@ class VariantGtDoc(_DocBase):
     """Per-sample genotype with allele frequency, total depth, and alternate-read count."""
 
     AF: float = Field(ge=0, le=1, allow_inf_nan=False)
-    DP: int
+    DP: int | None = Field(
+        strict=True, description="Total read depth, or null when explicitly unmeasured."
+    )
     GT: str
     VD: int
     sample: str
