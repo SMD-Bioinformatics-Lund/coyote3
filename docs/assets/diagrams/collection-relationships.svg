@@ -206,7 +206,7 @@ text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note
   <g data-edge="10" class="relationship teal">
     <rect x="879.34" y="620" width="244.31" height="20" rx="3" class="paper" />
     <text x="1001.5" y="635" text-anchor="middle" class="edge-label" style="font-size: 16px;">approved narrative + rule</text>
-    <rect x="943.72" y="634" width="115.56" height="20" rx="3" class="paper" />
-    <text x="1001.5" y="649" text-anchor="middle" class="edge-label" style="font-size: 16px;">provenance</text>
+    <rect x="943.72" y="641" width="115.56" height="20" rx="3" class="paper" />
+    <text x="1001.5" y="656" text-anchor="middle" class="edge-label" style="font-size: 16px;">provenance</text>
   </g>
 </svg>

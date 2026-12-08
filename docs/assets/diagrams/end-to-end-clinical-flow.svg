@@ -144,11 +144,8 @@ text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note
     <text x="1152.0" y="415.5" text-anchor="middle" class="step-number">4</text>
     <rect x="940" y="473" width="360" height="150" rx="7" class="panel" />
     <text x="1120" y="502" text-anchor="middle" class="entity-title" style="font-size: 22px">Store sample and findings</text>
-    <text x="1120" y="527" text-anchor="middle" class="entity-detail" style="font-size: 20px">Sample anchor + analysis</text>
-    <text x="1120" y="548.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">collections</text>
-    <text x="1120" y="570.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">Dependent findings linked by</text>
-    <text x="1120" y="592.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">sample</text>
-    <text x="1120" y="614" text-anchor="middle" class="entity-detail" style="font-size: 20px">Record ingest source and actor</text>
+    <text x="1120" y="527" text-anchor="middle" class="entity-detail" style="font-size: 20px">Link findings to the sample.</text>
+    <text x="1120" y="555" text-anchor="middle" class="entity-detail" style="font-size: 20px">Record the ingest source and actor.</text>
   </g>
   <g data-node="6" data-left="80" data-top="703" data-right="400" data-bottom="910" class="entity blue">
     <title>7 · Preview the report</title>
@@ -157,11 +154,9 @@ text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note
     <text x="272.0" y="706.5" text-anchor="middle" class="step-number">7</text>
     <rect x="60" y="764" width="360" height="150" rx="7" class="panel" />
     <text x="240" y="793" text-anchor="middle" class="entity-title" style="font-size: 22px">Preview the report</text>
-    <text x="240" y="818" text-anchor="middle" class="entity-detail" style="font-size: 20px">Prepare current reportable</text>
-    <text x="240" y="839.75" text-anchor="middle" class="entity-detail" style="font-size: 20px">findings</text>
-    <text x="240" y="861.5" text-anchor="middle" class="entity-detail" style="font-size: 20px">Evaluate published clinical rules</text>
-    <text x="240" y="883.25" text-anchor="middle" class="entity-detail" style="font-size: 20px">Inspect temporary rendered</text>
-    <text x="240" y="905" text-anchor="middle" class="entity-detail" style="font-size: 20px">report</text>
+    <text x="240" y="818" text-anchor="middle" class="entity-detail" style="font-size: 20px">Collect reportable findings.</text>
+    <text x="240" y="846" text-anchor="middle" class="entity-detail" style="font-size: 20px">Apply published clinical rules.</text>
+    <text x="240" y="874" text-anchor="middle" class="entity-detail" style="font-size: 20px">Inspect the temporary preview.</text>
   </g>
   <g data-node="7" data-left="520" data-top="703" data-right="840" data-bottom="892" class="entity teal">
     <title>8 · Confirm and save</title>

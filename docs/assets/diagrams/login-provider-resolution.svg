@@ -138,12 +138,9 @@ text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note
     <use href="#icon-layers" x="1091" y="399" width="58" height="58" aria-hidden="true" />
     <rect x="940" y="455" width="360" height="168" rx="7" class="panel" />
     <text x="1120" y="484" text-anchor="middle" class="entity-title" style="font-size: 22px">5B · LDAP verification</text>
-    <text x="1120" y="509" text-anchor="middle" class="entity-detail" style="font-size: 20px">validate LDAP runtime</text>
-    <text x="1120" y="530" text-anchor="middle" class="entity-detail" style="font-size: 20px">configuration</text>
-    <text x="1120" y="551" text-anchor="middle" class="entity-detail" style="font-size: 20px">bind/authenticate against</text>
-    <text x="1120" y="572" text-anchor="middle" class="entity-detail" style="font-size: 20px">directory</text>
-    <text x="1120" y="593" text-anchor="middle" class="entity-detail" style="font-size: 20px">configuration error is returned at</text>
-    <text x="1120" y="614" text-anchor="middle" class="entity-detail" style="font-size: 20px">login</text>
+    <text x="1120" y="509" text-anchor="middle" class="entity-detail" style="font-size: 20px">Check LDAP settings.</text>
+    <text x="1120" y="537" text-anchor="middle" class="entity-detail" style="font-size: 20px">Authenticate against the directory.</text>
+    <text x="1120" y="565" text-anchor="middle" class="entity-detail" style="font-size: 20px">Report setup errors at login.</text>
   </g>
   <g data-node="6" data-left="80" data-top="787" data-right="400" data-bottom="940" class="entity blue">
     <title>Structured login failure</title>

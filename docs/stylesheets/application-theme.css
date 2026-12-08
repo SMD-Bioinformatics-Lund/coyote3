@@ -73,14 +73,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .rst-content :is(h1, h2, h3, h4) { scroll-margin-top: 2rem; }
 .docs-mobile-menu { float: left; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
 .docs-figure { margin: 24px 0; border: 1px solid var(--docs-border); border-radius: 12px; overflow: hidden; }
-.rst-content .docs-figure img { margin: 0; background: #f8fafc; color-scheme: inherit; }
+.rst-content .docs-figure img { width: auto; max-width: 100%; margin: 0 auto; background: var(--docs-page); color-scheme: inherit; }
 .docs-figure figcaption, .docs-diagram-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; background: var(--docs-subtle); }
 .docs-figure figcaption { font-size: 13px; }
 .docs-figure button, .docs-diagram-dialog button { border: 1px solid var(--docs-border); border-radius: 6px; padding: 7px 12px; background: var(--docs-page); color: var(--docs-link); cursor: pointer; }
 .docs-diagram-dialog { width: 96vw; max-width: 1600px; max-height: 94dvh; padding: 0; border: 1px solid var(--docs-border); border-radius: 12px; background: var(--docs-page); color: var(--docs-text); box-shadow: 0 16px 60px #0006; }
 .docs-diagram-dialog::backdrop { background: #101828b3; }
-.docs-diagram-canvas { overflow: auto; max-height: calc(94dvh - 70px); background: #f8fafc; }
-.docs-diagram-canvas img { display: block; width: max(900px, 100%); max-width: none; }
+.docs-diagram-canvas { overflow: auto; max-height: calc(94dvh - 70px); background: var(--docs-page); }
+.docs-diagram-canvas img { display: block; width: auto; max-width: none; margin-inline: auto; }
 @media print {
   .docs-figure button { display: none; }
 }

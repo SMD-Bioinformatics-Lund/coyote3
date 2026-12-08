@@ -95,7 +95,7 @@ Keep reviewed SVGs in `docs/assets/diagrams/` and name each file for the operati
 
 Label connectors with their direction and meaning. In collection diagrams, give both namespaces, the exact field on each side, the reference type and its cardinality. Distinguish optional paths with a label or line pattern as well as colour. A caption should explain how to read the result.
 
-Use selectable text, vector strokes, a descriptive SVG title and an accessible description. Inspect the figure at guide width and at its intended print size. Keep identifiers legible, leave room around labels and verify the arrowheads and contrast in light, dark and monochrome views. The site's **Expand diagram** control supports inspecting larger inventories. Maintain the reviewed SVG directly.
+Use selectable text, vector strokes, a descriptive SVG title and an accessible description. Read the figure at guide width, on a narrow screen and at its intended print size. Keep each label to one decision or relationship. Move explanations into the caption or adjacent text. If labels collide, shorten or reflow them before reducing the type size. Keep identifiers legible, leave room around labels and verify the arrowheads and contrast in light, dark and monochrome views. The site's **Expand diagram** control supports inspecting larger inventories. Maintain the reviewed SVG directly.
 
 ### Schema and permission catalogs
 

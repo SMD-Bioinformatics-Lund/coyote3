@@ -85,10 +85,9 @@ text, .entity-title, .figure-title {fill: #f5eff6;} .entity-detail, .figure-note
     <use href="#icon-server" x="888.5" y="138.0" width="42" height="42" aria-hidden="true" />
     <rect x="501.86" y="169" width="815.28" height="120" rx="7" class="panel" />
     <text x="909.5" y="198" text-anchor="middle" class="entity-title" style="font-size: 22px">Application host</text>
-    <text x="909.5" y="223" text-anchor="middle" class="entity-detail" style="font-size: 18px">coyote_api: HTTP routes, security and maintenance tasks.</text>
-    <text x="909.5" y="242" text-anchor="middle" class="entity-detail" style="font-size: 18px">Authenticate callers, bind permissions and validate transport.</text>
-    <text x="909.5" y="261" text-anchor="middle" class="entity-detail" style="font-size: 18px">Compose repositories and integrations; delegate workflows.</text>
-    <text x="909.5" y="280" text-anchor="middle" class="entity-detail" style="font-size: 18px">Own application catalogs; discover optional package providers.</text>
+    <text x="909.5" y="223" text-anchor="middle" class="entity-detail" style="font-size: 18px">Authenticate requests and validate HTTP input.</text>
+    <text x="909.5" y="251" text-anchor="middle" class="entity-detail" style="font-size: 18px">Bind permissions, repositories and integrations.</text>
+    <text x="909.5" y="279" text-anchor="middle" class="entity-detail" style="font-size: 18px">Delegate workflows and discover package providers.</text>
   </g>
   <path class="connection blue" d="M342 210 H410" marker-end="url(#arrow-blue)" transform="scale(1.2142857142857142 1)" />
   <text x="427.43" y="194" class="figure-note" style="font-size: 17px">HTTP</text>
