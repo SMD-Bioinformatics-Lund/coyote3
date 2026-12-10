@@ -13,8 +13,28 @@ from pymongo.errors import PyMongoError
 
 from coyote_mongo.audit_checkpoints import archive_checkpoint
 from coyote_mongo.audit_spool import AuditSpool
+from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
 from coyote_mongo.repositories.audit_integrity import append_event, verify_chain
 from coyote_mongo.repositories.audit_outbox import AuditOutboxRepository
+from coyote_mongo.transactions import run_transaction
+
+
+def expire_operational_events(identity_db: Any, cutoff: datetime) -> int:
+    """Apply the configured exclusive occurrence cutoff to the dedicated expiring store.
+
+    The collection and retention class are fixed. The maintenance service records
+    the outcome once. Routing each expired event through the mutation outbox
+    would generate new audit work from retention itself.
+    """
+    collection = identity_db[OPERATIONAL_COLLECTIONS.operational_audit_events]
+    result = run_transaction(
+        identity_db.client,
+        lambda session: collection.delete_many(
+            {"retention_class": "operational", "occurred_at": {"$lt": cutoff}},
+            session=session,
+        ),
+    )
+    return int(result.deleted_count)
 
 
 class AuditRepository:

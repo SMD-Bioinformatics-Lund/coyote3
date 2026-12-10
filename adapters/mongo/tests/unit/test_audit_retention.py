@@ -30,7 +30,7 @@ def test_recent_events_include_both_collections_and_cleanup_never_touches_retain
         audit_integrity, "run_transaction", lambda client, operation: operation(None)
     )
     monkeypatch.setattr(
-        "coyote_mongo.repositories.app_controls.run_transaction",
+        "coyote_mongo.repositories.audit.run_transaction",
         lambda client, operation: operation(None),
     )
     client = mongomock.MongoClient(tz_aware=True)

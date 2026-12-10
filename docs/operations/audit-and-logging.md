@@ -477,7 +477,14 @@ Audit retention is enforced in two layers for `operational` events only:
 - MongoDB TTL indexes delete documents after their `expires_at` timestamp.
 - The nightly `coyote_api.tasks.maintenance.run_retention_maintenance` Celery task
   deletes operational events in `operational_audit_events` older than the current
-  admin retention policy and reports the cleanup result.
+  admin retention policy. The dedicated audit repository commits the deletion on the
+  identity database. The maintenance service records its outcome once, including
+  the number removed. Individual expired records do not generate mutation outbox entries.
+
+On versions where this task failed with `Audit stores require their dedicated repository`,
+TTL expiry continued independently. After upgrading the workers, the next successful
+retention run applies the currently configured cutoff to any remaining eligible records.
+Review the configured retention days and any accumulated backlog before the upgrade.
 
 Pre-upgrade operational events remain in their original collection and expire
 through their existing `expires_at` TTL index. They are not moved or rewritten.

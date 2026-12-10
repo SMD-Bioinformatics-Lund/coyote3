@@ -283,7 +283,7 @@ def test_cleanup_disk_logs_gzips_and_deletes_by_retention(tmp_path):
 
 def test_cleanup_audit_events_only_deletes_expired_operational_events(monkeypatch):
     monkeypatch.setattr(
-        "coyote_mongo.repositories.app_controls.run_transaction",
+        "coyote_mongo.repositories.audit.run_transaction",
         lambda client, operation: operation(None),
     )
     collection = _AppControlsCollection()

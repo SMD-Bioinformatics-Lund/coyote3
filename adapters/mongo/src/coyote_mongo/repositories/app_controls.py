@@ -10,8 +10,8 @@ from pymongo import ReturnDocument
 
 from coyote_mongo.config.operational_collections import OPERATIONAL_COLLECTIONS
 from coyote_mongo.config.settings import AuditContext
+from coyote_mongo.repositories.audit import expire_operational_events
 from coyote_mongo.repositories.mutations import write_with_audit
-from coyote_mongo.transactions import run_transaction
 
 
 class MongoAppControlsRepository:
@@ -30,7 +30,7 @@ class MongoAppControlsRepository:
         """
         self.controls = db[OPERATIONAL_COLLECTIONS.app_controls]
         self.audit_context = context
-        self.audit = identity_db[OPERATIONAL_COLLECTIONS.operational_audit_events]
+        self.identity_db = identity_db
 
     def read(self) -> dict[str, Any] | None:
         """Return persisted controls without exposing a MongoDB collection."""
@@ -74,14 +74,4 @@ class MongoAppControlsRepository:
         Returns:
             Number of deleted operational events after commit.
         """
-        result = run_transaction(
-            self.audit.database.client,
-            lambda session: write_with_audit(
-                self.audit,
-                "delete_many",
-                {"retention_class": "operational", "occurred_at": {"$lt": cutoff}},
-                session=session,
-                context=self.audit_context,
-            ),
-        )
-        return int(result.deleted_count)
+        return expire_operational_events(self.identity_db, cutoff)

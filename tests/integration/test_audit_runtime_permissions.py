@@ -5,11 +5,12 @@ import os
 import shutil
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
 from bson import ObjectId
+from coyote_mongo.repositories.app_controls import MongoAppControlsRepository
 from coyote_mongo.repositories.audit_integrity import append_event, verify_chain
 from coyote_mongo.runtime_roles import (
     IDENTITY_ROLE,
@@ -17,6 +18,7 @@ from coyote_mongo.runtime_roles import (
     verify_runtime_audit_permissions,
 )
 from coyote_mongo.security_indexes import ensure_security_indexes
+from mongo_test_support.settings import audit_context
 from pymongo import MongoClient
 from pymongo.errors import OperationFailure, PyMongoError
 from pymongo.uri_parser import parse_uri
@@ -137,14 +139,21 @@ def test_runtime_can_append_verify_and_clean_operational_events_but_cannot_chang
     operational = {
         "_id": ObjectId(),
         "retention_class": "operational",
+        "occurred_at": event["occurred_at"] - timedelta(days=1),
         "message": "Synthetic request",
     }
     append_event(identity.operational_audit_events, operational)
     append_event(identity.operational_audit_events, {**operational, "message": "Cannot replace"})
     assert identity.operational_audit_events.find_one()["message"] == "Synthetic request"
-    assert (
-        identity.operational_audit_events.delete_one({"_id": operational["_id"]}).deleted_count == 1
+    retained = {**operational, "_id": ObjectId(), "occurred_at": event["occurred_at"]}
+    append_event(identity.operational_audit_events, retained)
+    retention = MongoAppControlsRepository(
+        client.synthetic_app, identity_db=identity, config={}, context=audit_context()
     )
+    assert retention.delete_operational_audit_before(event["occurred_at"]) == 1
+    assert retention.delete_operational_audit_before(event["occurred_at"]) == 0
+    assert identity.operational_audit_events.find_one({"_id": retained["_id"]})
+    assert identity.audit_events.find_one({"_id": event["_id"]})
     for operation in (
         lambda: identity.audit_events.update_one(
             {"_id": event["_id"]}, {"$set": {"message": "Tampered"}}
