@@ -15,6 +15,37 @@ A slow sample page and sustained reads with no users have different causes. Reco
 
 Measurements and untested conditions are recorded in the [benchmark results](../testing/load-and-capacity-testing.md#repository-benchmarks).
 
+## Background services and health checks
+
+The standard staging Compose project starts eight application containers with either supported Compose version. Four serve HTTP (`proxy`, `frontend`, `docs`, `api`). The API defaults to one Uvicorn process. MongoDB and Redis have independent lifecycles and are counted separately.
+
+| Background container | Default capacity | Work |
+| --- | --- | --- |
+| `worker` | 2 concurrent tasks (`CELERY_WORKER_CONCURRENCY`) | Handles Relay work on the `ingest` queue. |
+| `maintenance-worker` | 2 concurrent tasks (`CELERY_MAINTENANCE_CONCURRENCY`) | Handles the `default` queue, including report recovery, audit delivery and requested dashboard refreshes. |
+| `beat` | 1 scheduler | Enqueues due tasks for workers. |
+| `monitor` | 1 log and error-mail service | Receives service logs and checks log files and the delivery spool every five seconds. It looks up recipients only when a delivery is due. |
+
+Beat submits five tasks every 30 seconds. They finalize committed report files, erase files for committed sample deletions, forward outstanding audit events and reconcile activity, deliver pending notification emails, and dispatch queued ingestion jobs. Stopping Beat or either worker can leave committed work pending. Once an hour Beat requests an audit-chain checkpoint export when archival storage is configured; without that storage the task returns `not_configured`. Daily audit and disk-log retention runs at `COYOTE4_MAINTENANCE_HOUR` (default midnight in the scheduler's time zone).
+
+Database backup and restore have **zero** scheduled tasks. Each is a separate [operator command](backup-and-recovery.md). The optional ingest-directory scan is off by default (`COYOTE4_INGEST_WATCH_ENABLED`), and the standalone Relay watcher requires its own Compose overlay. Dashboard metrics refresh on request.
+
+| Docker probe | Default interval | Work per check |
+| --- | ---: | --- |
+| API | 5 s | A local HTTP request to `/api/v1/health`. After startup the handler returns a fixed response and skips session lookup and rate limiting. |
+| Frontend, docs and proxy | 30 s each | Each probes a local web route. The proxy also exercises routing to the frontend. These requests serve static content. |
+| Bundled MongoDB | 10 s per server | Starts an authenticated `mongosh` client and issues one `ping`. Client startup and authentication consume resources even on an idle server. |
+| Bundled Redis | 5 s | Runs `redis-cli ping`. |
+
+Docker runs each probe inside the existing container. The two workers, Beat and the monitor disable the API image's HTTP check. The installer uses health status during startup. After startup, use queue and delivery metrics to detect stuck workers. A healthy API alone cannot confirm that work is draining. See [monitoring and alerts](monitoring-and-alerts.md).
+
+Check the actual project membership and health on a Docker host, substituting the deployed project name if needed:
+
+```bash
+docker ps --filter label=com.docker.compose.project=coyote4_stage \
+  --format 'table {{.Names}}\t{{.Status}}'
+```
+
 ## Workload inventory
 
 The [collection inventory](../reference/collection-dependencies/inventory.md) identifies every configured physical binding, its owner, relationships and schema. The execution paths below explain when to expect reads and writes. Runtime frequencies depend on the enabled services and traffic.

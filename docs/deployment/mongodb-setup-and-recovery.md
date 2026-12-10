@@ -248,11 +248,10 @@ ownership change is needed.
 bash scripts/database/mongo_backup_archive.sh \
   --mongo-uri "$MONGO_BACKUP_URI" \
   --out-dir "$COYOTE4_MONGO_BACKUP_HOST_ROOT" \
-  --label nightly \
   --docker-network "$COYOTE4_APP_NETWORK"
 ```
 
-Schedule `database/mongo_backup_archive.sh` through the centre's approved backup platform. This may be an enterprise scheduler, infrastructure automation, or an existing operations service; scheduling configuration is intentionally not part of the application repository.
+This command creates one archive and exits. For recurring backups, the center must explicitly schedule the command in its own backup platform. Restore is a separate operator action. See the [recovery procedure](../operations/backup-and-recovery.md#restore).
 
 Use a dedicated backup URI and persistent backup storage. The backup URI should
 authenticate with a backup user or the restricted administrative account

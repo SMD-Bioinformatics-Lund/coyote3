@@ -5,7 +5,7 @@ Coyote4 uses two complementary protection mechanisms for MongoDB data:
 1. A complete logical archive is the routine, portable recovery mechanism.
 2. Infrastructure snapshots are an optional additional disaster-recovery mechanism for large deployments.
 
-The supported logical archive process is documented together with database setup in the [MongoDB deployment guide](../deployment/mongodb-setup-and-recovery.md). This page focuses on how the recovery mechanisms differ and how to operate them safely.
+Backup and restore run on demand. A standard application or MongoDB installation starts zero backup workers and schedules zero dumps or restores. Each invocation starts a temporary tools container and Docker removes it on exit. For the backup command, see the [MongoDB deployment guide](../deployment/mongodb-setup-and-recovery.md#logical-backups). The [background service inventory](database-workloads.md#background-services-and-health-checks) lists the jobs that do run automatically.
 
 See [operational files](../reference/operational-files.md) for the distinction between
 backup archives, report artifacts, pipeline inputs and generated exports.
@@ -48,12 +48,6 @@ For the supported one-member replica set, the script uses `--oplog`. This record
 
 The archive file is written as a hidden `.partial` file first. It is renamed to its final timestamped name only after `gzip -t` and checksum generation succeed. A failed task therefore leaves no apparently complete archive. Earlier archives are never overwritten or removed by the script.
 
-The backup script runs the MongoDB tools in a temporary container. This is a
-short-lived process container created only to run `mongodump`; it has no
-database data directory and cannot become a database server. Docker removes it
-when the command exits. The actual MongoDB primary remains in the independent
-database stack throughout the backup.
-
 > [!IMPORTANT]
 >
 > Copy completed archives and their `.meta` files to storage independent of the MongoDB host. Local archives alone do not protect against host or storage loss.
@@ -84,6 +78,7 @@ Snapshots are useful for multi-terabyte databases because they can finish quickl
 - With only one member, a crash-consistent snapshot may need recovery work. A fully consistent snapshot requires a controlled maintenance procedure such as `fsyncLock`, a snapshot, and `fsyncUnlock`; writes are paused for that interval.
 - Snapshot retention, encryption, off-host replication, and restore testing are infrastructure responsibilities. They cannot be made portable or safe by a generic repository script.
 
-For the initial one-member deployment, schedule nightly logical archives with
-off-host retention. Add storage snapshots when archive duration or restore-time
-objectives require them.
+For the initial one-member deployment, the center can configure nightly logical
+archives and off-host retention in its backup platform. Choose the schedule to
+meet the center's recovery objectives. A full dump reads from the primary and
+can compete with ingestion and analyst queries while it runs.
