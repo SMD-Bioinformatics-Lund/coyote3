@@ -2,6 +2,9 @@
 
 ## v4.0.0
 
+- Dashboard aggregates refresh on demand. Ordinary DNA findings pages rank projected observations, and notification history loads by page. Provision the new chronological inbox index during the normal upgrade. The optional MongoDB containers default to zero additional swap on recreation. [Workload measurements and upgrade steps](docs/operations/database-workloads.md)
+- Audit forwarding can drain queued receipts faster during ingestion. Daily retention again applies the configured cutoff to expired operational events. Review the current retention horizon before restarting upgraded maintenance workers. [Audit operations](docs/operations/audit-and-logging.md)
+
 - Index maintenance now records each audit receipt with a single journaled majority write. This removes a transaction commit that could expire during concurrent ingestion. Rebuild the staging API image to use the fix. [Standalone index maintenance](docs/deployment/installation-operations.md#standalone-index-maintenance)
 
 - Knowledgebase index writes and fresh reference installation can use an optional maintenance login in the existing deployment env file. [Installer configuration](docs/deployment/configuration-reference.md)

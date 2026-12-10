@@ -181,6 +181,8 @@ Use the resulting JSON as maintenance evidence and compare it with the prior
 snapshot. It is a capacity inventory, not a synthetic benchmark: latency
 changes still need to be assessed against an approved non-production workload.
 
+For operation frequency, optional index usage, and an isolated idle measurement, see [Database workloads](database-workloads.md).
+
 ## Integrated Operational Assets
 
 Use these related documents for detailed procedures:

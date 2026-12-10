@@ -119,6 +119,7 @@ nav:
   - Overview: operations/README.md
   - Troubleshooting: operations/troubleshooting.md
   - Maintenance checks: operations/maintenance-and-verification.md
+  - Database workloads: operations/database-workloads.md
   - Monitoring and alerts: operations/monitoring-and-alerts.md
   - Audit events and logs: operations/audit-and-logging.md
   - Email and notifications: operations/email-and-notifications.md
