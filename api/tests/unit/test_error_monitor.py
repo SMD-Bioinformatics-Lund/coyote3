@@ -58,6 +58,42 @@ def test_monitor_retries_with_snapshot_and_does_not_repeat_successful_recipients
     assert restarted.deliver(["first@example.test"], sender) == 0
 
 
+def test_recipient_lookup_only_runs_for_due_mail_and_rechecks_membership_on_retry(
+    tmp_path, monkeypatch
+):
+    monitor = DiskErrorMonitor(tmp_path)
+    now = 1000
+    monkeypatch.setattr("coyote_api.infra.observability.error_monitor.time.time", lambda: now)
+    members = ["original@example.test"]
+    lookups = []
+    sent = []
+
+    def recipients():
+        lookups.append(now)
+        return members.copy()
+
+    def sender(**message):
+        sent.append(message["to_email"])
+        return message["to_email"] == "current@example.test"
+
+    assert monitor.deliver(recipients, sender) == 0
+    assert lookups == []
+    source = tmp_path / "2026/09/09/api.log"
+    source.parent.mkdir(parents=True)
+    source.write_text('{"severity":"error","message":"synthetic"}\n')
+    monitor.scan()
+    assert monitor.deliver(recipients, sender) == 0
+    members[:] = ["current@example.test"]
+    now += 5
+    assert monitor.deliver(recipients, sender) == 0
+    assert lookups == [1000]
+    now += 26
+    assert monitor.deliver(recipients, sender) == 1
+    assert monitor.deliver(recipients, sender) == 0
+    assert lookups == [1000, 1031]
+    assert sent == ["original@example.test", "current@example.test"]
+
+
 def test_failed_batches_do_not_starve_later_jobs_and_corrupt_jobs_are_quarantined(tmp_path):
     monitor = DiskErrorMonitor(tmp_path)
     for index in range(12):

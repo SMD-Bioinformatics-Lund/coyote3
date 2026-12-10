@@ -318,6 +318,29 @@ def test_inbox_pages_authorized_messages_after_hidden_clinical_rows():
     assert len({row["id"] for row in first["notifications"] + second["notifications"]}) == 4
 
 
+def test_unread_total_counts_older_authorized_rows_and_rechecks_revoked_grants():
+    client, delivery, inbox, _ = fixture()
+    delivery.samples.get_notification_samples.side_effect = lambda ids: {
+        key: delivery.samples.get_notification_sample.return_value for key in ids if key == "sample"
+    }
+    collection = client.app.notifications
+    reader = principal("group.reader")
+    now = datetime.now(timezone.utc)
+    rows = [
+        {"resource": {"type": "sample", "id": "sample"}},
+        {"resource": {"type": "sample", "id": "missing"}},
+        {"resource": None, "read_by": ["group.reader"]},
+        {"resource": None},
+        {"resource": None, "recipients": ["another"], "audience": "users"},
+        {"resource": None, "dismissed_by": ["group.reader"]},
+        {"resource": None, "withdrawn_on": now},
+    ]
+    collection.insert_many([{"created_on": now, "audience": "all", **row} for row in rows])
+    assert inbox.inbox(user=reader, limit=1, include_unread_total=True)["unread_total"] == 2
+    delivery.sample_access.roles.get_all_roles.return_value = []
+    assert inbox.inbox(user=reader, limit=1, include_unread_total=True)["unread_total"] == 1
+
+
 def test_failures_and_unrelated_private_events_are_not_broadcast():
     client, delivery, _, _ = fixture()
     client.identity.audit.insert_many(
@@ -565,3 +588,25 @@ def test_live_release_and_reconciliation_share_the_publication_identity(monkeypa
     assert delivery.deliver() == 0
     (row,) = inbox.inbox(user=principal("group.reader"))["notifications"]
     assert row["title"] == "Knowledgebase updated"
+
+
+def test_empty_reconciliation_reads_each_source_once_and_skips_destination(monkeypatch):
+    client, delivery, _, _ = fixture()
+    calls = []
+    for collection in (
+        client.identity.audit,
+        client.identity.operational_audit_events,
+        client.kb.versions,
+        client.app.notifications,
+    ):
+        find = collection.find
+
+        def counted(*args, original=find, name=collection.full_name, **kwargs):
+            calls.append(name)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(collection, "find", counted)
+    for _ in range(2):
+        assert delivery.deliver() == 0
+    assert calls == ["identity.audit", "identity.operational_audit_events", "kb.versions"] * 2
+    assert delivery.activity.progress.count_documents({}) == 0

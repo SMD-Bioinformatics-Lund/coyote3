@@ -138,12 +138,17 @@ class DiskErrorMonitor:
                 self._completed[str(path)] = signature
 
     def deliver(
-        self, recipients: list[str], sender: Callable[..., bool], *, limit: int = 10
+        self,
+        recipients: list[str] | Callable[[], list[str]],
+        sender: Callable[..., bool],
+        *,
+        limit: int = 10,
     ) -> int:
         """Retry queued messages for current recipients, tracking individual acceptance.
 
         Args:
-            recipients: Current active group email addresses; empty leaves jobs pending.
+            recipients: Current active addresses or a lookup called once when a batch is due.
+                An empty result leaves jobs pending.
             sender: SMTP callback accepting message details and attachment bytes.
             limit: Maximum error batches attempted in this pass.
 
@@ -151,9 +156,6 @@ class DiskErrorMonitor:
             Number of batches accepted for every current recipient. A crash between
             SMTP acceptance and state persistence can cause duplicate delivery.
         """
-        recipients = sorted(set(address.strip() for address in recipients if address.strip()))
-        if not recipients:
-            return 0
         completed = 0
         now = time.time()
         jobs = []
@@ -177,7 +179,14 @@ class DiskErrorMonitor:
             except (ValueError, TypeError, AttributeError):
                 path.rename(path.with_suffix(".quarantined"))
                 logger.error("Quarantined invalid error-mail metadata: %s", path.name)
-        for _, _, path, job in sorted(jobs)[: max(0, limit)]:
+        due_jobs = sorted(jobs)[: max(0, limit)]
+        addresses = []
+        if due_jobs:
+            current = recipients() if callable(recipients) else recipients
+            addresses = sorted({address.strip() for address in current if address.strip()})
+            if not addresses:
+                return 0
+        for _, _, path, job in due_jobs:
             plain_snapshot = job.get("snapshot_format") == "plain"
             snapshot = path.with_suffix(".excerpt" if plain_snapshot else ".gz")
             source = Path(job["source"])
@@ -201,7 +210,7 @@ class DiskErrorMonitor:
                     content = attachment.read(MAX_BATCH_BYTES)
             except OSError:
                 content = b"Log excerpt unavailable; inspect the retained source log.\n"
-            for address in recipients:
+            for address in addresses:
                 if address in job["sent"]:
                     continue
                 try:
@@ -219,7 +228,7 @@ class DiskErrorMonitor:
                 if accepted:
                     job["sent"].append(address)
                     write_json(path, job)
-            if set(recipients).issubset(job["sent"]):
+            if set(addresses).issubset(job["sent"]):
                 path.unlink()
                 snapshot.unlink(missing_ok=True)
                 completed += 1

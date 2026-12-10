@@ -38,6 +38,12 @@ class _NotificationRepository:
             and (row.get("audience") == "all" or username in row.get("recipients", []))
         ][offset : offset + limit]
 
+    def inbox_pages(self, username, *, size):
+        from itertools import batched
+
+        for batch in batched(self.list_for_user(username, limit=len(self.documents)), size):
+            yield list(batch)
+
     def mark_read(self, notification_id, username):
         for row in self.list_for_user(username, limit=500):
             if row["_id"] == notification_id:

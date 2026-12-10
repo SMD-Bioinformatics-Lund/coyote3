@@ -25,6 +25,12 @@ Supported severity labels are **INFO**, **IMPORTANT**, **WARNING**, **CRITICAL**
 and **SUCCESS**. Account-security messages use IMPORTANT; broadcast severity is
 selected by the sender.
 
+## Inbox and unread count
+
+The bell loads the newest 200 authorized messages. The notification center retrieves an older page when selected. The live feed signals changes, and focus and periodic refreshes recheck access. Each request applies current sample permissions, expiry, withdrawal and per-user dismissals. A sample-linked message disappears when the sample is deleted or access is revoked.
+
+The inbox response reports `unread_count` for the returned page. A client requesting `include_unread_total=true` also receives `unread_total` across all accessible messages. An older API supplies the page-local count only, so the browser uses its history-reading compatibility path during a rolling upgrade.
+
 ## Account recovery
 
 Users enter their **username** on **Forgot password**. Automatic selection uses
@@ -250,8 +256,8 @@ SMTP operation already underway. SMTP configuration is still required when the
 switch is enabled. No container restart is required after saving this control.
 
 The independent `monitor` does not read this database switch. It loads SMTP settings
-and `ERROR_EMAIL_GROUP` at startup, resolves current active recipients in that role,
-and delivers disk-log excerpts without the API or Celery. Changing the application
+and `ERROR_EMAIL_GROUP` at startup. When a disk-log email is due, it resolves the
+current active recipients in that role, including on retries. Changing the application
 email switch does not pause system-error mail.
 
 | Channel | Effective control | Pending/in-flight behavior |

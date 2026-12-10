@@ -3,6 +3,7 @@
 
 """Persistence contract for recipient-scoped inbox and email delivery."""
 
+from collections.abc import Generator, Iterator
 from typing import Any, Protocol
 
 
@@ -37,6 +38,16 @@ class NotificationRepository(Protocol):
         self, username: str, *, limit: int = 200, offset: int = 0
     ) -> list[dict[str, Any]]:
         """List a user's undismissed notifications with newest messages first."""
+        ...
+
+    def inbox_pages(
+        self, username: str, *, size: int
+    ) -> Generator[list[dict[str, Any]], None, None]:
+        """Stream ordered batches, closing the underlying cursor when the page is filled."""
+        ...
+
+    def unread_resource_counts(self, username: str) -> Iterator[dict[str, Any]]:
+        """Yield unread counts grouped by sample resource for current authorization checks."""
         ...
 
     def mark_read(self, notification_id: str, username: str) -> bool:

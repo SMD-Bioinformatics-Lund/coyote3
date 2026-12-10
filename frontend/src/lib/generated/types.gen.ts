@@ -7194,6 +7194,10 @@ export type NotificationListPayload = {
      * Unread Count
      */
     unread_count: number;
+    /**
+     * Unread Total
+     */
+    unread_total?: number | null;
 };
 
 /**

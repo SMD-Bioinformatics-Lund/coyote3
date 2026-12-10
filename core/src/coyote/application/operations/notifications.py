@@ -26,12 +26,15 @@ class Notifications:
         """Bind current-identity authorization and the notification implementation."""
         self._runtime, self._service = runtime, service
 
-    def inbox(self, *, limit: int = 200, offset: int = 0) -> dict[str, Any]:
+    def inbox(
+        self, *, limit: int = 200, offset: int = 0, include_unread_total: bool = False
+    ) -> dict[str, Any]:
         """Return only notifications visible to the authenticated user.
 
         Args:
             limit: Maximum inbox rows; defaults to 200 and the service bounds it to 1–500.
             offset: Zero-based inbox offset; negative values are clamped to zero.
+            include_unread_total: Include the authorized unread count across all pages.
 
         Returns:
             Visible notifications, unread counts and inbox pagination.
@@ -42,7 +45,9 @@ class Notifications:
 
         def run(actor: Any, sample: dict[str, Any] | None) -> dict[str, Any]:
             """Evaluate the operation under the current verified actor."""
-            return self._service().inbox(user=actor, limit=limit, offset=offset)
+            return self._service().inbox(
+                user=actor, limit=limit, offset=offset, include_unread_total=include_unread_total
+            )
 
         return self._runtime.execute("notifications.inbox", None, run)
 

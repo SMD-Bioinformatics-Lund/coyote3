@@ -10,6 +10,8 @@ import { NotificationHistoryPage } from "./NotificationHistoryPage"
 const notificationState = vi.hoisted(() => ({
   notifications: [] as any[],
   unreadCount: 0,
+  changeHistoryPage: vi.fn(),
+  historyWindow: { page: 0, ids: new Set<string>(), hasNext: false },
   markAllRead: vi.fn(),
   markRead: vi.fn(),
   markUnread: vi.fn(),

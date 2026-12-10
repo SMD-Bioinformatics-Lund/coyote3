@@ -3061,7 +3061,7 @@ Refresh unique metric scopes for current active account records.
 Args:
     username: Optional stored username; None refreshes all active account scopes.
     metrics: Registered metric keys; None or an empty list selects every key.
-        Existing scheduled-job behavior ignores unknown keys.
+        Unknown keys are ignored.
     task_id: Host task correlation identifier for failure logs; None omits it.
 
 Returns:
@@ -3108,7 +3108,7 @@ Run configured audit and disk-log retention under the fixed worker identity.
 ### `MaintenanceServices`
 
 ```python
-MaintenanceServices(*, erase_reports: 'Callable[[], dict[str, int]]', finalize_reports: 'Callable[[], dict[str, int]]', replay_audit: 'Callable[[], int]', deliver_activity: 'Callable[[], Any]', deliver_emails: 'Callable[[], dict[str, Any]]', retention: 'Callable[[], dict[str, Any]]', oncokb: 'Callable[[], dict[str, Any]]', dashboard: 'Callable[[], DashboardService]', users: 'Callable[[], list[dict[str, Any]]]', identity: 'Callable[[dict[str, Any]], Any]', logger: 'Logger', checkpoint: 'Callable[[], dict[str, Any]] | None' = None) -> 'None'
+MaintenanceServices(*, erase_reports: 'Callable[[], dict[str, int]]', finalize_reports: 'Callable[[], dict[str, int]]', replay_audit: 'Callable[[], int]', deliver_activity: 'Callable[[], Any]', deliver_emails: 'Callable[[], dict[str, Any]]', retention: 'Callable[[], dict[str, Any]]', oncokb: 'Callable[[], dict[str, Any]]', dashboard: 'Callable[[], DashboardService]', users: 'Callable[[str | None], list[dict[str, Any]]]', identity: 'Callable[[dict[str, Any]], Any]', logger: 'Logger', checkpoint: 'Callable[[], dict[str, Any]] | None' = None) -> 'None'
 ```
 
 ```text
@@ -3201,7 +3201,7 @@ Raises:
 #### `Notifications.inbox`
 
 ```python
-Notifications.inbox(self, *, limit: 'int' = 200, offset: 'int' = 0) -> 'dict[str, Any]'
+Notifications.inbox(self, *, limit: 'int' = 200, offset: 'int' = 0, include_unread_total: 'bool' = False) -> 'dict[str, Any]'
 ```
 
 ```text
@@ -3210,6 +3210,7 @@ Return only notifications visible to the authenticated user.
 Args:
     limit: Maximum inbox rows; defaults to 200 and the service bounds it to 1–500.
     offset: Zero-based inbox offset; negative values are clamped to zero.
+    include_unread_total: Include the authorized unread count across all pages.
 
 Returns:
     Visible notifications, unread counts and inbox pagination.

@@ -62,22 +62,22 @@ def main() -> None:
     users = UsersRepository(
         SimpleNamespace(users_collection=connections.databases["identity"][collection_name])
     )
+
+    def current_recipients() -> list[str]:
+        """Resolve active group membership for the due delivery batch."""
+        members = users.list_active_users_for_notifications(role_ids=[settings.ERROR_EMAIL_GROUP])
+        return [str(user.get("email") or "") for user in members]
+
     try:
         while True:
             stage = "scanning service logs"
             try:
                 monitor.scan()
-                stage = "resolving notification recipients"
+                stage = "validating the error email recipient group"
                 if not settings.ERROR_EMAIL_GROUP.strip():
                     raise ValueError("ERROR_EMAIL_GROUP must name a recipient role")
-                recipients = users.list_active_users_for_notifications(
-                    role_ids=[settings.ERROR_EMAIL_GROUP]
-                )
-                stage = "delivering queued error notifications"
-                monitor.deliver(
-                    [str(user.get("email") or "") for user in recipients],
-                    partial(send_email, config=config),
-                )
+                stage = "resolving recipients and delivering queued error notifications"
+                monitor.deliver(current_recipients, partial(send_email, config=config))
             except Exception:
                 logging.getLogger(__name__).warning(
                     "Error monitor failed while %s. The next scan runs in five seconds.",

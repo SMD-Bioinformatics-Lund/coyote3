@@ -65,6 +65,13 @@ def maintenance_executor(logger: Any) -> "MaintenanceExecution":
             raise RuntimeError("Audit repository is unavailable for checkpoint export")
         return dict(service.repository.export_checkpoint(Path(directory)))
 
+    def dashboard_users(username: str | None) -> list[dict[str, Any]]:
+        """Load the requesting account, or all accounts for an explicit full refresh."""
+        repository = get_dashboard_service().user_repository
+        if username is None:
+            return list(repository.get_all_users())
+        return list(repository.dashboard_accounts(username))
+
     runtime = ApplicationRuntime(
         authenticate=MaintenanceWorkerIdentity,
         policy_factory=lambda actor: MaintenanceWorkerPolicy(),
@@ -94,7 +101,7 @@ def maintenance_executor(logger: Any) -> "MaintenanceExecution":
         retention=lambda: dict(get_app_controls_service().run_maintenance()),
         oncokb=lambda: dict(get_public_oncokb_refresh_service().refresh()),
         dashboard=get_dashboard_service,
-        users=lambda: list(get_dashboard_service().user_repository.get_all_users()),
+        users=dashboard_users,
         identity=api_user_from_user_doc,
         logger=logger,
     )

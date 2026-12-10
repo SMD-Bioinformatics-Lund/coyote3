@@ -21,6 +21,7 @@ function Probe({ title = "Local warning" }: { title?: string }) {
       <button type="button" onClick={inbox.markAllRead}>Read all</button>
       <button type="button" onClick={() => inbox.remove("server-1")}>Remove one</button>
       <button type="button" onClick={inbox.clear}>Clear</button>
+      <button disabled={!inbox.historyWindow.hasNext} onClick={() => inbox.changeHistoryPage(1)}>Older page</button>
     </div>
   )
 }
@@ -78,6 +79,38 @@ describe("NotificationProvider", () => {
     expect(screen.getByLabelText("Unread count")).toHaveTextContent("1")
     view.unmount()
     expect(close).toHaveBeenCalledOnce()
+  })
+
+  it("keeps polling bounded and counts authorized unread rows outside the current page", async () => {
+    let extraUnread = 7
+    const historyReads: string[] = []
+    let headReads = 0
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const path = String(input)
+      if (path.includes("whoami")) return response({ username: "reader" })
+      const notice = (i: number) => ({
+        id: String(i), title: `Notification ${i}`, read: true, tone: "info",
+        created_at: new Date(1730000000000 - i * 1000).toISOString(),
+      })
+      if (path.includes("offset=")) {
+        historyReads.push(path)
+        return response({ notifications: Array.from({ length: 200 }, (_, i) => notice(200 + i)) })
+      }
+      headReads++
+      return response({ notifications: Array.from({ length: 201 }, (_, i) => notice(i)), unread_total: extraUnread })
+    }))
+    render(<NotificationProvider><Probe /></NotificationProvider>)
+    await waitFor(() => expect(screen.getByLabelText("Unread count")).toHaveTextContent(/^7$/))
+    extraUnread = 6
+    act(() => window.dispatchEvent(new Event("focus")))
+    await waitFor(() => expect(screen.getByLabelText("Unread count")).toHaveTextContent(/^6$/))
+    expect(headReads).toBe(2)
+    expect(historyReads).toEqual([])
+    await userEvent.click(screen.getByRole("button", { name: "Older page" }))
+    expect(await screen.findByText("Notification 200")).toBeVisible()
+    expect(historyReads).toHaveLength(1)
+    expect(historyReads[0]).toContain("offset=200")
+    expect(screen.getByRole("button", { name: "Older page" })).toBeDisabled()
   })
 
   it("does not overwrite a newer inbox refresh with an older response", async () => {
@@ -191,7 +224,7 @@ describe("NotificationProvider", () => {
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input)
       if (path.includes("/auth/whoami")) return response({ username: "Clinician" })
-      if (path.includes("/notifications?limit=200")) {
+      if (path.includes("/notifications?")) {
         return response({
           notifications: [{
             id: "server-1",

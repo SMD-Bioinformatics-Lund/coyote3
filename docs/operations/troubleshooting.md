@@ -299,8 +299,8 @@ on a staging deployment.
 
 **Checks:**
 
-1. Confirm Redis, the Celery worker, and Celery Beat are healthy.
-2. Check worker logs for `coyote_api.tasks.maintenance.refresh_dashboard_metrics`.
+1. Confirm Redis and the maintenance worker are healthy. Request a stale metric or select **Refresh metrics**.
+2. Check maintenance worker logs for `coyote_api.tasks.maintenance.refresh_dashboard_metrics`.
 3. Verify `DASHBOARD_METRIC_CACHE_TTL_SECONDS` and
    `DASHBOARD_METRIC_CACHE_RETENTION_SECONDS` are positive integers, with
    retention greater than or equal to freshness.

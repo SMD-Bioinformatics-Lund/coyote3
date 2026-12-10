@@ -5,8 +5,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator, Iterator
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+from itertools import batched
 from typing import Any
 from uuid import uuid4
 
@@ -31,7 +33,9 @@ class NotificationsRepository(BaseRepository):
     def ensure_indexes(self) -> None:
         """Declare chronological, recipient, visibility-expiry, and email-state indexes."""
         collection = self.get_collection()
-        collection.create_index([("created_on", -1)], name="created_on_-1", background=True)
+        collection.create_index(
+            [("created_on", -1), ("_id", -1)], name="inbox_chronological", background=True
+        )
         collection.create_index(
             [("audience", 1), ("recipients", 1), ("created_on", -1)],
             name="audience_1_recipients_1_created_on_-1",
@@ -256,13 +260,45 @@ class NotificationsRepository(BaseRepository):
             Broadcasts and addressed messages not dismissed by this user.
         """
         bounded = max(1, min(int(limit or 200), 500))
-        return list(
+        with self._inbox_cursor(username) as cursor:
+            return list(cursor.skip(max(0, offset)).limit(bounded))
+
+    def _inbox_cursor(self, username: str):
+        return (
             self.get_collection()
-            .find(self._visible_query(username))
+            .find(
+                self._visible_query(username),
+                {"email_deliveries": 0, "dismissed_by": 0, "recipients": 0},
+            )
             .sort([("created_on", -1), ("_id", -1)])
-            .skip(max(0, offset))
-            .limit(bounded)
         )
+
+    def inbox_pages(
+        self, username: str, *, size: int
+    ) -> Generator[list[dict[str, Any]], None, None]:
+        """Read one ordered cursor while the caller filters pages against current permissions."""
+        with self._inbox_cursor(username).batch_size(size) as cursor:
+            for batch in batched(cursor, size):
+                yield list(batch)
+
+    def unread_resource_counts(self, username: str) -> Iterator[dict[str, Any]]:
+        """Yield counts grouped by sample for current access checks, without message text."""
+        query = {**self._visible_query(username), "read_by": {"$ne": username}}
+        group = {
+            "$cond": [
+                {"$eq": ["$resource.type", "sample"]},
+                {"type": "sample", "id": "$resource.id"},
+                None,
+            ]
+        }
+        with self.get_collection().aggregate(
+            [
+                {"$match": query},
+                {"$group": {"_id": group, "count": {"$sum": 1}}},
+            ]
+        ) as cursor:
+            for row in cursor:
+                yield {"resource": row["_id"], "count": row["count"]}
 
     def mark_read(self, notification_id: str, username: str) -> bool:
         """Add a user to a visible notification's read set and update its timestamp.

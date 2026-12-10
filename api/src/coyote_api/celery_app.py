@@ -40,13 +40,6 @@ celery_app.conf.beat_schedule = {
         "task": "coyote_api.tasks.maintenance.run_retention_maintenance",
         "schedule": crontab(hour=DefaultConfig.COYOTE4_MAINTENANCE_HOUR, minute=0),
     },
-    "coyote4-dashboard-metrics-refresh": {
-        "task": "coyote_api.tasks.maintenance.refresh_dashboard_metrics",
-        "schedule": max(
-            30,
-            DefaultConfig.DASHBOARD_METRIC_CACHE_TTL_SECONDS // 2,
-        ),
-    },
 }
 
 if DefaultConfig.COYOTE4_INGEST_WATCH_ENABLED:

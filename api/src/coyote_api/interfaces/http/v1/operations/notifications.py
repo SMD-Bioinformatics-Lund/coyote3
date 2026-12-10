@@ -32,11 +32,14 @@ router = APIRouter(tags=[TAG_NOTIFICATIONS])
 def notification_inbox(
     limit: int = Query(default=200, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
+    include_unread_total: bool = False,
     user: ApiUser = Depends(require_access()),
     service: Notifications = Depends(get_notifications),
 ):
     """Return only notifications visible to the authenticated user."""
-    return convert_to_serializable(service.inbox(limit=limit, offset=offset))
+    return convert_to_serializable(
+        service.inbox(limit=limit, offset=offset, include_unread_total=include_unread_total)
+    )
 
 
 @router.get("/api/v1/notifications/events", include_in_schema=False)

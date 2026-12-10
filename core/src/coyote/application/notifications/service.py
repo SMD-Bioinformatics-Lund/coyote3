@@ -6,7 +6,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from itertools import batched
 from typing import Any
 
 from coyote.application.notifications.access import SampleNotificationAccess
@@ -82,13 +84,16 @@ class NotificationService:
         self.inbox_url = inbox_url
         self.sample_access = sample_access
 
-    def inbox(self, *, user: Any, limit: int = 200, offset: int = 0) -> dict[str, Any]:
+    def inbox(
+        self, *, user: Any, limit: int = 200, offset: int = 0, include_unread_total: bool = False
+    ) -> dict[str, Any]:
         """List notifications visible to a recipient with per-recipient read state.
 
         Args:
             user: Current authenticated principal, including current roles and scopes.
             limit: Maximum rows requested from the repository, defaulting to 200.
             offset: Number of newest messages to skip for older pages.
+            include_unread_total: Count all unread messages passing current sample access.
 
         Returns:
             Serialized notifications and the unread count within those rows.
@@ -103,26 +108,32 @@ class NotificationService:
         )
         limit, offset = max(1, min(limit, 500)), max(0, offset)
         rows: list[dict[str, Any]] = []
-        scanned = accepted = 0
-        page_size = min(500, limit + offset)
-        while len(rows) < limit:
-            batch = self.notification_repository.list_for_user(
-                normalized, limit=page_size, offset=scanned
-            )
-            for row in visible(batch):
-                if accepted >= offset:
-                    rows.append(row)
-                accepted += 1
+        accepted = 0
+        with closing(
+            self.notification_repository.inbox_pages(normalized, size=min(500, limit + offset))
+        ) as pages:
+            for batch in pages:
+                for row in visible(batch):
+                    if accepted >= offset:
+                        rows.append(row)
+                    accepted += 1
+                    if len(rows) == limit:
+                        break
                 if len(rows) == limit:
                     break
-            scanned += len(batch)
-            if len(batch) < page_size:
-                break
         notifications = [self._serialize(item, username=normalized) for item in rows]
-        return {
-            "notifications": notifications,
-            "unread_count": sum(1 for item in notifications if not item["read"]),
-        }
+        unread = sum(1 for item in notifications if not item["read"])
+        result = {"notifications": notifications, "unread_count": unread}
+        if include_unread_total:
+            total = unread
+            if offset or len(rows) == limit:
+                total = 0
+                for groups in batched(
+                    self.notification_repository.unread_resource_counts(normalized), 200
+                ):
+                    total += sum(row["count"] for row in visible(list(groups)))
+            result["unread_total"] = total
+        return result
 
     def mark_read(self, *, notification_id: str, username: str) -> dict[str, Any]:
         """Mark one notification read for the specified recipient.

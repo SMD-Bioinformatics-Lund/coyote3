@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import Any
 
 from celery.utils.log import get_task_logger
@@ -95,9 +96,11 @@ def refresh_dashboard_metrics(
     if not task_family_enabled("maintenance"):
         return disabled_result("maintenance")
 
-    lock = FileLock(DASHBOARD_REFRESH_LOCK_PATH)
     try:
-        with lock.acquire(timeout=0):
+        # Scoped requests already hold their metric refresh reservation in Redis.
+        with (
+            FileLock(DASHBOARD_REFRESH_LOCK_PATH, timeout=0) if username is None else nullcontext()
+        ):
             result = maintenance_executor(logger).refresh_dashboard(
                 username=username, metrics=metrics, task_id=self.request.id
             )

@@ -51,6 +51,7 @@ class NotificationListPayload(BaseModel):
 
     notifications: list[NotificationItemPayload]
     unread_count: int
+    unread_total: int | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class NotificationChangePayload(BaseModel):

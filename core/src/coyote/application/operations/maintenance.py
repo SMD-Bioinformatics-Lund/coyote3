@@ -30,7 +30,7 @@ class MaintenanceServices:
         retention: Callable[[], dict[str, Any]],
         oncokb: Callable[[], dict[str, Any]],
         dashboard: Callable[[], DashboardService],
-        users: Callable[[], list[dict[str, Any]]],
+        users: Callable[[str | None], list[dict[str, Any]]],
         identity: Callable[[dict[str, Any]], Any],
         logger: Logger,
         checkpoint: Callable[[], dict[str, Any]] | None = None,
@@ -140,7 +140,7 @@ class MaintenanceExecution:
         Args:
             username: Optional stored username; None refreshes all active account scopes.
             metrics: Registered metric keys; None or an empty list selects every key.
-                Existing scheduled-job behavior ignores unknown keys.
+                Unknown keys are ignored.
             task_id: Host task correlation identifier for failure logs; None omits it.
 
         Returns:
@@ -157,7 +157,7 @@ class MaintenanceExecution:
         def refresh(actor: Any, sample: dict[str, Any] | None) -> dict[str, Any]:
             """Resolve current scopes and retain independent failure handling per metric."""
             service = self._services.dashboard()
-            user_docs = self._services.users()
+            user_docs = self._services.users(username)
             eligible = [
                 doc
                 for doc in user_docs

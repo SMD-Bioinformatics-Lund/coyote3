@@ -141,13 +141,14 @@ class NotificationActivityRepository:
             if release.get("status") not in {"active", "retired"}:
                 continue
             events.append(self.release_event(release))
-        delivered = {
-            row["_id"]
-            for row in self.notifications.find(
-                {"_id": {"$in": [event["_id"] for event in events]}}, {"_id": 1}
+        seen = set()
+        if events:
+            seen.update(
+                row["_id"]
+                for row in self.notifications.find(
+                    {"_id": {"$in": [event["_id"] for event in events]}}, {"_id": 1}
+                )
             )
-        }
-        seen = set(delivered)
         for event in events:
             if event["_id"] not in seen:
                 result.append(event)
@@ -184,7 +185,9 @@ class NotificationActivityRepository:
             return lambda: collection.watch(
                 pipeline,
                 full_document="updateLookup" if updates else None,
-                max_await_time_ms=1000,
+                # MongoDB wakes a waiting reader on a matching change. This bounds
+                # empty replies and shutdown latency when a collection is quiet.
+                max_await_time_ms=5000,
             )
 
         audit = {
@@ -291,6 +294,25 @@ class NotificationActivityRepository:
             At most twice the budget in source rows, in lane/page order.
         """
         rows = []
+        batch = []
+        forward = state.get(f"{name}_forward")
+        fields = (
+            ("published_at", "release", "source", "status")
+            if name == "knowledgebase"
+            else (
+                "occurred_at",
+                "event_type",
+                "outcome",
+                "resource.type",
+                "resource.id",
+                "resource.name",
+                "metadata.sample_oid",
+                "metadata.report_num",
+                "metadata.action",
+                "metadata.release",
+                "actor.username",
+            )
+        )
         for lane in ("forward", "reconcile"):
             key = f"{name}_{lane}"
             position = state.get(key)
@@ -312,8 +334,13 @@ class NotificationActivityRepository:
                         },
                     ]
                 }
-            batch = list(collection.find(selector).sort([(timestamp, 1), ("_id", 1)]).limit(budget))
-            rows.extend(batch)
+            if lane == "forward" or position != forward:
+                batch = list(
+                    collection.find(selector, dict.fromkeys(fields, 1))
+                    .sort([(timestamp, 1), ("_id", 1)])
+                    .limit(budget)
+                )
+                rows.extend(batch)
             if batch:
                 state[key] = {"time": batch[-1][timestamp], "id": batch[-1]["_id"]}
             if len(batch) < budget and lane == "reconcile":

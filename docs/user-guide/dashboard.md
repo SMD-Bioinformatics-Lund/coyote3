@@ -177,8 +177,9 @@ Select **Refresh metrics** to queue all dashboard metrics for the current
 access scope. The current values remain visible while Celery recalculates them,
 and the browser checks the individual endpoints for replacements.
 
-`DASHBOARD_METRIC_CACHE_TTL_SECONDS` sets the freshness limit. Celery Beat also
-warms metrics at half this interval, with a minimum interval of 30 seconds.
+`DASHBOARD_METRIC_CACHE_TTL_SECONDS` sets the freshness limit. After a period
+of inactivity the first visitor may wait for a cold metric. Subsequent requests
+for a stale metric can display its last computed value while it refreshes.
 `DASHBOARD_METRIC_CACHE_RETENTION_SECONDS` determines how long an unused Redis
 entry can remain available.
 

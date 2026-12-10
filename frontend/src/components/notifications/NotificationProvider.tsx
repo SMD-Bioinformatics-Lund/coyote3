@@ -18,6 +18,8 @@ import {
   subscribeNotifications,
 } from "./notification-store"
 
+const INBOX_PAGE_SIZE = 200
+
 const toneMeta = {
   success: { icon: icon.checkCircle2, className: "border-pass/35 bg-pass/10 text-pass" },
   info: { icon: icon.info, className: "border-primary/35 bg-primary/10 text-primary" },
@@ -33,6 +35,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const sessionGeneration = useRef(0)
   const inboxRequest = useRef(0)
   const historyRequest = useRef(0)
+  const requestedPage = useRef(0)
+  const [historyWindow, setHistoryWindow] = useState({ page: 0, ids: new Set<string>(), hasNext: false })
+  const [unloadedUnread, setUnloadedUnread] = useState(0)
   const pendingReads = useRef(0)
   const newestPage = useRef<AppNotification[]>([])
   const usernameRef = useRef("")
@@ -52,6 +57,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     sessionGeneration.current++
     historyRequest.current++
     newestPage.current = []
+    requestedPage.current = 0
+    setHistoryWindow({ page: 0, ids: new Set(), hasNext: false })
+    setUnloadedUnread(0)
     usernameRef.current = ""
     hiddenIds.current.clear()
     seenServerIds.current.clear()
@@ -108,11 +116,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         } catch { hiddenIds.current.clear() }
       }
 
-      const { data: payload } = await api.get<{ notifications?: ServerNotification[] }>("/notifications?limit=200", options)
+      const { data: payload } = await api.get<{ notifications?: ServerNotification[], unread_total?: number }>(
+        `/notifications?limit=${INBOX_PAGE_SIZE + 1}&include_unread_total=true`, options,
+      )
       if (!current()) return
       if (!Array.isArray(payload.notifications)) throw new Error("Invalid inbox response")
       setInboxError("")
-      let rows = payload.notifications
+      let rows = payload.notifications.slice(0, INBOX_PAGE_SIZE)
       const newest = rows.map(mapServerNotification)
       if (initializedServerInbox.current) {
         newest.filter(item => !item.read && !hiddenIds.current.has(item.id) && !seenServerIds.current.has(item.id))
@@ -135,7 +145,36 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           return [...merged.values()].filter(item => !hiddenIds.current.has(item.id)).sort(newestFirst)
         })
       }
-      if (rows.length < 200) {
+      if (typeof payload.unread_total === "number") {
+        // A current server counts authorized unread rows, including pages outside this window.
+        let hasNext = payload.notifications.length > INBOX_PAGE_SIZE
+        const page = hasNext ? requestedPage.current : 0
+        let history: AppNotification[] = []
+        if (page > 0) {
+          failedAction = "Older notifications could not be loaded."
+          const { data } = await api.get<{ notifications: ServerNotification[] }>(
+            `/notifications?limit=${INBOX_PAGE_SIZE + 1}&offset=${page * INBOX_PAGE_SIZE}`, options,
+          )
+          if (!current()) return
+          if (!Array.isArray(data.notifications)) throw new Error("Invalid inbox history response.")
+          hasNext = data.notifications.length > INBOX_PAGE_SIZE
+          history = data.notifications.slice(0, INBOX_PAGE_SIZE).map(mapServerNotification)
+        }
+        const loaded = new Map([...history, ...newest].map(item => [item.id, item]))
+        setNotifications(items => [...loaded.values(), ...items.filter(item => !item.persisted)]
+          .filter(item => !hiddenIds.current.has(item.id)).sort(newestFirst))
+        seenServerIds.current = new Set(loaded.keys())
+        setUnloadedUnread(Math.max(0, payload.unread_total - [...loaded.values()].filter(item => !item.read).length))
+        const shown = page ? history : newest
+        requestedPage.current = page
+        setHistoryWindow({ page, ids: new Set(shown.map(item => item.id)), hasNext })
+        return
+      }
+      // During a rolling upgrade the earlier API supplies only the page-local count.
+      requestedPage.current = 0
+      setHistoryWindow({ page: 0, ids: new Set(), hasNext: false })
+      setUnloadedUnread(0)
+      if (rows.length < INBOX_PAGE_SIZE) {
         historyRequest.current++
         applySnapshot(newest, [])
         seenServerIds.current = new Set(newest.map(item => item.id))
@@ -148,8 +187,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       failedAction = "Older notifications could not be loaded."
       const all = [...newest]
       let offset = rows.length
-      while (rows.length === 200) {
-        const { data: older } = await api.get<{ notifications?: ServerNotification[] }>(`/notifications?limit=200&offset=${offset}`, options)
+      while (rows.length === INBOX_PAGE_SIZE) {
+        const { data: older } = await api.get<{ notifications?: ServerNotification[] }>(`/notifications?limit=${INBOX_PAGE_SIZE}&offset=${offset}`, options)
         if (!current()) return
         if (!Array.isArray(older.notifications)) throw new Error("Invalid inbox history response.")
         rows = older.notifications
@@ -167,8 +206,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }, [resetInbox, showToast])
 
+  const changeHistoryPage = useCallback((page: number) => {
+    if (requestedPage.current === page) return
+    requestedPage.current = page
+    void refreshServerInbox()
+  }, [refreshServerInbox])
+
   const reconcileWrite = useCallback((bulk = false) => {
-    if (pendingReads.current || (bulk && newestPage.current.length === 200)) {
+    if (pendingReads.current || (bulk && newestPage.current.length === INBOX_PAGE_SIZE)) {
       historyRequest.current++
       void refreshServerInbox()
     }
@@ -262,6 +307,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const persisted = notifications.some(item => item.persisted)
       if (persisted && !await updateServerState("/notifications/read-all", "PATCH")) return
       if (generation !== sessionGeneration.current) return
+      setUnloadedUnread(0)
       setNotifications(current => current.map(item => ids.has(item.id) ? { ...item, read: true } : item))
       if (persisted) reconcileWrite(true)
     })()
@@ -297,6 +343,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const persisted = notifications.some((item) => item.persisted)
       if (persisted && !await updateServerState("/notifications", "DELETE")) return
       if (generation !== sessionGeneration.current) return
+      setUnloadedUnread(0)
       for (const id of ids) hiddenIds.current.add(id)
       setNotifications((current) => current.filter((item) => !ids.has(item.id)))
       setVisibleToasts((current) => current.filter((item) => !ids.has(item.id)))
@@ -306,8 +353,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<NotificationContextValue>(
     () => ({
-      notifications, inboxError,
-      unreadCount: notifications.filter((notification) => !notification.read).length,
+      notifications, inboxError, historyWindow, changeHistoryPage,
+      unreadCount: unloadedUnread + notifications.filter((notification) => !notification.read).length,
       push,
       markRead,
       markUnread,
@@ -315,7 +362,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
     }),
-    [clear, markAllRead, markRead, markUnread, notifications, inboxError, push, remove]
+    [clear, markAllRead, markRead, markUnread, notifications, inboxError, push, remove, historyWindow, changeHistoryPage, unloadedUnread]
   )
 
   return (

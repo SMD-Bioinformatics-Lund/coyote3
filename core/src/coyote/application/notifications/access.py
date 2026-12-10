@@ -80,11 +80,16 @@ class SampleNotificationAccess:
 
         def visible(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             resources = [row.get("resource") or {} for row in rows]
-            ids = {
+            page_ids = {
                 str(resource["id"])
                 for resource in resources
                 if resource.get("type") == "sample" and resource.get("id")
-            }.difference(decisions)
+            }
+            # Retain shared decisions across adjacent batches without accumulating the
+            # identities of every sample in a deep inbox or exact unread count.
+            for identity in decisions.keys() - page_ids:
+                del decisions[identity]
+            ids = page_ids.difference(decisions)
             if ids:
                 samples = self.samples.get_notification_samples(list(ids))
                 for identity in ids:

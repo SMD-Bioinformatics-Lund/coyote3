@@ -11,10 +11,10 @@ Symptoms:
 
 Checks:
 
-1. Confirm the Celery worker and beat scheduler are running.
+1. Confirm the maintenance worker is consuming its queue.
 2. Confirm Redis is reachable from the API and worker containers.
 3. Check that writes invalidate the metric associated with the changed collection.
-4. Confirm `coyote_api.tasks.maintenance.refresh_dashboard_metrics` is running on schedule.
+4. Open a stale metric or select **Refresh metrics**, then look for the dashboard refresh task in the maintenance worker logs.
 5. Request the slow `/api/v1/dashboard/metrics/...` endpoint directly to identify the affected aggregate.
 6. Check the MongoDB indexes used by that metric's source repositories.
 
@@ -25,7 +25,7 @@ Quick probe:
   --env-file .coyote4_dev_env \
   -f deploy/compose/docker-compose.yml \
   -f deploy/compose/docker-compose.dev.yml \
-  logs api worker beat 2>&1 | rg "dashboard|metric|refresh"
+  logs api maintenance-worker 2>&1 | rg "dashboard|metric|refresh"
 ```
 
 Dashboard payloads are independent Redis cache entries. There is no MongoDB

@@ -238,6 +238,12 @@ class UsersRepository(BaseRepository, RecoveryRepository):
         self.invalidate_dashboard_metrics()
         return operation
 
+    def dashboard_accounts(self, username: str) -> list[dict]:
+        """Resolve the requested scope by indexed login or historical string document ID."""
+        return list(
+            self.get_collection().find({"$or": [{"username": username}, {"_id": username}]})
+        )
+
     def get_all_users(self) -> list:
         """
         Retrieve all users from the database, sorted by fullname in ascending order.

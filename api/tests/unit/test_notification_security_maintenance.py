@@ -67,7 +67,7 @@ def test_notification_indexes_support_read_only_startup_contract_inspection(monk
     adapter = SimpleNamespace(iter_repositories=lambda: [("notifications", repo)])
     entries = build_index_plan(adapter, include_security=False)
     assert {entry["name"] for entry in entries if entry["state"] == "missing"} == {
-        "created_on_-1",
+        "inbox_chronological",
         "audience_1_recipients_1_created_on_-1",
         "expires_on_1",
         "email_deliveries_state",
@@ -198,7 +198,7 @@ def test_public_oncokb_refresh_task_obeys_maintenance_gate(monkeypatch) -> None:
 
 
 def test_dashboard_refresh_task_deduplicates_equivalent_user_scopes(monkeypatch, tmp_path) -> None:
-    """Periodic refresh computes each distinct active access scope once."""
+    """An explicit full refresh computes each distinct active access scope once."""
     monkeypatch.setattr(maintenance, "ensure_worker_runtime", lambda: None)
     monkeypatch.setattr(maintenance, "task_family_enabled", lambda _family: True)
     monkeypatch.setattr(
@@ -262,3 +262,36 @@ def test_worker_binds_audit_identifiers_and_clears_them_after_failure():
     assert seen[0]["id"] == "task-2" and seen[0]["name"] == failing.name
     assert current_task_audit.get() is None
     app.close()
+
+
+def test_idle_beat_does_not_dispatch_dashboard_recounts():
+    from coyote_api.celery_app import celery_app
+
+    scheduled_tasks = {entry["task"] for entry in celery_app.conf.beat_schedule.values()}
+    assert maintenance.refresh_dashboard_metrics.name not in scheduled_tasks
+    assert maintenance.replay_audit_events.name in scheduled_tasks
+
+
+def test_stale_dashboard_refresh_only_loads_the_requested_account(monkeypatch, tmp_path):
+    """A read-triggered refresh never enumerates unrelated account documents."""
+    monkeypatch.setattr(maintenance, "ensure_worker_runtime", lambda: None)
+    monkeypatch.setattr(maintenance, "task_family_enabled", lambda _: True)
+    monkeypatch.setattr(maintenance, "DASHBOARD_REFRESH_LOCK_PATH", str(tmp_path / "lock"))
+    repo = SimpleNamespace(dashboard_accounts=lambda username: [{"username": username}])
+    refreshed = []
+    service = SimpleNamespace(
+        user_repository=repo,
+        metric_scope_key=lambda metric, *, user: user.username,
+        metric_payload=lambda metric, *, user, force: refreshed.append(
+            (user.username, metric, force)
+        ),
+        release_metric_refresh=lambda metric, *, user: None,
+    )
+    monkeypatch.setattr(services, "get_dashboard_service", lambda: service)
+    monkeypatch.setattr(access, "api_user_from_user_doc", lambda doc: SimpleNamespace(**doc))
+    with maintenance.FileLock(maintenance.DASHBOARD_REFRESH_LOCK_PATH):
+        result = maintenance.refresh_dashboard_metrics.run(
+            username="reviewer", metrics=["findings"]
+        )
+    assert result["refreshed"] == 1
+    assert refreshed == [("reviewer", "findings", True)]
