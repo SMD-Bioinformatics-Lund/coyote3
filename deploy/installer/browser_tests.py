@@ -8,12 +8,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
 import sys
 import time
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +23,7 @@ import yaml
 from coyote_demo.deployment import DEMO_DATABASES, validate_demo_target
 
 from .demo import ROOT, load_settings, prepare
-from .process import Console, Runner, redact
+from .process import CommandFailure, Console, Runner, redact
 
 DOCKER = ["docker", "--host", "unix:///var/run/docker.sock"]
 
@@ -147,7 +149,27 @@ def main(argv: list[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="New evidence directory inside the checkout")
+    parser.add_argument(
+        "--idle-seconds",
+        type=int,
+        default=0,
+        help="Observe the disposable stack for this interval before starting the browser workflows.",
+    )
+    parser.add_argument(
+        "--schedule-retention",
+        action="store_true",
+        help="Schedule the disposable Beat's daily retention at the next UTC hour during the idle test.",
+    )
+    parser.add_argument(
+        "--capacity-scenario",
+        choices=("analysts", "ingest", "ingest-index"),
+        help="Measure the authenticated analyst workflow after browser acceptance.",
+    )
     args = parser.parse_args(argv)
+    if args.idle_seconds < 0:
+        parser.error("--idle-seconds must be nonnegative")
+    if args.schedule_retention and args.idle_seconds < 3700:
+        parser.error("--schedule-retention requires --idle-seconds of at least 3700")
     directory = (
         args.output or ROOT / ".cache" / f"browser-tests-{secrets.token_hex(6)}"
     ).absolute()
@@ -155,14 +177,90 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("Choose a new browser evidence directory within the checkout")
     directory.mkdir(parents=True, mode=0o700)
     try:
-        return _run(directory)
+        return _run(
+            directory,
+            idle_seconds=args.idle_seconds,
+            schedule_retention=args.schedule_retention,
+            capacity_scenario=args.capacity_scenario,
+        )
     finally:
         # Preflight and startup failures also erase credentials; evidence remains private.
         for name in ("settings.json", "compose.json", "browser.json", "demo.env"):
             (directory / "private" / name).unlink(missing_ok=True)
 
 
-def _run(directory: Path) -> int:
+def _completed_scheduled_tasks(logs: str) -> dict[str, int]:
+    """Count distinct completed exports and retention runs, excluding disabled or failed jobs."""
+    return {
+        task: len(
+            set(
+                re.findall(
+                    rf"Task coyote_api\.tasks\.maintenance\.{task}\[([a-f0-9-]+)\] "
+                    rf"succeeded in [\d.eE+-]+s: \{{'status': '{status}'",
+                    logs,
+                )
+            )
+        )
+        for task, status in (
+            ("export_audit_checkpoint", "exported"),
+            ("run_retention_maintenance", "ok"),
+        )
+    }
+
+
+def _idle_resources(runner: Runner, compose: list[str]) -> dict[str, Any]:
+    """Measure only the running containers and Redis instance in the owned browser project."""
+    snapshot: dict[str, Any] = {"started_unix": time.time()}
+    ids = runner.run(
+        [*compose, "ps", "--quiet"], label="Identify idle test services", capture=True
+    ).split()
+    if not ids:
+        raise RuntimeError("The disposable browser project has no running containers")
+    try:
+        output = runner.run(
+            [*DOCKER, "stats", "--no-stream", "--format", "{{json .}}", *ids],
+            label="Sample disposable container resources",
+            capture=True,
+        )
+        snapshot["containers"] = {
+            row["Name"]: {key: row.get(key) for key in ("CPUPerc", "MemUsage", "BlockIO")}
+            for row in map(json.loads, output.splitlines())
+        }
+    except CommandFailure as error:
+        snapshot["container_stats_unavailable"] = error.returncode
+    try:
+        output = runner.run(
+            [
+                *compose,
+                "exec",
+                "-T",
+                "demo-redis",
+                "sh",
+                "-c",
+                'REDISCLI_AUTH="$REDIS_PASSWORD" exec redis-cli -e --raw INFO stats',
+            ],
+            label="Sample disposable Redis counters",
+            capture=True,
+        )
+        counters = {}
+        for line in output.splitlines():
+            name, _, value = line.partition(":")
+            if name in {"total_commands_processed", "keyspace_hits", "keyspace_misses"}:
+                counters[name] = int(value)
+        snapshot["redis_counters"] = counters
+    except CommandFailure as error:
+        snapshot["redis_stats_unavailable"] = error.returncode
+    snapshot["ended_unix"] = time.time()
+    return snapshot
+
+
+def _run(
+    directory: Path,
+    *,
+    idle_seconds: int = 0,
+    schedule_retention: bool = False,
+    capacity_scenario: str | None = None,
+) -> int:
     """Execute one fresh project; preserve evidence and clean up even on failed tests."""
     console = Console()
     # No deployment environment, Compose override, Docker context or proxy is inherited.
@@ -232,6 +330,7 @@ def _run(directory: Path) -> int:
     ]
     started = time.time()
     exit_code = 1
+    browser_exit_code = None
     images = {}
     source_commit = runner.run(
         ["git", "rev-parse", "HEAD"], label="Record candidate source", capture=True
@@ -246,6 +345,19 @@ def _run(directory: Path) -> int:
     try:
         console.log("Building and starting fresh synthetic browser services", "STEP")
         runner.run([*compose, "build"], label="Build disposable browser images")
+        if schedule_retention:
+            # Allow for container startup near the top of an hour. The 3700s
+            # window includes the following hour even when setup crosses a boundary.
+            due_hour = (datetime.now(UTC) + timedelta(hours=1, seconds=60)).hour
+            configuration["services"]["beat"]["environment"].update(
+                LOCAL_TIME_ZONE="UTC", COYOTE4_MAINTENANCE_HOUR=str(due_hour)
+            )
+            worker = configuration["services"]["maintenance-worker"]
+            archive = "/run/coyote-benchmark-checkpoints"
+            worker["environment"]["AUDIT_CHECKPOINT_DIRECTORY"] = archive
+            worker.setdefault("tmpfs", []).append(f"{archive}:size=4m,mode=1777")
+            compose_file.unlink()
+            _write_private(compose_file, configuration)
         runner.run(
             [*compose, "up", "--no-build", "--detach", "--wait", "--wait-timeout", "240"],
             label="Start disposable browser stack",
@@ -263,6 +375,58 @@ def _run(directory: Path) -> int:
                 label="Record tested image identity",
                 capture=True,
             ).strip()
+        if idle_seconds:
+            from scripts.database.inspect_mongo_capacity import idle_snapshot
+
+            def read_status() -> dict[str, Any]:
+                # This diagnostic runs only in the database container created by this invocation.
+                probe = """
+                    const admin = db.getSiblingDB('admin');
+                    admin.auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD);
+                    const s = admin.serverStatus();
+                    print(EJSON.stringify({host:s.host, pid:s.pid, uptimeMillis:s.uptimeMillis,
+                        metrics:{commands:s.metrics.commands}, wiredTiger:{cache:s.wiredTiger.cache}},
+                        null, 0, {relaxed:true}));
+                """
+                return json.loads(
+                    runner.run(
+                        [
+                            *compose,
+                            "exec",
+                            "-T",
+                            "demo-mongo",
+                            "mongosh",
+                            "--quiet",
+                            "--host",
+                            "127.0.0.1",
+                            "--eval",
+                            probe,
+                        ],
+                        label="Sample owned MongoDB counters",
+                        capture=True,
+                    )
+                )
+
+            console.log(f"Observing the idle synthetic stack for {idle_seconds} seconds", "STEP")
+            resources_before = _idle_resources(runner, compose)
+            window_start = datetime.now(UTC).isoformat()
+            observation = idle_snapshot(read_status, idle_seconds)
+            if schedule_retention:
+                logs = runner.run(
+                    [*compose, "logs", "--no-color", "--since", window_start, "maintenance-worker"],
+                    label="Verify scheduled maintenance in the idle window",
+                    capture=True,
+                )
+                observation["completed_scheduled_tasks"] = _completed_scheduled_tasks(logs)
+            observation["resources_before"] = resources_before
+            observation["resources_after"] = _idle_resources(runner, compose)
+            _write_private(directory / "idle.json", observation)
+            if schedule_retention and not all(observation["completed_scheduled_tasks"].values()):
+                raise RuntimeError(
+                    "The idle window missed a successful checkpoint or retention task; see idle.json"
+                )
+            if not observation["available"]:
+                raise RuntimeError("The idle counter window was invalidated; see idle.json")
         proof = state / "browser.json"
         _prepare_bundles(state / "bundles")
         _write_private(
@@ -308,6 +472,16 @@ def _run(directory: Path) -> int:
             env=browser_env,
             check=False,
         ).returncode
+        browser_exit_code = exit_code
+        if exit_code == 0 and capacity_scenario:
+            from scripts.quality.benchmark_analysts import measure
+
+            exit_code = 1
+            evidence = measure(
+                json.loads(proof.read_text()), state / "bundles", runner, compose, capacity_scenario
+            )
+            _write_private(directory / "capacity.json", evidence)
+            exit_code = 0 if evidence["passed"] else 1
         return exit_code
     finally:
         console.log("Removing this run's containers, network and disposable volumes", "STEP")
@@ -343,7 +517,9 @@ def _run(directory: Path) -> int:
                     "project": project,
                     "started": started,
                     "finished": time.time(),
-                    "browser_exit_code": exit_code,
+                    "browser_exit_code": browser_exit_code,
+                    "exit_code": exit_code,
+                    "capacity_scenario": capacity_scenario,
                     "remaining_resources": remaining,
                     "databases": DEMO_DATABASES,
                     "synthetic_only": True,

@@ -218,7 +218,7 @@ def test_login_cookie_csrf_and_fixed_routes(inputs):
         cfg,
         [
             Response(about(cfg)),
-            Response({"csrf_token": "secret", "user": {}}),
+            Response({"csrf_token": "secret", "user": {}}, 201),
             Response({"sample": {}, "variants": []}),
             Response({"sample": {}, "variant": {}}),
             Response({"status": "ok"}),

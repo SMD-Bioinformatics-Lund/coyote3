@@ -116,3 +116,57 @@ def test_snapshot_rejects_unknown_collection() -> None:
         assert str(error) == "Unknown configured collection(s): not_a_managed_collection"
     else:  # pragma: no cover - explicit assertion makes the command contract clear
         raise AssertionError("Expected unknown collections to be rejected")
+
+
+def test_idle_window_reports_deltas_and_detects_server_change(monkeypatch):
+    from unittest.mock import Mock
+
+    from scripts.database import inspect_mongo_capacity as capacity
+
+    monkeypatch.setattr(capacity.time, "sleep", lambda _: None)
+    sample = {
+        "host": "synthetic",
+        "pid": 1,
+        "uptimeMillis": 1,
+        "metrics": {"commands": {"find": {"total": 2}, "serverStatus": {"total": 41}}},
+    }
+    end = {**sample, "uptimeMillis": 2, "metrics": {"commands": {"find": {"total": 5}}}}
+    status = Mock(side_effect=[sample, end, sample, {**end, "pid": 2}])
+    assert capacity.idle_snapshot(status, 1)["server_counter_deltas"] == {"find": 3}
+    assert capacity.idle_snapshot(status, 1)["available"] is False
+
+
+def test_optional_index_and_idle_diagnostics_tolerate_restricted_account():
+    from unittest.mock import Mock
+
+    from pymongo.errors import OperationFailure
+
+    from scripts.database.inspect_mongo_capacity import idle_snapshot
+
+    forbidden = OperationFailure("Not authorized", code=13)
+    col = FakeCollection()
+    col.aggregate = Mock(side_effect=forbidden)
+    stats = collection_snapshot(col, index_usage=True)
+    assert stats["estimated_document_count"] == 7
+    assert stats["index_usage_unavailable"] == {"mongo_code": 13}
+    assert idle_snapshot(Mock(side_effect=forbidden), 1) == {
+        "available": False,
+        "reason": "serverStatus unavailable",
+        "mongo_code": 13,
+    }
+
+
+def test_capacity_failures_keep_the_driver_code_without_echoing_server_data():
+    from unittest.mock import Mock
+
+    from pymongo.errors import OperationFailure
+
+    col = FakeCollection()
+    denied = OperationFailure("access denied with private synthetic context", code=13)
+    col.database = Mock(name="test_db")
+    col.database.command.side_effect = denied
+    col.estimated_document_count = Mock(side_effect=denied)
+    col.list_indexes = Mock(side_effect=denied)
+    result = collection_snapshot(col)
+    for key in ("count_error", "stats_error", "indexes_error"):
+        assert result[key] == "OperationFailure (MongoDB code 13)"

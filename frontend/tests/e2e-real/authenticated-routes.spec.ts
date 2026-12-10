@@ -15,7 +15,7 @@ const expectedReportVersion = reportPackageVersion(
 test("authenticated deployment opens dashboard and sample workspace", async ({ page }) => {
   await signIn(page)
   await page.getByRole("link", { name: "Open samples" }).click()
-  await expect(page.getByRole("heading", { name: "Samples" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Samples", level: 1, exact: true })).toBeVisible()
 })
 
 test("DNA validation sample exposes its configured analysis and report preview", async ({ page }) => {

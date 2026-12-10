@@ -91,7 +91,9 @@ class SyntheticHandler(BaseHTTPRequestHandler):
             if not body or body.get("provider") != "local":
                 self.send_json({"error": "invalid credentials shape"}, 400)
                 return
-            self.send_json({"status": "ok", "csrf_token": "stub-csrf", "user": {}}, cookie=True)
+            self.send_json(
+                {"status": "ok", "csrf_token": "stub-csrf", "user": {}}, status=201, cookie=True
+            )
             return
         if self.headers.get("Cookie") != "stub_session=synthetic":
             self.send_json({"error": "missing session"}, 401)

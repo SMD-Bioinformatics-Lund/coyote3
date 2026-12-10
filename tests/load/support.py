@@ -28,7 +28,7 @@ DEFAULT_WORKFLOWS = ["browsing", "findings", "dashboard"]
 INGEST_FILES = {"biomarkers": {"path": "/load/synthetic/msi.json"}}
 ROUTES = {
     "about": ("GET", "/api/v1/public/about", 200, {"application": dict, "databases": dict}),
-    "login": ("POST", "/api/v1/auth/sessions", 200, {"csrf_token": str, "user": dict}),
+    "login": ("POST", "/api/v1/auth/sessions", 201, {"csrf_token": str, "user": dict}),
     "logout": ("DELETE", "/api/v1/auth/sessions/current", 200, {"status": str}),
     "browsing": ("GET", "/api/v1/samples", 200, {"live_samples": list, "done_samples": list}),
     "findings": (

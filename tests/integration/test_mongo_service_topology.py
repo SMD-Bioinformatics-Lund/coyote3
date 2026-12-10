@@ -1,10 +1,32 @@
 """Opt-in namespace routing against disposable MongoDB databases only."""
 
 import os
+import socket
+from contextlib import closing
 from uuid import uuid4
 
 import pytest
 from coyote_mongo.connections import MongoConnections
+
+
+def test_primary_capacity_probe_with_unreachable_knowledgebase(monkeypatch):
+    """A primary-only measurement completes while a separate endpoint is unavailable."""
+    if os.getenv("COYOTE4_RUN_DISPOSABLE_TESTS") != "1":
+        pytest.skip("Run with scripts/quality/run_transaction_tests.py")
+    from scripts.database import inspect_mongo_capacity as capacity
+
+    settings = capacity.runtime_settings.deployment_config()
+    with socket.socket() as unavailable:
+        unavailable.bind(("127.0.0.1", 0))
+        settings.KNOWLEDGEBASE_MONGO_URI = f"mongodb://127.0.0.1:{unavailable.getsockname()[1]}"
+        settings.MONGO_SERVER_SELECTION_TIMEOUT_MS = 1000
+        monkeypatch.setattr(capacity.runtime_settings, "deployment_config", lambda: settings)
+        with closing(capacity.build_adapter()) as adapter:
+            observation = capacity.idle_snapshot(
+                lambda: adapter.coyote_db.client.admin.command("serverStatus"), 1
+            )
+        assert observation["available"]
+        assert "find" in observation["server_counter_deltas"]
 
 
 def test_configured_services_write_only_to_their_own_database():

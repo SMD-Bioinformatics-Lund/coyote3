@@ -4,11 +4,21 @@
 """Reject browser-test configurations that could reach or reuse clinical storage."""
 
 from copy import deepcopy
+from unittest.mock import Mock
 
 import pytest
 
-from deploy.installer.browser_tests import validate_stack
+from deploy.installer.browser_tests import _idle_resources, validate_stack
 from deploy.installer.demo import load_settings, prepare
+
+
+def test_idle_sampling_cannot_observe_other_containers_when_the_owned_stack_is_gone():
+    runner = Mock()
+    runner.run.return_value = ""
+    with pytest.raises(RuntimeError, match="no running containers"):
+        _idle_resources(runner, ["docker", "compose", "--project-name", "fixture"])
+    assert runner.run.call_count == 1
+    assert runner.run.call_args.args[0][-2:] == ["ps", "--quiet"]
 
 
 @pytest.fixture
@@ -114,3 +124,50 @@ def test_worker_cannot_join_the_host_network(isolated_stack):
     isolated_stack["services"]["worker"]["network_mode"] = "host"
     with pytest.raises(ValueError, match="host networks"):
         validate(isolated_stack)
+
+
+def test_idle_window_requires_distinct_successes_from_both_scheduled_tasks():
+    from deploy.installer.browser_tests import _completed_scheduled_tasks
+
+    prefix = "Task coyote_api.tasks.maintenance."
+    logs = "\n".join(
+        prefix + event
+        for event in (
+            "export_audit_checkpoint[abc-1] received",
+            "export_audit_checkpoint[abc-1] succeeded in 0.1s: {'status': 'exported'}",
+            "export_audit_checkpoint[abc-1] succeeded in 0.1s: {'status': 'exported'}",
+            "export_audit_checkpoint[abc-3] succeeded in 0.1s: {'status': 'not_configured'}",
+            "run_retention_maintenance[abc-2] raised unexpected",
+            "run_retention_maintenance[abc-4] succeeded in 0.1s: {'status': 'disabled'}",
+        )
+    )
+    assert _completed_scheduled_tasks(logs) == {
+        "export_audit_checkpoint": 1,
+        "run_retention_maintenance": 0,
+    }
+
+
+def test_bulk_benchmark_archives_preserve_paired_genotypes_and_disjoint_variant_positions(tmp_path):
+    import io
+    import zipfile
+
+    import yaml
+
+    from deploy.installer.browser_tests import _prepare_bundles
+    from scripts.quality.benchmark_analysts import _archive
+
+    bundles = tmp_path / "bundles"
+    _prepare_bundles(bundles)
+    positions = set()
+    for level in (1, 25):
+        files = _archive(bundles, level, 8)
+        manifest = yaml.safe_load(files["yaml_file"][1])
+        assert manifest["paired"] and manifest["name"] == f"DEMO_CAPACITY_{level}"
+        with zipfile.ZipFile(io.BytesIO(files["data_archive"][1])) as zip_file:
+            vcf = zip_file.read(manifest["vcf_files"]).splitlines()
+            assert any(line.startswith(b"#CHROM") for line in vcf)
+            records = [line.split(b"\t") for line in vcf if not line.startswith(b"#")]
+            assert len(records) == 8 and all(len(row) == 11 for row in records)
+            submitted = {int(row[1]) for row in records}
+            assert len(submitted) == 8 and positions.isdisjoint(submitted)
+            positions.update(submitted)
