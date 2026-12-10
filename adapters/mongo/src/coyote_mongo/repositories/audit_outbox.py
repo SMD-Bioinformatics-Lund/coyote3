@@ -4,6 +4,7 @@
 """Transaction-owned audit events and idempotent cross-database delivery."""
 
 from datetime import datetime, timezone
+from time import monotonic
 from typing import Any, Literal
 
 from bson import ObjectId
@@ -330,7 +331,15 @@ class AuditOutboxRepository:
             write_concern=WriteConcern("majority", j=True)
         )
 
-    def deliver(self, destination: Any, *, environment: str, route: str, limit: int = 100) -> int:
+    def deliver(
+        self,
+        destination: Any,
+        *,
+        environment: str,
+        route: str,
+        limit: int = 100,
+        work_seconds: float | None = None,
+    ) -> int:
         """Copy a bounded batch, deleting only after durable destination acknowledgement.
 
         Args:
@@ -338,6 +347,8 @@ class AuditOutboxRepository:
             environment: Deployment environment recorded on delivered events.
             limit: Maximum number of pending events, clamped between one and 1000.
             route: Explicit owning deployment routing hash.
+            work_seconds: Optional time budget for this source. An in-flight acknowledged
+                delivery finishes even when it takes longer than the budget.
 
         Returns:
             Number of acknowledged deliveries; concurrent workers may count the same ID.
@@ -351,17 +362,25 @@ class AuditOutboxRepository:
         """
         if not route:
             raise ValueError("Audit outbox delivery requires an explicit deployment route")
+        if work_seconds is not None and work_seconds <= 0:
+            raise ValueError("Audit replay work budget must be positive")
         target = destination.with_options(write_concern=WriteConcern("majority", j=True))
         delivered = 0
+        deadline = None if work_seconds is None else monotonic() + work_seconds
         selector = {
             "route": route,
             "event.source.environment": environment,
         }
-        for pending in (
-            self.collection.find(selector).sort("_id", 1).limit(max(1, min(limit, 1000)))
+        with (
+            self.collection.find(selector)
+            .sort("_id", 1)
+            .limit(max(1, min(limit, 1000)))
+            .batch_size(100) as cursor
         ):
-            event = pending["event"]
-            append_event(target, event)
-            self.collection.delete_one({"_id": pending["_id"]})
-            delivered += 1
+            for pending in cursor:
+                append_event(target, pending["event"])
+                self.collection.delete_one({"_id": pending["_id"]})
+                delivered += 1
+                if deadline is not None and monotonic() >= deadline:
+                    break
         return delivered

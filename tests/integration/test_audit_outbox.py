@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 from core_test_support.clinical_rules import _document
+from coyote_mongo.repositories.audit import AuditRepository
 from coyote_mongo.repositories.audit_integrity import append_event, verify_chain
 from coyote_mongo.repositories.audit_outbox import (
     AuditOutboxRepository,
@@ -194,6 +195,41 @@ def test_crash_after_delivery_does_not_duplicate_or_overwrite(databases, monkeyp
     )
     assert target.audit_events.count_documents({}) == 1
     assert target.audit_events.find_one() == first
+
+
+def test_replay_yields_on_slow_storage_and_catches_up_a_full_backlog(databases, monkeypatch):
+    source, target = databases
+    context = audit_context()
+
+    def write(session):
+        for i in range(125):
+            source.business.insert_one({"_id": i}, session=session)
+            enqueue_audit(
+                source,
+                session,
+                context=context,
+                event_type="synthetic.created",
+                resource_type="business",
+                resource_id=i,
+            )
+
+    run_transaction(source.client, write)
+    audit = AuditRepository(
+        target.audit_events,
+        operational_collection=target.operational_audit_events,
+        outboxes=(AuditOutboxRepository(source),),
+        outbox_route=context.route,
+    )
+    clock = iter((0.0, 60.0))
+    monkeypatch.setattr("coyote_mongo.repositories.audit_outbox.monotonic", lambda: next(clock))
+    assert audit.replay_pending(environment="test") == 1
+    assert source.audit_outbox.count_documents({}) == 124
+    monkeypatch.setattr("coyote_mongo.repositories.audit_outbox.monotonic", lambda: 0.0)
+    assert audit.replay_pending(environment="test") == 124
+    assert audit.replay_pending(environment="test") == 0
+    assert source.audit_outbox.count_documents({}) == 0
+    proof = verify_chain(target.audit_events)
+    assert proof["valid"] and proof["chains"][0]["sequence"] == 125
 
 
 def test_outbox_rejects_sessions_from_another_client(databases):

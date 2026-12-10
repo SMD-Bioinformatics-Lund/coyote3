@@ -119,7 +119,11 @@ class AuditRepository:
         for outbox in self.outboxes:
             try:
                 delivered += outbox.deliver(
-                    self.collection, environment=environment, route=self.outbox_route
+                    self.collection,
+                    environment=environment,
+                    route=self.outbox_route,
+                    limit=500,
+                    work_seconds=5,
                 )
             except PyMongoError:
                 self.logger.error("Audit outbox delivery failed; events retained", exc_info=True)

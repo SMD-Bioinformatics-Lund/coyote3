@@ -185,9 +185,12 @@ Audit transport acknowledgements and chain-head updates do not recursively creat
 new audit events. Monitor these infrastructure operations separately; this application
 trail does not claim to capture arbitrary database-administrator activity.
 
-`coyote_api.tasks.maintenance.replay_audit_events` runs every 30 seconds and attempts at
-most 100 events per configured queue, then the filesystem retry queue. Failed MongoDB
-deliveries are logged and retained. Monitor errors and the size/age of `audit_outbox`;
+`coyote_api.tasks.maintenance.replay_audit_events` runs every 30 seconds. On each
+configured database queue it delivers oldest receipts first, up to 500 records or
+five seconds of work, then visits the next queue. A delivery already in progress
+finishes before yielding. Empty queues require one query each. The worker
+then checks the filesystem retry queue. Failed MongoDB deliveries are logged and
+retained. Monitor errors and the size/age of `audit_outbox`;
 it should drain after dependency recovery. API and worker database accounts need
 insert/read/delete access to the owning outbox collections, plus read/write access
 to the central audit collection. Read-only knowledgebase deployments do not produce
