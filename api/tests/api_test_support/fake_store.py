@@ -62,6 +62,7 @@ def build_fake_store() -> SimpleNamespace:
                 },
                 "get_asp_genes": lambda asp_name: (["TP53", "NPM1"], ["BRCA1"]),
                 "get_all_asps": lambda: [{"asp_id": "asp1", "asp_group": "dna"}],
+                "navigation_assays": lambda: [{"asp_id": "asp1", "asp_group": "dna"}],
             }
         ),
         gene_list_repository=FakeHandler(
@@ -88,6 +89,7 @@ def build_fake_store() -> SimpleNamespace:
             {
                 "get_variant": lambda var_id, **kwargs: variant,
                 "get_case_variants": lambda query: [variant],
+                "case_variant_page": lambda query, *, select_page, af_only: select_page([variant]),
                 "get_variant_stats": lambda sample_id, genes=None: {
                     "variants": 1 if genes is None else 0,
                     "interesting": 1 if genes is None else 0,

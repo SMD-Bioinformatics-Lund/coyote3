@@ -514,6 +514,32 @@ def test_hgnc_metadata_maps_include_case_insensitive_aliases():
     assert by_symbol["ALIAS3"]["hgnc_id"] == "HGNC:3"
 
 
+@pytest.mark.parametrize("vcf_keys", [[], ["vcf_files"], ["transloc"], ["vcf_files", "transloc"]])
+def test_dna_ingest_reads_gene_catalog_once_only_for_transcript_bearing_inputs(tmp_path, vcf_keys):
+    from unittest.mock import Mock
+
+    gateway = Mock()
+    gateway.hgnc_documents.return_value = []
+    service = ingest.InternalIngestService(
+        collection_gateway=gateway,
+        anno_vep_repository=_AnnoVepRepo(),
+        invalidate_dashboard_metrics=lambda: None,
+    )
+    coverage = tmp_path / "synthetic-coverage.json"
+    coverage.write_text('{"mean": 0}')
+    vcf = tmp_path / "synthetic.vcf"
+    vcf.write_text(
+        "##fileformat=VCFv4.2\n##contig=<ID=1>\n"
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tsynthetic\n"
+    )
+    files = {"cov": str(coverage), **dict.fromkeys(vcf_keys, str(vcf))}
+    result = service._parse_preload({"asp_category": "dna", "_runtime_files": files})
+    assert result["cov"] == {"mean": 0}
+    assert ("snvs" in result) == ("vcf_files" in vcf_keys)
+    assert ("transloc" in result) == ("transloc" in vcf_keys)
+    assert gateway.hgnc_documents.call_count == int(bool(vcf_keys))
+
+
 def test_sample_meta_extracts_vep_database_versions_from_vcf_header(tmp_path):
     vcf = tmp_path / "sample.vcf"
     vcf.write_text(

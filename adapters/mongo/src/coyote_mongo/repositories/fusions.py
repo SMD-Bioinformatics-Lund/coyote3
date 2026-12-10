@@ -21,7 +21,7 @@ from bson.objectid import ObjectId
 from coyote.contracts.operations import OperationResult
 from coyote.domain.selection import Selection
 
-from coyote_mongo.assay_access import finding_scope_query
+from coyote_mongo.assay_access import count_scoped_findings
 from coyote_mongo.persistence import require_object_id
 from coyote_mongo.records import application_record
 from coyote_mongo.repositories.base import BaseRepository
@@ -167,10 +167,7 @@ class FusionsRepository(FindingCommentOwnerMixin, BaseRepository):
             int: The total count of fusion records in the collection.
         """
 
-        return (
-            self.get_collection().count_documents(finding_scope_query(self.adapter, assay_access))
-            or 0
-        )
+        return count_scoped_findings(self.adapter, self.get_collection(), assay_access)
 
     def get_unique_fusion_count(self) -> int:
         """

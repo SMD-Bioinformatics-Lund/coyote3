@@ -10,7 +10,6 @@ from coyote.application.sample.catalog import SampleCatalogService
 from coyote.domain.identity.assay_access import grants_for, pair_allowed
 from coyote_api.security.models import UserModel
 from coyote_api.security.policy import PrincipalScope
-from coyote_mongo.assay_access import finding_scope_query
 from coyote_mongo.repositories.reports import ReportRepository
 from coyote_mongo.repositories.samples import SampleRepository
 from coyote_mongo.repositories.variants import VariantsRepository
@@ -110,7 +109,6 @@ def test_patient_finding_inventory_does_not_count_a_foreign_assay_environment():
     )
     repo = VariantsRepository(adapter)
     repo.set_collection(db.variants)
-    assert db.variants.count_documents(finding_scope_query(adapter, GRANTS)) == 3
     assert repo.get_dashboard_variant_counts(assay_access=GRANTS)["total_variants"] == 3
     assert repo.get_dashboard_variant_counts(assay_access=[])["total_variants"] == 0
 

@@ -20,27 +20,29 @@ def hotspot_variant(variants: list) -> list[dict]:
     """
     Return variants with HOTSPOT keys hydrated from hotspot payloads.
     """
-    hydrated_variants = []
-    for variant in variants:
-        hotspot_records = variant.get("hotspots") or []
-        hotspot_dict = hotspot_records[0] if hotspot_records else {}
-        if isinstance(hotspot_dict, dict):
-            matched_hotspots = []
-            for hotspot_key, hotspot_elements in hotspot_dict.items():
-                elements = (
-                    hotspot_elements
-                    if isinstance(hotspot_elements, (list, tuple, set))
-                    else [hotspot_elements]
-                )
-                if any("COS" in str(element) for element in elements if element is not None):
-                    matched_hotspots.append(hotspot_key)
-            if matched_hotspots:
-                hydrated_hotspots = variant.setdefault("INFO", {}).setdefault("HOTSPOT", [])
-                hydrated_hotspots.extend(
-                    key for key in matched_hotspots if key not in hydrated_hotspots
-                )
-        hydrated_variants.append(variant)
-    return hydrated_variants
+    return [hydrate_variant_hotspots(variant) for variant in variants]
+
+
+def hydrate_variant_hotspots(variant: dict) -> dict:
+    """Apply COS-linked hotspot keys to a single observation as it leaves the cursor."""
+    hotspot_records = variant.get("hotspots") or []
+    hotspot_dict = hotspot_records[0] if hotspot_records else {}
+    if isinstance(hotspot_dict, dict):
+        matched_hotspots = []
+        for hotspot_key, hotspot_elements in hotspot_dict.items():
+            elements = (
+                hotspot_elements
+                if isinstance(hotspot_elements, (list, tuple, set))
+                else [hotspot_elements]
+            )
+            if any("COS" in str(element) for element in elements if element is not None):
+                matched_hotspots.append(hotspot_key)
+        if matched_hotspots:
+            hydrated_hotspots = variant.setdefault("INFO", {}).setdefault("HOTSPOT", [])
+            hydrated_hotspots.extend(
+                key for key in matched_hotspots if key not in hydrated_hotspots
+            )
+    return variant
 
 
 def filter_variants_for_report(

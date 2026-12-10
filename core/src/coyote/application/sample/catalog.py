@@ -267,7 +267,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
                 value.strip().lower() for value in (panel_type, panel_tech, assay_group)
             )
             accessible_assays = []
-            for asp in self.assay_panel_repository.get_all_asps() or []:
+            for asp in self.assay_panel_repository.navigation_assays() or []:
                 asp_id = str(asp.get("asp_id") or "").strip().lower()
                 if not asp_id or _assay_navigation_key(asp) != selected_group:
                     continue
@@ -438,13 +438,19 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         else:
             query_envs = list(user.envs)
 
+        if accessible_assays == []:
+            return {
+                "counts": {},
+                "profile_scope": "all" if use_all_profiles else DEFAULT_ENVIRONMENT,
+            }
+
         by_asp = self.sample_repository.count_ready_samples_by_asp(
             user_assays=accessible_assays,
             user_envs=query_envs,
             assay_access=grants_for(user),
         )
         counts: dict[str, int] = {}
-        for asp in self.assay_panel_repository.get_all_asps() or []:
+        for asp in self.assay_panel_repository.navigation_assays() or []:
             asp_id = str(asp.get("asp_id") or "").strip().lower()
             if not asp_id:
                 continue

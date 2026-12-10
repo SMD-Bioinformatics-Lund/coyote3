@@ -116,11 +116,14 @@ class SampleRepositoryProtocol(Protocol):
         self,
         *,
         asp_ids: list[str] | None = None,
+        assay_access: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Aggregate dashboard sample totals and categorical breakdowns.
 
         Args:
-            asp_ids: Allowed assay IDs; None is unscoped and an empty list matches none.
+            asp_ids: Optional assay ID filter. An empty list matches no samples.
+            assay_access: Paired assay/environment assignments intersected with the filter.
+                None denotes a verified unrestricted scope.
 
         Returns:
             Dashboard counters and grouped sample metadata, including recent samples.
@@ -140,11 +143,11 @@ class VariantsRepositoryProtocol(Protocol):
         """Aggregate collection-wide small-variant and false-positive counters.
 
         Returns:
-            Estimated total_variants with snv/small_variants aliases, total_snps,
+            Exact total_variants with snv/small_variants aliases, total_snps,
             fps, and by_variant_class counts. Missing classes use Unknown.
 
         Notes:
-            No assay or sample access scope is applied by this operation.
+            Counts include only the samples permitted by the supplied assignments.
         """
         ...
 

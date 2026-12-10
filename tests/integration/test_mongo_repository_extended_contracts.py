@@ -11,6 +11,7 @@ from coyote.domain.selection import RecordField, select
 from coyote_mongo.repositories.annotations import AnnotationsRepository
 from coyote_mongo.repositories.assay_configurations import ASPConfigRepository
 from coyote_mongo.repositories.assay_panels import ASPRepository
+from coyote_mongo.repositories.bam_records import BamServiceRepository
 from coyote_mongo.repositories.base import BaseRepository
 from coyote_mongo.repositories.copy_number_variants import CNVsRepository
 from coyote_mongo.repositories.finding_comments import FindingCommentsRepository
@@ -132,6 +133,37 @@ class _ReportRepository:
 
     def get_report(self, sample_id: str, report_id: str) -> dict:
         return {"sample_id": sample_id, "report_id": report_id}
+
+
+def test_case_and_control_bam_paths_use_one_read_and_keep_multiple_tracks(monkeypatch) -> None:
+    collection = mongomock.MongoClient().bam.samples
+    collection.insert_many(
+        [
+            {"id": "case", "bam_path": "one.bam"},
+            {"id": "control", "bam_path": "paired.bam"},
+            {"id": "case", "bam_path": "two.bam"},
+            {"id": "unrelated", "bam_path": "unrelated.bam"},
+            {"id": ["case"], "bam_path": "legacy-array.bam"},
+        ]
+    )
+    repository = BamServiceRepository(SimpleNamespace(bam_samples=collection))
+    find = collection.find
+    reads = []
+
+    def observe(*args, **kwargs):
+        reads.append(1)
+        return find(*args, **kwargs)
+
+    monkeypatch.setattr(collection, "find", observe)
+    assert repository.get_bams({}) == {}
+    assert not reads
+    assert repository.get_bams(
+        {"tumor": "case", "normal": "control", "paired_alias": "case", "missing": "missing"}
+    ) == {
+        "case": ["one.bam", "two.bam", "one.bam", "two.bam"],
+        "control": ["paired.bam"],
+    }
+    assert len(reads) == 1
 
 
 def test_base_repository_mutations_bulk_validation_and_global_comments() -> None:
@@ -572,6 +604,11 @@ def test_asp_repository_business_keys_scope_genes_and_lifecycle(monkeypatch) -> 
     ]
     assert set(repository.resolve_active_asp_ids_for_scope([], ["solid"])) == {"demo-solid_gmsv3"}
     assert repository.resolve_active_asp_ids_for_scope([], []) == []
+    navigation = repository.navigation_assays()
+    assert {row["asp_id"] for row in navigation} == {"hema_gmsv1", "demo-solid_gmsv3", "retired"}
+    assert all(
+        row.keys() <= {"asp_id", "asp_group", "asp_category", "asp_family"} for row in navigation
+    )
     assert len(repository.get_all_asps(True)) == 2
     rows, total = repository.search_asps(q="illumina", page=0, per_page=500)
     assert total == 1 and rows[0]["asp_id"] == "hema_gmsv1"
@@ -1337,6 +1374,31 @@ def test_annotation_dashboard_classification_stats_use_latest_identity() -> None
         "tier4": 1,
     }
     assert stats["by_assay"]["hematology"]["tier1"] == 1
+
+
+def test_dashboard_tier_totals_preserve_historical_and_assay_scoped_identities() -> None:
+    repository = AnnotationsRepository(_adapter())
+    zero = {f"tier{tier}": 0 for tier in range(1, 5)}
+    assert repository.get_dashboard_classification_stats() == {"total": zero, "by_assay": {}}
+    base = {"namespace": "clinical", "variant": "v1", "time_created": datetime.now(timezone.utc)}
+    repository.get_collection().insert_many(
+        [
+            {**base, "_id": 1, "asp_group": "a", "diagnosis_id": "d1", "class": 4},
+            {**base, "_id": 2, "asp_group": "a", "diagnosis_id": "d1", "class": 1},
+            {**base, "_id": 3, "asp_group": "a", "diagnosis_id": "d2", "class": 2},
+            {**base, "_id": 4, "asp_group": "b", "diagnosis_id": "d1", "class": 3},
+            {**base, "_id": 5, "class": 4},
+            {**base, "_id": 6, "class": 2, "namespace": "research"},
+        ]
+    )
+    assert repository.get_dashboard_classification_stats() == {
+        "total": dict.fromkeys(zero, 1),
+        "by_assay": {
+            "a": {**zero, "tier1": 1, "tier2": 1},
+            "b": {**zero, "tier3": 1},
+            "Historic": {**zero, "tier4": 1},
+        },
+    }
 
 
 def test_annotation_dashboard_top_tiered_genes_spans_nomenclatures() -> None:

@@ -14,6 +14,9 @@ It is part of the MongoDB infrastructure layer.
 # -------------------------------------------------------------------------
 # Imports
 # -------------------------------------------------------------------------
+from collections.abc import Mapping
+from itertools import batched
+
 from coyote_mongo.repositories.base import BaseRepository
 
 
@@ -43,29 +46,20 @@ class BamServiceRepository(BaseRepository):
             background=True,
         )
 
-    def get_bams(self, sample_ids):
-        """
-        Retrieve BAM file paths for a list of sample IDs.
-
-        This method queries the configured BAM database’s `samples` collection to find
-        BAM file paths associated with the provided sample IDs.
-
-        Args:
-            sample_ids (dict): A dictionary where keys are sample names and
-                               values are their corresponding sample IDs.
-
-        Returns:
-            dict: A dictionary where keys are sample IDs and values are lists
-                  of BAM file paths associated with those IDs.
-        """
-        bam_id = {}
-        for sample in sample_ids:
-            bams = list(self.get_collection().find({"id": str(sample_ids[sample])}))
-            for bam in bams:
-                if sample_ids[sample] == bam["id"]:
-                    if bam["id"] in bam_id:
-                        bam_id[bam["id"]].append(bam["bam_path"])
-                    else:
-                        bam_id[bam["id"]] = [bam["bam_path"]]
-                    # bam_id[bam['id']] = bam['bam_path']
-        return bam_id
+    def get_bams(self, sample_ids: Mapping[str, str]) -> dict[str, list[str]]:
+        """Return paths by sample ID, retaining path multiplicity and omitting missing IDs."""
+        requested = [value for value in sample_ids.values() if isinstance(value, str)]
+        by_id: dict[str, list[str]] = {}
+        for batch in batched(dict.fromkeys(requested), 128):
+            cursor = self.get_collection().find(
+                {"id": {"$in": list(batch)}}, {"_id": 0, "id": 1, "bam_path": 1}
+            )
+            for record in cursor:
+                # MongoDB can also match a legacy array containing the requested ID.
+                if isinstance(record["id"], str):
+                    by_id.setdefault(record["id"], []).append(record["bam_path"])
+        paths: dict[str, list[str]] = {}
+        for identity in requested:
+            if identity in by_id:
+                paths.setdefault(identity, []).extend(by_id[identity])
+        return paths

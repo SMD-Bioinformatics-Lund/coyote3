@@ -35,7 +35,7 @@ from coyote.domain.dna.variant_identity import build_simple_id_hash_from_simple_
 from coyote.domain.selection import Selection
 from pymongo import ASCENDING, DESCENDING, UpdateOne
 
-from coyote_mongo.assay_access import finding_scope_query
+from coyote_mongo.assay_access import scoped_finding_rows
 from coyote_mongo.persistence import to_provider_id
 from coyote_mongo.records import application_record
 from coyote_mongo.repositories.base import BaseRepository
@@ -626,27 +626,15 @@ class ReportedVariantsRepository(BaseRepository, ReportSummaryRepository):
                 }
             },
         ]
-        scope = finding_scope_query(self.adapter, assay_access, "sample_name")
-        if scope:
-            pipeline.insert(0, {"$match": scope})
-        doc = (list(col.aggregate(pipeline, allowDiskUse=True)) or [{}])[0]
-
         total = {"tier1": 0, "tier2": 0, "tier3": 0, "tier4": 0}
-        for row in doc.get("totals", []) or []:
-            tier = row.get("_id")
-            key = f"tier{tier}"
-            if key in total:
-                total[key] = int(row.get("count", 0) or 0)
-
         by_assay: dict[str, dict[str, int]] = {}
-        for row in doc.get("by_assay", []) or []:
-            grouping = row.get("_id") or {}
-            assay = str(grouping.get("assay") or "Unknown")
-            tier = grouping.get("tier")
-            tier_key = f"tier{tier}"
-            if assay not in by_assay:
-                by_assay[assay] = {"tier1": 0, "tier2": 0, "tier3": 0, "tier4": 0}
-            if tier_key in by_assay[assay]:
-                by_assay[assay][tier_key] += int(row.get("count", 0) or 0)
+        for doc in scoped_finding_rows(self.adapter, col, assay_access, pipeline, "sample_name"):
+            for row in doc["totals"]:
+                total[f"tier{row['_id']}"] += row["count"]
+            for row in doc["by_assay"]:
+                grouping = row["_id"]
+                assay = str(grouping["assay"] or "Unknown")
+                counts = by_assay.setdefault(assay, dict.fromkeys(total, 0))
+                counts[f"tier{grouping['tier']}"] += row["count"]
 
         return {"total": total, "by_assay": by_assay}

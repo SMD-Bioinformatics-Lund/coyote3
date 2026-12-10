@@ -219,7 +219,7 @@ def get_dashboard_service() -> DashboardService:
 
 def get_dna_service() -> DnaService:
     """Return the DNA orchestration service."""
-    return _observed(DnaService.from_store(get_store()))
+    return _observed(DnaService.from_store(get_store(), page_sorter=sorted_page))
 
 
 def get_biomarker_service() -> BiomarkerService:

@@ -13,7 +13,10 @@ from coyote.application.common.analysis_query import AnalysisQuery
 from coyote.application.common.pagination import paginate_items, query_pagination
 from coyote.application.common.release_resources import assay_resource, gene_list_resources
 from coyote.application.common.table_state import (
+    TablePageSorter,
+    in_memory_sorted_page,
     parse_sort_specs,
+    select_table_rows,
     sort_items,
     sort_spec_to_query_value,
 )
@@ -26,7 +29,7 @@ from coyote.application.reporting.clinical_rules.preparation import (
 )
 from coyote.application.reporting.clinical_rules.service import rendered_summary
 from coyote.application.reporting.dna.selection import load_report_snv_findings
-from coyote.application.reporting.dna.variants import hotspot_variant
+from coyote.application.reporting.dna.variants import hydrate_variant_hotspots
 from coyote.contracts.authoring.forms import build_form_spec
 from coyote.contracts.authoring.resources import aspc_spec_for_category
 from coyote.contracts.database_versions import require_sample_vep_version, vep_genome_build
@@ -166,6 +169,10 @@ def _variant_hotspot_sort_value(variant: dict[str, Any]) -> int:
 
 def _variant_sort_value(variant: dict[str, Any], sort_by: str) -> Any:
     """Return the backend sort key for supported small-variant table columns."""
+    if sort_by == "case_vaf":
+        return _variant_gt_af_value(variant, "case")
+    if sort_by == "control_vaf":
+        return _variant_gt_af_value(variant, "control")
     selected_csq = _selected_csq(variant)
     consequences = selected_csq.get("Consequence")
     if isinstance(consequences, list):
@@ -195,8 +202,6 @@ def _variant_sort_value(variant: dict[str, Any], sort_by: str) -> Any:
         "tier": lambda: _variant_tier_sort_value(variant),
         "chrpos": lambda: _chrpos_sort_value(variant),
         "flags": lambda: _sortable_text(filters_text),
-        "case_vaf": lambda: _variant_gt_af_value(variant, "case"),
-        "control_vaf": lambda: _variant_gt_af_value(variant, "control"),
     }
     builder = sort_map.get(sort_by)
     return builder() if builder else None
@@ -370,6 +375,39 @@ def _build_display_and_summary_sections(
     return display_sections_data, summary_sections_data
 
 
+def variant_table_page(
+    repository,
+    selection,
+    *,
+    search_query: str,
+    sort_specs: list[tuple[str, str]],
+    page: int,
+    per_page: int,
+    page_sorter: TablePageSorter = in_memory_sorted_page,
+):
+    """Select complete SNV table rows with the same stable case-AF tie order as the report view."""
+
+    def select_page(candidates):
+        return select_table_rows(
+            candidates,
+            search_query=search_query,
+            text_builder=_variant_search_text,
+            specs=sort_specs,
+            default_order=lambda row: -_variant_case_af_value(row),
+            value_getter=_variant_sort_value,
+            page=page,
+            per_page=per_page,
+            page_sorter=page_sorter,
+        )
+
+    return repository.case_variant_page(
+        selection,
+        select_page=select_page,
+        af_only=not search_query
+        and all(field in {"case_vaf", "control_vaf"} for field, _ in sort_specs),
+    )
+
+
 def list_variants_payload(
     *,
     service,
@@ -382,6 +420,7 @@ def list_variants_payload(
     paginate: bool = True,
     include_alignments: bool = True,
     include_report_context: bool | None = None,
+    page_sorter: TablePageSorter = in_memory_sorted_page,
 ) -> dict[str, Any]:
     """Build a paginated DNA table payload or complete report-context payload."""
     if include_report_context is None:
@@ -475,18 +514,33 @@ def list_variants_payload(
         ),
     )
 
-    variants = list(service.variant_repository.get_case_variants(finding_query))
-    variants = hotspot_variant(variants)
-    variants = sorted(variants, key=_variant_case_af_value, reverse=True)
     search_query = str(query_params.get("q", "")).strip()
-    if search_query:
-        variants = _search_variants(variants, search_query)
     sort_specs = parse_sort_specs(query_params)
-    # A tier sort needs classification data before sorting. All other ordinary
-    # table sorts can defer classification enrichment until the current page.
     requires_full_annotation = include_report_context or any(
-        sort_by == "tier" for sort_by, _direction in sort_specs
+        field == "tier" for field, _ in sort_specs
     )
+    if paginate and not requires_full_annotation:
+        page, per_page = query_pagination(query.parameters)
+
+        page_rows, pagination_meta = variant_table_page(
+            service.variant_repository,
+            finding_query,
+            search_query=search_query,
+            sort_specs=sort_specs,
+            page=page,
+            per_page=per_page,
+            page_sorter=page_sorter,
+        )
+        variants = [hydrate_variant_hotspots(row) for row in page_rows]
+    else:
+        source = service.variant_repository.get_case_variants(finding_query)
+        variants = sorted(
+            (hydrate_variant_hotspots(row) for row in source),
+            key=_variant_case_af_value,
+            reverse=True,
+        )
+        if search_query:
+            variants = _search_variants(variants, search_query)
     if include_report_context:
         variants = service.variant_repository.hydrate_finding_comments_many(variants)
     if requires_full_annotation:
@@ -501,7 +555,8 @@ def list_variants_payload(
         )
     else:
         tiered_variants = []
-    variants = _sort_variants_for_table(variants, sort_specs=sort_specs)
+    if not paginate or requires_full_annotation:
+        variants = _sort_variants_for_table(variants, sort_specs=sort_specs)
 
     sample_ids = get_case_and_control_sample_ids(sample)
     alignment_files = alignment_files_payload(
@@ -521,17 +576,18 @@ def list_variants_payload(
     all_panel_genelist_names = list(insilico_panel_genelists)
     assay_config_schema = build_form_spec(aspc_spec_for_category("DNA"))
 
-    pagination_meta: dict[str, Any] = {
-        "total": len(variants),
-        "count": len(variants),
-        "page_count": len(variants),
-        "page": 1,
-        "per_page": len(variants) or 50,
-        "has_previous": False,
-        "has_next": False,
-    }
     variants_page = variants
-    if paginate:
+    if not paginate:
+        pagination_meta = {
+            "total": len(variants),
+            "count": len(variants),
+            "page_count": len(variants),
+            "page": 1,
+            "per_page": len(variants) or 50,
+            "has_previous": False,
+            "has_next": False,
+        }
+    elif requires_full_annotation:
         page, per_page = query_pagination(query.parameters)
         variants_page, pagination_meta = paginate_items(variants, page=page, per_page=per_page)
 

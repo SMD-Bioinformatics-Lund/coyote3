@@ -549,7 +549,11 @@ def test_list_dna_variants_does_not_require_report_path(monkeypatch):
         "build_query",
         lambda assay_group, params, **kwargs: {"assay_group": assay_group, **params, **kwargs},
     )
-    monkeypatch.setattr(store.variant_repository, "get_case_variants", lambda query: [])
+    monkeypatch.setattr(
+        store.variant_repository,
+        "case_variant_page",
+        lambda query, *, select_page, af_only: select_page([]),
+    )
     monkeypatch.setattr(
         store.variant_repository,
         "hydrate_finding_comments_many",

@@ -58,3 +58,29 @@ it("opens SNVs when a preceding visit cached the single-page response", async ()
   const { result } = renderHook(() => useFindingResults("sample", "variants", "somatic"), { wrapper })
   await waitFor(() => expect(result.current.data?.display_sections_data.snvs).toEqual(payload.display_sections_data.snvs))
 })
+
+it("keeps the active search results when a previous search finishes late", async () => {
+  const get = vi.mocked(api.get)
+  let finishFirst!: () => void
+  const response = (gene: string) => ({
+    status: 200, data: { cnvs: [{ gene }], meta: { has_next: false } },
+  })
+  get.mockImplementationOnce(() => new Promise(resolve => {
+    finishFirst = () => resolve(response("FIRST"))
+  })).mockResolvedValueOnce(response("SECOND"))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/?cnv_q=FIRST"]}>{children}</MemoryRouter>
+    </QueryClientProvider>
+  )
+  const { result } = renderHook(() => useFindingResults("synthetic", "cnvs"), { wrapper })
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1))
+  const firstSignal = get.mock.calls[0][1]?.signal
+  act(() => result.current.tableProps.onSearchChange("SECOND"))
+  await waitFor(() => expect(result.current.data?.cnvs).toEqual([{ gene: "SECOND" }]))
+  expect(new URL(String(get.mock.calls[1][0]), "http://localhost").searchParams.get("q")).toBe("SECOND")
+  expect(firstSignal?.aborted).toBe(true)
+  await act(async () => { finishFirst() })
+  expect(result.current.data?.cnvs).toEqual([{ gene: "SECOND" }])
+})

@@ -289,21 +289,11 @@ class AnnotationStatisticsMixin:
                 for tier in range(1, 5)
             }
 
-        total_pipeline = [
-            {"$match": match},
-            {"$sort": {"time_created": -1, "_id": -1}},
-            {"$group": {"_id": identity, "class": {"$first": "$class"}}},
-            {"$group": {"_id": None, **tier_fields()}},
-            {"$project": {"_id": 0, "tier1": 1, "tier2": 1, "tier3": 1, "tier4": 1}},
-        ]
-        total_rows = list(self.get_collection().aggregate(total_pipeline, allowDiskUse=True))
-        total = total_rows[0] if total_rows else {f"tier{tier}": 0 for tier in range(1, 5)}
-
         by_assay_pipeline = [
             {"$match": match},
             {"$sort": {"time_created": -1, "_id": -1}},
-            {"$group": {"_id": {"assay": "$asp_group", **identity}, "class": {"$first": "$class"}}},
-            {"$group": {"_id": "$_id.assay", **tier_fields()}},
+            {"$group": {"_id": identity, "class": {"$first": "$class"}}},
+            {"$group": {"_id": "$_id.group", **tier_fields()}},
             {
                 "$project": {
                     "_id": 0,
@@ -316,10 +306,14 @@ class AnnotationStatisticsMixin:
             },
             {"$sort": {"assay": 1}},
         ]
-        by_assay = {
-            str(row.pop("assay")): row
-            for row in self.get_collection().aggregate(by_assay_pipeline, allowDiskUse=True)
-        }
+        # Every canonical identity belongs to exactly one assay group. Sum the
+        # disjoint groups before mapping their display labels (including "Historic").
+        total = {f"tier{tier}": 0 for tier in range(1, 5)}
+        by_assay = {}
+        for row in self.get_collection().aggregate(by_assay_pipeline, allowDiskUse=True):
+            by_assay[str(row.pop("assay"))] = row
+            for key in total:
+                total[key] += row[key]
         return {"total": total, "by_assay": by_assay}
 
     def get_dashboard_top_tiered_genes(self, *, limit: int = 15) -> list[dict[str, Any]]:

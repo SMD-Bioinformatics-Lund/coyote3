@@ -255,78 +255,69 @@ class DashboardService:
 
     def metric_scope_key(self, metric: str, *, user) -> str:
         """Return the cache scope for a metric."""
+        key, _ = self._metric_scope(metric, user=user)
+        return key
+
+    def _metric_scope(self, metric: str, *, user) -> tuple[str, list[dict] | None]:
+        """Bind the cache key and query to the same current assay/environment assignments."""
         if metric not in {"samples", "resources", "findings"}:
-            return "global"
-        scope_assays = self.resolve_scope_assays(user=user)
+            return "global", []
+        grants = self._current_grants(user=user)
+        scope_assays = None if grants is None else scope_projection(grants)[0]
         key = self._scope_key(user=user, scope_assays=scope_assays)
-        return (
-            key + ":" + hashlib.sha256(repr(self._current_grants(user=user)).encode()).hexdigest()
-        )
+        return key + ":" + hashlib.sha256(repr(grants).encode()).hexdigest(), grants
 
     def build_samples_metric(self, *, user) -> dict[str, Any]:
         """Build sample workload and composition metrics for the user's assay scope."""
-        sample_rollup_global = self.sample_repository.get_dashboard_sample_rollup(
-            asp_ids=None, assay_access=self._current_grants(user=user)
-        )
-        scope_assays = self.resolve_scope_assays(user=user)
-        sample_rollup_scoped = self.sample_repository.get_dashboard_sample_rollup(
-            asp_ids=scope_assays, assay_access=self._current_grants(user=user)
-        )
-        total = int(sample_rollup_global.get("total_samples", 0) or 0)
-        analysed = int(sample_rollup_global.get("analysed_samples", 0) or 0)
-        scoped_total = int(sample_rollup_scoped.get("total_samples", 0) or 0)
-        scoped_analysed = int(sample_rollup_scoped.get("analysed_samples", 0) or 0)
+        return self._samples_metric(self._current_grants(user=user))
+
+    def _samples_metric(self, grants: list[dict] | None) -> dict[str, Any]:
+        """Compute both displays from one rollup over the authorized sample cohort."""
+        scope_assays = None if grants is None else scope_projection(grants)[0]
+        rollup = self.sample_repository.get_dashboard_sample_rollup(assay_access=grants)
+        total = int(rollup.get("total_samples", 0) or 0)
+        analysed = int(rollup.get("analysed_samples", 0) or 0)
+        pending = int(rollup.get("pending_samples", 0) or 0)
+        rate = round(analysed / total * 100, 2) if total else 0.0
+        stats = rollup.get("sample_stats", {}) or {}
         return {
             "total_samples": total,
             "analysed_samples": analysed,
-            "pending_samples": int(sample_rollup_global.get("pending_samples", 0) or 0),
-            "sample_stats": sample_rollup_global.get("sample_stats", {}) or {},
-            "user_samples_stats": sample_rollup_scoped.get("user_samples_stats", {}) or {},
+            "pending_samples": pending,
+            "sample_stats": stats,
+            "user_samples_stats": rollup.get("user_samples_stats", {}) or {},
             "user_scope_summary": {
-                "total_samples": scoped_total,
-                "analysed_samples": scoped_analysed,
-                "pending_samples": int(sample_rollup_scoped.get("pending_samples", 0) or 0),
-                "analysed_rate_percent": (
-                    round((scoped_analysed / scoped_total) * 100, 2) if scoped_total else 0.0
-                ),
-                "recent_samples": sample_rollup_scoped.get("recent_samples", []) or [],
-                "sample_stats": sample_rollup_scoped.get("sample_stats", {}) or {},
+                "total_samples": total,
+                "analysed_samples": analysed,
+                "pending_samples": pending,
+                "analysed_rate_percent": rate,
+                "recent_samples": rollup.get("recent_samples", []) or [],
+                "sample_stats": stats,
             },
-            "quality_stats": {
-                "analysed_rate_percent": round((analysed / total) * 100, 2) if total else 0.0
-            },
+            "quality_stats": {"analysed_rate_percent": rate},
             "dashboard_meta": {"scope_assays": scope_assays},
         }
 
     def build_findings_metric(self, *, user=None) -> dict[str, Any]:
         """Build finding inventory, classification, and quality metrics."""
-        variant_rollup = self.variant_repository.get_dashboard_variant_counts(
-            assay_access=self._current_grants(user=user)
-        )
+        return self._findings_metric(self._current_grants(user=user))
+
+    def _findings_metric(self, grants: list[dict] | None) -> dict[str, Any]:
+        """Use one set of paired assignments for all finding counts in the metric."""
+        variant_rollup = self.variant_repository.get_dashboard_variant_counts(assay_access=grants)
         total_cnvs = int(
-            self.copy_number_variant_repository.get_total_cnv_count(
-                assay_access=self._current_grants(user=user)
-            )
-            or 0
+            self.copy_number_variant_repository.get_total_cnv_count(assay_access=grants) or 0
         )
         total_translocs = int(
-            self.translocation_repository.get_total_transloc_count(
-                assay_access=self._current_grants(user=user)
-            )
-            or 0
+            self.translocation_repository.get_total_transloc_count(assay_access=grants) or 0
         )
-        total_fusions = int(
-            self.fusion_repository.get_total_fusion_count(
-                assay_access=self._current_grants(user=user)
-            )
-            or 0
-        )
+        total_fusions = int(self.fusion_repository.get_total_fusion_count(assay_access=grants) or 0)
         unique_blacklisted_variants = int(
             self.blacklist_repository.get_unique_blacklist_count() or 0
         )
         tier_stats = self.annotation_repository.get_dashboard_classification_stats()
         reported_tier_stats = self.reported_variant_repository.get_dashboard_tier_stats(
-            assay_access=self._current_grants(user=user)
+            assay_access=grants
         )
         tier_total = tier_stats.get("total", {}) if isinstance(tier_stats, dict) else {}
         tier1 = int(tier_total.get("tier1", tier_total.get("tier_1", 0)) or 0)
@@ -425,13 +416,14 @@ class DashboardService:
             payload["admin_insights"] = self.build_admin_insights()
         return payload
 
-    def _build_metric(self, metric: str, *, user) -> dict[str, Any]:
+    def _build_metric(self, metric: str, *, user, grants: list[dict] | None) -> dict[str, Any]:
         """Dispatch a dashboard metric to its builder without reading the metric cache.
 
         Args:
             metric: samples, findings, top_tiered_genes, panels,
                 clinical_configuration, or resources.
-            user: Actor passed to the samples and resources builders.
+            user: Actor passed to the resources builder.
+            grants: Paired assignments used to select the metric's cache key.
 
         Returns:
             Builder payload before metric cache metadata is added.
@@ -440,8 +432,8 @@ class DashboardService:
             ValueError: The metric has no registered builder.
         """
         builders = {
-            "samples": lambda: self.build_samples_metric(user=user),
-            "findings": lambda: self.build_findings_metric(user=user),
+            "samples": lambda: self._samples_metric(grants),
+            "findings": lambda: self._findings_metric(grants),
             "top_tiered_genes": self.build_top_tiered_genes_metric,
             "panels": self.build_panels_metric,
             "clinical_configuration": self.build_clinical_configuration_metric,
@@ -456,7 +448,7 @@ class DashboardService:
         """Return one metric with cache metadata, computing it when no cache exists."""
         if metric not in DASHBOARD_METRICS:
             raise ValueError(f"Unknown dashboard metric: {metric}")
-        scope_key = self.metric_scope_key(metric, user=user)
+        scope_key, grants = self._metric_scope(metric, user=user)
         cached = self.metric_cache.read(metric, scope_key=scope_key) if self.metric_cache else None
         if cached is not None and not force:
             payload = dict(cached.payload)
@@ -468,7 +460,7 @@ class DashboardService:
             }
             return payload
 
-        payload = self._build_metric(metric, user=user)
+        payload = self._build_metric(metric, user=user, grants=grants)
         generated_at = datetime.now(timezone.utc)
         if self.metric_cache:
             generated_at = self.metric_cache.write(metric, payload, scope_key=scope_key)

@@ -29,11 +29,12 @@ from coyote.application.ingest.helpers import (
     build_sample_meta_dict,
     normalize_sample_version_metadata,
 )
-from coyote.application.ingest.parsers import infer_asp_category
+from coyote.application.ingest.parsers import infer_asp_category, runtime_file_path
 from coyote.application.ingest.ports import IngestGateway
 from coyote.config.constants import (
     manifest_file_preload_keys,
     non_database_manifest_file_keys,
+    primary_analysis_file_key,
 )
 from coyote.contracts.manifests import ALL_MANIFEST_FILE_KEYS, parse_yaml_payload
 from coyote.contracts.schemas.registry import normalize_collection_document
@@ -287,6 +288,11 @@ class InternalIngestService:
         if not asp_category:
             asp_category = infer_asp_category(args) or ""
         if asp_category == "dna":
+            if not any(
+                runtime_file_path(args, primary_analysis_file_key("dna", analysis))
+                for analysis in ("SNV", "TRANSLOCATION")
+            ):
+                return DnaIngestParser().parse(args)
             logger.info("Loading HGNC reference metadata for DNA parsing")
             hgnc_by_id, hgnc_by_symbol = self._hgnc_metadata_maps()
             return DnaIngestParser(

@@ -145,6 +145,7 @@ def select_table_rows(
     page: int | None,
     per_page: int,
     page_sorter: TablePageSorter = in_memory_sorted_page,
+    default_order: Callable[[dict[str, Any]], Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Search streamed rows and select a page with bounded sorting memory.
 
@@ -157,6 +158,7 @@ def select_table_rows(
         page: Positive page number, or None for a complete export.
         per_page: Validated page size from query_pagination.
         page_sorter: Strategy consuming all matches and returning the sorted slice.
+        default_order: Primary order without explicit columns, or stable tie order after them.
 
     Returns:
         Selected rows and unchanged table pagination metadata. Unsorted pages retain
@@ -179,10 +181,21 @@ def select_table_rows(
 
     start = ((page or 1) - 1) * per_page
     end = start + per_page
+    key = default_order
+    if specs:
+        columns = table_sort_key(specs=specs, value_getter=value_getter)
+        if default_order is None:
+            key = columns
+        else:
+
+            def column_then_default(row: dict[str, Any]) -> tuple[Any, Any]:
+                return columns(row), default_order(row)
+
+            key = column_then_default
+
     if page is None:
-        selected = sort_items(list(matches()), specs=specs, value_getter=value_getter)
-    elif specs:
-        key = table_sort_key(specs=specs, value_getter=value_getter)
+        selected = sorted(matches(), key=key) if key else list(matches())
+    elif key:
         selected = page_sorter(matches(), key=key, start=start, end=end)
     else:
         selected = [row for index, row in enumerate(matches()) if start <= index < end]

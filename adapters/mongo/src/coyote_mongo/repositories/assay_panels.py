@@ -200,6 +200,11 @@ class ASPRepository(AssayComponentRepository):
             if doc.get("asp_id")
         ]
 
+    def navigation_assays(self) -> list[dict]:
+        """Return the registry fields used to group navigation, including historical panels."""
+        fields = {"_id": 0, "asp_id": 1, "asp_category": 1, "asp_family": 1, "asp_group": 1}
+        return list(self.get_collection().find({}, fields))
+
     def get_all_asps(self, is_active: bool | None = None) -> list:
         """
         Retrieve all assay specific asp (ASPs), optionally filtered by active status.

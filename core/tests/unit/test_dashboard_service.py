@@ -377,6 +377,88 @@ def test_metric_payload_reads_cached_value_without_running_aggregation(monkeypat
     assert payload["metric_meta"]["stale"] is False
 
 
+def test_sample_rollup_and_cache_key_use_one_grant_read_even_if_assignments_change(monkeypatch):
+    backend = _DashboardBackendStub()
+    limited = {"assay_access": [{"asp_id": "panel", "environments": ["stage"]}]}
+    unrestricted = {"roles": ["superuser"]}
+    backend.user_doc = limited
+    cache = _CacheStub()
+    service = _dashboard_service(backend=backend, cache=cache)
+    user = SimpleNamespace(id="reviewer", roles=[], assay_access=limited["assay_access"])
+    get_cache = cache.get
+
+    def change_grants_during_lookup(key):
+        backend.user_doc = unrestricted
+        return get_cache(key)
+
+    monkeypatch.setattr(cache, "get", change_grants_during_lookup)
+    reads = []
+
+    def sample_rollup(*, assay_access):
+        reads.append(assay_access)
+        environments = ["stage", "production"]
+        allowed = (
+            environments
+            if assay_access is None
+            else [env for row in assay_access for env in row["environments"]]
+        )
+        return {
+            "total_samples": len(allowed),
+            "recent_samples": [{"name": env} for env in allowed],
+        }
+
+    monkeypatch.setattr(service.sample_repository, "get_dashboard_sample_rollup", sample_rollup)
+    first = service.metric_payload("samples", user=user)
+    assert first["total_samples"] == 1
+    assert first["user_scope_summary"]["recent_samples"] == [{"name": "stage"}]
+    monkeypatch.setattr(cache, "get", get_cache)
+    backend.user_doc = limited
+    assert service.metric_payload("samples", user=user)["metric_meta"]["cache_hit"] is True
+    backend.user_doc = {"assay_access": []}
+    revoked = service.metric_payload("samples", user=user)
+    assert revoked["total_samples"] == 0 and revoked["user_scope_summary"]["recent_samples"] == []
+    assert reads == [limited["assay_access"], []]
+
+
+def test_dashboard_cache_separates_reviewers_with_oppositely_paired_grants(monkeypatch):
+    backend = _DashboardBackendStub()
+    assignments = {
+        "one": [
+            {"asp_id": "panel-a", "environments": ["production"]},
+            {"asp_id": "panel-b", "environments": ["testing"]},
+        ],
+        "two": [
+            {"asp_id": "panel-a", "environments": ["testing"]},
+            {"asp_id": "panel-b", "environments": ["production"]},
+        ],
+    }
+    backend.get_user_by_id = lambda identity: {"assay_access": assignments[identity]}
+    service = _dashboard_service(backend=backend, cache=_CacheStub())
+
+    def sample_rollup(*, assay_access):
+        return {
+            "recent_samples": [
+                {"name": f"{row['asp_id']}-{env}"}
+                for row in assay_access
+                for env in row["environments"]
+            ]
+        }
+
+    monkeypatch.setattr(service.sample_repository, "get_dashboard_sample_rollup", sample_rollup)
+    expected = {
+        "one": ["panel-a-production", "panel-b-testing"],
+        "two": ["panel-a-testing", "panel-b-production"],
+    }
+    for identity, cached in [("one", False), ("two", False), ("two", True), ("one", True)]:
+        actor = SimpleNamespace(id=identity, roles=["analyst"], assay_access=assignments[identity])
+        payload = service.metric_payload("samples", user=actor)
+        assert payload["metric_meta"]["cache_hit"] is cached
+        assert (
+            sorted(row["name"] for row in payload["user_scope_summary"]["recent_samples"])
+            == expected[identity]
+        )
+
+
 def test_metric_invalidation_marks_cached_value_stale_and_force_refreshes():
     cache = _CacheStub()
     user = SimpleNamespace(id="u1", role="admin", roles=["superuser"], asp_ids=[], asp_groups=[])

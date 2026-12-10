@@ -12,6 +12,7 @@ from typing import Any
 from coyote.application.common.analysis_query import AnalysisQuery
 from coyote.application.common.assay_config import get_formatted_assay_config
 from coyote.application.common.observability import measured_operation
+from coyote.application.common.table_state import TablePageSorter, in_memory_sorted_page
 from coyote.application.dna import (
     export,
     payloads,
@@ -67,9 +68,12 @@ class DnaService:
         )
 
     @classmethod
-    def from_store(cls, store: Any) -> "DnaService":
+    def from_store(
+        cls, store: Any, *, page_sorter: TablePageSorter = in_memory_sorted_page
+    ) -> "DnaService":
         """Build the service from the runtime store."""
         return cls(
+            page_sorter=page_sorter,
             configuration_resolver=partial(
                 get_formatted_assay_config,
                 assay_panel_repository=store.assay_panel_repository,
@@ -129,6 +133,7 @@ class DnaService:
         clinpgx_public_repository: Any | None = None,
         clinical_rule_service: ClinicalRuleService | None = None,
         query_rule_service=None,
+        page_sorter: TablePageSorter = in_memory_sorted_page,
     ) -> None:
         """Create the service with explicit injected repositories."""
         self.assay_panel_repository = assay_panel_repository
@@ -156,6 +161,7 @@ class DnaService:
         self.hgnc_repository = hgnc_repository
         self.clinical_rule_service = clinical_rule_service
         self.query_rule_service = query_rule_service
+        self.page_sorter = page_sorter
 
     @staticmethod
     def export_rows_to_csv(rows: list[Any]) -> str:
@@ -353,6 +359,7 @@ class DnaService:
                 ),
             ),
             assay_config_getter=self.configuration_resolver,
+            page_sorter=self.page_sorter,
             paginate=paginate,
             include_alignments=include_alignments,
         )

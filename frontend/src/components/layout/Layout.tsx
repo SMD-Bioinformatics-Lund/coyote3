@@ -95,7 +95,7 @@ export function Layout() {
   const canViewSamples = hasPermission(user, "sample:view")
   const canViewFindings = hasPermission(user, "gene.annotation:view")
   const canViewReports = hasPermission(user, "report:view")
-  const { data: navigationCounts } = useQuery({
+  const navigationQuery = useQuery({
     queryKey: ['sample-navigation-counts', navigationProfileScope],
     queryFn: () => api.get<SampleNavigationCountsPayload>(
       `/samples/navigation-counts?profile_scope=${encodeURIComponent(navigationProfileScope)}`,
@@ -103,12 +103,13 @@ export function Layout() {
     enabled: !isPublicRoute && canViewSamples && !user?.must_change_password,
     staleTime: 10 * 1000,
     retry: (failureCount, error) => !navigationAccessDenied(error) && failureCount < 1,
-    refetchInterval: (query) => navigationAccessDenied(query.state.error) ? false : 15 * 1000,
+    refetchInterval: (query) => activeAssayCategory && !navigationAccessDenied(query.state.error) ? 15_000 : false,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: (query) => navigationAccessDenied(query.state.error) ? false : "always",
     refetchOnReconnect: (query) => navigationAccessDenied(query.state.error) ? false : "always",
   })
 
+  const navigationCounts = navigationQuery.data
   const { data: contactData } = useQuery({
     queryKey: ["public-contact"],
     queryFn: () => api.get<PublicContactPayload>("/public/contact").then(res => res.data),
@@ -346,7 +347,13 @@ export function Layout() {
               {assayCategories.map(category => (
                 <button
                   key={category}
-                  onClick={() => setActiveAssayCategory(activeAssayCategory === category ? null : category)}
+                  onClick={() => {
+                    const opening = activeAssayCategory !== category
+                    setActiveAssayCategory(opening ? category : null)
+                    if (opening && navigationQuery.isStale && !navigationAccessDenied(navigationQuery.error)) {
+                      void navigationQuery.refetch({ cancelRefetch: false })
+                    }
+                  }}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 uppercase tracking-wider transition-colors duration-100",
                     activeCategory === category || activeAssayCategory === category

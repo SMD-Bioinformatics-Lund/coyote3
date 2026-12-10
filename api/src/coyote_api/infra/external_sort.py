@@ -5,6 +5,8 @@
 
 import heapq
 import pickle
+import sys
+from collections import deque
 from contextlib import ExitStack
 from itertools import islice
 from pathlib import Path
@@ -67,20 +69,30 @@ def sorted_page(
         OSError: Temporary storage is unavailable or full. Temporary files are removed
             on both successful and failed requests; no partial page is returned.
     """
+    if start >= sys.maxsize:
+        deque(items, maxlen=0)
+        return []
+    end = min(end, sys.maxsize)
     if end <= SORT_CHUNK_ROWS:
         return heapq.nsmallest(end, items, key=key)[start:end]
+    source = iter(items)
+    chunk = list(islice(source, SORT_CHUNK_ROWS + 1))
+    if len(chunk) <= SORT_CHUNK_ROWS:
+        if start >= len(chunk):
+            return []
+        return sorted(chunk, key=key)[start:end]
     with TemporaryDirectory(prefix="coyote-table-") as directory:
         root = Path(directory)
         runs = []
-        source = iter(items)
         sequence = 0
-        while chunk := list(islice(source, SORT_CHUNK_ROWS)):
+        while chunk:
             path = root / str(sequence)
             sequence += 1
             with path.open("xb") as stream:
                 for row in sorted(chunk, key=key):
                     pickle.dump(row, stream, protocol=pickle.HIGHEST_PROTOCOL)
             runs.append(path)
+            chunk = list(islice(source, SORT_CHUNK_ROWS))
         while len(runs) > MERGE_FAN_IN:
             merged = []
             for offset in range(0, len(runs), MERGE_FAN_IN):

@@ -175,6 +175,28 @@ describe("Layout", () => {
     expect(vi.mocked(api.get).mock.calls.some(([url]) => String(url).startsWith("/samples/"))).toBe(false)
   })
 
+  it("polls ready counts while viewing the assay menu and stops after closing it", async () => {
+    const counts = vi.fn(() => ({ "dna:panel:hematology": 12 }))
+    mockPrivateQueries(counts)
+    renderLayout("/")
+    const menu = await screen.findByRole("button", { name: /dna/i })
+    const initial = counts.mock.calls.length
+    vi.useFakeTimers()
+    try {
+      await act(async () => { await vi.advanceTimersByTimeAsync(31_000) })
+      expect(counts).toHaveBeenCalledTimes(initial)
+      fireEvent.click(menu)
+      await act(async () => { await vi.advanceTimersByTimeAsync(16_000) })
+      expect(counts.mock.calls.length).toBeGreaterThan(initial)
+      fireEvent.click(menu)
+      const closed = counts.mock.calls.length
+      await act(async () => { await vi.advanceTimersByTimeAsync(35_000) })
+      expect(counts).toHaveBeenCalledTimes(closed)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("stops sample-count polling, focus and reconnect requests after access is denied", async () => {
     mockPrivateQueries()
     const get = vi.mocked(api.get).getMockImplementation()!

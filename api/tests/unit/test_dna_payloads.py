@@ -127,7 +127,7 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
             get_isgl_by_ids=lambda ids: {}, get_isgl_by_asp=lambda assay, is_active=True: []
         ),
         variant_repository=SimpleNamespace(
-            get_case_variants=lambda query: variants,
+            case_variant_page=lambda query, *, select_page, af_only: select_page(iter(variants)),
             hydrate_finding_comments_many=lambda findings: (
                 hydrated_ids.extend(row["_id"] for row in findings) or findings
             ),
@@ -189,6 +189,7 @@ def test_list_variants_payload_keeps_tmb_and_pgx_independent() -> None:
         ),
         variant_repository=SimpleNamespace(
             get_case_variants=lambda query: [],
+            case_variant_page=lambda query, *, select_page, af_only: select_page([]),
             hydrate_finding_comments_many=lambda findings: findings,
         ),
         blacklist_repository=SimpleNamespace(

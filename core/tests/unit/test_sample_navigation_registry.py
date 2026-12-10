@@ -13,7 +13,7 @@ def test_navigation_uses_accessible_registry_assays_even_without_samples():
     service = object.__new__(SampleCatalogService)
     service.sample_repository = SimpleNamespace(count_ready_samples_by_asp=lambda **kw: {})
     service.assay_panel_repository = SimpleNamespace(
-        get_all_asps=lambda: [
+        navigation_assays=lambda: [
             {
                 "asp_id": "Allowed",
                 "asp_category": "dna",
@@ -33,6 +33,19 @@ def test_navigation_uses_accessible_registry_assays_even_without_samples():
     assert result["counts"] == {"dna:panel:solid": 0}
 
 
+def test_user_without_assigned_assays_needs_no_registry_or_sample_read():
+    service = object.__new__(SampleCatalogService)
+    service.sample_repository = Mock()
+    service.assay_panel_repository = Mock()
+    user = SimpleNamespace(is_superuser=False, asp_ids=[], envs=[DEFAULT_ENVIRONMENT])
+    assert service.navigation_counts_payload(user=user, profile_scope="all") == {
+        "counts": {},
+        "profile_scope": "all",
+    }
+    service.sample_repository.count_ready_samples_by_asp.assert_not_called()
+    service.assay_panel_repository.navigation_assays.assert_not_called()
+
+
 @pytest.mark.parametrize("is_superuser", [True, False])
 @pytest.mark.parametrize("profile_scope", [DEFAULT_ENVIRONMENT, "all"])
 @pytest.mark.parametrize(
@@ -48,7 +61,7 @@ def test_navigation_filter_uses_registry_groups_and_preserves_access_scope(
     service.sample_repository = SimpleNamespace(get_samples_page=page)
     service.biomarker_repository = SimpleNamespace()
     service.assay_panel_repository = SimpleNamespace(
-        get_all_asps=lambda: [
+        navigation_assays=lambda: [
             {
                 "asp_id": "Panel",
                 "asp_category": "DNA",
@@ -113,7 +126,7 @@ def test_navigation_filter_does_not_expose_unassigned_registry_assays():
     service.sample_repository = SimpleNamespace(get_samples_page=page)
     service.biomarker_repository = SimpleNamespace()
     service.assay_panel_repository = SimpleNamespace(
-        get_all_asps=lambda: [
+        navigation_assays=lambda: [
             {
                 "asp_id": "restricted",
                 "asp_category": "dna",

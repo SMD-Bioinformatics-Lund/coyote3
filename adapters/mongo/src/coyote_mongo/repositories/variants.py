@@ -13,10 +13,13 @@ It is part of the MongoDB infrastructure layer.
 # -------------------------------------------------------------------------
 # Imports
 # -------------------------------------------------------------------------
-from collections.abc import Iterator, Mapping
-from itertools import batched
+from collections import OrderedDict
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from itertools import batched, chain
+from threading import Lock
 from typing import Any
 
+from bson import BSON
 from bson.objectid import ObjectId
 from coyote.contracts.operations import OperationResult
 from coyote.domain.dna.variant_identity import (
@@ -25,10 +28,15 @@ from coyote.domain.dna.variant_identity import (
     normalize_simple_id,
 )
 from coyote.domain.selection import Selection
+from pymongo.errors import OperationFailure
 
-from coyote_mongo.assay_access import finding_scope_query, restrict_assay_access
+from coyote_mongo.assay_access import (
+    restrict_assay_access,
+    scoped_finding_rows,
+)
+from coyote_mongo.connections import supports_snapshot_reads
 from coyote_mongo.persistence import require_object_id
-from coyote_mongo.records import application_record
+from coyote_mongo.records import application_record, storage_record
 from coyote_mongo.repositories.base import BaseRepository
 from coyote_mongo.repositories.finding_comment_owner import FindingCommentOwnerMixin
 from coyote_mongo.results import operation_from_delete, operation_from_update
@@ -56,6 +64,17 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
         """
         super().__init__(adapter)
         self.set_collection(self.adapter.variants_collection)
+        # Keep only process-local query fingerprints and read strategies, never results.
+        self._single_batch_reads: OrderedDict[int, bool] = OrderedDict()
+        self._read_strategy_lock = Lock()
+
+    def _remember_single_batch(self, fingerprint: int, fits: bool) -> None:
+        """Bound read-strategy hints shared by concurrent requests to this repository."""
+        with self._read_strategy_lock:
+            self._single_batch_reads[fingerprint] = fits
+            self._single_batch_reads.move_to_end(fingerprint)
+            if len(self._single_batch_reads) > 256:
+                self._single_batch_reads.popitem(last=False)
 
     @staticmethod
     def _case_af_value(sample_info: Mapping[str, Any]) -> float:
@@ -150,6 +169,73 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
         """
         cursor = self.get_collection().find(compile_selection(query))
         return (application_record(row) for row in cursor)
+
+    def case_variant_page(
+        self,
+        query: Selection,
+        *,
+        select_page: Callable[[Iterable[dict]], tuple[list[dict], dict]],
+        af_only: bool,
+    ) -> tuple[list[dict], dict]:
+        """Rank projected candidates and load full page records at the same MongoDB snapshot.
+
+        The clinical selector owns search, ordering and counts. Standalone servers and
+        deployments with different read concerns stream full records in one cursor.
+        """
+        col = self.get_collection()
+        client = col.database.client
+        if supports_snapshot_reads(col):
+            fields = (
+                ("GT.type", "GT.AF")
+                if af_only
+                else (
+                    "GT",
+                    "CHROM",
+                    "POS",
+                    "REF",
+                    "ALT",
+                    "variant_class",
+                    "gnomad_frequency",
+                    "FILTER",
+                    "INFO.selected_CSQ",
+                    "INFO.SVLEN",
+                    "INFO.HOTSPOT",
+                    "hotspots",
+                )
+            )
+            selector = compile_selection(query)
+            fingerprint = hash(BSON.encode(selector))
+            with self._read_strategy_lock:
+                single_batch = self._single_batch_reads.get(fingerprint)
+            try:
+                with client.start_session(snapshot=True) as session:
+                    if single_batch:
+                        with col.find(selector, session=session) as cursor:
+                            first = next(cursor, None)
+                            if not cursor.cursor_id:
+                                rows = chain((first,), cursor) if first is not None else ()
+                                return select_page(application_record(row) for row in rows)
+                        # The selection grew, or full documents exceeded the batch byte limit.
+                        # Rank narrow rows at the same snapshot instead of fetching more full batches.
+                        self._remember_single_batch(fingerprint, False)
+                    with col.find(selector, dict.fromkeys(fields, 1), session=session) as cursor:
+                        selected, meta = select_page(application_record(row) for row in cursor)
+                    # With AF-only ranking, the exact total includes every database candidate.
+                    # Fewer than the default 101 documents can close the cursor in its first batch.
+                    if single_batch is None and af_only and 0 < meta["total"] < 101:
+                        self._remember_single_batch(fingerprint, True)
+                    ids = [storage_record(row["_id"]) for row in selected]
+                    if not ids:
+                        return [], meta
+                    with col.find({"_id": {"$in": ids}}, session=session) as cursor:
+                        by_id = {row["_id"]: application_record(row) for row in cursor}
+                    return [by_id[identity] for identity in ids], meta
+            except OperationFailure as exc:
+                # Snapshots can be unsupported, temporarily unavailable after election,
+                # or too old during a long scan. Discard partial work before the fallback.
+                if exc.code not in {20, 72, 115, 246, 286}:
+                    raise
+        return select_page(self.get_case_variants(query))
 
     @staticmethod
     def _simple_id_identity_query(simple_id: str) -> dict[str, str]:
@@ -693,23 +779,22 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
                 }
             },
         ]
-        scope = finding_scope_query(self.adapter, assay_access)
-        if scope:
-            by_class_pipeline.insert(0, {"$match": scope})
-        rows = list(col.aggregate(by_class_pipeline, allowDiskUse=True))
-        by_variant_class = {
-            str(row.get("_id") or "Unknown"): int(row.get("count", 0) or 0) for row in rows
-        }
+        by_variant_class: dict[str, int] = {}
+        fps = 0
+        for row in scoped_finding_rows(self.adapter, col, assay_access, by_class_pipeline):
+            key = str(row["_id"] or "Unknown")
+            by_variant_class[key] = by_variant_class.get(key, 0) + row["count"]
+            fps += row["fp_count"]
         snp_like_count = sum(
             count for key, count in by_variant_class.items() if str(key).upper() in {"SNV", "SNP"}
         )
-        total_variants = sum(int(row.get("count", 0) or 0) for row in rows)
+        total_variants = sum(by_variant_class.values())
         return {
             "total_variants": total_variants,
             "snv": total_variants,
             "small_variants": total_variants,
             "total_snps": int(snp_like_count or 0),
-            "fps": sum(int(row.get("fp_count", 0) or 0) for row in rows),
+            "fps": fps,
             "by_variant_class": by_variant_class,
         }
 
