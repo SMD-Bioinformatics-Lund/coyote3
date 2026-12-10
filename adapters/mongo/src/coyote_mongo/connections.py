@@ -6,11 +6,22 @@
 from typing import Any
 
 from pymongo import MongoClient
+from pymongo.collection import Collection
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
+from coyote_mongo.command_timing import CommandTiming
 from coyote_mongo.config.defaults import mongo_default
 from coyote_mongo.config.endpoints import mongo_endpoints
+
+
+def supports_snapshot_reads(collection: Collection[dict[str, Any]]) -> bool:
+    """Check the existing client topology without an extra discovery query."""
+    return collection.read_concern.level == "majority" and any(
+        server.server_type_name in {"RSPrimary", "RSSecondary", "Mongos"}
+        and server.max_wire_version >= 13
+        for server in collection.database.client.topology_description.server_descriptions().values()
+    )
 
 
 class MongoConnections:
@@ -31,7 +42,7 @@ class MongoConnections:
         self.endpoints = mongo_endpoints(config)
         self._clients: dict[str, Any] = {}
         self.databases: dict[str, Any] = {}
-        options = {
+        options: dict[str, Any] = {
             "maxPoolSize": int(
                 config.get("MONGO_MAX_POOL_SIZE", mongo_default("MONGO_MAX_POOL_SIZE", int))
             ),
@@ -56,6 +67,13 @@ class MongoConnections:
                 )
             ),
         }
+        sample_rate = float(
+            config.get(
+                "MONGO_COMMAND_SAMPLE_RATE", mongo_default("MONGO_COMMAND_SAMPLE_RATE", float)
+            )
+        )
+        if sample_rate:
+            options["event_listeners"] = [CommandTiming(sample_rate)]
         configured_w = config.get(
             "MONGO_WRITE_CONCERN_W", mongo_default("MONGO_WRITE_CONCERN_W", str)
         )

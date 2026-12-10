@@ -78,7 +78,7 @@ def test_split_profile_has_independent_replica_sets_and_one_dbpath_per_instance(
     for name in ("mongo", "mongo-kb"):
         service = services[name]
         assert service["environment"]["MONGO_UID"] == "12345"
-        assert int(service["mem_limit"]) == 8 * 1024**3
+        assert int(service["memswap_limit"]) == int(service["mem_limit"]) == 8 * 1024**3
         assert float(service["cpus"]) == 4.0
         assert service["environment"]["MONGO_GID"] == "23456"
         assert service["environment"]["HOME"] == "/tmp"
@@ -197,3 +197,25 @@ def test_bad_publication_fails_plan_before_compose(tmp_path, addresses, port):
     path.write_text(f"COYOTE4_MONGO_BIND_ADDRESS={addresses}\nCOYOTE4_MONGO_PORT={port}\n")
     with pytest.raises(ValueError, match="COYOTE4_MONGO_"):
         infrastructure.main("mongo", ["plan", "--mode", "docker", "--env-file", str(path)])
+
+
+@pytest.mark.parametrize(
+    "memory,combined,valid",
+    [
+        ("8g", "8192m", True),
+        ("8GB", "10g", True),
+        (1024, 1024, True),
+        ("8g", "7g", False),
+        ("8g", "-1", False),
+        ("0", "8g", False),
+        ("8g", "bb", False),
+    ],
+)
+def test_mongo_budget_is_finite_and_covers_ram(memory, combined, valid):
+    from deploy.installer.infrastructure import _mongo_memory_limits
+
+    if valid:
+        _mongo_memory_limits(memory, combined)
+    else:
+        with pytest.raises(ValueError, match="MONGO_CONTAINER"):
+            _mongo_memory_limits(memory, combined)

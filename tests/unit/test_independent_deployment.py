@@ -242,6 +242,8 @@ def test_legacy_mongo_preflight_ignores_inactive_credentials_and_mounts(
             "MONGO_ROOT_PASSWORD": "synthetic-root-password",
         }
     }
+    for service in services.values():
+        service.update(mem_limit="8g", memswap_limit="8g")
     engine = infrastructure.InfrastructureCompose
     monkeypatch.setattr(engine, "config", lambda self: {"services": services})
     # Exercise preflight through the CLI; replace only the external container operations.

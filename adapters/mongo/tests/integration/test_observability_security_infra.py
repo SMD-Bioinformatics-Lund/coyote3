@@ -131,3 +131,38 @@ def test_traceability_audit_events_do_not_expire(monkeypatch):
     assert stored["retention_class"] == "traceability"
     assert stored["immutable"] is True
     assert "expires_at" not in stored
+
+
+def test_mongo_timing_samples_omit_query_contents_and_subjects(caplog):
+    import logging
+    from types import SimpleNamespace
+
+    from coyote.application.common.execution_context import (
+        current_operation_audit,
+        current_task_audit,
+    )
+    from coyote_mongo.command_timing import CommandTiming
+
+    timing = CommandTiming(1)
+    event = SimpleNamespace(
+        command_name="find", duration_micros=24, reply={"forbidden-result": "sensitive"}
+    )
+    operation = current_operation_audit.set(
+        {"operation": "dashboard.metric", "sample_oid": "private-sample"}
+    )
+    task = current_task_audit.set({"name": "worker.refresh", "id": "private-task-id"})
+    try:
+        with caplog.at_level(logging.INFO, logger="coyote.mongo.performance"):
+            timing.succeeded(event)
+            timing.failed(event)
+            timing.succeeded(SimpleNamespace(command_name="saslStart"))
+    finally:
+        current_task_audit.reset(task)
+        current_operation_audit.reset(operation)
+    assert len(caplog.records) == 2
+    assert "dashboard.metric" in caplog.text and "worker.refresh" in caplog.text
+    assert "outcome=failure duration_us=24" in caplog.text
+    assert all(
+        value not in caplog.text
+        for value in ("private-", "forbidden-result", "sensitive", "saslStart")
+    )

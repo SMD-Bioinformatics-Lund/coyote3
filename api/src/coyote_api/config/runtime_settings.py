@@ -399,6 +399,9 @@ class PersistenceSettings:
         "KNOWLEDGEBASE_DB", api_default("runtime.KNOWLEDGEBASE_DB")
     ).strip()
     BAM_DB = os.getenv("BAM_DB", "").strip()
+    MONGO_COMMAND_SAMPLE_RATE = float(
+        os.getenv("MONGO_COMMAND_SAMPLE_RATE", api_default("runtime.MONGO_COMMAND_SAMPLE_RATE"))
+    )
     MONGO_MAX_POOL_SIZE = int(
         os.getenv("MONGO_MAX_POOL_SIZE", api_default("runtime.MONGO_MAX_POOL_SIZE"))
     )

@@ -41,6 +41,7 @@ class BackendSettings:
         """
         validate_runtime_extensions(config)
         connection = {
+            "command_sample_rate": "MONGO_COMMAND_SAMPLE_RATE",
             "max_pool_size": "MONGO_MAX_POOL_SIZE",
             "min_pool_size": "MONGO_MIN_POOL_SIZE",
             "connect_timeout_ms": "MONGO_CONNECT_TIMEOUT_MS",

@@ -61,6 +61,9 @@ class MongoSettings(BaseModel):
     sample_cache_ttl_seconds: int = Field(default=0, ge=0)
     metric_cache_fresh_seconds: int | None = None
     metric_cache_retention_seconds: int | None = None
+    command_sample_rate: float = Field(
+        default_factory=lambda: mongo_default("MONGO_COMMAND_SAMPLE_RATE", float), ge=0, le=1
+    )
     max_pool_size: int = Field(
         default_factory=lambda: mongo_default("MONGO_MAX_POOL_SIZE", int), ge=0
     )
@@ -120,6 +123,7 @@ class MongoSettings(BaseModel):
             "DB_COLLECTIONS_CONFIG": {key: dict(value) for key, value in self.collections.items()},
             "REPORTS_BASE_PATH": str(self.reports_root) if self.reports_root is not None else None,
             "CACHE_DEFAULT_TIMEOUT": self.sample_cache_ttl_seconds,
+            "MONGO_COMMAND_SAMPLE_RATE": self.command_sample_rate,
             "MONGO_MAX_POOL_SIZE": self.max_pool_size,
             "MONGO_MIN_POOL_SIZE": self.min_pool_size,
             "MONGO_CONNECT_TIMEOUT_MS": self.connect_timeout_ms,

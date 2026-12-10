@@ -20,6 +20,20 @@ from .config import ROOT, Profile, environment_name, native_environment
 from .process import Console, Runner
 
 
+def _mongo_memory_limits(memory: str | int, combined: str | int) -> None:
+    """Validate positive Docker byte sizes and a bounded combined RAM and swap budget."""
+
+    def byte_size(value: str | int, name: str) -> int:
+        match = re.fullmatch(r"([0-9]+)(b|[kmg]b?)?", str(value).strip().lower())
+        if not match or int(match[1]) == 0:
+            raise ValueError(f"{name} must be a positive finite Docker memory size, e.g. 8g")
+        return int(match[1]) * 1024 ** {"": 0, "b": 0, "k": 1, "m": 2, "g": 3}[(match[2] or "")[:1]]
+
+    physical = byte_size(memory, "MONGO_CONTAINER_MEM_LIMIT")
+    if byte_size(combined, "MONGO_CONTAINER_MEMSWAP_LIMIT") < physical:
+        raise ValueError("MONGO_CONTAINER_MEMSWAP_LIMIT must be at least MONGO_CONTAINER_MEM_LIMIT")
+
+
 def _mongo_ports(environment: dict[str, str], prefix: str, default_port: int) -> list[str]:
     """Build Docker host publications with one TCP port per configured interface."""
     raw_port = environment.get(f"{prefix}_PORT") or str(default_port)
@@ -104,6 +118,8 @@ class InfrastructureCompose(Compose):
     def validate(self) -> None:
         """Reject incomplete server configuration before startup."""
         for name, service in self._selected_services().items():
+            if name != "redis":
+                _mongo_memory_limits(service.get("mem_limit", ""), service.get("memswap_limit", ""))
             environment = service.get("environment") or {}
             required = (
                 ("REDIS_PASSWORD",)
@@ -205,6 +221,12 @@ def main(service: str, argv: list[str]) -> int:
         if service == "redis" and args.legacy
         else []
     ) + (args.overlay or [])
+    if service == "mongo":
+        memory = environment.get("MONGO_CONTAINER_MEM_LIMIT") or "8g"
+        combined = environment.get("MONGO_CONTAINER_MEMSWAP_LIMIT") or memory
+        if args.operation in {"plan", "start", "restart"}:
+            _mongo_memory_limits(memory, combined)
+        environment["MONGO_CONTAINER_MEMSWAP_LIMIT"] = combined
     profile = Profile.load(
         args.env_file,
         environment=selected,

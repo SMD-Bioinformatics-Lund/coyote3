@@ -58,7 +58,10 @@ def test_every_template_variable_has_compose_wiring(template):
     for path in COMPOSE_FILES:
         for value in _strings(yaml.safe_load(path.read_text())):
             wired.update(re.findall(r"\$\{([A-Z][A-Z0-9_]*)", value))
-    assert keys - wired == set(), "Template settings must affect the deployment"
+    # The installer passes index-building credentials only to one-off maintenance commands.
+    # Publishing the URI in a long-running Compose service would elevate its database access.
+    assert "COYOTE_INSTALL_KB_URI" not in wired
+    assert keys - {"COYOTE_INSTALL_KB_URI"} <= wired, "Runtime settings must affect the deployment"
 
 
 @pytest.mark.parametrize("template", TEMPLATES, ids=lambda path: path.name)
