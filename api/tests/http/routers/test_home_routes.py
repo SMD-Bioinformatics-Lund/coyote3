@@ -103,6 +103,53 @@ def test_home_samples_read_returns_live_and_done(monkeypatch):
     assert next(call for call in calls if call["report"] is True)["sort"] == "latest_reported:desc"
 
 
+@pytest.mark.parametrize("section, report", [("live", False), ("reported", True)])
+@pytest.mark.parametrize("mode", ["table", "count", "export"])
+def test_scoped_sample_section_and_biomarker_reads(monkeypatch, section, report, mode):
+    service = _sample_catalog_service()
+    user = fx.api_user()
+    scoped = []
+    measurements = []
+
+    def fetch(**query):
+        scoped.append(query)
+        return {
+            "items": [] if mode == "count" else [{"_id": "syn", "data_counts": {"msi": 0}}],
+            "total": 2,
+        }
+
+    monkeypatch.setattr(service.sample_repository, "get_samples_page", fetch)
+    monkeypatch.setattr(
+        service, "_get_formatted_assay_config", lambda row: {"analysis_types": ["MSI"]}
+    )
+    monkeypatch.setattr(
+        service.biomarker_repository,
+        "get_samples_biomarkers",
+        lambda ids: measurements.extend(ids) or {"syn": [{"MSIS": {"per": 0}}]},
+    )
+    payload = sdk_fixtures.invoke_route(
+        samples.list_samples_read,
+        user=user,
+        section=section,
+        result=mode,
+        assay="synthetic-panel",
+        service=sdk_fixtures.sample_catalog_operations(service, user),
+    )
+    assert len(scoped) == 1
+    assert scoped[0]["report"] is report
+    allowed = user.is_superuser or "synthetic-panel" in user.asp_ids
+    assert scoped[0]["user_assays"] == (["synthetic-panel"] if allowed else [])
+    assert measurements == (["syn"] if mode == "export" else [])
+    prefix = "done" if report else "live"
+    assert payload[prefix + "_total"] == 2
+    if mode == "count":
+        assert payload[prefix + "_samples"] == []
+    else:
+        row = payload[prefix + "_samples"][0]
+        assert row["data_counts"]["msi"] == 0
+        assert ("biomarker_values" in row) is (mode == "export")
+
+
 def test_home_samples_read_always_fetches_both_tables(monkeypatch):
     user = fx.api_user()
     calls = []
@@ -474,6 +521,28 @@ def test_edit_context_payload_includes_analysis_counts(monkeypatch):
             "variant_stats_filtered",
         }
     }
+
+
+def test_workspace_uses_active_revision_once_and_skips_disabled_measurements(monkeypatch):
+    service = _sample_catalog_service()
+    sample = {**fx.sample_doc(), "current_aspc_id": None}
+    config = {**fx.assay_config_doc(), "analysis_types": ["SNV"]}
+    resolutions = []
+
+    def resolve(row, **kwargs):
+        resolutions.append(row["asp_id"])
+        return config
+
+    monkeypatch.setattr(service, "_get_formatted_assay_config", resolve)
+    monkeypatch.setattr(
+        service.biomarker_repository,
+        "get_sample_biomarkers",
+        lambda _: pytest.fail("A sample without enabled biomarkers queried measurements"),
+    )
+    workspace = service.edit_context_payload(sample=sample, include_counts=False)
+    assert workspace["biomarkers"] == []
+    assert workspace["aspc_update"]["latest_version"] == config["version"]
+    assert resolutions == [sample["asp_id"]]
 
 
 def test_edit_context_payload_uses_assay_merged_filters_for_counts(monkeypatch):

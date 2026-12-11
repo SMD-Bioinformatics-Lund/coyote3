@@ -103,7 +103,9 @@ class BiomarkerService:
             "biomarkers": project_biomarkers(
                 self.biomarker_repository.get_sample_biomarkers(sample_id=str(sample["_id"])),
                 analyses,
-            ),
+            )
+            if analyses
+            else [],
         }
 
     def assign_assessment(

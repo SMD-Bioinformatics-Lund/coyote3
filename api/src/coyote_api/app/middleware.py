@@ -255,6 +255,8 @@ def build_authentication_middleware(
                 )
 
             response = await call_next(request)
+            if policy is RoutePolicy.SESSION and request.method in {"GET", "HEAD"}:
+                response.headers.setdefault("Cache-Control", "no-store")
             response.headers["X-Request-ID"] = request_id
             duration_ms = (time.perf_counter() - start) * 1000.0
             username = (

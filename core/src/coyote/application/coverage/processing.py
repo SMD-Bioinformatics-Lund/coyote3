@@ -66,13 +66,19 @@ class CoverageProcessingService:
 
     @staticmethod
     def find_low_covered_genes(
-        cov: dict, cutoff: float, smp_grp: str, *, d4_coverage_blacklist_repository
+        cov: dict,
+        cutoff: float,
+        smp_grp: str,
+        *,
+        d4_coverage_blacklist_repository,
+        gene_scope: set[str] | None = None,
     ) -> dict:
         """Return genes with unblocked low coverage, retaining their complete design.
 
         Args:
             cov: Coverage payload to inspect.
             cutoff: Coverage threshold for low-coverage detection.
+            gene_scope: Optional selected genes. An empty set matches no measurements.
             smp_grp: Assay group used for blacklist lookups.
             d4_coverage_blacklist_repository: Repository supplying group-scoped exclusions.
 
@@ -82,11 +88,26 @@ class CoverageProcessingService:
         """
         keep = defaultdict(dict)
         genes = CoverageProcessingService._genes_map(cov)
+        if not genes or (gene_scope is not None and not gene_scope):
+            return keep
         gene_blacklist, region_blacklist = CoverageProcessingService._blacklist_index(
             d4_coverage_blacklist_repository.get_regions_per_group(smp_grp)
         )
         for gene, gene_cov in genes.items():
-            if gene in gene_blacklist:
+            if gene in gene_blacklist or (gene_scope is not None and gene not in gene_scope):
+                continue
+            if not any(
+                CoverageProcessingService.reg_low(
+                    gene_cov.get(field, {}),
+                    region,
+                    cutoff,
+                    gene,
+                    smp_grp,
+                    d4_coverage_blacklist_repository=d4_coverage_blacklist_repository,
+                    region_blacklist=region_blacklist,
+                )
+                for field, region in (("CDS", "CDS"), ("probes", "probe"))
+            ):
                 continue
             gene_cov = deepcopy(gene_cov)
             for field, region in (("CDS", "CDS"), ("probes", "probe")):
@@ -94,29 +115,7 @@ class CoverageProcessingService:
                     row["blacklisted"] = CoverageProcessingService._region_is_blacklisted(
                         gene, region, coord, row, region_blacklist
                     )
-            has_low = False
-            if "CDS" in gene_cov:
-                has_low = has_low or CoverageProcessingService.reg_low(
-                    gene_cov["CDS"],
-                    "CDS",
-                    cutoff,
-                    gene,
-                    smp_grp,
-                    d4_coverage_blacklist_repository=d4_coverage_blacklist_repository,
-                    region_blacklist=region_blacklist,
-                )
-            if "probes" in gene_cov:
-                has_low = has_low or CoverageProcessingService.reg_low(
-                    gene_cov["probes"],
-                    "probe",
-                    cutoff,
-                    gene,
-                    smp_grp,
-                    d4_coverage_blacklist_repository=d4_coverage_blacklist_repository,
-                    region_blacklist=region_blacklist,
-                )
-            if has_low:
-                keep["genes"][gene] = gene_cov
+            keep["genes"][gene] = gene_cov
         return keep
 
     @staticmethod
@@ -207,7 +206,6 @@ class CoverageProcessingService:
         Returns:
             bool: ``True`` when a non-blacklisted region is below the cutoff.
         """
-        has_low = False
         for reg in region_dict:
             if region_dict[reg].get("cov") is not None and float(region_dict[reg]["cov"]) < cutoff:
                 if region_blacklist is not None:
@@ -219,8 +217,8 @@ class CoverageProcessingService:
                         gene, region, reg, smp_grp
                     )
                 if not blacklisted:
-                    has_low = True
-        return has_low
+                    return True
+        return False
 
     @staticmethod
     def coverage_table(cov_dict: dict, cov_cutoff: float) -> defaultdict:

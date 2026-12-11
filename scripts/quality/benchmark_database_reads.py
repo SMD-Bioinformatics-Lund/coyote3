@@ -2,10 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Ram Nanduri
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Benchmark findings pages or dashboard rollups on a newly created synthetic replica."""
+"""Benchmark clinical database reads on a newly created synthetic replica."""
 
 import argparse
 import json
+import logging
 import math
 import statistics
 import tempfile
@@ -21,7 +22,12 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from bson import BSON
-from coyote.application.dna.payloads import _variant_case_af_value, variant_table_page
+from coyote.application.dna.payloads import (
+    _variant_case_af_value,
+    _variant_review_order,
+    variant_table_page,
+)
+from coyote.contracts.home import SamplePageWindow
 from coyote.domain.selection import RecordField, select
 from coyote_mongo.assay_access import finding_scope_queries
 from coyote_mongo.index_management import inspect_indexes
@@ -101,9 +107,7 @@ def page(repository, method, sample="0", number=1):
     """Return the same ranked rows and exact count using either reader."""
     selector = select({RecordField.SAMPLE: sample})
     if method == "full":
-        rows = sorted(
-            repository.get_case_variants(selector), key=_variant_case_af_value, reverse=True
-        )
+        rows = sorted(repository.get_case_variants(selector), key=_variant_review_order)
         return rows[(number - 1) * 50 : number * 50], len(rows)
     rows, meta = variant_table_page(
         repository, selector, page=number, per_page=50, search_query="", sort_specs=[]
@@ -301,6 +305,91 @@ def run_findings(uri, args):
         return result
 
 
+def run_worklist(uri, args):
+    """Compare two full worklist pages with the combined table and tab-specific reads."""
+    window = SamplePageWindow(sort="", offset=0, limit=25)
+    scope = dict(user_assays=["panel"], user_envs=["production"], assay_access=None, search_str="")
+    with MongoClient(uri) as client:
+        samples = client.synthetic_benchmark.samples.with_options(
+            read_concern=ReadConcern("majority")
+        )
+        documents = (
+            {
+                "name": f"synthetic-{i:06}",
+                "time_added": i,
+                "latest_report_on": i,
+                "asp_id": "panel",
+                "environment": "production",
+                "ingest_status": "ready",
+                "reported": i % 4 != 0,
+                "data_counts": {"snvs": 4},
+                "filters": {"fixture": "x" * 4096},
+            }
+            for i in range(args.samples)
+        )
+        for batch in batched(documents, 1000):
+            samples.insert_many(batch)
+        repo = SampleRepository(
+            SimpleNamespace(
+                samples_collection=samples, app=SimpleNamespace(logger=logging.getLogger(__name__))
+            )
+        )
+        provision_indexes(repo)
+
+        def single(result, reported):
+            return repo.get_samples_page(
+                **scope,
+                report=reported,
+                status="done" if reported else "live",
+                result=result,
+                sort=window.sort,
+                limit=window.limit,
+            )
+
+        def combined():
+            pages = repo.get_worklist_pages(**scope, live=window, reported=window)
+            return [pages["live"], pages["reported"]]
+
+        reads = {
+            "full_pages": lambda: [single("full", False), single("full", True)],
+            "classic": combined,
+            "live_tab": lambda: [single("table", False)],
+            "reported_count": lambda: [single("count", True)],
+        }
+        baseline = reads["full_pages"]()
+        durations = {name: [] for name in reads}
+        sizes = {}
+        for trial in range(2 + args.repeats):
+            for name in reads if trial % 2 == 0 else reversed(reads):
+                started = time.perf_counter()
+                pages = reads[name]()
+                elapsed = (time.perf_counter() - started) * 1000
+                expected = baseline[1:] if name == "reported_count" else baseline[: len(pages)]
+                for page, reference in zip(pages, expected, strict=True):
+                    ids = (
+                        [row["_id"] for row in reference["items"]]
+                        if name != "reported_count"
+                        else []
+                    )
+                    if (
+                        page["total"] != reference["total"]
+                        or [row["_id"] for row in page["items"]] != ids
+                    ):
+                        raise ValueError(f"{name} returned different totals or page identities")
+                sizes[name] = sum(len(BSON.encode(page)) for page in pages)
+                if trial >= 2:
+                    durations[name].append(elapsed)
+        return {
+            "samples": args.samples,
+            "rows_per_page": window.limit,
+            "warm_trials": args.repeats,
+            "repository_result_bson_bytes": sizes,
+            "median_ms": {
+                name: round(statistics.median(values), 2) for name, values in durations.items()
+            },
+        }
+
+
 def run_dashboard(uri, args):
     """Compare authorized sample aggregates and measure the installed classification reader."""
     origin = datetime(2026, 1, 1, tzinfo=UTC)
@@ -449,6 +538,7 @@ def run_rank_candidate(uri, args):
             for i in batch:
                 row = document(i, 1)
                 row["_id"] = args.observations - i
+                row["INFO"]["selected_CSQ"]["SYMBOL"] = f"GENE{i % 3}"
                 af = (None, 0, "0.5", 0.75, "unknown")[i % 5]
                 row["GT"] = [{"type": "control", "AF": 0.95}, {"type": "case", "AF": af}]
                 row["experiment_case_af"] = _variant_case_af_value(row)
@@ -517,6 +607,11 @@ def main():
         action="store_true",
         help="Measure the first read after restarting the owned replica for each method.",
     )
+    worklist = commands.add_parser(
+        "worklist", help="Compare sample page reads, exact totals and returned BSON sizes"
+    )
+    worklist.add_argument("--samples", type=positive, default=12000)
+    worklist.add_argument("--repeats", type=positive, default=8)
     dashboard = commands.add_parser(
         "dashboard", help="Measure authorized samples and classification history"
     )
@@ -538,7 +633,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="coyote-page-benchmark-") as directory:
         try:
             uri = start_replica(Path(directory) / "mongo", "bench-" + uuid4().hex[:8], processes)
-            if args.workload == "dashboard":
+            if args.workload == "worklist":
+                result = run_worklist(uri, args)
+            elif args.workload == "dashboard":
                 result = run_dashboard(uri, args)
             elif args.workload == "scope":
                 result = run_scope(uri, args)

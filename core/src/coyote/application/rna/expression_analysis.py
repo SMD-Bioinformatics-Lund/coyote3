@@ -39,6 +39,7 @@ from coyote.contracts.operations import OperationResult
 from coyote.contracts.rna import RnaFusionExportRow
 from coyote.domain.common.assay_filters import get_case_and_control_sample_ids
 from coyote.domain.common.errors import api_error, setup_error
+from coyote.domain.rna.helpers import get_selected_fusioncall
 
 logger = logging.getLogger(__name__)
 
@@ -201,10 +202,13 @@ def _fusion_search_text(fusion: dict[str, Any]) -> str:
     Returns:
         Space-separated text with None and empty strings omitted; case is preserved.
     """
-    call = _selected_fusion_call(fusion)
+    call = get_selected_fusioncall(fusion) or _selected_fusion_call(fusion)
     values = [
         fusion.get("_id"),
         " ".join(_fusion_genes(fusion)),
+        f"{fusion['gene1']}::{fusion['gene2']}"
+        if fusion.get("gene1") and fusion.get("gene2")
+        else None,
         _fusion_callers(fusion),
         call.get("effect"),
         call.get("desc"),
@@ -677,7 +681,9 @@ class RnaService:
             sample_id=str(sample["_id"]), resource_ids=fusion_ids, flag=fields[flag], value=apply
         )
 
-    def rna_analysis_payload(self, *, sample: dict[str, Any]) -> dict[str, Any]:
+    def rna_analysis_payload(
+        self, *, sample: dict[str, Any], include_quality: bool = True
+    ) -> dict[str, Any]:
         """Return independently stored RNA analysis records for one sample."""
         sample_id = str(sample.get("_id") or "")
         return {
@@ -685,5 +691,5 @@ class RnaService:
             "sample_name": str(sample.get("name") or sample_id),
             "expression": self.rna_expression_repository.get_rna_expression(sample_id),
             "classification": self.rna_classification_repository.get_rna_classification(sample_id),
-            "quality": self.rna_quality_repository.get_rna_qc(sample_id),
+            "quality": self.rna_quality_repository.get_rna_qc(sample_id) if include_quality else {},
         }

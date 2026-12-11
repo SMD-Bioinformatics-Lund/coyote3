@@ -610,3 +610,35 @@ def test_empty_reconciliation_reads_each_source_once_and_skips_destination(monke
         assert delivery.deliver() == 0
     assert calls == ["identity.audit", "identity.operational_audit_events", "kb.versions"] * 2
     assert delivery.activity.progress.count_documents({}) == 0
+
+
+def test_clinical_watcher_projects_only_commit_metadata_and_skips_bookkeeping(monkeypatch):
+    client, delivery, _, _ = fixture()
+    changes = client.mock.changes
+    for name in (
+        "samples",
+        "reports",
+        "variants",
+        "finding_comments",
+        "notifications",
+        "audit_outbox",
+        "ingest_jobs",
+        "notification_activity_progress",
+    ):
+        changes.insert_one(
+            {
+                "_id": name,
+                "ns": {"coll": name},
+                "operationType": "update",
+                "txnNumber": 1,
+                "fullDocument": {"private": "synthetic"},
+                "documentKey": {"_id": "private-key"},
+            }
+        )
+    monkeypatch.setattr(
+        client.app, "watch", lambda pipeline, **opts: changes.aggregate(pipeline), raising=False
+    )
+    assert list(delivery.activity.live_sources("production")["clinical"]()) == [
+        {"_id": name, "txnNumber": 1}
+        for name in ("samples", "reports", "variants", "finding_comments")
+    ]

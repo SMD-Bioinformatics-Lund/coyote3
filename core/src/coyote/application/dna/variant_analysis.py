@@ -49,12 +49,14 @@ class DnaService:
         *,
         query: AnalysisQuery,
         sample: dict[str, Any],
+        include_report_context: bool = True,
     ) -> dict[str, Any]:
         """Build the shared unpaginated DNA export context with injected repositories.
 
         Args:
             query: Export query supplying active search and sorting parameters.
             sample: Authorized sample whose current filters apply.
+            include_report_context: Load related DNA sections for structural finding exports.
 
         Returns:
             The established DNA context including structural finding sections.
@@ -65,6 +67,7 @@ class DnaService:
             sample=sample,
             paginate=False,
             include_alignments=False,
+            include_report_context=include_report_context,
         )
 
     @classmethod
@@ -342,6 +345,7 @@ class DnaService:
         sample: dict,
         paginate: bool = True,
         include_alignments: bool = True,
+        include_report_context: bool | None = None,
     ) -> dict[str, Any]:
         """Return the small-variant list payload for a sample."""
         return payloads.list_variants_payload(
@@ -362,6 +366,7 @@ class DnaService:
             page_sorter=self.page_sorter,
             paginate=paginate,
             include_alignments=include_alignments,
+            include_report_context=include_report_context,
         )
 
     def plot_context_payload(self, *, sample: dict) -> dict[str, Any]:
@@ -425,19 +430,26 @@ class DnaService:
             assay_config_getter=self.configuration_resolver,
         )
 
-    def variant_knowledge(self, *, sample: dict, var_id: str) -> dict[str, Any]:
+    def variant_knowledge(
+        self, *, sample: dict, var_id: str, transcript: str | None = None
+    ) -> dict[str, Any]:
         """Read reference evidence for a finding belonging to the authorized sample."""
         variant = variant_state.require_variant_for_sample(
-            self, sample=sample, var_id=var_id, include_comments=False
+            self, sample=sample, var_id=var_id, include_comments=False, transcript=transcript
         )
         return payloads.variant_knowledge(service=self, variant=variant, sample=sample)
 
     def variant_occurrences(
-        self, *, sample: dict, var_id: str, assay_access: list[dict] | None
+        self,
+        *,
+        sample: dict,
+        var_id: str,
+        assay_access: list[dict] | None,
+        transcript: str | None = None,
     ) -> list[dict]:
         """Resolve other accessible samples in the current assay environment."""
         variant = variant_state.require_variant_for_sample(
-            self, sample=sample, var_id=var_id, include_comments=False
+            self, sample=sample, var_id=var_id, include_comments=False, transcript=transcript
         )
         config = self.configuration_resolver(sample)
         return payloads.variant_occurrences(

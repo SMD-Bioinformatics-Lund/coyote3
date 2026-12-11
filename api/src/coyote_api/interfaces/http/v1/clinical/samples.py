@@ -19,6 +19,8 @@ from coyote.contracts.home import (
     HomeItemsPayload,
     HomeReportContextPayload,
     HomeSamplesPayload,
+    SampleListResult,
+    SampleListSection,
     SampleNavigationCountsPayload,
 )
 from coyote.contracts.resource_fields import FieldValue, SampleField
@@ -71,6 +73,9 @@ def list_samples_read(
     status: str = "live",
     search_str: str = "",
     search_mode: str = "live",
+    section: SampleListSection = "both",
+    result: SampleListResult = "full",
+    assay: str | None = None,
     live_sort: str = Query(default=""),
     reported_sort: str = Query(default=""),
     page: int = Query(default=1, ge=1),
@@ -95,6 +100,9 @@ def list_samples_read(
                 status=status,
                 search_str=search_str,
                 search_mode=search_mode,
+                section=section,
+                result=result,
+                assay=assay,
                 live_sort=live_sort,
                 reported_sort=reported_sort,
                 page=page,

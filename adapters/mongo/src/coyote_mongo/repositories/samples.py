@@ -19,16 +19,20 @@ from hashlib import sha256
 from typing import Any
 
 from bson.objectid import ObjectId
+from coyote.application.common.assay_config import SAMPLE_CONFIGURATION_FIELDS
 from coyote.application.common.execution_context import current_username
 from coyote.application.common.record_attribution import attribute_record
 from coyote.application.sample.complete_metadata import metadata_changes
+from coyote.contracts.home import SampleListResult, SamplePageWindow
 from coyote.contracts.operations import OperationResult
 from coyote.contracts.sample_completion import SampleMetadataCompletion
 from coyote.contracts.schemas.samples import SampleAspcResolutionDoc
 from coyote.domain.common.errors import api_error
 from pymongo import ReturnDocument
+from pymongo.read_concern import ReadConcern
 
 from coyote_mongo.assay_access import restrict_assay_access
+from coyote_mongo.connections import supports_snapshot_reads
 from coyote_mongo.persistence import restore_object_ids
 from coyote_mongo.repositories.audit_outbox import enqueue_audit
 from coyote_mongo.repositories.base import BaseRepository
@@ -53,6 +57,64 @@ SAMPLE_LIST_SORT_FIELDS: dict[str, str] = {
     "added": "time_added",
     "latest_reported": "latest_report_on",
 }
+
+
+_TABLE_FIELDS = (
+    "_id",
+    "name",
+    "sample_name",
+    "case_id",
+    "case.id",
+    "case.clarity_id",
+    "control_id",
+    "control.id",
+    "control.clarity_id",
+    *SAMPLE_CONFIGURATION_FIELDS,
+    "pipeline",
+    "pipeline_version",
+    "ingest_status",
+    "reported",
+    "time_added",
+    "latest_report_on",
+    "missing_expected_files",
+    "data_counts",
+)
+
+_LIVE_STATUS = {"$or": [{"reported": {"$exists": False}}, {"reported": False}]}
+
+
+def _worklist_sort(sort: str, reported: bool) -> dict[str, int]:
+    """Translate allowed sort fields and use descending document ID to break ties."""
+    sort_spec: dict[str, int] = {}
+    for item in (sort or "").split(","):
+        field_id, _, direction = item.partition(":")
+        mongo_field = SAMPLE_LIST_SORT_FIELDS.get(field_id.strip())
+        if mongo_field:
+            sort_spec[mongo_field] = -1 if direction.strip().lower() == "desc" else 1
+    if not sort_spec:
+        sort_spec["latest_report_on" if reported else "time_added"] = -1
+    if "_id" not in sort_spec:
+        sort_spec["_id"] = -1
+    return sort_spec
+
+
+def _sample_page_pipeline(
+    query: dict, window: SamplePageWindow, reported: bool, result: SampleListResult
+) -> list[dict[str, Any]]:
+    """Page and count the same matches while sorting only rows needed for compact outputs."""
+    order = {"$sort": _worklist_sort(window.sort, reported)}
+    pipeline: list[dict[str, Any]] = [{"$match": query}]
+    items = [{"$skip": max(0, window.offset)}, {"$limit": window.limit}]
+    if result in {"table", "export"}:
+        pipeline.append({"$project": dict.fromkeys(_TABLE_FIELDS, 1)})
+        items.insert(0, order)
+    else:
+        pipeline.append(order)
+    pipeline.append({"$facet": {"items": items, "count": [{"$count": "total"}]}})
+    pipeline.append(
+        {"$project": {"items": 1, "total": {"$ifNull": [{"$arrayElemAt": ["$count.total", 0]}, 0]}}}
+    )
+    return pipeline
 
 
 # -------------------------------------------------------------------------
@@ -122,7 +184,7 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
         *,
         user_assays: list | None,
         user_envs: list | None,
-        report: bool,
+        report: bool | None,
         search_str: str,
         time_limit=None,
         added_from=None,
@@ -141,15 +203,8 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
             query["reported"] = True
             if time_limit:
                 query["latest_report_on"] = {"$gt": time_limit}
-        else:
-            clauses.append(
-                {
-                    "$or": [
-                        {"reported": {"$exists": False}},
-                        {"reported": False},
-                    ]
-                }
-            )
+        elif report is False:
+            clauses.append(_LIVE_STATUS)
 
         normalized_search = (search_str or "").strip()
         if normalized_search:
@@ -224,7 +279,9 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
         )
 
         app_obj = self.adapter.app
-        getattr(app_obj, "home_logger", app_obj.logger).debug(f"Sample query: {query}")
+        getattr(app_obj, "home_logger", app_obj.logger).debug(
+            "Reading samples (reported=%s)", report
+        )
 
         cursor = self.get_collection().find(query).sort("time_added", -1)
         if offset and offset > 0:
@@ -241,6 +298,7 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
         status: str,
         report: bool,
         search_str: str,
+        result: SampleListResult = "full",
         sort: str,
         limit: int,
         offset: int = 0,
@@ -262,37 +320,61 @@ class SampleRepository(SampleStatisticsMixin, BaseRepository):
         )
         app_obj = self.adapter.app
         getattr(app_obj, "home_logger", app_obj.logger).debug(
-            "Sample page query (%s): %s", status, query
+            "Reading sample page (reported=%s, result=%s)", report, result
         )
-        sort_spec: dict[str, int] = {}
-        for item in (sort or "").split(","):
-            field_id, _, direction = item.partition(":")
-            mongo_field = SAMPLE_LIST_SORT_FIELDS.get(field_id.strip())
-            if mongo_field:
-                sort_spec[mongo_field] = -1 if direction.strip().lower() == "desc" else 1
-        if not sort_spec:
-            sort_spec["latest_report_on" if report else "time_added"] = -1
-        if "_id" not in sort_spec:
-            sort_spec["_id"] = -1
+        if result == "count":
+            return {"items": [], "total": self.get_collection().count_documents(query)}
+        pipeline = _sample_page_pipeline(
+            query, SamplePageWindow(sort, offset, limit), report, result
+        )
+        return next(iter(self.get_collection().aggregate(pipeline)), {"items": [], "total": 0})
 
-        result = list(
-            self.get_collection().aggregate(
-                [
-                    {"$match": query},
-                    {"$sort": sort_spec},
-                    {
-                        "$facet": {
-                            "items": [{"$skip": max(0, offset)}, {"$limit": limit}],
-                            "count": [{"$count": "total"}],
-                        }
-                    },
-                ]
-            )
+    def get_worklist_pages(
+        self,
+        *,
+        live: SamplePageWindow,
+        reported: SamplePageWindow,
+        user_assays: list | None,
+        user_envs: list | None,
+        assay_access: list[dict] | None,
+        search_str: str,
+        added_from=None,
+        added_until=None,
+    ) -> dict[str, dict[str, Any]]:
+        """Read both projected pages in one command using each status-specific index range."""
+        filters = self._build_samples_query(
+            user_assays=user_assays,
+            user_envs=user_envs,
+            assay_access=assay_access,
+            search_str=search_str,
+            added_from=added_from,
+            added_until=added_until,
+            report=None,
         )
-        page = result[0] if result else {}
-        count_rows = page.get("count") or []
-        total = int(count_rows[0].get("total") or 0) if count_rows else 0
-        return {"items": list(page.get("items") or []), "total": total}
+        collection = self.get_collection()
+        if supports_snapshot_reads(collection):
+            collection = collection.with_options(read_concern=ReadConcern("snapshot"))
+
+        def section_pipeline(name: str, window: SamplePageWindow, is_reported: bool):
+            status = {"reported": True} if is_reported else _LIVE_STATUS
+            pipeline = _sample_page_pipeline(
+                {"$and": [filters, status]}, window, is_reported, "table"
+            )
+            return [*pipeline, {"$set": {"section": name}}]
+
+        pipeline = section_pipeline("live", live, False)
+        pipeline.append(
+            {
+                "$unionWith": {
+                    "coll": collection.name,
+                    "pipeline": section_pipeline("reported", reported, True),
+                }
+            }
+        )
+        return {
+            row["section"]: {"items": row["items"], "total": row["total"]}
+            for row in collection.aggregate(pipeline)
+        }
 
     def get_samples(
         self,

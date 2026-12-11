@@ -15,7 +15,7 @@ from coyote.application.common.release_resources import (
 )
 from coyote.config.clinical_vocabulary import CLINICAL_VOCABULARY
 from coyote.config.loaders.filter_flags import filter_flag_options
-from coyote.domain.common.biomarkers import biomarker_counts, project_biomarkers
+from coyote.domain.common.biomarkers import BIOMARKER_ANALYSES, biomarker_counts, project_biomarkers
 from coyote.domain.common.errors import api_error
 from coyote.domain.common.sample_filters import (
     merge_filter_defaults,
@@ -125,8 +125,10 @@ class SampleCatalogMutationsMixin:
 
         panels = self._selected_gene_panel_summary(sample=sample, asp=asp, released_lists=lists)
         analysis_sections = list(assay_config.get("analysis_types") or [])
-        biomarker_rows = list(
-            self.biomarker_repository.get_sample_biomarkers(str(sample.get("_id"))) or []
+        biomarker_rows = (
+            list(self.biomarker_repository.get_sample_biomarkers(str(sample.get("_id"))) or [])
+            if any(analysis in BIOMARKER_ANALYSES for analysis in analysis_sections)
+            else []
         )
         statistics = {}
         if include_counts:
@@ -155,8 +157,12 @@ class SampleCatalogMutationsMixin:
                 self.sample_comment_repository.list_sample_comments(str(sample.get("_id"))) or []
             )
 
-        latest_assay_config = self._get_formatted_assay_config(
-            sample, use_sample_revision=False, allow_missing_active=True
+        latest_assay_config = (
+            self._get_formatted_assay_config(
+                sample, use_sample_revision=False, allow_missing_active=True
+            )
+            if sample.get("current_aspc_id") is not None
+            else assay_config
         )
         current_revision = str(sample.get("current_aspc_id") or "")
         latest_revision = str(latest_assay_config.get("_id") or "")

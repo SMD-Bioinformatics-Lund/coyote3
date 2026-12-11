@@ -51,19 +51,25 @@ class D4CoverageRepository(BaseRepository):
         )
         col.create_index([("sample", 1)], name="sample_1", background=True)
 
-    def get_sample_coverage(self, sample_id: str) -> dict | None:
+    def get_sample_coverage(self, sample_id: str, genes: set[str] | None = None) -> dict | None:
+        """Read the stored document, or project only the requested gene designs.
+
+        An empty scope needs no read. Symbols that cannot be expressed as a Mongo
+        field path are matched literally after fetching the gene map.
         """
-        Retrieve coverage data for a specific sample.
-
-        This method queries the panel coverage collection by `SAMPLE_ID`.
-
-        Args:
-            sample_id (str): The sample ObjectId value serialized as a string.
-
-        Returns:
-            dict | None: Coverage document for the sample, if available.
-        """
-        return self.get_collection().find_one({"SAMPLE_ID": sample_id})
+        if genes is None:
+            return self.get_collection().find_one({"SAMPLE_ID": sample_id})
+        if not genes:
+            return {}
+        projection = {"genes": 1, "_id": 0}
+        if len(genes) <= 1000 and all(
+            gene and "." not in gene and "$" not in gene and "\x00" not in gene for gene in genes
+        ):
+            projection = {f"genes.{gene}": 1 for gene in genes}
+            projection["_id"] = 0
+        record = self.get_collection().find_one({"SAMPLE_ID": sample_id}, projection) or {}
+        measured = record.get("genes") or {}
+        return {"genes": {symbol: value for symbol, value in measured.items() if symbol in genes}}
 
     def delete_sample_coverage(self, sample_oid: str) -> OperationResult:
         """

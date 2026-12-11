@@ -10,7 +10,12 @@ from coyote.domain.common.errors import api_error
 
 
 def require_variant_for_sample(
-    service, *, sample: dict, var_id: str, include_comments: bool = True
+    service,
+    *,
+    sample: dict,
+    var_id: str,
+    include_comments: bool = True,
+    transcript: str | None = None,
 ) -> dict:
     """Load a variant and assert it belongs to the provided sample."""
     variant = (
@@ -20,6 +25,12 @@ def require_variant_for_sample(
     )
     if not variant or str(variant.get("SAMPLE_ID", "")) != str(sample.get("_id")):
         raise api_error(404, "Variant not found for sample")
+    if transcript is not None:
+        selected = (variant.get("INFO") or {}).get("selected_CSQ") or {}
+        if str(selected.get("Feature") or "") != transcript:
+            raise api_error(
+                409, "The selected transcript changed. Reload the finding to update its evidence."
+            )
     return variant
 
 

@@ -50,7 +50,10 @@ from coyote.domain.dna.structural_annotations import (
     snpeff_consequence_metadata,
     structural_transcript_rows,
 )
-from coyote.domain.dna.structural_identity import translocation_annotation_identity
+from coyote.domain.dna.structural_identity import (
+    structural_position,
+    translocation_annotation_identity,
+)
 from coyote.domain.dna.transcript_payloads import build_hgnc_lookup_maps
 from coyote.domain.dna.translocqueries import (
     build_transloc_query,
@@ -158,8 +161,10 @@ def _cnv_search_text(cnv: dict[str, Any]) -> str:
     Returns:
         Space-separated field text with None and empty strings omitted; case is preserved.
     """
+    chrom, start, end = cnv.get("chr"), cnv.get("start"), cnv.get("end")
     values = [
         cnv.get("_id"),
+        f"{chrom}:{start}-{end}" if chrom and start is not None and end is not None else None,
         cnv.get("chr"),
         cnv.get("start"),
         cnv.get("end"),
@@ -221,13 +226,31 @@ def _translocation_search_text(translocation: dict[str, Any]) -> str:
     Returns:
         Space-separated field text with None and empty strings omitted; case is preserved.
     """
+    info = translocation.get("INFO") or {}
+    if isinstance(info, list):
+        info = next((item for item in info if isinstance(item, dict)), {})
+    annotations = []
+    if isinstance(info, dict):
+        for field in ("MANE_ANN", "ANN"):
+            group = info.get(field)
+            annotations.extend(group if isinstance(group, list) else [group])
     values = [
         translocation.get("_id"),
+        structural_position(translocation)
+        if translocation.get("CHROM") and translocation.get("POS") is not None
+        else None,
+        translocation.get("ALT"),
         translocation.get("type"),
         translocation.get("SVTYPE"),
         translocation.get("positions"),
         translocation.get("breakpoints"),
         translocation.get("HGVS"),
+        *(
+            ann.get(key)
+            for ann in annotations
+            if isinstance(ann, dict)
+            for key in ("HGVSc", "HGVSp")
+        ),
         " ".join(translocation_genes(translocation)),
     ]
     return " ".join(str(value) for value in values if value not in (None, ""))

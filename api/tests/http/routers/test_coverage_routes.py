@@ -69,7 +69,7 @@ def test_coverage_sample_read_builds_payload(monkeypatch, gene_list_id, legacy_s
     sample["environment"] = "production"
     service = _coverage_service()
     requested_diagnoses: list[str] = []
-    requested_gene_scopes: list[list[str]] = []
+    blacklist_reads: list[str] = []
 
     monkeypatch.setattr(sdk_fixtures, "load_sample", lambda sample_id, user: sample)
     monkeypatch.setattr(
@@ -88,31 +88,18 @@ def test_coverage_sample_read_builds_payload(monkeypatch, gene_list_id, legacy_s
     monkeypatch.setattr(
         service.d4_coverage_repository,
         "get_sample_coverage",
-        lambda sample_id: {"_id": "cov1", "TP53": {"mean": 700}},
+        lambda sample_id, genes: {
+            "_id": "cov1",
+            "genes": {
+                name: {"CDS": {"1": {"nbr": "1", "cov": 70}}}
+                for name in ("TP53", "NPM1", "OUTSIDE")
+            },
+        },
     )
     monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "filter_genes_from_form",
-        lambda cov_dict, filter_genes, assay_group, *, d4_coverage_blacklist_repository=None: (
-            requested_gene_scopes.append(filter_genes) or cov_dict
-        ),
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "find_low_covered_genes",
-        lambda filtered_dict, cutoff, assay_group, *, d4_coverage_blacklist_repository=None: (
-            filtered_dict
-        ),
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "coverage_table",
-        lambda filtered_dict, cutoff: {"TP53": {"1": {"cov": 700}}},
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "organize_data_for_d3",
-        lambda filtered_dict: {"genes": [{"name": "TP53"}]},
+        service.d4_coverage_blacklist_repository,
+        "get_regions_per_group",
+        lambda group: blacklist_reads.append(group) or [],
     )
     monkeypatch.setattr(coverage, "convert_to_serializable", lambda payload: payload)
 
@@ -130,9 +117,10 @@ def test_coverage_sample_read_builds_payload(monkeypatch, gene_list_id, legacy_s
     expected_scope = ["TP53"] if gene_list_id else ["NPM1", "TP53"]
     assert payload["gene_scope"] == expected_scope
     assert payload["gene_list_id"] == gene_list_id
-    assert payload["cov_table"]["TP53"]["1"]["cov"] == 700
+    assert payload["cov_table"]["TP53"]["1"]["cov"] == 70
     assert requested_diagnoses == ["myeloid", "base"]
-    assert requested_gene_scopes == [expected_scope]
+    assert sorted(payload["cov_table"]) == expected_scope
+    assert blacklist_reads == ["dna"]
 
 
 def test_migrated_v2_coverage_returns_all_intervals_without_d4_resources(monkeypatch):
@@ -251,7 +239,7 @@ def test_optional_coverage_gene_list_only_narrows_assay_scope(monkeypatch, genes
     monkeypatch.setattr(
         coverage_service_module, "get_formatted_assay_config", lambda *args, **kwargs: configuration
     )
-    monkeypatch.setattr(service.d4_coverage_repository, "get_sample_coverage", lambda _: {})
+    monkeypatch.setattr(service.d4_coverage_repository, "get_sample_coverage", lambda _, genes: {})
     monkeypatch.setattr(
         service.d4_coverage_blacklist_repository, "get_regions_per_group", lambda _: []
     )
@@ -300,7 +288,9 @@ def test_coverage_scope_uses_captured_assay_not_finding_filters(
             if has_measurements
         }
     }
-    monkeypatch.setattr(service.d4_coverage_repository, "get_sample_coverage", lambda _: source)
+    monkeypatch.setattr(
+        service.d4_coverage_repository, "get_sample_coverage", lambda _, genes: source
+    )
     monkeypatch.setattr(
         service.d4_coverage_blacklist_repository, "get_regions_per_group", lambda _: []
     )
@@ -377,33 +367,13 @@ def test_coverage_sample_read_validates_cov_table_dict_shape(monkeypatch):
     monkeypatch.setattr(
         service.d4_coverage_repository,
         "get_sample_coverage",
-        lambda sample_id: {"_id": "cov1", "genes": {"TP53": {"CDS": {"1": {"cov": "700"}}}}},
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "filter_genes_from_form",
-        lambda cov_dict, filter_genes, assay_group, *, d4_coverage_blacklist_repository=None: (
-            cov_dict
-        ),
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "find_low_covered_genes",
-        lambda filtered_dict, cutoff, assay_group, *, d4_coverage_blacklist_repository=None: (
-            filtered_dict
-        ),
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "coverage_table",
-        lambda filtered_dict, cutoff: {"TP53": {"1": {"cov": "700"}}},
-    )
-    monkeypatch.setattr(
-        coverage_service_module.CoverageProcessingService,
-        "organize_data_for_d3",
-        lambda filtered_dict: {
-            "genes": {"TP53": {"CDS": [{"cov": "700"}], "probes": [], "exons": []}}
+        lambda sample_id, genes: {
+            "_id": "cov1",
+            "genes": {"TP53": {"CDS": {"1": {"nbr": "1", "cov": "70"}}}},
         },
+    )
+    monkeypatch.setattr(
+        service.d4_coverage_blacklist_repository, "get_regions_per_group", lambda group: []
     )
 
     body = coverage.coverage_sample_read(
@@ -414,4 +384,4 @@ def test_coverage_sample_read_validates_cov_table_dict_shape(monkeypatch):
     )
     CoverageSamplePayload.model_validate(body)
     assert isinstance(body["cov_table"], dict)
-    assert body["cov_table"]["TP53"]["1"]["cov"] == "700"
+    assert body["cov_table"]["TP53"]["1"]["cov"] == "70"

@@ -9,7 +9,10 @@ import os
 from datetime import datetime
 from typing import Any
 
-from coyote.application.common.assay_config import get_formatted_assay_config
+from coyote.application.common.assay_config import (
+    get_formatted_assay_config,
+    sample_configuration_key,
+)
 from coyote.application.common.observability import measured_operation
 from coyote.application.sample.catalog_filters import SampleCatalogFiltersMixin
 from coyote.application.sample.catalog_mutations import SampleCatalogMutationsMixin
@@ -18,6 +21,7 @@ from coyote.config.constants import (
     analysis_type_for_file_key,
     manifest_file_preload_keys,
 )
+from coyote.contracts.home import SampleListResult, SampleListSection, SamplePageWindow
 from coyote.domain.common.biomarkers import BIOMARKER_ANALYSES, project_biomarkers
 from coyote.domain.common.errors import api_error
 from coyote.domain.exceptions import AppError
@@ -230,6 +234,9 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         panel_type: str | None,
         panel_tech: str | None,
         assay_group: str | None,
+        section: SampleListSection = "both",
+        result: SampleListResult = "full",
+        assay: str | None = None,
         added_from: datetime | None = None,
         added_until: datetime | None = None,
     ) -> dict[str, Any]:
@@ -249,9 +256,12 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             done_page: Current page for completed samples.
             per_done_page: Page size for completed samples.
             profile_scope: Environment/profile scope to apply.
-            panel_type: Optional navigation category, applied with panel_tech and assay_group.
+            panel_type: Optional navigation category.
             panel_tech: Optional navigation family, with panel variants grouped under panel.
             assay_group: Optional biological group from the assay registry.
+            section: Select either status independently, or both for a combined response.
+            result: Full records, table columns, export columns with measurements, or totals only.
+            assay: Exact registered assay identifier within the actor's current grants.
             added_from: Inclusive sample-added time boundary, or None for no lower bound.
             added_until: Exclusive sample-added time boundary, or None for no upper bound.
 
@@ -259,17 +269,22 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             Live and reported rows, their totals, pagination and applied filter values.
 
         Notes:
-            Complete navigation filters resolve registered assays independently of cached
+            Navigation filters resolve registered assays independently of cached
             user navigation maps. Non-superusers remain restricted to assigned assay IDs.
         """
-        if panel_type and panel_tech and assay_group:
+        if panel_type or panel_tech or assay_group:
             selected_group = tuple(
-                value.strip().lower() for value in (panel_type, panel_tech, assay_group)
+                (value or "").strip().lower() for value in (panel_type, panel_tech, assay_group)
             )
             accessible_assays = []
             for asp in self.assay_panel_repository.navigation_assays() or []:
                 asp_id = str(asp.get("asp_id") or "").strip().lower()
-                if not asp_id or _assay_navigation_key(asp) != selected_group:
+                if not asp_id or any(
+                    expected and expected != actual
+                    for expected, actual in zip(
+                        selected_group, _assay_navigation_key(asp), strict=True
+                    )
+                ):
                     continue
                 if user.is_superuser or asp_id in user.asp_ids:
                     accessible_assays.append(asp_id)
@@ -277,6 +292,14 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             accessible_assays = None
         else:
             accessible_assays = user.asp_ids
+
+        if assay is not None:
+            assay_id = assay.strip().lower()
+            accessible_assays = (
+                [assay_id]
+                if (assay_id and (accessible_assays is None or assay_id in accessible_assays))
+                else []
+            )
 
         normalized_scope = (profile_scope or "").strip().lower()
         use_all_profiles = normalized_scope == "all"
@@ -291,41 +314,42 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
         grants = grants_for(user)
         live_offset = max(0, (live_page - 1) * per_live_page)
         done_offset = max(0, (done_page - 1) * per_done_page)
-        done_page_result = self.sample_repository.get_samples_page(
+
+        filters = dict(
             user_assays=accessible_assays,
             user_envs=query_envs,
             assay_access=grants,
-            status="done",
             search_str=search_str,
-            sort=reported_sort,
-            report=True,
-            limit=per_done_page,
-            offset=done_offset,
             added_from=added_from,
             added_until=added_until,
         )
-        done_samples = list(done_page_result["items"])
-        done_total = int(done_page_result["total"])
-
-        live_page_result = self.sample_repository.get_samples_page(
-            user_assays=accessible_assays,
-            user_envs=query_envs,
-            assay_access=grants,
-            status="live",
-            search_str=search_str,
-            sort=live_sort,
-            report=False,
-            limit=per_live_page,
-            offset=live_offset,
-            added_from=added_from,
-            added_until=added_until,
-        )
-        live_samples = list(live_page_result["items"])
-        live_total = int(live_page_result["total"])
-        has_next_done = done_offset + len(done_samples) < done_total
-        has_next_live = live_offset + len(live_samples) < live_total
-
-        self._attach_biomarker_values([*live_samples, *done_samples])
+        windows = {
+            "live": SamplePageWindow(live_sort, live_offset, per_live_page),
+            "reported": SamplePageWindow(reported_sort, done_offset, per_done_page),
+        }
+        if section == "both" and result in {"table", "export"}:
+            pages = self.sample_repository.get_worklist_pages(**windows, **filters)
+        else:
+            pages = {}
+            for name, window in windows.items():
+                if section == "both" or section == name:
+                    pages[name] = self.sample_repository.get_samples_page(
+                        **filters,
+                        status="done" if name == "reported" else "live",
+                        report=name == "reported",
+                        sort=window.sort,
+                        limit=window.limit,
+                        offset=window.offset,
+                        result=result,
+                    )
+        done_page_result = pages.get("reported", {"items": [], "total": 0})
+        live_page_result = pages.get("live", {"items": [], "total": 0})
+        done_samples, done_total = done_page_result["items"], done_page_result["total"]
+        live_samples, live_total = live_page_result["items"], live_page_result["total"]
+        has_next_done = result != "count" and done_offset + len(done_samples) < done_total
+        has_next_live = result != "count" and live_offset + len(live_samples) < live_total
+        if live_samples or done_samples:
+            self._attach_biomarker_values([*live_samples, *done_samples], values=result != "table")
 
         for sample in done_samples:
             sample["last_report_time_created"] = sample.get("latest_report_on") or 0
@@ -338,7 +362,7 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
             "done_total": done_total,
             "status": status,
             "search_mode": search_mode,
-            "sample_view": "all",
+            "sample_view": "all" if section == "both" else section,
             "profile_scope": "all" if use_all_profiles else DEFAULT_ENVIRONMENT,
             "page": page,
             "per_page": per_page,
@@ -374,49 +398,52 @@ class SampleCatalogService(SampleCatalogMutationsMixin, SampleCatalogFiltersMixi
                 flattened[child_prefix] = child
         return flattened
 
-    def _attach_biomarker_values(self, samples: list[dict[str, Any]]) -> None:
+    def _attach_biomarker_values(
+        self, samples: list[dict[str, Any]], *, values: bool = True
+    ) -> None:
         """Attach flat biomarker values to sample rows through one bulk repository call."""
         bulk_getter = getattr(self.biomarker_repository, "get_samples_biomarkers", None)
         if not callable(bulk_getter):
             return
-        sample_ids = [str(sample.get("_id")) for sample in samples if sample.get("_id") is not None]
-        grouped = bulk_getter(sample_ids)
-        configurations: dict[tuple[str, ...], dict[str, Any]] = {}
+        enabled_by_context: dict[tuple, set[str]] = {}
+        export_rows: list[tuple[str, dict[str, Any], set[str]]] = []
         for sample in samples:
-            sample_id = str(sample.get("_id") or "")
-            merged: dict[str, Any] = {}
-            context_key = tuple(
-                str(sample.get(key) or "")
-                for key in ("current_aspc_id", "asp_id", "diagnosis_id", "environment")
-            )
-            config = configurations.get(context_key)
-            if config is None:
+            counts = dict(sample.get("data_counts") or {})
+            sample["data_counts"] = counts
+            counts.pop("biomarkers", None)
+            if not values and not any(
+                analysis.lower() in counts for analysis in BIOMARKER_ANALYSES
+            ):
+                continue
+            context_key = sample_configuration_key(sample)
+            if context_key not in enabled_by_context:
                 try:
                     config = self._get_formatted_assay_config(sample)
                 except AppError as exc:
                     if exc.category != "setup":
                         raise
                     config = {}
-                else:
-                    configurations[context_key] = config
-            enabled = config.get("analysis_types") or []
-            counts = dict(sample.get("data_counts") or {})
-            counts.pop("biomarkers", None)
+                enabled_by_context[context_key] = set(BIOMARKER_ANALYSES).intersection(
+                    config.get("analysis_types") or []
+                )
+            enabled = enabled_by_context[context_key]
             for analysis in BIOMARKER_ANALYSES:
                 if analysis not in enabled:
                     counts.pop(analysis.lower(), None)
-            sample["data_counts"] = counts
-            for document in project_biomarkers(
-                grouped.get(sample_id, []), config.get("analysis_types") or []
-            ):
-                values = self._flatten_biomarker_values(document)
-                for key, value in values.items():
-                    if key not in merged:
+            if values:
+                sample["biomarker_values"] = {}
+                if enabled and sample.get("_id") is not None:
+                    export_rows.append((str(sample["_id"]), sample["biomarker_values"], enabled))
+
+        if export_rows:
+            grouped = bulk_getter([sample_id for sample_id, _, _ in export_rows])
+            for sample_id, merged, enabled in export_rows:
+                for document in project_biomarkers(grouped.get(sample_id, []), enabled):
+                    for key, value in self._flatten_biomarker_values(document).items():
+                        if key in merged:
+                            document_name = str(document.get("name") or "biomarker").strip()
+                            key = f"{document_name}.{key}"
                         merged[key] = value
-                        continue
-                    document_name = str(document.get("name") or "biomarker").strip()
-                    merged[f"{document_name}.{key}"] = value
-            sample["biomarker_values"] = merged
 
     def navigation_counts_payload(self, *, user, profile_scope: str) -> dict[str, Any]:
         """Return current-user ready sample counts for the assay navigation tree."""

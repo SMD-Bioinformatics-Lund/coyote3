@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from coyote.contracts.home import SampleListResult, SampleListSection
 from coyote.domain.finding_types import normalize_finding_kind
 
 
@@ -144,6 +145,9 @@ class SampleSearch(BaseModel):
     status: str = "live"
     search_str: str = ""
     search_mode: str = "live"
+    section: SampleListSection = "both"
+    result: SampleListResult = "full"
+    assay: str | None = None
     live_sort: str = ""
     reported_sort: str = ""
     page: int = Field(default=1, ge=1)

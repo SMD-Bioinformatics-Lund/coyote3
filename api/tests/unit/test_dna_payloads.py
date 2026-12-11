@@ -105,8 +105,8 @@ def test_list_variants_payload_sorts_main_variant_table_by_case_af_desc(mode, mo
         assert "intent_contexts" not in evaluations[0]
 
 
-def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
-    """A normal table page does not run classification lookups for every finding."""
+@pytest.mark.parametrize("paginate", [True, False], ids=["review-page", "review-export"])
+def test_small_variant_review_enriches_only_returned_rows_in_display_order(paginate) -> None:
     sample = fx.sample_doc()
     assay_config = {
         **fx.assay_config_doc(asp_group="tumwgs"),
@@ -117,6 +117,9 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
         {"_id": str(index), "GT": [{"type": "case", "AF": index / 10_000}]}
         for index in range(10_000)
     ]
+    variants[-2]["GT"] = [{"type": "case", "AF": 0.9999}]
+    variants[-2]["INFO"] = {"selected_CSQ": {"SYMBOL": "A"}}
+    variants[-1]["INFO"] = {"selected_CSQ": {"SYMBOL": "Z"}}
     hydrated_ids = []
     blacklist_ids = []
     enriched_counts: list[int] = []
@@ -128,6 +131,7 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
         ),
         variant_repository=SimpleNamespace(
             case_variant_page=lambda query, *, select_page, af_only: select_page(iter(variants)),
+            get_case_variants=lambda query: iter(variants),
             hydrate_finding_comments_many=lambda findings: (
                 hydrated_ids.extend(row["_id"] for row in findings) or findings
             ),
@@ -161,12 +165,17 @@ def test_paginated_small_variant_list_only_enriches_the_current_page() -> None:
         build_query_fn=lambda assay_group, params, intent="somatic", policy=None: {},
         get_filter_conseq_terms_fn=lambda values: [],
         assay_config_getter=lambda _sample: assay_config,
+        paginate=paginate,
+        include_report_context=False,
     )
 
-    assert len(payload["variants"]) == 50
-    assert hydrated_ids == blacklist_ids == [str(i) for i in range(9999, 9949, -1)]
+    expected = ["9998", "9999", *(str(i) for i in range(9997, -1, -1))]
+    if paginate:
+        expected = expected[:50]
+    assert [row["_id"] for row in payload["display_sections_data"]["snvs"]] == expected
+    assert hydrated_ids == blacklist_ids == expected
     assert payload["meta"]["count"] == 10_000
-    assert enriched_counts == [50]
+    assert enriched_counts == [len(expected)]
     assert payload["meta"]["tiered_count"] is None
 
 

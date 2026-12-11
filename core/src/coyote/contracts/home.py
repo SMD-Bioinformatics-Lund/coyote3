@@ -5,12 +5,25 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from coyote.config.constants import DEFAULT_ENVIRONMENT
+
+SampleListSection = Literal["both", "live", "reported"]
+SampleListResult = Literal["full", "table", "count", "export"]
+
+
+@dataclass(frozen=True)
+class SamplePageWindow:
+    """Independent sort order, row offset and maximum row count for a worklist section."""
+
+    sort: str
+    offset: int
+    limit: int
 
 
 class HomeSamplesPayload(BaseModel):

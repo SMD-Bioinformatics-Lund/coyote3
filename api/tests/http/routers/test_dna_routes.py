@@ -493,6 +493,10 @@ def test_show_dna_variant_handles_list_consequence_for_oncokb(monkeypatch):
     assert captured["hgvsp"] is None
     evidence = ops.knowledge("v1")
     occurrences = ops.occurrences("v1")
+    for read in (ops.knowledge, ops.occurrences):
+        with pytest.raises(AppError) as changed:
+            read("v1", transcript="DIFFERENT")
+        assert changed.value.status_code == 409
     assert payload == {
         **review,
         **evidence,

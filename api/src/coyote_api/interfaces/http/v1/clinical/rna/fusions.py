@@ -46,9 +46,10 @@ def read_rna_analysis(
     sample_id: str,
     user: ApiUser = Depends(require_access(permission="sample:view")),
     service: Findings = Depends(get_fusions),
+    include_quality: bool = True,
 ):
-    """Return the ingested non-fusion RNA analysis records for a sample."""
-    return convert_to_serializable(service.analysis())
+    """Return expression and classification, with optional RNA quality records."""
+    return convert_to_serializable(service.analysis(include_quality=include_quality))
 
 
 @router.get(

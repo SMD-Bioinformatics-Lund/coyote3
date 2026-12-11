@@ -102,37 +102,22 @@ def table_sort_key(
 ) -> Callable[[dict[str, Any]], Any]:
     """Build a comparator key preserving missing-last and mixed-direction ordering."""
 
-    def compare(left: dict[str, Any], right: dict[str, Any]) -> int:
-        """Compare rows using the enclosing sort specifications and value getter.
-
-        Args:
-            left: First table row.
-            right: Second table row.
-
-        Returns:
-            Negative, zero, or positive ordering, with None values last in either direction.
-
-        Raises:
-            TypeError: Nonmissing values returned by the getter cannot be ordered.
-        """
-        for field, direction in specs:
-            left_value = value_getter(left, field)
-            right_value = value_getter(right, field)
-            left_missing = left_value is None
-            right_missing = right_value is None
-            if left_missing and right_missing:
+    def compare(left: tuple[Any, ...], right: tuple[Any, ...]) -> int:
+        for index, (_, direction) in enumerate(specs):
+            first, second = left[index], right[index]
+            if first is None and second is None:
                 continue
-            if left_missing:
+            if first is None:
                 return 1
-            if right_missing:
+            if second is None:
                 return -1
-            if left_value == right_value:
-                continue
-            result = -1 if left_value < right_value else 1
-            return -result if direction == "desc" else result
+            if first != second:
+                order = -1 if first < second else 1
+                return -order if direction == "desc" else order
         return 0
 
-    return cmp_to_key(compare)
+    comparable = cmp_to_key(compare)
+    return lambda row: comparable(tuple(value_getter(row, field) for field, _ in specs))
 
 
 def select_table_rows(

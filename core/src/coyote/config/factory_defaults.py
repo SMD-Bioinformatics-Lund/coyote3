@@ -52,9 +52,9 @@ def load_factory_catalog(path: Path = FACTORY_CATALOG_PATH) -> dict[str, Any]:
         values = tomllib.load(handle)
     if set(values) != _SECTIONS or any(not isinstance(value, dict) for value in values.values()):
         raise ValueError("Core factory catalog must contain exactly its declared sections")
-    if (
-        type(values["pagination"]["max_page_size"]) is not int
-        or values["pagination"]["max_page_size"] < 1
+    if any(
+        type(values["pagination"].get(key)) is not int or values["pagination"][key] < 1
+        for key in ("max_page_size", "max_finding_page_size")
     ):
         raise ValueError("Core pagination maximum must be a positive integer")
     values["capabilities"]["files"] = {

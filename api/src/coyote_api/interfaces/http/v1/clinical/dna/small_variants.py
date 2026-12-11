@@ -171,9 +171,10 @@ def small_variant_knowledge(
     var_id: str,
     user: ApiUser = Depends(require_access(permission="sample:view")),
     service: SmallVariants = Depends(get_small_variants),
+    transcript: str | None = None,
 ):
     """Load reference evidence for the selected small variant."""
-    return convert_to_serializable(service.knowledge(var_id))
+    return convert_to_serializable(service.knowledge(var_id, transcript=transcript))
 
 
 @router.get(
@@ -186,9 +187,10 @@ def small_variant_occurrences(
     var_id: str,
     user: ApiUser = Depends(require_access(permission="sample:view")),
     service: SmallVariants = Depends(get_small_variants),
+    transcript: str | None = None,
 ):
     """Find occurrences of the allele within the user’s permitted sample scope."""
-    return convert_to_serializable(service.occurrences(var_id))
+    return convert_to_serializable(service.occurrences(var_id, transcript=transcript))
 
 
 @router.get(

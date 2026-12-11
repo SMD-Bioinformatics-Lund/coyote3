@@ -275,3 +275,4 @@ report_method = "RNA fusion analysis"
 
 [pagination]
 max_page_size = 200
+max_finding_page_size = 250

@@ -6,10 +6,12 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from math import isfinite
 from typing import Any
 
 from coyote.application.common.alignment_files import alignment_files_payload
 from coyote.application.common.analysis_query import AnalysisQuery
+from coyote.application.common.assay_config import sample_configuration_key
 from coyote.application.common.pagination import paginate_items, query_pagination
 from coyote.application.common.release_resources import assay_resource, gene_list_resources
 from coyote.application.common.table_state import (
@@ -87,7 +89,7 @@ def _numeric_value(value: Any) -> float | None:
 
 def _selected_csq(variant: dict[str, Any]) -> dict[str, Any]:
     """Return the selected consequence annotation for a small variant."""
-    csq = variant.get("INFO", {}).get("selected_CSQ", {})
+    csq = (variant.get("INFO") or {}).get("selected_CSQ")
     return csq if isinstance(csq, dict) else {}
 
 
@@ -115,8 +117,31 @@ def _variant_gt_af_value(variant: dict[str, Any], gt_type: str) -> float | None:
     for genotype in variant.get("GT", []) or []:
         if genotype.get("type") != gt_type:
             continue
-        return _numeric_value(genotype.get("AF"))
+        af = _numeric_value(genotype.get("AF"))
+        return af if af is not None and isfinite(af) else None
     return None
+
+
+def _variant_gene(variant: dict[str, Any]) -> str | None:
+    """Return the case-insensitive gene label displayed for the selected transcript."""
+    csq = _selected_csq(variant)
+    return _sortable_text(csq.get("display_symbol") or csq.get("SYMBOL"))
+
+
+def _variant_review_order(variant: dict[str, Any]) -> tuple[bool, float, bool, str, str, int | str]:
+    """Rank by measured case AF descending, then displayed gene and stable record identity."""
+    af = _variant_gt_af_value(variant, "case")
+    gene = _variant_gene(variant)
+    identity = variant.get("_id")
+    # A legacy text ID can spell exactly the same value as an adapter's RecordIdentity.
+    return (
+        af is None,
+        -(af or 0),
+        gene is None,
+        gene or "",
+        type(identity).__name__,
+        identity if isinstance(identity, (int, str)) else str(identity),
+    )
 
 
 def _chromosome_sort_value(chromosome: Any) -> tuple[int, int | str] | None:
@@ -186,9 +211,7 @@ def _variant_sort_value(variant: dict[str, Any], sort_by: str) -> Any:
         else str(filters or "")
     )
     sort_map = {
-        "gene": lambda: _sortable_text(
-            selected_csq.get("SYMBOL") or selected_csq.get("display_symbol")
-        ),
+        "gene": lambda: _variant_gene(variant),
         "hgvs": lambda: _sortable_text(
             f"{selected_csq.get('HGVSc', '')} {selected_csq.get('HGVSp', '')}".strip()
         ),
@@ -234,10 +257,13 @@ def _variant_search_text(variant: dict[str, Any]) -> str:
         for genotype in variant.get("GT", []) or []
         if isinstance(genotype, dict)
     )
+    chrom, pos = variant.get("CHROM"), variant.get("POS")
     values = [
         variant.get("_id"),
-        variant.get("CHROM"),
-        variant.get("POS"),
+        variant.get("simple_id"),
+        chrom,
+        pos,
+        f"{chrom}:{pos}" if chrom and pos is not None else None,
         variant.get("REF"),
         variant.get("ALT"),
         variant.get("variant_class"),
@@ -385,7 +411,7 @@ def variant_table_page(
     per_page: int,
     page_sorter: TablePageSorter = in_memory_sorted_page,
 ):
-    """Select complete SNV table rows with the same stable case-AF tie order as the report view."""
+    """Order matching SNVs before slicing the requested review page."""
 
     def select_page(candidates):
         return select_table_rows(
@@ -393,7 +419,7 @@ def variant_table_page(
             search_query=search_query,
             text_builder=_variant_search_text,
             specs=sort_specs,
-            default_order=lambda row: -_variant_case_af_value(row),
+            default_order=_variant_review_order,
             value_getter=_variant_sort_value,
             page=page,
             per_page=per_page,
@@ -404,7 +430,7 @@ def variant_table_page(
         selection,
         select_page=select_page,
         af_only=not search_query
-        and all(field in {"case_vaf", "control_vaf"} for field, _ in sort_specs),
+        and all(field in {"case_vaf", "control_vaf", "gene"} for field, _ in sort_specs),
     )
 
 
@@ -534,11 +560,11 @@ def list_variants_payload(
         variants = [hydrate_variant_hotspots(row) for row in page_rows]
     else:
         source = service.variant_repository.get_case_variants(finding_query)
-        variants = sorted(
-            (hydrate_variant_hotspots(row) for row in source),
-            key=_variant_case_af_value,
-            reverse=True,
-        )
+        hydrated = (hydrate_variant_hotspots(row) for row in source)
+        if include_report_context:
+            variants = sorted(hydrated, key=_variant_case_af_value, reverse=True)
+        else:
+            variants = sorted(hydrated, key=_variant_review_order)
         if search_query:
             variants = _search_variants(variants, search_query)
     if include_report_context:
@@ -851,12 +877,18 @@ def variant_occurrences(
     in_other = service.variant_repository.get_variant_in_other_samples(
         variant, assay_access=assay_access
     )
+    resolved_contexts: dict[tuple, dict] = {}
     for match in in_other:
         matched_sample = match.pop("configuration_sample", None)
         match["tier"] = None
         if not matched_sample:
             continue
-        matched_context = assay_config_getter(matched_sample)["aspc_resolution"]["context"]
+        key = sample_configuration_key(matched_sample)
+        if key not in resolved_contexts:
+            resolved_contexts[key] = assay_config_getter(matched_sample)["aspc_resolution"][
+                "context"
+            ]
+        matched_context = resolved_contexts[key]
         if matched_context.get("environment") != context.get("environment"):
             continue
         matched_group = matched_context.get("group_id")

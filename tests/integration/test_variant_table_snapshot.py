@@ -1,7 +1,5 @@
 """Verify paginated variant reads on the runner-owned replica, including racing writes."""
 
-import os
-import re
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
 from types import SimpleNamespace
@@ -14,19 +12,6 @@ from coyote.domain.selection import Operator, RecordField, select
 from coyote_mongo.repositories.variants import VariantsRepository
 from pymongo import MongoClient, monitoring
 from pymongo.read_concern import ReadConcern
-
-
-@pytest.fixture
-def replica_uri():
-    """Allow failpoints and fixture deletion only on the runner's named loopback replica."""
-    if os.getenv("COYOTE4_RUN_DISPOSABLE_TESTS") != "1":
-        pytest.skip("Run with scripts/quality/run_transaction_tests.py")
-    uri = os.getenv("MONGO_TOPOLOGY_TEST_URI", "")
-    if not re.fullmatch(
-        r"mongodb://127\.0\.0\.1:[0-9]+/\?replicaSet=coyote-validation-[0-9a-f]{10}-primary", uri
-    ):
-        pytest.fail("Expected the loopback primary created by run_transaction_tests.py")
-    return uri
 
 
 def test_unavailable_snapshot_after_election_recovers_with_one_scoped_full_read(replica_uri):
@@ -230,7 +215,6 @@ def test_projected_and_complete_pages_match_for_clinical_table_order(
     from coyote.application.dna.payloads import (
         _search_variants,
         _sort_variants_for_table,
-        _variant_case_af_value,
     )
     from coyote.application.reporting.dna.variants import hotspot_variant
 
@@ -258,11 +242,10 @@ def test_projected_and_complete_pages_match_for_clinical_table_order(
             db.variants.insert_many(rows)
             repo = VariantsRepository(SimpleNamespace(variants_collection=db.variants))
             query = select({RecordField.SAMPLE: "one"})
-            reference = sorted(
-                hotspot_variant(list(repo.get_case_variants(query))),
-                key=_variant_case_af_value,
-                reverse=True,
-            )
+            # Measured 0.5 first, then measured zero, then unavailable AF.
+            # Within each group the fixture's G0, G1 and G2 sort alphabetically.
+            expected_ids = [3, 6, 7, 10, 2, 11, 12, 4, 0, 9, 1, 5, 8]
+            reference = hotspot_variant([rows[i] for i in expected_ids])
             reference = _sort_variants_for_table(
                 _search_variants(reference, search), sort_specs=sort_specs
             )
@@ -277,6 +260,92 @@ def test_projected_and_complete_pages_match_for_clinical_table_order(
                 )
                 assert hotspot_variant(page) == reference[(page_num - 1) * 4 : page_num * 4]
                 assert meta["total"] == len(reference)
+        finally:
+            client.drop_database(db.name)
+
+
+def test_case_af_and_displayed_gene_order_across_page_boundary(replica_uri):
+    with MongoClient(replica_uri) as client:
+        db = client[f"coyote4_page_test_{uuid4().hex}"]
+        try:
+            col = db.variants
+            # Insert backwards. Every control has higher AF than any case in the sample.
+            rows = [
+                {
+                    "_id": i,
+                    "SAMPLE_ID": "paired",
+                    "GT": [{"type": "control", "AF": 0.99}, {"type": "case", "AF": 0.3}],
+                    "INFO": {"selected_CSQ": {"SYMBOL": "B"}},
+                }
+                for i in reversed(range(254))
+            ]
+            rows[0]["GT"][1]["AF"] = 0.8
+            rows[1]["INFO"]["selected_CSQ"] = {"SYMBOL": "Z", "display_symbol": "a"}
+            rows[2]["INFO"]["selected_CSQ"] = {}
+            rows[3]["GT"] = [{"type": "control", "AF": 1.0}]
+            rows[4]["GT"][1]["AF"] = 0.0
+            col.insert_many(rows)
+            for concern in ("local", "majority"):
+                repo = VariantsRepository(
+                    SimpleNamespace(
+                        variants_collection=col.with_options(read_concern=ReadConcern(concern))
+                    )
+                )
+                query = select({RecordField.SAMPLE: "paired"})
+
+                def page(number):
+                    records, meta = variant_table_page(
+                        repo, query, search_query="", sort_specs=[], page=number, per_page=250
+                    )
+                    assert meta["total"] == 254
+                    return [record["_id"] for record in records]
+
+                assert page(1) == [253, 252, *range(248)]
+                assert page(2) == [248, 251, 249, 250]
+                col.update_one({"_id": 248}, {"$set": {"INFO.selected_CSQ.SYMBOL": "A"}})
+                assert page(1)[:4] == [253, 248, 252, 0]
+                col.update_one({"_id": 248}, {"$set": {"INFO.selected_CSQ.SYMBOL": "B"}})
+        finally:
+            client.drop_database(db.name)
+
+
+def test_case_af_range_uses_same_genotype_index_bounds(replica_uri):
+    with MongoClient(replica_uri) as client:
+        db = client[f"coyote4_page_test_{uuid4().hex}"]
+        try:
+            col = db.variants
+            col.insert_many(
+                [
+                    {
+                        "_id": i,
+                        "SAMPLE_ID": "paired",
+                        "GT": [
+                            {"type": "control", "AF": 0.5},
+                            {"type": "case", "AF": 0.5 if i < 10 else 0.01},
+                        ],
+                    }
+                    for i in range(2000)
+                ]
+            )
+            selector = {
+                "SAMPLE_ID": "paired",
+                "GT": {"$elemMatch": {"type": "case", "AF": {"$gte": 0.4, "$lte": 0.6}}},
+            }
+            col.create_index("SAMPLE_ID", name="sample_id_1")
+
+            def explain():
+                return db.command(
+                    "explain", {"find": col.name, "filter": selector}, verbosity="executionStats"
+                )["executionStats"]
+
+            before = explain()
+            repo = VariantsRepository(SimpleNamespace(variants_collection=col))
+            repo.ensure_indexes()
+            after = explain()
+            assert before["nReturned"] == after["nReturned"] == 10
+            assert before["totalDocsExamined"] == 2000
+            assert after["totalDocsExamined"] == 10
+            assert after["totalKeysExamined"] <= 11
         finally:
             client.drop_database(db.name)
 

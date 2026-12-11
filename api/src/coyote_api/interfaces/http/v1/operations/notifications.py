@@ -46,9 +46,17 @@ def notification_inbox(
 async def notification_events(
     request: Request, user: ApiUser = Depends(require_access())
 ) -> StreamingResponse:
-    """Signal a changed inbox; notification contents require a fresh authorized inbox read."""
+    """Send content-free inbox and clinical refresh signals to an authenticated browser."""
     return StreamingResponse(
-        request.app.state.notification_feed.events(user.username),
+        request.app.state.notification_feed.events(
+            user.username,
+            clinical=user.is_superuser
+            or bool(
+                {"sample:view", "report:view", "gene.annotation:view"}.intersection(
+                    user.permissions
+                )
+            ),
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

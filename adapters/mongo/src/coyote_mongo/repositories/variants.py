@@ -21,6 +21,7 @@ from typing import Any
 
 from bson import BSON
 from bson.objectid import ObjectId
+from coyote.application.common.assay_config import SAMPLE_CONFIGURATION_FIELDS
 from coyote.contracts.operations import OperationResult
 from coyote.domain.dna.variant_identity import (
     build_simple_id_hash_from_simple_id,
@@ -136,6 +137,11 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
             background=True,
         )
         col.create_index(
+            [("SAMPLE_ID", 1), ("GT.type", 1), ("GT.AF", -1)],
+            name="sample_genotype_role_af",
+            background=True,
+        )
+        col.create_index(
             [("variant_class", 1)],
             name="variant_class_1",
             background=True,
@@ -186,10 +192,11 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
         client = col.database.client
         if supports_snapshot_reads(col):
             fields = (
-                ("GT.type", "GT.AF")
+                ("GT.type", "GT.AF", "INFO.selected_CSQ.display_symbol", "INFO.selected_CSQ.SYMBOL")
                 if af_only
                 else (
                     "GT",
+                    "simple_id",
                     "CHROM",
                     "POS",
                     "REF",
@@ -220,7 +227,7 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
                         self._remember_single_batch(fingerprint, False)
                     with col.find(selector, dict.fromkeys(fields, 1), session=session) as cursor:
                         selected, meta = select_page(application_record(row) for row in cursor)
-                    # With AF-only ranking, the exact total includes every database candidate.
+                    # The AF/gene projection is used only for unsearched selections.
                     # Fewer than the default 101 documents can close the cursor in its first batch.
                     if single_batch is None and af_only and 0 < meta["total"] < 101:
                         self._remember_single_batch(fingerprint, True)
@@ -310,13 +317,7 @@ class VariantsRepository(FindingCommentOwnerMixin, BaseRepository):
         projection = dict.fromkeys(
             (
                 "name",
-                "asp_id",
-                "diagnosis_id",
-                "environment",
-                "asp_category",
-                "analysis_intents",
-                "genome_build",
-                "current_aspc_id",
+                *SAMPLE_CONFIGURATION_FIELDS,
                 "time_added",
             ),
             1,

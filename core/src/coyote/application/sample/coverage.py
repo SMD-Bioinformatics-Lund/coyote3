@@ -97,34 +97,35 @@ class CoverageService:
 
         assay_group = assay_config.get("asp_group", "unknown")
         assay_panel_doc = assay_resource(assay_config)
-        cov_dict = self.d4_coverage_repository.get_sample_coverage(str(sample["_id"])) or {}
-        cov_dict = deepcopy(cov_dict)
-        cov_dict.pop("_id", None)
-        scope_genes = assay_panel_doc.get("covered_genes") or CoverageProcessingService._genes_map(
-            cov_dict
-        )
-        gene_scope = sorted({str(gene).strip() for gene in scope_genes if str(gene).strip()})
+        assay_genes = assay_panel_doc.get("covered_genes") or []
+        captured = {str(gene).strip() for gene in assay_genes if str(gene).strip()}
         lists = gene_list_resources(assay_config)
-        if gene_list_id is not None:
-            if gene_list_id not in lists:
-                raise validation_error("Choose a gene list from the sample's applied configuration")
-            gene_scope = sorted(
-                set(gene_scope).intersection(lists[gene_list_id].get("genes") or [])
-            )
+        if gene_list_id is not None and gene_list_id not in lists:
+            raise validation_error("Choose a gene list from the sample's applied configuration")
+        selected = set(lists[gene_list_id].get("genes") or []) if gene_list_id is not None else None
+        requested = captured if selected is None else captured & selected
+        # Older panels may omit their covered genes. Recover their scope from the measured keys.
+        projection = requested if assay_genes or selected == set() else None
+        cov_dict = (
+            self.d4_coverage_repository.get_sample_coverage(str(sample["_id"]), projection) or {}
+        )
+        if not assay_genes:
+            measured = {
+                str(gene).strip()
+                for gene in CoverageProcessingService._genes_map(cov_dict)
+                if str(gene).strip()
+            }
+            requested = measured if selected is None else measured & selected
+        gene_scope = sorted(requested)
         sample_payload = deepcopy(sample)
         sample_payload.pop("_id", None)
 
-        filtered_dict = CoverageProcessingService.filter_genes_from_form(
-            cov_dict,
-            gene_scope,
-            assay_group,
-            d4_coverage_blacklist_repository=self.d4_coverage_blacklist_repository,
-        )
         filtered_dict = CoverageProcessingService.find_low_covered_genes(
-            filtered_dict,
+            cov_dict,
             cov_cutoff,
             assay_group,
             d4_coverage_blacklist_repository=self.d4_coverage_blacklist_repository,
+            gene_scope=set(gene_scope),
         )
         cov_table = CoverageProcessingService.coverage_table(filtered_dict, cov_cutoff)
         filtered_dict = CoverageProcessingService.organize_data_for_d3(filtered_dict)

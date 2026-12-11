@@ -382,7 +382,11 @@ class Findings:
                 suffix = "fusions"
             else:
                 dna = self._services.dna()
-                payload = dna.export_source_payload(query=selection, sample=sample)
+                payload = dna.export_source_payload(
+                    query=selection,
+                    sample=sample,
+                    include_report_context=self._kind != "small_variant",
+                )
                 sections = payload.get("display_sections_data", {})
                 if self._kind == "small_variant":
                     rows = dna.build_snv_export_rows(sections.get("snvs", []))
@@ -463,14 +467,16 @@ class Findings:
             "fusion.select_call", ("fusion:manage",), write, sample_id=self._sample_id
         )
 
-    def analysis(self) -> dict[str, Any]:
+    def analysis(self, *, include_quality: bool = True) -> dict[str, Any]:
         """Read the RNA expression and quality context under current sample-view authorization."""
         if self._kind != "fusion":
             raise ValueError("RNA analysis requires a fusion resource")
         return self._runtime.execute(
             "rna.analysis",
             ("sample:view",),
-            lambda actor, record: self._services.rna().rna_analysis_payload(sample=_sample(record)),
+            lambda actor, record: self._services.rna().rna_analysis_payload(
+                sample=_sample(record), include_quality=include_quality
+            ),
             sample_id=self._sample_id,
         )
 
@@ -582,24 +588,29 @@ class SmallVariants(Findings):
             sample_id=self._sample_id,
         )
 
-    def knowledge(self, resource_id: str) -> dict[str, Any]:
+    def knowledge(self, resource_id: str, *, transcript: str | None = None) -> dict[str, Any]:
         """Read knowledgebase evidence for the owned finding."""
         return self._runtime.execute(
             "small_variant.knowledge",
             ("sample:view",),
             lambda actor, record: self._services.dna().variant_knowledge(
-                sample=_sample(record), var_id=resource_id
+                sample=_sample(record), var_id=resource_id, transcript=transcript
             ),
             sample_id=self._sample_id,
         )
 
-    def occurrences(self, resource_id: str) -> list[dict[str, Any]]:
+    def occurrences(
+        self, resource_id: str, *, transcript: str | None = None
+    ) -> list[dict[str, Any]]:
         """Read scoped occurrences of the owned finding in other accessible samples."""
         return self._runtime.execute(
             "small_variant.occurrences",
             ("sample:view",),
             lambda actor, record: self._services.dna().variant_occurrences(
-                sample=_sample(record), var_id=resource_id, assay_access=grants_for(actor)
+                sample=_sample(record),
+                var_id=resource_id,
+                transcript=transcript,
+                assay_access=grants_for(actor),
             ),
             sample_id=self._sample_id,
         )

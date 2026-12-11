@@ -1847,7 +1847,7 @@ Read and review one finding family within a server-loaded sample.
 #### `Findings.analysis`
 
 ```python
-Findings.analysis(self) -> 'dict[str, Any]'
+Findings.analysis(self, *, include_quality: 'bool' = True) -> 'dict[str, Any]'
 ```
 
 ```text
@@ -4917,7 +4917,7 @@ A detached sample snapshot; reading it does not authorize a later operation.
 ### `SampleSearch`
 
 ```python
-SampleSearch(*, status: str = 'live', search_str: str = '', search_mode: str = 'live', live_sort: str = '', reported_sort: str = '', page: Annotated[int, Ge(ge=1)] = 1, per_page: Annotated[int, Ge(ge=1), Le(le=200)] = 30, live_page: Annotated[int, Ge(ge=1)] = 1, done_page: Annotated[int, Ge(ge=1)] = 1, live_per_page: Annotated[int | None, Ge(ge=1), Le(le=200)] = None, done_per_page: Annotated[int | None, Ge(ge=1), Le(le=200)] = None, profile_scope: str | None = None, panel_type: str | None = None, panel_tech: str | None = None, assay_group: str | None = None, added_from: datetime.datetime | None = None, added_until: datetime.datetime | None = None) -> None
+SampleSearch(*, status: str = 'live', search_str: str = '', search_mode: str = 'live', section: Literal['both', 'live', 'reported'] = 'both', result: Literal['full', 'table', 'count', 'export'] = 'full', assay: str | None = None, live_sort: str = '', reported_sort: str = '', page: Annotated[int, Ge(ge=1)] = 1, per_page: Annotated[int, Ge(ge=1), Le(le=200)] = 30, live_page: Annotated[int, Ge(ge=1)] = 1, done_page: Annotated[int, Ge(ge=1)] = 1, live_per_page: Annotated[int | None, Ge(ge=1), Le(le=200)] = None, done_per_page: Annotated[int | None, Ge(ge=1), Le(le=200)] = None, profile_scope: str | None = None, panel_type: str | None = None, panel_tech: str | None = None, assay_group: str | None = None, added_from: datetime.datetime | None = None, added_until: datetime.datetime | None = None) -> None
 ```
 
 ```text
@@ -5019,7 +5019,7 @@ Returns:
 #### `SmallVariants.knowledge`
 
 ```python
-SmallVariants.knowledge(self, resource_id: 'str') -> 'dict[str, Any]'
+SmallVariants.knowledge(self, resource_id: 'str', *, transcript: 'str | None' = None) -> 'dict[str, Any]'
 ```
 
 ```text
@@ -5029,7 +5029,7 @@ Read knowledgebase evidence for the owned finding.
 #### `SmallVariants.occurrences`
 
 ```python
-SmallVariants.occurrences(self, resource_id: 'str') -> 'list[dict[str, Any]]'
+SmallVariants.occurrences(self, resource_id: 'str', *, transcript: 'str | None' = None) -> 'list[dict[str, Any]]'
 ```
 
 ```text

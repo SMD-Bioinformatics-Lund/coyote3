@@ -292,3 +292,10 @@ def test_rna_analysis_service_reads_each_sample_owned_repository(monkeypatch):
         ("quality", "rna-oid"),
     ]
     assert payload["quality"]["mapped_pct"] == 98.2
+
+    calls.clear()
+    rows = service.rna_analysis_payload(
+        sample={"_id": "rna-oid", "name": "RNA_1"}, include_quality=False
+    )
+    assert rows == {**payload, "quality": {}}
+    assert calls == [("expression", "rna-oid"), ("classification", "rna-oid")]

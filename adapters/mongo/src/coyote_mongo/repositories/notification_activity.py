@@ -11,7 +11,7 @@ from hashlib import sha256
 from typing import Any
 
 from bson import ObjectId
-from pymongo.change_stream import CollectionChangeStream
+from pymongo.change_stream import ChangeStream
 from pymongo.errors import DuplicateKeyError
 from pymongo.write_concern import WriteConcern
 
@@ -175,12 +175,12 @@ class NotificationActivityRepository:
 
     def live_sources(
         self, environment: str
-    ) -> dict[str, Callable[[], CollectionChangeStream[dict[str, Any]]]]:
-        """Return collection-specific change streams for committed inbox and activity writes."""
+    ) -> dict[str, Callable[[], ChangeStream[dict[str, Any]]]]:
+        """Return committed clinical, inbox and notification activity streams."""
 
         def watch(
             collection: Any, match: dict[str, Any], fields: dict[str, Any], *, updates: bool = False
-        ) -> Callable[[], CollectionChangeStream[dict[str, Any]]]:
+        ) -> Callable[[], ChangeStream[dict[str, Any]]]:
             pipeline = [{"$match": match}, {"$project": {"_id": 1, **fields}}]
             return lambda: collection.watch(
                 pipeline,
@@ -217,7 +217,57 @@ class NotificationActivityRepository:
         # Preserve the MongoDB resume token in _id; the business event lives under document.
         audit_fields = {"document": fields}
         db = self.notifications.database
+        # Watch the source documents (including worker/import writes). Project out all
+        # document contents. Operational inbox, jobs, locks and audit writes cannot
+        # feed clinical refreshes back into this stream.
+        primary = load_collection_section("primary")
+        clinical = [
+            primary[f"{key}_collection"]
+            for key in (
+                "samples",
+                "sample_comments",
+                "finding_comments",
+                "reports",
+                "reported_variants",
+                "variants",
+                "anno_vep",
+                "cnvs",
+                "fusions",
+                "transloc",
+                "biomarkers",
+                "pgx",
+                "d4_coverage",
+                "d4_coverage_blacklist",
+                "coverage",
+                "rna_expression",
+                "rna_qc",
+                "rna_classification",
+                "annotations",
+                "blacklist",
+                "clinical_rule_sets",
+                "clinical_rule_revisions",
+                "query_rule_sets",
+                "query_rule_revisions",
+                "aspc",
+                "asp",
+                "insilico_genelist",
+                "assay_groups",
+                "diagnoses",
+                "diagnosis_associations",
+                "configuration_profiles",
+            )
+        ]
         return {
+            "clinical": watch(
+                db,
+                {
+                    "$or": [{"ns.coll": {"$in": clinical}}, {"to.coll": {"$in": clinical}}],
+                    "operationType": {
+                        "$in": ["insert", "update", "replace", "delete", "drop", "rename"]
+                    },
+                },
+                {"lsid": 1, "txnNumber": 1},
+            ),
             "inbox": watch(
                 self.notifications,
                 {

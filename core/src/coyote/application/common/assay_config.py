@@ -18,6 +18,24 @@ from coyote.domain.common.errors import setup_error, validation_error
 from coyote.domain.common.sample_filters import normalize_sample_filters
 from coyote.domain.exceptions import AppError
 
+# Sample fields used when resolving and validating a captured assay configuration.
+SAMPLE_CONFIGURATION_FIELDS = (
+    "current_aspc_id",
+    "asp_id",
+    "diagnosis_id",
+    "environment",
+    "asp_category",
+    "asp_family",
+    "genome_build",
+    "analysis_intents",
+)
+
+
+def sample_configuration_key(sample: dict) -> tuple:
+    """Group identical configuration inputs within a single authorized read."""
+    values = (sample.get(field) for field in SAMPLE_CONFIGURATION_FIELDS)
+    return tuple(tuple(value) if isinstance(value, list) else value for value in values)
+
 
 def get_formatted_assay_config(
     sample: dict,

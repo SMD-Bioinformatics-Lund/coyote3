@@ -3,8 +3,41 @@
 import random
 
 import pytest
-from coyote.application.common.pagination import paginate_items
+from coyote.application.common.pagination import paginate_items, query_pagination
 from coyote.application.common.table_state import search_items, select_table_rows, sort_items
+from coyote.application.dna.payloads import _variant_search_text
+from coyote.application.dna.structural_variants import _cnv_search_text, _translocation_search_text
+from coyote.application.rna.expression_analysis import _fusion_search_text
+
+
+@pytest.mark.parametrize(
+    ("text_builder", "finding", "query"),
+    [
+        (_variant_search_text, {"simple_id": "17_123_C_T"}, "17_123_c_t"),
+        (_variant_search_text, {"CHROM": "17", "POS": 123}, "17:123"),
+        (_cnv_search_text, {"chr": "3", "start": 110, "end": 210}, "3:110-210"),
+        (_fusion_search_text, {"gene1": "BCR", "gene2": "ABL1"}, "bcr::abl1"),
+        (_fusion_search_text, {"calls": [{"selected": 1, "breakpoint1": "22:123"}]}, "22:123"),
+        (_translocation_search_text, {"HGVS": "t(9;22)"}, "t(9;22)"),
+        (_translocation_search_text, {"INFO": {"MANE_ANN": {"HGVSc": "c.123+1G>T"}}}, "c.123+1g>t"),
+    ],
+)
+def test_finding_search_reaches_matches_beyond_first_batch(text_builder, finding, query):
+    rows = [{"_id": str(i)} for i in range(250)] + [{"_id": "last", **finding}]
+    page, size = query_pagination({"per_page": "999"})
+    first, meta = paginate_items(rows, page=page, per_page=size)
+    assert len(first) == 250 and meta["count"] == 251 and meta["has_next"]
+    matches, meta = select_table_rows(
+        rows,
+        search_query=query,
+        text_builder=text_builder,
+        specs=[],
+        value_getter=dict.get,
+        page=page,
+        per_page=size,
+    )
+    assert matches == [rows[-1]]
+    assert meta["count"] == 1 and not meta["has_next"]
 
 
 @pytest.mark.parametrize(

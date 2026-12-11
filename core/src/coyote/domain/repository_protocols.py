@@ -5,6 +5,8 @@
 
 from typing import Any, Iterable, Protocol, TypedDict
 
+from coyote.contracts.home import SampleListResult, SamplePageWindow
+
 
 class AnalysisTypeRollup(TypedDict):
     """Counts of active configurations enabling and reporting one analysis type."""
@@ -65,6 +67,7 @@ class SampleRepositoryProtocol(Protocol):
         status: str,
         report: bool,
         search_str: str,
+        result: SampleListResult = "full",
         sort: str,
         limit: int,
         offset: int = 0,
@@ -93,6 +96,21 @@ class SampleRepositoryProtocol(Protocol):
             use descending latest_report_on for reports or time_added otherwise;
             descending document ID breaks ties.
         """
+        ...
+
+    def get_worklist_pages(
+        self,
+        *,
+        live: SamplePageWindow,
+        reported: SamplePageWindow,
+        user_assays: list[str] | None,
+        user_envs: list[str] | None,
+        assay_access: list[dict[str, Any]] | None,
+        search_str: str,
+        added_from: Any = None,
+        added_until: Any = None,
+    ) -> dict[str, dict[str, Any]]:
+        """Read both projected worklist sections with independent paging and exact counts."""
         ...
 
     def count_ready_samples_by_asp(

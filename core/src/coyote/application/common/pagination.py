@@ -11,7 +11,8 @@ from typing import Any
 from coyote.config.factory_defaults import factory_value
 
 MAX_PAGE_SIZE: int = factory_value("pagination.max_page_size")
-# Requests without an explicit size use the permitted maximum.
+MAX_FINDING_PAGE_SIZE: int = factory_value("pagination.max_finding_page_size")
+# Preserve the page boundaries of existing API clients that omit per_page.
 DEFAULT_PAGE_SIZE = MAX_PAGE_SIZE
 
 
@@ -25,18 +26,18 @@ def query_pagination(
         default: Page size used when per_page is absent or invalid.
 
     Returns:
-        Positive page number and page size bounded by the application table limit.
+        Positive page number and page size bounded by the finding-table limit.
     """
     page = _positive_int(params.get("page"), 1)
     per_page = _positive_int(params.get("per_page"), default)
-    return page, min(per_page, MAX_PAGE_SIZE)
+    return page, min(per_page, MAX_FINDING_PAGE_SIZE)
 
 
 def paginate_items(
     items: Sequence[Any], *, page: int, per_page: int
 ) -> tuple[list[Any], dict[str, Any]]:
     """Return a page slice and normalized metadata for an in-memory result set."""
-    per_page = min(max(1, per_page), MAX_PAGE_SIZE)
+    per_page = min(max(1, per_page), MAX_FINDING_PAGE_SIZE)
     total = len(items)
     start = (page - 1) * per_page
     end = start + per_page
