@@ -2,11 +2,6 @@
 
 This file controls center-specific content shown on Contact and About pages,
 and the optional center identity and contact details in modern report headers.
-Repository links and the product description are intentionally not present;
-they are codebase metadata and remain consistent across deployments.
-
-The web documentation copyright notice lists Ram Nanduri’s affiliation as
-Section for Molecular Diagnostics (SMD), Lund.
 
 ## Format and omission behavior
 
@@ -71,9 +66,10 @@ These are synthetic example values. Restart or recreate the application processe
 to load reviewed contact changes.
 
 Repository URLs, issue templates, product description, documentation links,
-and catalog links are intentionally not configurable per center. They are
-loaded from `api/src/coyote_api/config/application_metadata.py`, because they identify the
-Coyote4 software project rather than the deploying organization.
+and catalog links come from `api/src/coyote_api/config/application_metadata.py` and are shared across deployments.
+
+The web documentation copyright notice lists Ram Nanduri’s affiliation as
+Section for Molecular Diagnostics (SMD), Lund.
 
 ## Swedac accreditation artwork
 

@@ -185,8 +185,7 @@ For a bounded run, after validating the target and permissions:
 .venv-load/bin/locust -f tests/load/locustfile.py --headless --users 5 --spawn-rate 1 --run-time 2m --stop-timeout 15 --csv load-results/run --csv-full-history --html load-results/report.html
 ```
 
-This is an initial exercise, not a recommended production capacity or acceptance
-threshold. Choose a new output prefix for every run so evidence is not overwritten.
+Use a new output prefix for each run. Set release thresholds separately for the deployment workload.
 
 ## Run with Docker
 
@@ -251,7 +250,7 @@ TMPDIR="$PWD/.cache/db-performance" .venv/bin/python scripts/quality/benchmark_d
   --observations 1000000 --samples 500 --clients 1 5 10 25 50 --repeats 10
 ```
 
-One local run on MongoDB 8.0.26 and Python 3.14.7 compared the first 50 AF-ranked observations for the same synthetic sample, with 2,000 matching observations and a 2 KiB repeated synthetic detail field per observation. The fixture compresses readily. Its collection and index sizes cannot be extrapolated to a clinical WGS archive. Both paths were warmed and returned the same full records, order and count. Each reader performed ten batches at each concurrency, alternating which reader ran first. Times are milliseconds. Small batches give coarse tail estimates.
+The historical AF-only projection benchmark on MongoDB 8.0.26 and Python 3.14.7 compared the first 50 AF-ranked observations for the same synthetic sample, with 2,000 matching observations and a 2 KiB repeated synthetic detail field per observation. The fixture compresses readily. Its collection and index sizes cannot be extrapolated to a clinical WGS archive. Both paths were warmed and returned the same full records, order and count. Each reader performed ten batches at each concurrency, alternating which reader ran first. Times are milliseconds. Small batches give coarse tail estimates.
 
 | Concurrent readers | Full records p50 / p95 / p99 | Projected ranking p50 / p95 / p99 | Full → projected pages/s |
 | ---: | ---: | ---: | ---: |
@@ -263,21 +262,18 @@ One local run on MongoDB 8.0.26 and Python 3.14.7 compared the first 50 AF-ranke
 
 A separate untimed pass counted BSON row bytes returned by `find` and `getMore`: 4,436,000 before and 226,900 after (94.9% fewer). The projected path issues a second `find` to hydrate the page. Its ranking query still examined 2,000 keys and documents. This measures client-facing data volume before wire compression. It does not measure storage-device reads, end-to-end HTTP latency, full clinical enrichment or cold-cache WGS performance.
 
-The runner includes winning and rejected plan stages and index names without recording predicate values. In a separate 10,000-observation example with 2,000 matches, MongoDB selected `sample_id_1`, fetched the 2,000 documents and applied the projection. It also considered the compound sample/consequence index. The winning plan illustrates why reducing transferred bytes can leave the number of fetched documents unchanged.
+The runner reports winning and rejected plan stages and index names. In a 10,000-observation fixture, the winning `sample_id_1` plan fetched 2,000 matches. The projection reduced network transfer. The number of documents fetched stayed the same.
 
-The runner provisions missing indexes together per collection using the installer's index planner. It reports seeding throughput before the secondary indexes exist and the subsequent index provisioning time separately. A one-million-observation run seeded 66,597 observations/s, built the declared indexes in 5.62 s and used 142 MB of collection storage plus 60 MB of indexes. The original size comparisons used the same index definitions built individually before timing reads. Bulk-insert throughput on a compressed synthetic fixture is a different measurement from sustained clinical ingestion.
+| Workload | Observed result |
+| --- | --- |
+| Seed and index 1 million observations | 66,597 inserts/s before secondary indexing. Grouped index builds took 5.62 s. Collection storage was 142 MB and indexes used 60 MB on the compressible fixture. |
+| 100,000 matches in one sample | With `--samples 10 --clients 1 --repeats 10`, full/projected page transfers were 221,800,000/5,910,900 BSON bytes. Median latency was 803/324 ms and p95 was 961/336 ms. Ranking examined 100,000 keys and documents. |
+| 100 matches per sample, 10 million observations | A single full-record read transferred 221,800 bytes. Ranking then loading the page used two reads and 116,700 bytes. Full/projected p95 was 1.45/1.85 ms with one client and 51.46/86.31 ms with 50. |
+| Repeat visits to a 100-match selection | The adaptive reader used two reads on the first visit and one full-record read on repeats. Full/adaptive p95 was 1.19/1.39 ms with one client and 37.54/40.57 ms with 50. Rows and counts matched. |
 
-Repeat the same command with `--concurrent-ingest` to overlap each reader group with a single acknowledged bulk insert of 1,000 observations for a different synthetic sample. The output includes completed writes, median batch latency and the number of batches whose execution actually overlapped a page read. The runner compares the final page and exact count after all writes finish. These direct MongoDB inserts measure contention in the same indexed collection. Use the Locust ingest workflow for end-to-end validation, parsing, audit and worker timings.
+Add `--concurrent-ingest` for one acknowledged bulk insert of 1,000 observations for a separate sample per reader group. Across two one-million-observation runs, all 100 batches overlapped readers. All 100,000 inserts completed and the final pages matched. At 50 clients, full/projected p95 was 614/334 ms for reads alone and 662/365 ms during inserts. Projected throughput fell from 150 to 142 pages/s during inserts. A separate synthetic seed shared the host. This workload measures direct database writes. The Locust ingest workflow includes parsing, auditing and worker processing.
 
-On two fresh one-million-observation replicas, all 100 write batches overlapped readers. All 100,000 inserts completed and the final pages matched. At 50 concurrent readers, full/projected p95 was 614/334 ms for reads alone and 662/365 ms during inserts. Projected throughput was 150 and 142 pages/s respectively. Both runs shared the host with a separate synthetic dataset being seeded; the figures describe relative reader performance under those conditions.
-
-A second run kept one million observations and used `--samples 10 --clients 1 --repeats 10`, giving the selected case 100,000 matches. Returned BSON row bytes fell from 221,800,000 to 5,910,900. Median page time fell from 803 to 324 ms, and p95 from 961 to 336 ms. The candidate query still examined 100,000 keys and documents. This case illustrates the remaining cost of exact application-side ranking.
-
-Increasing the collection to ten million observations with 100,000 distinct sample keys exposed a small-panel regression. Only 100 observations matched each sample. The original full reader needed one find, and projected ranking and hydration needed two. Returned bytes fell from 221,800 to 116,700, but p95 increased from 1.45 to 1.85 ms at one reader and from 51.46 to 86.31 ms at 50 readers.
-
-The revised reader uses the first AF-ranked request to learn whether the selection is small. A second ten-million-observation run verified two finds and 116,700 bytes on the first visit, then one find and 221,800 bytes on repeated visits. Both readers returned identical rows and counts. In this repeat the full reference and revised reader measured 1.19 and 1.39 ms p95 at one client, and 37.54 and 40.57 ms at 50 clients. Compare timings within each run. A new process or selection incurs the initial two-read cost. An older hint can influence which query runs first, but the result always comes from a fresh database read.
-
-The largest run used `--observations 100000000 --samples 100000 --clients 1 5 10 25 50 --repeats 10` on MongoDB 8.0.26. Each sample key had 1,000 observations. The first 50 rows and exact count matched. The candidate query examined 1,000 keys and documents and returned 1,000 candidates. Per page, the full reader returned 2,218,000 BSON bytes in one find and one getMore. The projected reader returned 168,900 bytes in two finds and one getMore, a 92.4% reduction. MongoDB reported 15.83 GB collection storage and 7.08 GB of indexes including the primary key. These sizes apply to the compressible synthetic fixture.
+The largest run used `--observations 100000000 --samples 100000 --clients 1 5 10 25 50 --repeats 10` on MongoDB 8.0.26. Each sample had 1,000 matches. The first 50 rows and exact count agreed. Full/projected transfers were 2,218,000/168,900 BSON bytes per page. Both readers issued one `getMore`; the projected reader used two finds and the full reader one. Collection storage was 15.83 GB and the indexes occupied 7.08 GB including the primary key.
 
 | Concurrent readers | Full p50 / p95 / p99 (ms) | Projected p50 / p95 / p99 (ms) | Full → projected pages/s |
 | ---: | ---: | ---: | ---: |
@@ -287,19 +283,36 @@ The largest run used `--observations 100000000 --samples 100000 --clients 1 5 10
 | 25 | 81.47 / 135.84 / 154.99 | 79.81 / 105.40 / 112.32 | 170.52 → 250.30 |
 | 50 | 152.82 / 264.55 / 281.67 | 148.12 / 196.93 / 202.68 | 171.54 → 253.77 |
 
-These are repeated warm reads of **one** sample. Single-reader p95 increased by 5.22 ms. The five-reader full-record run included a large tail spike of unknown cause. The benchmark removed the disposable replica and data after recording the results.
+These are repeated warm reads of **one** sample. Single-reader p95 increased by 5.22 ms. The five-reader full-record run included a large tail spike of unknown cause.
 
 Use `--mixed-samples` to spread concurrent requests across sample keys and alternate between the first and second page. Each request compares the exact total and ordered row IDs from the two readers. On one million observations, 500 sample keys, six repeats and 1/5/10/25/50 clients, all 546 comparisons matched. At 50 clients p95 fell from 869 to 580 ms and throughput grew from 55 to 108 pages/s. At five clients p95 rose from 85 to 98 ms. These timings include contention from independent disposable stacks starting on the same host. Neither dataset density nor working-set locality is interchangeable with the 100-million-observation single-sample experiment.
 
-The same six-repeat mixed workload also ran on 50 million observations across 100,000 sample keys, with 500 matches per sample. All 546 page comparisons matched. The reference page transferred 1,109,000 BSON row bytes before and 139,900 after. At 50 clients, throughput rose from 265.5 to 295.9 pages/s while p95 rose from 171 to 183 ms. At one client p95 rose from 17 to 41 ms and at 25 clients from 93 to 149 ms. The reduced transfer volume does not guarantee a lower tail latency when switching between samples. These measurements do not justify a universal threshold for switching readers on remote deployments.
+The same six-repeat mixed workload also ran on 50 million observations across 100,000 sample keys, with 500 matches per sample. All 546 page comparisons matched. The reference page transferred 1,109,000 BSON row bytes before and 139,900 after. At 50 clients, throughput rose from 265.5 to 295.9 pages/s while p95 rose from 171 to 183 ms. At one client p95 rose from 17 to 41 ms and at 25 clients from 93 to 149 ms. The reduced transfer volume does not guarantee a lower tail latency when switching between samples. The workload ran on a local replica.
 
-A separate correctness regression interleaves 96 combinations on one repository with up to 12 concurrent requests: two samples, two AF thresholds, three searches, two sort directions, two page numbers and two page sizes. It compares every returned row and exact count with the synthetic source records. Dashboard tests exercise two reviewers with the same assays and environments paired differently, and frontend tests cover a superseded search returning late. These checks cover isolation and parameter changes. Mixed-user HTTP latency remains a separate load measurement.
+A separate correctness regression interleaves 96 combinations on one repository with up to 12 concurrent requests: two samples, two AF thresholds, three searches, two sort directions, two page numbers and two page sizes. It compares every returned row and exact count with the synthetic source records. Dashboard tests exercise two reviewers with the same assays and environments paired differently, and frontend tests cover a superseded search returning late.
 
 Add `--cold-engine-cache` to restart the runner-owned replica before the first full read and again before the first projected read. A journaled majority write in a separate synthetic collection establishes a committed snapshot before timing begins. The JSON includes elapsed milliseconds, pages and bytes read into WiredTiger, collection storage bytes and per-index sizes. The filesystem cache can remain warm across restarts. These node-level counters can include MongoDB background work.
 
-On the one-million-observation, 500-sample dataset, the first full read brought 2,934 pages (247.0 MB) into WiredTiger. The projected reader brought in 2,993 pages (247.9 MB). First-read times were 119 and 113 ms in that order. An earlier pair recorded similar cache reads but substantially more variable startup timings. Projection substantially reduced returned BSON while leaving engine reads essentially unchanged. These measurements establish neither cold-device latency nor a reduction in physical disk reads.
+On the one-million-observation, 500-sample dataset, the first full read brought 2,934 pages (247.0 MB) into WiredTiger. The projected reader brought in 2,993 pages (247.9 MB). First-read times were 119 and 113 ms in that order. The two readers transferred different amounts of BSON and brought similar amounts of data into the engine cache. Physical device reads were not measured.
 
 Use `--observations` and `--samples` to vary total observations **and per-sample cardinality**. A million evenly distributed observations exercise a different workload from a single WGS case containing a million observations. Repeat against sparse and highly recurrent identities and with ingestion running. Use an independently provisioned, fresh synthetic instance and document the cache state for cold comparisons. Never clear shared host caches. The [idle comparison procedure](../operations/database-workloads.md#measuring-active-and-idle-work) covers intervals without users.
+
+A synthetic measurement on 22 October 2026 used 512-character annotation payloads,
+97 tied sort values and the last 100-row page. Python allocation peaks measured with
+`tracemalloc` were 1.6 MB for 10,000 rows and 4.6 MB for 100,000 rows, within an 8 MiB
+budget for that fixture. These are allocation measurements, not container RSS or a
+capacity guarantee for larger clinical row payloads or concurrent requests.
+
+### Sample worklist
+
+The `worklist` workload compares full pages, Classic rows, a Live page and the
+Reported count on the same synthetic samples. It checks row identities and exact
+totals and reports warm median times and the BSON size of each repository result.
+
+```bash
+mkdir -p .cache/db-performance
+TMPDIR="$PWD/.cache/db-performance" .venv/bin/python scripts/quality/benchmark_database_reads.py worklist --samples 12000 --repeats 8
+```
 
 ### Dashboard rollups
 
@@ -311,7 +324,7 @@ TMPDIR="$PWD/.cache/db-performance" .venv/bin/python scripts/quality/benchmark_d
 
 This workload creates sample documents across four assays and two environments. It compares the previous two sample aggregates with one aggregate under the same paired grants. Both include the exact totals, categories and most recent samples. A separate history workload exercises the installed classification reader with five revisions per variant and synthetic assay and diagnosis assignments. The JSON reports matching samples and warm medians. To compare classification implementations, run the same workload with each revision's Mongo adapter installed.
 
-On MongoDB 8.0.26, the grants admitted 25,000 of 100,000 samples. Across six alternating warm runs the two sample aggregates took 130 ms median, and the single aggregate took 65 ms. The classification rollup took 125 ms median. A separate synthetic replica was ingesting data on the same host during this run. These figures measure repository operations and exclude HTTP, authentication and Redis.
+On MongoDB 8.0.26, the grants admitted 25,000 of 100,000 samples. Across six alternating warm runs the two sample aggregates took 130 ms median, and the single aggregate took 65 ms. For 100,000 classification revisions, the two-aggregation reader examined 200,000 documents and took 252 ms median. The single aggregation examined 100,000 and took 125 ms median, with identical tier counts. A separate synthetic replica was ingesting data on the same host during this run. These figures measure repository operations and exclude HTTP, authentication and Redis.
 
 ### Large authorization scopes and case-AF index evaluation
 
@@ -324,7 +337,9 @@ TMPDIR="$PWD/.cache/db-performance" .venv/bin/python scripts/quality/benchmark_d
 
 With 100,000 synthetic long sample names, repeated historical names and two environments, the former distinct query failed with MongoDB code 17217. The bounded reader counted all 13,664 authorized snapshots in 192 predicates. The largest encoded predicate was 104,423 bytes. The local run took 0.51 seconds. A separate replica test changes every finding between two batches and checks the in-flight and subsequent majority-read counts.
 
-A synthetic compound index on sample ID, derived case AF and document ID examined only 50 documents and occupied 1,142,784 bytes on 100,000 observations. The candidate returned the same allele frequencies but different document IDs at tied values. The experiment included control genotypes, nulls, numeric strings and nonnumeric AF. The existing exact reader remains in use. The benchmark reports candidate page lookup separately from the existing lookup with its exact total. Their latency values measure different operations.
+A synthetic compound index on sample ID, derived case AF and document ID examined only 50 documents and occupied 1,142,784 bytes on 100,000 observations. The candidate returned the same allele frequencies but different document IDs at tied values. The experiment included control genotypes, nulls, numeric strings and nonnumeric AF. The experimental lookup timed the page alone. The comparison reader also returned the exact total. These measurements predate alphabetical gene tie-breaking.
+
+A separate paired-sample regression tested the declared `sample_genotype_role_af` index. All 2,000 observations had a control AF of 0.5. Ten had a case AF in the range 0.4–0.6. Both plans returned the same ten observations. The sample-only index examined 2,000 documents and the sample/role/AF index examined ten. This measures a selective range query. It does not measure unfiltered page latency.
 
 ## Idle services benchmark
 
@@ -357,19 +372,17 @@ Three fresh local demo replica sets ran the same seeded bootstrap and service pr
 | Measured data commands per minute | 435.0 | 395.9 | 156.6 |
 | WiredTiger pages read into cache | 0 | 0 | 0 |
 
-Each column is one observation. A repeat with the one-pass classification rollup measured 157.6 commands per minute, including 187 `getMore` commands in 180.87 seconds. The synthetic workload was warm and small. The stream wait reduced empty cursor replies; a separate replica test delivered a committed inbox insert during the wait. The observed writes include scheduled service activity after bootstrap. Hourly and daily jobs, physical device I/O and longer-running backlog recovery require separate measurements.
+Each column represents one warm idle period with scheduled services active. A five-second wait reduces empty change-stream replies. A separate replica test delivered a committed inbox insert during the wait.
 
-A separate 600.48-second run recorded 123.3 selected MongoDB commands per minute, including 603 `getMore` commands over the entire interval. WiredTiger reported 12 pages and 4,436 bytes read into cache. Across the bracketing resource snapshots, Redis recorded 4,609 commands, 154 keyspace hits and 118 misses. Docker's cumulative block I/O display for the MongoDB container rose by approximately 20.7 MB read and 48.9 MB written. That container also runs health checks and the diagnostic client. These counters have different scopes. This run establishes a local ten-minute baseline; it cannot identify the cause of reads on a shared database host.
+| Interval and configuration | Result |
+| --- | --- |
+| 180.87 s with one-pass classification rollups | 157.6 selected commands/min, including 187 `getMore` commands. |
+| 180.46 s with the bounded audit replay budget | 156.6 selected commands/min, including 188 finds and 183 `getMore` commands. WiredTiger read zero pages into cache. |
+| 600.48 s with resource snapshots | 123.3 selected MongoDB commands/min, including 603 `getMore` calls over the interval. WiredTiger read 12 pages (4,436 bytes). The MongoDB container reported approximately 20.7 MB read and 48.9 MB written. Redis processed 4,609 commands, with 154 keyspace hits and 118 misses. |
+| 3,700.67 s with unsuccessful maintenance | 111.5 selected data commands/min and 60,995 bytes read into WiredTiger. Checkpoint export returned `not_configured` and retention failed to access its dedicated audit store. |
+| 3,700.40 s with both scheduled jobs verified | 6,870 selected commands (111.4/min), including 2,818 finds, 3,698 `getMore` calls and 248 aggregates. WiredTiger read 165 pages (60,280 bytes) and wrote 407,959,365 bytes from cache. Redis processed 28,211 commands. Checkpoint export took 38 ms for one synthetic chain. Retention took 28 ms with zero expired records. |
 
-These intervals precede the change to defer the error-email monitor's recipient lookup. Its queue regression verifies zero lookups while empty or waiting for the next retry, and a fresh lookup for due mail. The table does not include that additional saving.
-
-A fresh 180.46-second run with the bounded audit replay budget recorded 156.6 selected commands/minute, including 188 finds, 183 getMores and zero WiredTiger pages read. This matched the earlier five-second-stream run at the precision shown, while the ingestion test exercised the larger backlog budget.
-
-An initial 3,700.67-second idle observation recorded 111.5 selected data commands/minute and 60,995 bytes read into WiredTiger. Both scheduled tasks were dispatched. Checkpoint export returned `not_configured`, and daily retention raised `Audit stores require their dedicated repository`. This was a failed maintenance run. The dedicated retention path and the benchmark's temporary archive address the two conditions independently.
-
-On the fresh verification stack at 21:00 UTC, the scheduled worker verified and exported one synthetic chain in 38 ms. Daily retention completed in 28 ms with zero expired records. A separate authentication-enabled replica test removed an expired operational event and kept the cutoff-boundary record and retained audit chain. The idle stack had a short synthetic history and no deletion backlog. Its job durations cannot predict those of a large production archive.
-
-The verification interval lasted 3,700.40 seconds and recorded 6,870 selected database commands, or 111.4/minute. This included 2,818 finds, 3,698 getMores and 248 aggregates. WiredTiger read 165 pages (60,280 bytes) into cache and wrote 407,959,365 bytes from cache. The Redis server processed 28,211 commands including health checks and diagnostics. These are service-wide counters on the disposable stack. The separate short interval above measures the final backlog replay budget.
+Container I/O includes health checks and the diagnostic client. WiredTiger and container counters measure different layers. The hourly test used a short chain and had no deletion backlog. An independent replica regression verified deletion of expired operational events and preservation of records at the cutoff and of the retained audit chain.
 
 ## Interpret results
 
@@ -416,9 +429,7 @@ Each profile starts from the same training fixtures with 500,000 synthetic COSMI
 
 `capacity.json` reports per-route latency percentiles, HTTP and validation failures, elapsed time, throughput, selected server command and WiredTiger counter deltas, writer completion and observed overlap. Audit checks correlate each acknowledged edit's request ID with durable outbox or central audit evidence. The central-delivery check waits up to three minutes after the final wave. Its observed time includes the time before polling began. Retain the output with the source revision, image identities and resource cleanup from `run.json`. Set site-specific tail-latency thresholds and run a sustained representative workload before using these measurements for capacity planning.
 
-On 2026-12-10, three fresh local stacks used one API process, one ingest worker and one maintenance worker each. Each profile completed all 25 browser checks before measurement. The measurements below are HTTP **p95 in seconds / requests per second**. Each table entry represents one measured wave on the corrected worker. Other test setup shared the host for portions of the experiment. The six-request single-user wave includes one PDF, which determines its p95.
-
-Earlier attempts stopped before measurement on a browser asset-loading error and a browser workflow timeout. Fresh isolated reruns passed the original assertions. Those failures have no HTTP capacity measurements and their underlying causes remain unconfirmed.
+On 2026-12-10, three fresh local stacks used one API process, one ingest worker and one maintenance worker each. Each profile completed all 25 browser checks before measurement. The measurements below are HTTP **p95 in seconds / requests per second**. Each entry represents one measured wave. Other test setup shared the host for portions of the experiment. The six-request single-user wave includes one PDF, which determines its p95.
 
 | Concurrent analysts | Analysts | With VCF ingestion | With VCF ingestion and COSMIC index build |
 | ---: | ---: | ---: | ---: |
@@ -427,9 +438,9 @@ Earlier attempts stopped before measurement on a browser asset-loading error and
 | 50 | 2.59 / 17.84 | 2.90 / 15.76 | 3.25 / 13.99 |
 | 100 | 4.94 / 16.56 | 5.67 / 15.33 | 7.42 / 13.05 |
 
-Across the three profiles, all 2,664 analyst requests passed, including 528 saved edits with immediate reads and eventual central audit receipts. All eight VCF uploads became ready with exactly 8,000 observations each. The server-side index build overlapped the analyst and ingestion intervals by 0.75–1.10 seconds per wave. On the 100-analyst combined wave, end-to-end ingestion took 13.0 seconds, HTTP p99 was 7.72 seconds, and the slowest of four PDF renders took 18.90 seconds. These tail latencies matter when setting an interactive service target.
+Across the three profiles, all 2,664 analyst requests passed, including 528 saved edits with immediate reads and eventual central audit receipts. All eight VCF uploads became ready with exactly 8,000 observations each. The server-side index build overlapped the analyst and ingestion intervals by 0.75–1.10 seconds per wave. On the 100-analyst combined wave, end-to-end ingestion took 13.0 seconds, HTTP p99 was 7.72 seconds, and the slowest of four PDF renders took 18.90 seconds.
 
-Before the worker's bounded replay change, both ingestion profiles still had 100 of the 176 acknowledged edits waiting for central audit delivery at the three-minute deadline. All 176 already had durable receipts. After the change, every profile forwarded all 176. At 100 analysts the three nodes recorded 13,223, 14,012 and 14,688 `find` commands respectively during the observation windows. These totals include background work. They do not give a per-request query count. The local runs establish successful overlap and recovery for this fixture. They do not size a sustained institutional workload or identify the source of historical disk I/O.
+Before the worker's bounded replay change, both ingestion profiles still had 100 of the 176 acknowledged edits waiting for central audit delivery at the three-minute deadline. All 176 already had durable receipts. After the change, every profile forwarded all 176. At 100 analysts the three nodes recorded 13,223, 14,012 and 14,688 `find` commands respectively during the observation windows. These totals include background work. They do not give a per-request query count. The waves measure short bursts on synthetic data.
 
 ## Maintenance and verification
 

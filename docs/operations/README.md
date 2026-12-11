@@ -15,6 +15,7 @@ its data. For a new deployment or upgrade, start with [Installation](../deployme
 | Investigate a service failure | [Troubleshooting](troubleshooting.md) |
 | Check or repair a collection’s indexes | [Standalone index maintenance](../deployment/installation-operations.md#standalone-index-maintenance) |
 | Check service and data health | [Maintenance checks](maintenance-and-verification.md) |
+| Identify database load from requests, workers and scheduled jobs | [Database workloads and capacity](database-workloads.md) |
 | Configure monitoring | [Monitoring and alerts](monitoring-and-alerts.md) |
 | Investigate a delayed or failed ingest | [Ingest job recovery](ingest-job-recovery.md) |
 | Investigate worker queues or background delivery | [Background delivery](background-delivery.md) |

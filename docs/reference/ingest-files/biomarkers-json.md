@@ -20,9 +20,7 @@ biomarkers: /ingest/SYNTHETIC-T.biomarkers.json
 The JSON root is an object with a nonempty `name` and at least one non-null
 measurement: `HRD`, `MSIS`, `MSIP`, or `TMB`. Each supplied measurement must satisfy
 its linked raw contract. The [combined synthetic example](../../assets/examples/ingest/biomarkers.json)
-contains HRD and MSI. A producer can add the supported `TMB` object to the same
-file without adding another manifest key. Separate `hrd`, `msi`, and `tmb` manifest
-keys are not accepted.
+contains HRD and MSI. Include `TMB` in the same file when available. The manifest accepts a single biomarker file for these measurements.
 
 Only supplied measurements are available: an HRD/MSI file does not supply TMB.
 Zero is a valid measured value. An omitted or null measurement is not a zero result.

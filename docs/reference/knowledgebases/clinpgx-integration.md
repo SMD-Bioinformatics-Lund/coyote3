@@ -10,9 +10,7 @@
 
 ## Purpose
 
-ClinPGx aggregates PharmGKB, CPIC, and PharmCAT resources. Coyote4 uses it to
-flag genes with pharmacogenomic relevance without adding another wide table
-column to clinical review tables.
+ClinPGx aggregates PharmGKB, CPIC, and PharmCAT resources. The review table marks matching genes with a PGx badge.
 
 The ClinPGx table signal is gene-level:
 

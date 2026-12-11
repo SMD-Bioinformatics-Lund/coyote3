@@ -140,9 +140,9 @@ The following controls manipulate the Browser Document Object Model (DOM) withou
 
 ## Table and Search Rules
 
-All clinical tables use a visibly separated header row with bordered cells. Column content is left-aligned by default; tier columns are centered because they are categorical severity indicators. CSV export operates on the currently loaded table model and excludes selection/action columns.
+CSV exports omit selection checkboxes and row actions. For SNVs, CNVs, DNA translocations and RNA fusions, the export includes findings across all pages under the sample’s active filters. The SNV export also applies the table search and selected intent. The other three exports do not apply the table search.
 
-Tiered variant search is a submitted search workflow. The user enters a query, chooses a mode, optionally includes annotation text, optionally restricts assays, and then clicks **Search**. This prevents unnecessary cross-sample annotation queries on every keystroke and keeps the displayed result set tied to the visible search criteria.
+For a tiered variant search, enter a query, choose a search mode and select **Search**. You can include annotation text or restrict the search to selected assays.
 
 Supported tiered-variant search modes:
 

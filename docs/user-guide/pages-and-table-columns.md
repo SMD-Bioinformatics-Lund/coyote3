@@ -19,9 +19,9 @@ All clinical tables follow the same basic conventions.
 | Pattern | Meaning |
 | --- | --- |
 | Search field | Filters the visible table rows or submits a backend search, depending on the page. |
-| Export to CSV | Downloads the same clinical context represented by the table, not a raw MongoDB dump. |
+| Export to CSV | Downloads the clinical columns provided by that table. |
 | Row count | Shows the total number of returned rows for the current filters and page. |
-| Sorting | Server-paginated clinical tables sort the complete filtered result set before pagination. Sorting a column therefore changes the full result order, not only the currently visible page. Clicking additional sortable headers builds a multi-column sort. |
+| Sorting | Server-paginated clinical tables sort the complete filtered result set before pagination. Clicking additional sortable headers builds a multi-column sort. |
 | Human dates | Dates are shown as relative text when appropriate, such as `6 h ago`; detailed timestamps remain available in tooltips or detail views. |
 | Compact counts | Large counts use short forms such as `5K` so dense tables stay readable. |
 | Header rows | Header cells are visually separated from data cells with stronger background and borders. |
@@ -29,35 +29,11 @@ All clinical tables follow the same basic conventions.
 
 ### Contextual Tooltips
 
-Informative controls, compact markers, truncated values, dates, and icon-only
-actions use one application-wide tooltip surface. Tooltips open on pointer hover
-and keyboard focus, remain close to the pointer or focused control, and move
-above the control when there is insufficient space below. The surface uses an
-opaque themed background so table text does not show through it.
+Hover or use keyboard focus on a marker, truncated value or icon-only action to see its details. Consequence badges explain the VEP term and impact. Filter flags show the configured rule. CNV artefact badges show the upstream frequency and reference-case count.
 
-Clinical badges provide domain-specific content rather than a color
-description. For example, consequence tooltips explain the VEP term and impact,
-filter-flag tooltips explain the configured filter rule, and CNV artefact
-tooltips show the upstream frequency and reference-case count. Concise hints on
-general controls are upgraded by the same global tooltip layer. Semantic titles
-required for embedded report frames remain accessibility labels and are not
-treated as hover hints.
-
-> **Info: Table caching and refresh**
+> **Info: Table refresh**
 >
->
-> Table requests are cached by their clinical query state: sample, page, page size,
-> search text, sort columns, and sort directions. Revisiting the same query state
-> can reuse cached data for a short time. Paged table state is also reflected
-> in the URL so opening a detail page and returning to the sample restores the
-> same tab, search, page size, page, and sorting context. Applying filters or
-> changing finding state, such as false positive, blacklist, irrelevant,
-> interesting, or tier, invalidates the relevant table queries so the next view
-> reflects persisted backend state. Smaller client-side tables use the same
-> multi-column sort component. When a page controls the table state, the
-> sort order is reflected in the URL; otherwise only search and sort settings
-> are stored in browser session storage. Row data is not duplicated there.
->
+> Use browser Back to return to the same analysis tab, search, sort and page. Open finding tables refresh when a change is reported. A change to a filter or a finding can move rows into or out of the current view.
 
 > **Tip: Clinical table reading**
 >
@@ -203,19 +179,19 @@ Search is evaluated by the API against the complete sample catalog available to 
 
 The default **Classic** layout shows the live and reported worklists on the same page. **Modern** provides a focused worklist with separate Live samples and Reported samples tabs. The choice is stored in `users.ui_settings.sample_list_layout` as `classic` or `modern`. An informational banner offers Modern until the user selects that layout for the first time. That acknowledgement is stored in `sample_list_modern_view_tried`, so returning to Classic does not restore the banner.
 
-The layout preferences and default table page size are available from the authenticated user's **Profile** page. Administrators with user-view or user-edit access can inspect or update the same preferences in the **Users** resource under **User settings**. These controls update the structured `ui_settings` object; administrators do not need to edit JSON.
+Choose **Profile → Table page size** to set your preferred rows per page. Administrators can view or edit preferences under **Users → User settings**, subject to their permissions.
 
-`users.ui_settings.table_page_size` controls the default page size for application tables. The supported values are `25`, `50`, `100`, and `200`; the default is `200`. Existing account preferences and explicit URL page sizes remain in effect. Changing a standard table’s page size saves the new account preference. Findings use the per-table choices described under Sample Detail. Local tables paginate their filtered rows in the browser, while clinical result tables request the selected page from the API. CSV export is not restricted to the visible browser page when the full filtered result is already available locally.
+The saved size applies to the Samples worklist, report library and other tables that use the account preference. Changing **Maximum rows per page** on Samples saves it for later visits. A size specified in a Samples link takes precedence when you open that link. Small variants, CNVs, translocations and RNA fusions have their own [findings table controls](#sample-detail).
 
 | User setting | Allowed values | Default | Effect |
 | --- | --- | --- | --- |
 | `analysis_layout` | `classic`, `modern` | `classic` | Uses the combined Findings workspace or separate analysis tabs. |
 | `sample_list_layout` | `classic`, `modern` | `classic` | Uses the combined samples worklist or separate Live and Reported tabs. |
-| `table_page_size` | `25`, `50`, `100`, `200` | `200` | Sets the account-wide default number of rows per table page. |
+| `table_page_size` | `25`, `50`, `100`, `200` | `200` | Initial rows per page on tables that use the account preference. |
 | `analysis_modern_view_tried` | `true`, `false` | `false` | Records whether the analysis-layout introduction has been acknowledged. |
 | `sample_list_modern_view_tried` | `true`, `false` | `false` | Records whether the samples-layout introduction has been acknowledged. |
 
-Date, profile, live/reported, assay, search, rows-per-page, page, and sort selections are kept in the URL. Refreshing the page or sharing the URL therefore preserves the worklist view without retaining a second copy of the result set in browser memory.
+Date, profile, live/reported, assay, search, rows-per-page, page, and sort selections are kept in the URL. A link preserves the worklist filters and any explicit page size.
 
 | Column | Data shown | Badges and symbols |
 | --- | --- | --- |
@@ -249,7 +225,7 @@ The **Analysis layout** control provides two account-wide presentation modes:
 
 Classic is the default. The selected value is stored once as `ui_settings.analysis_layout`, using `classic` or `modern`, in the authenticated user's document. It applies to both DNA and RNA workspaces and is restored on later sessions. An informational banner offers Modern until it has been selected once. The `analysis_modern_view_tried` acknowledgement keeps the banner dismissed after the user returns to Classic. Changing the layout does not modify the sample, ASPC, filters, findings, or report state. Coverage and Reports remain separate tabs in either layout because they are supporting workflows rather than finding tables.
 
-Each findings table starts at 200 rows. Choose **25**, **50**, **100**, **200**, or **All** above that table. With **All**, server-paged findings load in batches of up to 200 as you reach the end of the loaded rows. Search and sort apply to the full result set. The footer shows how many matches have loaded and offers a retry if a batch fails.
+SNVs, CNVs, translocations and RNA fusions open in **All**. Each table loads up to 250 matches at a time as you scroll or select **Load more**. Its footer shows the number loaded and the total matching. Search and sort cover the complete sample selection under its active filters, including rows beyond the first batch. For numbered pages choose **25**, **50**, **100**, **200** or **250**. A numbered size applies to that findings table and is kept in its URL. Your profile preference stays the same. Use **Retry** in the footer if a batch fails.
 
 ### Sample Header
 
@@ -326,7 +302,7 @@ The CNV tab lists copy-number events and opens CNV detail pages.
 | Region & Size | Chromosomal interval and event length. Ratio-based calls are evaluated against the configured CNV size range. Structural breakpoint calls with split-read or paired-read evidence are retained even when they do not carry a ratio or meet the segment-size range. |
 | Callers | Tools that reported the event. |
 | Filter flags | Caller-aware filter metadata from the finding. |
-| CN | Diploid copy-number estimate calculated as `2 × 2^ratio`, with the source log2 ratio in parentheses. Structural callers without a ratio display `-`; Coyote does not invent a copy-number estimate for them. |
+| CN | Diploid copy-number estimate calculated as `2 × 2^ratio`, with the source log2 ratio in parentheses. Structural calls without a ratio display `-`. |
 | Purity | Purity-adjusted copy-number estimate. The column heading includes the case purity used for the calculation when one is available. Gains use `copy number / purity`; losses use `copy number × purity`, preserving the established clinical review convention. |
 | SR (ref/alt) | Caller-supplied split-read evidence. This is the primary table evidence for Manta-style calls that do not contain a copy-number ratio. The value is displayed as stored and is not recalculated by Coyote. |
 | Status | Review state such as false positive, report inclusion, noteworthy, or normal/control call. Each marker has an explanatory tooltip. Factory query rules retain `NORMAL` calls for WGS and exclude `NORMAL=1` for other families; the assay's published query rules can override this. |

@@ -390,7 +390,7 @@ Example flow:
 
 ![Collection configuration to application access](../assets/diagrams/collection-binding-flow.svg)
 
-The application should not hardcode clinical collection names in services or routes. Exceptions are operational singleton collections such as `app_controls`, API sessions, and audit events where the name is explicitly configured or intentionally fixed.
+The MongoDB adapter owns the mapping from clinical resources to collections. Operational collections such as `app_controls`, API sessions and audit events use their configured or fixed names.
 
 > **Tip: Adding collections**
 >

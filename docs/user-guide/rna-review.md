@@ -22,8 +22,9 @@ Use **Jump to** to move between the enabled sections. The Expression & Classific
 count includes both gene rows and classifier results. Bookmark up to five rows
 across the RNA tables to compare them while searching or paging. A pinned fusion
 links to its detail page. Each pinned row also has a **Back to row** action.
-Modern presents the analyses in separate tabs. Both layouts offer page sizes of
-25, 50, 100, 200 (the default), and **All**.
+Modern presents the analyses in separate tabs. In both layouts the fusion table opens in **All**,
+loading up to 250 matches at a time as you scroll. Choose a numeric size for numbered fusion pages. This choice applies only to the fusion table.
+Expression and classification tables start at 200 rows per page.
 
 > **Info: Analysis availability**
 >

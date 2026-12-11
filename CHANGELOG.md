@@ -2,6 +2,9 @@
 
 ## v4.0.0
 
+- Small variants, CNVs, DNA translocations and RNA fusions open in continuous review and load up to 250 matches at a time. The saved table page size still applies to Samples and the report library. Open clinical views refresh after change notifications. [Review controls](docs/user-guide/pages-and-table-columns.md#sample-detail)
+- Small variants default to descending case allele frequency, with equal values ordered by displayed gene and record ID. On existing installations, provision the new `sample_genotype_role_af` index for case AF range filters. [Index upgrade](docs/deployment/application-upgrades.md#small-variant-allele-frequency-index)
+
 - Dashboard aggregates refresh on demand. Ordinary DNA findings pages rank projected observations, and notification history loads by page. Provision the new chronological inbox index during the normal upgrade. The optional MongoDB containers default to zero additional swap on recreation. [Workload measurements and upgrade steps](docs/operations/database-workloads.md)
 - Audit forwarding can drain queued receipts faster during ingestion. Daily retention again applies the configured cutoff to expired operational events. Review the current retention horizon before restarting upgraded maintenance workers. [Audit operations](docs/operations/audit-and-logging.md)
 

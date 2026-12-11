@@ -45,7 +45,7 @@ existing samples.
 The sample overview and the expanded filters sidebar show the recorded ASPC
 business identifier and version. When a newer active revision exists for the
 same `asp_id`, `diagnosis_id`, and `environment`, they show an **Apply latest
-ASPC** action. The action is deliberately explicit because it replaces the
+ASPC** action. Applying the revision replaces the
 sample's saved filter defaults and enabled analysis intents with the new
 revision. It does not alter ingested evidence or previously saved report
 snapshots.

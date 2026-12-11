@@ -25,8 +25,7 @@ with `COYOTE4_MAINTENANCE_CPU_LIMIT` and `COYOTE4_MAINTENANCE_MEM_LIMIT`.
 Recreate API, both workers, beat and monitor with the same release and the same
 environment/overlay selection. Development and storage overlays include both
 workers. The optional production Redis TLS overlay supplies the CA and verified
-Redis URLs to both. Keep older combined-queue workers stopped after the change.
-This change does not require creating or replacing the application network.
+Redis URLs to both. When upgrading from a combined queue, stop the old workers and reuse the existing application network.
 
 ## Activity notices
 
@@ -119,8 +118,4 @@ request completes or raises an exception. A killed process may leave a directory
 remove abandoned directories only after confirming the owning process has stopped.
 Disk exhaustion fails the request rather than returning an incomplete page.
 
-A synthetic measurement on 22 October 2026 used 512-character annotation payloads,
-97 tied sort values and the last 100-row page. Python allocation peaks measured with
-`tracemalloc` were 1.6 MB for 10,000 rows and 4.6 MB for 100,000 rows, within an 8 MiB
-budget for that fixture. These are allocation measurements, not container RSS or a
-capacity guarantee for larger clinical row payloads or concurrent requests.
+See the [deep-page allocation benchmark](../testing/load-and-capacity-testing.md#small-variant-pages).

@@ -92,5 +92,4 @@ and metadata without HTTP paths. API requirements are declared with `RequireModu
 from `api/src/coyote_api/app/deps/modules.py`, on a whole router when its routes share a feature or
 on individual endpoints in mixed routers. URL prefixes and substrings do not determine
 availability. Authentication, CSRF and existing role/assay/environment checks remain
-separate requirements. Saved availability still comes from the application-controls
-record; this change does not rename settings or require a database migration.
+separate requirements. The application-controls record stores module availability.

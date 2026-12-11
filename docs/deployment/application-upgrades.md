@@ -354,6 +354,27 @@ reviewed operation. Retain plans/results and migration evidence in the deploymen
 record. If maintenance fails, keep writers stopped and follow its recovery plan;
 do not start old or new services against a partially migrated database.
 
+### Small-variant allele-frequency index
+
+The `sample_genotype_role_af` index on `variants` covers the sample ID, genotype role and allele frequency. A case AF range can use the index even when the observation also contains a control genotype. Unfiltered review still ranks the sample’s matching observations. Existing records need no backfill.
+
+Use the **new** API image for index maintenance. With the installation’s existing Compose file selection, build that image and verify the collection before starting the upgraded services:
+
+```bash
+profile=(--mode docker --project "$COYOTE_PROJECT" --env-file "$COYOTE_ENV_FILE" "${COYOTE_COMPOSE_ARGS[@]}")
+./install.sh deploy "${profile[@]}" --steps build &&
+  ./install.sh indexes plan "${profile[@]}" --collection primary.variants
+```
+
+After reviewing the plan, create the missing index and confirm it is present:
+
+```bash
+./install.sh indexes apply "${profile[@]}" --collection primary.variants &&
+  ./install.sh indexes status "${profile[@]}" --collection primary.variants
+```
+
+Use the configured physical collection name if it differs from `variants`. An application rollback can leave this additive index in place.
+
 ### VEP transcript evidence on an existing v4 database
 
 Transcript evidence is now keyed by `(genome_build, simple_id_hash, vep_version)`.

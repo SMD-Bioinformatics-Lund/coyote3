@@ -135,7 +135,8 @@ findings and the applicable profiled-sample population; its counts are not all i
 The bell shows your five newest notifications. Select **Open notification center**
 to see your full history and manage read status. Open **Profile** from the account
 menu to change permitted account fields and your theme, analysis layout, sample-list
-layout or default table page size. Administrative role and access changes use the
+layout or default page size for tables such as Samples and the report library.
+Small variants, CNVs, translocations and RNA fusions use their own [table controls](pages-and-table-columns.md#sample-detail). Administrative role and access changes use the
 [account administration workflow](../administration/permissions-and-access.md).
 
 ## Administration

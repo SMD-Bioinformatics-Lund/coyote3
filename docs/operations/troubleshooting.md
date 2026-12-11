@@ -201,12 +201,7 @@ Check the connection from the API container, not only the Redis health check.
 Redis's container health check uses a local connection and can pass while traffic
 between containers is blocked.
 
-Source edits and repository quality checks do not deploy services or manage Docker
-networks. Docker backend services do not automatically reload on source changes;
-restart or rebuild them explicitly. The backend watcher is for native local
-development. Deployment commands such as `compose up`, `run` and `down` change containers and can cause
-Docker to update its own host networking rules, even with an external network.
-Keep those operations separate from code verification on a shared host.
+After changing backend code or configuration in Docker, restart or rebuild the affected service. Automatic backend reload is available in native development. Compose container lifecycle commands can also update host networking rules on an external network.
 See Docker's [packet filtering and firewall documentation](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
 for the bridge networking rules managed by the daemon.
 

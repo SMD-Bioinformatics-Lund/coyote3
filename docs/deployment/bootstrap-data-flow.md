@@ -36,7 +36,7 @@ It does not reset databases, replace populated seed collections or run data migr
 Use [first installation](first-installation.md) for the commands and execution
 order. It covers deployment files, storage, networking, bootstrap, startup and
 clinical configuration. The [deployment acceptance checklist](acceptance-checklist.md)
-records acceptance and handoff; it is not a second installation procedure.
+records verification results and handoff.
 
 ## Required Baseline Collections
 

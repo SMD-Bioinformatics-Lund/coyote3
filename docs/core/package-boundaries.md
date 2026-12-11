@@ -39,16 +39,11 @@ For a variant-review request:
 4. The Mongo implementation translates repository operations into database queries.
 5. Results return through the interfaces, core operation and API to the caller.
 
-The diagram separates code dependencies, runtime calls and optional package responsibilities.
-Calling an injected repository does not make core import MongoDB. API, core and
-adapter run inside the same backend process; packaging does not create additional
-network services. Workers also invoke core operations through host composition.
+The API, Core and the MongoDB adapter run in one backend process. Workers also invoke Core operations through their host.
 
 The Python HTTP client is intended for external integrations. The frontend uses
 its own TypeScript HTTP client, and backend services invoke core directly. Neither
-uses or installs the Python client for application requests. Server administration
-and Relay use their own HTTP transport. Its repository is independent; PyPI publication remains tracked in
-[future work](../project/future-work.md#independent-python-http-client-repository-and-pypi-release).
+uses or installs the Python client for application requests. Server administration and Relay use their own HTTP transport.
 
 ## Package responsibilities
 

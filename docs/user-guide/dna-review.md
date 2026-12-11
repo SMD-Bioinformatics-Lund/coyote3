@@ -28,7 +28,7 @@ In Classic, **Jump to** moves directly to a finding section. Use **Filters** bes
 
 ## Small Variants
 
-The Small Variants table is the primary DNA review table for SNVs and indels.
+The Small Variants table shows SNVs and indels in descending order of case allele frequency (AF). Equal values are ordered by the displayed gene A–Z, ignoring case, then by record ID. A measured zero precedes an unavailable case AF. Within an AF group, rows without a gene follow the named genes. The order applies across the full filtered result, including when you load more rows.
 
 SNV CSV exports show case and control evidence as allele percentage followed by
 variant reads / total depth. Each unavailable measurement appears as `-`; available
@@ -39,8 +39,7 @@ profile and its published policy. `independent` retains separate configured
 somatic and germline flows. No germline rules are injected into somatic selection.
 Review intent does not establish biological origin.
 
-The proposed shared-finding model and separate interpretation contexts are recorded
-as [future work](../project/future-work.md#shared-findings-with-separate-somatic-and-germline-interpretation).
+Small variants, CNVs and translocations open in **All**, loading up to 250 matches at a time. Scroll or choose **Load more** for the next batch. Choosing a numbered page size changes only that findings table.
 
 | Column | Meaning |
 | --- | --- |

@@ -233,7 +233,7 @@ For each case/control independently, a configured ASP folder and non-empty `bam`
 resolve directly, without querying the BAM-service database. Missing filenames
 retain the existing catalog path lookup. If the ASP has no IGV settings, catalog
 directories remain the fallback, with explicit filenames replacing only their
-basename. Without either source of directory information, no BAM link is invented.
+basename. The BAM link is unavailable if both directory sources are missing.
 
 The frontend prefixes resolved paths with workstation-visible `IGV_DATA_ROOT`,
 not the API's filesystem mount. The example ASP, `case_bam: synthetic_case.bam`,
@@ -444,11 +444,8 @@ Notes:
 - RNA fusion ingest has no VEP step. FusionCatcher and STAR-Fusion frame,
   breakpoint-region, and evidence values are stored as caller output and are
   never interpreted through `vep_metadata` or written to `anno_vep`.
-- `pipeline` and `pipeline_version` identify the upstream workflow release. The
-  current sample contract does not have a separate per-caller software-version
-  map. A center using independently versioned FusionCatcher and STAR-Fusion
-  releases should define that provenance contract before adding ad-hoc keys to
-  `database_versions`; caller software versions are not database versions.
+- `pipeline` and `pipeline_version` identify the upstream workflow release. The manifest has no per-caller software-version field. Use
+  `database_versions` only for reference database releases.
 - `expression_path` and `classification_path` are valid only for an ASP whose
   sequencing family is `wts`, and only when the resolved ASPC enables the
   corresponding `EXPRESSION` or `CLASSIFICATION` analysis. Targeted

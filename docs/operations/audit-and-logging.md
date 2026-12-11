@@ -55,7 +55,7 @@ access to logs, audit records and error-email attachments.
 
 ## HTTP errors and support references
 
-API errors use HTTP status codes, not HTML status codes. The JSON envelope contains
+Use the HTTP status and request ID to identify a failed API operation. The JSON envelope contains
 `status`, `error`, `details`, `category`, `code`, `hint`, and `request_id`. Existing
 clients can continue reading `error` and `details`; `code` identifies the status class
 in machine-readable form, while `category` retains a more specific application reason.
@@ -272,9 +272,7 @@ queues, new cursor insertions and advancements should contribute zero receipts.
 An older receipt can arrive later. Use its occurrence time for attribution.
 
 Existing immutable records and pending deliveries keep their original contents
-and chain positions. Historical counts can be filtered in analytics. Physical
-remediation would require a separately approved retention or archive procedure
-with chain verification and an independent checkpoint.
+and chain positions. Filter historical counts by resource and occurrence time. Changes to retained records require an approved retention or archive procedure, chain verification and an independent checkpoint.
 
 ## Operational audit delivery during outages
 

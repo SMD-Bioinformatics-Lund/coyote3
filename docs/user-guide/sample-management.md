@@ -12,13 +12,22 @@ applied.
 | Environment scope | Shows production only or all environments allowed for the user. |
 | Date added | Uses a preset or custom date range. |
 | Search | Searches supported sample and case identifiers on submission. |
-| Rows per page | Sets the page size; remaining matching samples stay available through pagination. |
+| Rows per page | Sets the size of each Live and Reported page and saves it to your profile. |
 | Live samples | Shows samples still in the active review workflow. |
 | Reported samples | Shows samples with saved reports and includes the latest report date. |
 
 The worklist has **Classic** and **Modern** layouts. Classic shows both worklist
-sections on one page. Modern shows one section at a time. The choice is saved in
-the user profile.
+sections together. Each has its own sort order, page number and total. Modern shows the selected tab and the matching count on the other tab.
+Export to CSV retrieves biomarker values for the displayed page when selected.
+The layout choice is saved in the user profile. While the worklist is open,
+committed changes trigger a fresh read with your current filters and permissions.
+When a sample’s first report is saved, the updated worklist shows it in Reported
+if it matches your filters and page.
+
+Returning to a background tab or reconnecting refreshes the view. If live updates
+are interrupted, a message appears and visible pages check for changes every
+five seconds while the network is available. An offline browser cannot receive
+new data.
 
 ## Table columns
 

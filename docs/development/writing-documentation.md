@@ -54,7 +54,10 @@ to their implementation.
 Use short, direct sentences and concrete actions. Remove repeated explanations,
 introductions that only announce the page's contents and unsupported quality claims.
 Preserve necessary permissions, prerequisites, failure handling and clinical
-qualifications. Describe proposed behavior only in explicitly identified future work.
+qualifications. Describe current controls and query behavior in product guides.
+Keep design proposals in the roadmap or an architecture decision. Record benchmark
+methods, results and limits in the testing guide. Omit conversations, local
+troubleshooting histories and private deployment observations from published guides.
 
 ## Maintain navigation and links
 

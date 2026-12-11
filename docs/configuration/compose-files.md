@@ -35,7 +35,7 @@ empty host `site/` directory over it. Rebuild `docs` after documentation changes
 | Key | Meaning | Behavior when omitted |
 | --- | --- | --- |
 | `services` | Named containers such as `api`, `worker`, `redis` and `proxy`. | No service is defined by an empty override; earlier files still provide the base. |
-| `image` | Image tag to run. | Use the repository's supported service definitions rather than inventing image names. |
+| `image` | Image tag to run. | Use the image reference from the service definition for your deployment profile. |
 | `build` | Image build context, Dockerfile and build arguments. | Service must use an available image. Runtime environment changes do not replace build arguments. |
 | `environment` | Variables explicitly passed into a container. | Host/`--env-file` values are not automatically forwarded. |
 | `volumes` | Host directories or Docker volumes mounted at container paths. | An extra input directory is not visible inside the container without a mount. |
@@ -43,9 +43,7 @@ empty host `site/` directory over it. Rebuild `docs` after documentation changes
 | `networks` | Service connectivity and external network names. | Follow the base stack wiring; its external network must already exist. |
 | `depends_on` and `healthcheck` | Startup dependencies and readiness probes. | Running alone is not evidence of readiness; preserve the shipped checks. |
 
-These are explanations of the keys used by Coyote4, not permission to remove
-required service wiring. Keep ordinary center values in the environment and center
-files. Add a private override only for an infrastructure requirement such as input mounts.
+Retain the base service definitions. Put center-specific settings in the environment and center files. Add a private override only for an infrastructure requirement such as input mounts.
 
 ## Private input mount example
 

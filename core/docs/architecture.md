@@ -7,8 +7,7 @@ own software defaults and explicit immutable center-profile selection.
 
 The core imports no API application, MongoDB driver, Celery, Redis or remote HTTP
 client. Database adapters compile logical selections and provide transactional
-persistence. A future adapter must preserve identity, missing/null, filtering,
-concurrency and snapshot semantics; a connection-string change is insufficient.
+persistence. Each adapter must preserve record identity, the distinction between absent and null values, filter results, concurrency and snapshot semantics.
 
 Report JSON is rendered by `smd-reports` using the existing `coyote3` preset.
 Report wording, finding eligibility, rule publication and saved provenance stay

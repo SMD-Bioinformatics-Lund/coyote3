@@ -23,8 +23,7 @@ result through the notification helpers, and refreshes affected cached data.
 
 ## Example
 
-This synthetic component receives an existing mutation callback; it does not invent
-an API endpoint:
+Pass the mutation callback from the owning page.
 
 ```tsx
 import { useState } from "react"

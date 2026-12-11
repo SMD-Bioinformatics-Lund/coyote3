@@ -5,7 +5,7 @@ Coyote4 uses two complementary protection mechanisms for MongoDB data:
 1. A complete logical archive is the routine, portable recovery mechanism.
 2. Infrastructure snapshots are an optional additional disaster-recovery mechanism for large deployments.
 
-Backup and restore run on demand. A standard application or MongoDB installation starts zero backup workers and schedules zero dumps or restores. Each invocation starts a temporary tools container and Docker removes it on exit. For the backup command, see the [MongoDB deployment guide](../deployment/mongodb-setup-and-recovery.md#logical-backups). The [background service inventory](database-workloads.md#background-services-and-health-checks) lists the jobs that do run automatically.
+Backup and restore run on demand. Neither operation has a scheduled task. Each invocation starts a temporary tools container and Docker removes it on exit. For the backup command, see the [MongoDB deployment guide](../deployment/mongodb-setup-and-recovery.md#logical-backups). The [background service inventory](database-workloads.md#background-services-and-health-checks) lists the jobs that do run automatically.
 
 See [operational files](../reference/operational-files.md) for the distinction between
 backup archives, report artifacts, pipeline inputs and generated exports.
@@ -74,7 +74,7 @@ A storage snapshot is an image of a block device, volume, virtual machine disk, 
 
 Snapshots are useful for multi-terabyte databases because they can finish quickly and avoid reading every document through `mongodump`. They must be coordinated with the storage platform and MongoDB state:
 
-- With a future replica set containing secondaries, take snapshots from a secondary so normal application writes continue on the primary.
+- On a replica set with secondaries, take snapshots from a secondary so normal application writes continue on the primary.
 - With only one member, a crash-consistent snapshot may need recovery work. A fully consistent snapshot requires a controlled maintenance procedure such as `fsyncLock`, a snapshot, and `fsyncUnlock`; writes are paused for that interval.
 - Snapshot retention, encryption, off-host replication, and restore testing are infrastructure responsibilities. They cannot be made portable or safe by a generic repository script.
 

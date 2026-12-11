@@ -36,7 +36,6 @@ the worker use the same allowlist:
 
 Execution messages contain a retained `job_id`, not a submitted clinical payload.
 The dispatcher recovers jobs after publication interruption or an expired claim.
-It does not invent an alternative write path.
 
 Core interfaces are `IngestJobRunner` and `IngestJobRepository` in
 `coyote.application.ingest.worker`, and `ManifestWatcher` and `ManifestWatchSettings`

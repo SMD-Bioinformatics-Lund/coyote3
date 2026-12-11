@@ -350,10 +350,7 @@ fields, integrity verification and retention.
 
 ### UI route audit
 
-The **UI Route Audit** page is an administrative inventory, not a second route
-configuration screen. It lists every application page registered by the
-frontend together with its module, required permission, API dependencies, and
-payload fields. Use it after a deployment or configuration change to find:
+The read-only **UI Route Audit** lists registered pages, their modules, required permissions, API dependencies and payload fields. After a deployment or configuration change, check the following results.
 
 | Result | Meaning | Operator action |
 | --- | --- | --- |
