@@ -143,13 +143,13 @@ function CurrentPath() {
   return <output data-testid="path">{useLocation().pathname}</output>
 }
 
-function renderDetail(path = "/findings/legacy-id/snv/variant-1") {
+function renderDetail(path = "/findings/legacy-id/snv/variant-1", state: Record<string, string> = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[{ pathname: path, state: { from: "/samples/CASE_001/snvs" } }]}>
+      <MemoryRouter initialEntries={[{ pathname: path, state: { from: "/samples/CASE_001/snvs", ...state } }]}>
         <CurrentPath />
         <Routes>
           <Route path="/findings/:id/snv/:varId" element={<VariantDetail />} />
@@ -170,6 +170,17 @@ describe("VariantDetail", () => {
     vi.mocked(api.patch).mockReset()
   })
 
+  it("starts transcript-scoped evidence from the table while review is pending", async () => {
+    vi.mocked(api.get).mockImplementation(() => new Promise(() => undefined) as never)
+    renderDetail("/findings/CASE_001/snv/variant-1", { finding: "variant-1", transcript: "TX.2" })
+    await waitFor(() => {
+      for (const suffix of ["review", "knowledge?transcript=TX.2", "occurrences?transcript=TX.2"]) {
+        expect(api.get).toHaveBeenCalledWith(`/samples/CASE_001/small-variants/variant-1/${suffix}`, expect.objectContaining({ signal: expect.any(AbortSignal) }))
+      }
+    })
+    expect(screen.getByRole("status", { name: "Loading finding" })).toBeVisible()
+  })
+
   it("shows a loading state while the finding request is pending", () => {
     vi.mocked(api.get).mockImplementation(() => new Promise(() => undefined) as never)
     renderDetail()
@@ -179,8 +190,8 @@ describe("VariantDetail", () => {
   it("keeps the finding and transcripts available while evidence is pending or unavailable", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url.endsWith("/review")) return { data: detailPayload } as never
-      if (url.endsWith("/knowledge")) throw new Error("Reference source unavailable")
-      if (url.endsWith("/occurrences")) return new Promise(() => undefined)
+      if (url.split("?")[0].endsWith("/knowledge")) throw new Error("Reference source unavailable")
+      if (url.split("?")[0].endsWith("/occurrences")) return new Promise(() => undefined)
       return { data: {} } as never
     })
     renderDetail("/findings/CASE_001/snv/variant-1")
@@ -199,8 +210,8 @@ describe("VariantDetail", () => {
 
   it("renders clinical identity and normalizes an object-id route to the sample name", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
-      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
+      if (url.split("?")[0].endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.split("?")[0].endsWith("/knowledge")) return { data: detailPayload } as never
       if (url === "/samples/CASE_001/biomarkers") return { data: {
         analysis_types: ["HRD", "MSI"], biomarkers: [{ HRD: { sum: 0 }, MSIS: { per: 0.79 } }],
       } } as never
@@ -279,8 +290,8 @@ describe("VariantDetail", () => {
 
   it("distinguishes the installed COSMIC release from the annotation used for the sample", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
-      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
+      if (url.split("?")[0].endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.split("?")[0].endsWith("/knowledge")) return { data: detailPayload } as never
       if (url === "/public/knowledgebases/status") return { data: { releases: [
         { source: "cosmic_mutation_census", release: "101", status: "active" },
         { source: "cosmic_mutation_census", release: "85", status: "retired" },
@@ -303,8 +314,8 @@ describe("VariantDetail", () => {
 
   it("persists a selected alternate transcript and refreshes the detail", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
-      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
+      if (url.split("?")[0].endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.split("?")[0].endsWith("/knowledge")) return { data: detailPayload } as never
       if (url === "/public/filter-flags/metadata") return { data: {} } as never
       return { data: detailPayload } as never
     })
@@ -323,8 +334,8 @@ describe("VariantDetail", () => {
 
   it("fetches and presents public OncoKB and ClinPGx context on demand", async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url.endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
-      if (url.endsWith("/knowledge")) return { data: detailPayload } as never
+      if (url.split("?")[0].endsWith("/occurrences")) return { data: detailPayload.in_other_samples } as never
+      if (url.split("?")[0].endsWith("/knowledge")) return { data: detailPayload } as never
       if (url === "/public/filter-flags/metadata") return { data: {} } as never
       if (url.endsWith("/oncokb-public")) {
         return {

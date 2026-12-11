@@ -34,11 +34,28 @@ import { icon } from "@/lib/assets"
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { DEFAULT_LIVE_SORTING, DEFAULT_REPORTED_SORTING, positivePage, resetSamplePagination, type SampleTab } from "./sample-list-presentation"
-import { useSampleColumns, useSampleExportColumns } from "./useSampleColumns"
+import { useSampleColumns, sampleExportColumns } from "./useSampleColumns"
 
 const sampleSections = {
   live: { title: "Live samples", description: "Samples awaiting review or active analysis.", Icon: icon.activity },
   reported: { title: "Reported samples", description: "Samples with saved clinical reports.", Icon: icon.fileText },
+}
+
+function sectionPage(params: URLSearchParams, section: SampleTab, page: number, size: number, sort: string) {
+  const prefix = section === "live" ? "live" : "done"
+  params.set(`${prefix}_page`, String(page))
+  params.set(`${prefix}_per_page`, String(size))
+  params.set(`${section}_sort`, sort)
+}
+
+function useSampleWorklist(params: URLSearchParams, user: ReturnType<typeof useCurrentUserAccess>["data"], enabled = true) {
+  const query = params.toString()
+  return useQuery({
+    queryKey: ["samples", user?.username, user?.assay_access, user?.roles, query],
+    enabled: enabled && Boolean(user),
+    meta: { backgroundIndicator: false },
+    queryFn: ({ signal }) => api.get<HomeSamplesPayload>(`/samples?${query}`, { signal }).then(res => res.data),
+  })
 }
 
 export function Samples() {
@@ -88,28 +105,28 @@ export function Samples() {
     setCustomDateUntilDraft(customDateUntil)
   }, [customDateFrom, customDateUntil])
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['samples', category, panelTech, assay, group, profileScope, searchStr, addedFrom, addedUntil, livePage, reportedPage, samplePageSize, liveSortParam, reportedSortParam],
-    queryFn: () => {
-      const params = new URLSearchParams()
-      if (category) params.set("panel_type", category)
-      if (panelTech) params.set("panel_tech", panelTech)
-      if (assay) params.set("assay", assay)
-      if (group) params.set("assay_group", group)
-      params.set("profile_scope", profileScope)
-      if (searchStr) params.set("search_str", searchStr)
-      if (addedFrom) params.set("added_from", addedFrom)
-      if (addedUntil) params.set("added_until", addedUntil)
-      params.set("live_page", String(livePage))
-      params.set("done_page", String(reportedPage))
-      params.set("live_per_page", String(samplePageSize))
-      params.set("done_per_page", String(samplePageSize))
-      params.set("live_sort", liveSortParam)
-      params.set("reported_sort", reportedSortParam)
-
-      return api.get<HomeSamplesPayload>(`/samples?${params.toString()}`).then(res => res.data)
-    }
-  })
+  const filters = new URLSearchParams({ profile_scope: profileScope })
+  if (category) filters.set("panel_type", category)
+  if (panelTech) filters.set("panel_tech", panelTech)
+  if (assay) filters.set("assay", assay)
+  if (group) filters.set("assay_group", group)
+  if (searchStr) filters.set("search_str", searchStr)
+  if (addedFrom) filters.set("added_from", addedFrom)
+  if (addedUntil) filters.set("added_until", addedUntil)
+  const classic = sampleListLayout === "classic"
+  const pageParams = new URLSearchParams(filters)
+  pageParams.set("section", classic ? "both" : activeTab)
+  pageParams.set("result", "table")
+  if (classic || activeTab === "live") sectionPage(pageParams, "live", livePage, samplePageSize, liveSortParam)
+  if (classic || activeTab === "reported") sectionPage(pageParams, "reported", reportedPage, samplePageSize, reportedSortParam)
+  const pageQuery = useSampleWorklist(pageParams, currentUserQuery.data)
+  const countParams = new URLSearchParams(filters)
+  countParams.set("section", activeTab === "live" ? "reported" : "live")
+  countParams.set("result", "count")
+  const countQuery = useSampleWorklist(countParams, currentUserQuery.data, !classic)
+  const live = classic || activeTab === "live" ? pageQuery : countQuery
+  const reported = classic || activeTab === "reported" ? pageQuery : countQuery
+  const hasAssignments = (live.data ?? reported.data)?.has_sample_assignments
 
   const showAllProfiles = profileScope === "all"
   const setProfileScope = (nextScope: typeof DEFAULT_ENVIRONMENT | "all") => {
@@ -160,26 +177,44 @@ export function Samples() {
     () => columns.filter((column) => column.id !== "latest_reported"),
     [columns],
   )
-  const liveSamples = useMemo<any[]>(() => data?.live_samples ?? [], [data?.live_samples])
-  const reportedSamples = useMemo<any[]>(() => data?.done_samples ?? [], [data?.done_samples])
-  const liveTotal = Number(data?.live_total ?? liveSamples.length)
-  const reportedTotal = Number(data?.done_total ?? reportedSamples.length)
+  const liveSamples = live.data?.live_samples ?? []
+  const reportedSamples = reported.data?.done_samples ?? []
+  const liveTotal = live.data?.live_total ?? liveSamples.length
+  const reportedTotal = reported.data?.done_total ?? reportedSamples.length
   const samples = activeTab === "reported" ? reportedSamples : liveSamples
-  const sampleExportColumns = useSampleExportColumns(liveSamples, reportedSamples)
 
-  const renderSampleTable = (rows: any[], state: SampleTab) => {
+  const prepareExport = async (rows: Record<string, unknown>[], state: SampleTab, signal: AbortSignal) => {
+    const params = new URLSearchParams(filters)
+    params.set("result", "export")
+    sectionPage(params, "live", livePage, samplePageSize, liveSortParam)
+    sectionPage(params, "reported", reportedPage, samplePageSize, reportedSortParam)
+    const { data } = await api.get<HomeSamplesPayload>(`/samples?${params}`, { signal, errorNotice: "inline" })
+    const available = state === "live" ? data.live_samples : data.done_samples
+    const byId = new Map(available.map(row => [row._id, row]))
+    const enriched = rows.map(row => {
+      const match = byId.get(row._id)
+      if (!match) throw new Error("The sample page changed. Refresh the table and export again.")
+      return match
+    })
+    return { rows: enriched, columns: sampleExportColumns(data.live_samples, data.done_samples) }
+  }
+  const renderSampleTable = (rows: Record<string, unknown>[], state: SampleTab) => {
     const { title, description, Icon } = sampleSections[state]
+    const query = state === "live" ? live : reported
+    if (query.error) return <p role="alert">{title} · {displayError(query.error, "Reload this view to try again.")}</p>
+    if (!query.data) return <output className="block p-3 text-muted-foreground">Loading {title.toLowerCase()}…</output>
     return (
       <DataTable
+        key={`${currentUserQuery.data?.username}:${state}`}
         columns={state === "reported" ? columns : liveColumns}
         data={rows}
         filename={`${state}_samples.csv`}
-        exportColumns={sampleExportColumns}
+        prepareExport={(visibleRows, signal) => prepareExport(visibleRows, state, signal)}
         rowLabel="samples"
         totalCount={state === "live" ? liveTotal : reportedTotal}
         page={state === "live" ? livePage : reportedPage}
         perPage={samplePageSize}
-        hasNext={Boolean(state === "live" ? data?.has_next_live : data?.has_next_done)}
+        hasNext={Boolean(state === "live" ? live.data?.has_next_live : reported.data?.has_next_done)}
         hasPrevious={(state === "live" ? livePage : reportedPage) > 1}
         onPageChange={(nextPage) => setSamplePage(state, nextPage)}
         hideSearch
@@ -208,10 +243,11 @@ export function Samples() {
     )
   }
 
-  if (isLoading) {
+  if (currentUserQuery.isLoading || pageQuery.isLoading) {
     return <AppLoader label="Loading samples" />
   }
 
+  const error = currentUserQuery.error || pageQuery.error
   if (error) {
     return (
       <div className="p-8">
@@ -264,7 +300,7 @@ export function Samples() {
       >
 
         {/* Filters Summary */}
-        {(category || assay || group || searchStr || showAllProfiles || dateRange !== "all") && (
+        {(category || panelTech || assay || group || searchStr || showAllProfiles || dateRange !== "all") && (
           <Surface variant="card" className="flex items-center gap-2 text-sm text-muted-foreground px-5 py-3">
             <span className="mr-2 text-xs font-semibold uppercase tracking-wider">Active Filters</span>
             <Badge variant="secondary" className="uppercase bg-primary/10 text-primary hover:bg-primary/20 rounded-md">{showAllProfiles ? "all profiles" : DEFAULT_ENVIRONMENT}</Badge>
@@ -315,12 +351,12 @@ export function Samples() {
               />
             </div>
           </div>
-          {data?.has_sample_assignments !== false && sampleListLayout === "classic" && !modernViewTried && (
+          {hasAssignments !== false && sampleListLayout === "classic" && !modernViewTried && (
             <div className="mb-3">
               <LayoutDiscoveryBanner onTryModern={() => setSampleListLayout("modern")} />
             </div>
           )}
-          {data?.has_sample_assignments === false ? (
+          {hasAssignments === false ? (
             <div role="status" className="rounded-md border border-border bg-muted/60 px-4 py-3">
               <h2 className="text-base font-semibold">No sample access assigned</h2>
               <p className="mt-1 text-sm text-muted-foreground">Ask an administrator to select an environment for your assay under Users → Assay and environment access.</p>
@@ -334,8 +370,8 @@ export function Samples() {
                   value={activeTab}
                   onValueChange={setSampleTab}
                   items={[
-                    { value: "live", label: <>Live samples <span className="ml-1.5 rounded-full bg-background/75 px-1.5 py-0.5 type-label text-foreground">{shortCount(liveTotal)}</span></> },
-                    { value: "reported", label: <>Reported samples <span className="ml-1.5 rounded-full bg-background/75 px-1.5 py-0.5 type-label text-foreground">{shortCount(reportedTotal)}</span></> },
+                    { value: "live", label: <>Live samples <span className="ml-1.5 rounded-full bg-background/75 px-1.5 py-0.5 type-label text-foreground">{live.data && !live.error ? shortCount(liveTotal) : "—"}</span></> },
+                    { value: "reported", label: <>Reported samples <span className="ml-1.5 rounded-full bg-background/75 px-1.5 py-0.5 type-label text-foreground">{reported.data && !reported.error ? shortCount(reportedTotal) : "—"}</span></> },
                   ]}
                 />
                 <p className="text-xs font-semibold text-muted-foreground">

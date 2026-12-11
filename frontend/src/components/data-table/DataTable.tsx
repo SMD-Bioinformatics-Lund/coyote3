@@ -25,7 +25,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Button } from "@/components/ui/button";
 import { shortCount } from "@/lib/detail-formatters";
 import { cn } from "@/lib/utils";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/lib/defaults";
+import { DEFAULT_TABLE_PAGE_SIZE, FINDING_PAGE_SIZE_OPTIONS } from "@/lib/defaults";
 import { csvCellText, escapeCsvCell } from "@/lib/csv-export";
 import { TableBadge } from "@/components/ui/table-badge";
 import { useTablePreferences } from "@/components/data-table/table-preferences";
@@ -35,6 +35,8 @@ import {
 } from "@/components/data-table/table-density";
 import { columnAlign, defaultColumnClass, tableCellClass } from "./table-column-style";
 import { PageSizeSelect } from "@/components/data-table/PageSizeSelect";
+import { SESSION_CHANGED_EVENT } from "@/lib/session-state";
+import { notifyActionError } from "@/lib/notifications";
 import { downloadText } from "@/lib/browser-download";
 
 export interface CsvExportColumn<TData> {
@@ -67,6 +69,7 @@ interface DataTableProps<TData, TValue> {
   renderExportButton?: (table: ReactTable<TData>) => ReactNode;
   hideExport?: boolean;
   hideSearch?: boolean;
+  loading?: boolean;
   showColumnFilters?: boolean;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
@@ -81,6 +84,7 @@ interface DataTableProps<TData, TValue> {
   findingPageSizes?: boolean;
   progressive?: { hasMore: boolean; busy: boolean; failed: boolean; errorMessage?: string; load: () => void };
   exportColumns?: CsvExportColumn<TData>[];
+  prepareExport?: (rows: TData[], signal: AbortSignal) => Promise<{ rows: TData[]; columns: CsvExportColumn<TData>[] }>;
 }
 
 export function DataTable<TData, TValue>({
@@ -100,6 +104,7 @@ export function DataTable<TData, TValue>({
   renderExportButton,
   hideExport = false,
   hideSearch = false,
+  loading = false,
   showColumnFilters = false,
   searchValue,
   onSearchChange,
@@ -114,6 +119,7 @@ export function DataTable<TData, TValue>({
   findingPageSizes = false,
   progressive,
   exportColumns,
+  prepareExport,
 }: DataTableProps<TData, TValue>) {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const [tableContainerWidth, setTableContainerWidth] = useState(0);
@@ -228,22 +234,43 @@ export function DataTable<TData, TValue>({
     },
   });
 
-  const exportToCSV = () => {
-    if (exportColumns?.length) {
-      const headers = exportColumns
-        .map(({ header }) => escapeCsvCell(header, true))
-        .join(",");
-      const rows = table
-        .getPrePaginationRowModel()
-        .rows.map(({ original }) =>
-          exportColumns
-            .map(({ value }) => {
-              return escapeCsvCell(value(original), true);
-            })
-            .join(","),
-        )
-        .join("\n");
-      downloadCsv(`${headers}\n${rows}`, filename);
+  const [exporting, setExporting] = useState(false);
+  const exportRequest = useRef<AbortController | null>(null);
+  const hasAsyncExport = Boolean(prepareExport);
+  useEffect(() => {
+    if (!hasAsyncExport) return;
+    const cancel = () => exportRequest.current?.abort();
+    window.addEventListener(SESSION_CHANGED_EVENT, cancel);
+    return () => {
+      window.removeEventListener(SESSION_CHANGED_EVENT, cancel);
+      cancel();
+    };
+  }, [hasAsyncExport]);
+
+  const exportToCSV = async () => {
+    if (prepareExport || exportColumns?.length) {
+      const visibleRows = table.getPrePaginationRowModel().rows.map(row => row.original);
+      if (exportRequest.current) return;
+      const controller = new AbortController();
+      try {
+        if (prepareExport) {
+          exportRequest.current = controller;
+          setExporting(true);
+        }
+        const { rows, columns } = prepareExport ? await prepareExport(visibleRows, controller.signal)
+          : { rows: visibleRows, columns: exportColumns ?? [] };
+        if (controller.signal.aborted) return;
+        const headers = columns.map(({ header }) => escapeCsvCell(header, true)).join(",");
+        const lines = rows.map(row => columns.map(({ value }) => escapeCsvCell(value(row), true)).join(","));
+        downloadCsv(`${headers}\n${lines.join("\n")}`, filename);
+      } catch (error) {
+        if (!controller.signal.aborted) notifyActionError("Unable to export CSV", error, "Export");
+      } finally {
+        if (prepareExport) {
+          exportRequest.current = null;
+          setExporting(false);
+        }
+      }
       return;
     }
     const headers = table
@@ -357,25 +384,27 @@ export function DataTable<TData, TValue>({
                 }}
               />
           )}
-          <TableBadge className="border-border bg-muted/70 font-semibold text-foreground shadow-none">
-            {shortCount(returnedCount)} {rowLabel}
-          </TableBadge>
-          {findingPageSizes && <PageSizeSelect value={chosenSize} allowAll showPageSuffix
+          {!loading && <TableBadge className="border-border bg-muted/70 font-semibold text-foreground shadow-none">
+            {progressive
+              ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${rowLabel} loaded`
+              : `${findingPageSizes ? returnedCount.toLocaleString() : shortCount(returnedCount)} ${rowLabel}`}
+          </TableBadge>}
+          {findingPageSizes && <PageSizeSelect value={chosenSize} allowAll showPageSuffix sizes={serverPaginated ? FINDING_PAGE_SIZE_OPTIONS : undefined}
             onValueChange={size => {
               if (onPerPageChange) onPerPageChange(size);
               else setLocalFindingSize(size);
             }} />}
-          {renderToolbar && renderToolbar(table)}
+          {!loading && renderToolbar && renderToolbar(table)}
           {showColumnFilters && columnFilters.length > 0 && <Button variant="outline" size="sm" onClick={() => setColumnFilters([])}>Clear column filters</Button>}
         </div>
-        {!hideExport && (
+        {!loading && !hideExport && (
           <div className="ml-auto flex shrink-0 items-center">
             {renderExportButton ? (
               renderExportButton(table)
             ) : (
               <Button
                 type="button" size="sm" variant="outline"
-                onClick={exportToCSV}
+                onClick={exportToCSV} disabled={exporting}
               >
                 <icon.arrowDownToLine className="h-4 w-4" />
                 Export to CSV
@@ -475,7 +504,11 @@ export function DataTable<TData, TValue>({
               </TableRow>}
             </TableHeader>
             <TableBody>
-              {visibleRows.length ? (
+              {loading ? (
+                <TableRow><TableCell colSpan={columns.length} className="h-36 text-center">
+                  <output>Loading {rowLabel}…</output>
+                </TableCell></TableRow>
+              ) : visibleRows.length ? (
                 visibleRows.map((row) => (
                   <TableRow
                     key={row.id}
@@ -513,7 +546,7 @@ export function DataTable<TData, TValue>({
             </TableBody>
           </Table>
         </div>
-        <div className="data-table-footer flex min-h-11 flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-card px-2 py-2 text-xs font-medium text-muted-foreground">
+        {!loading && <div className="data-table-footer flex min-h-11 flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-card px-2 py-2 text-xs font-medium text-muted-foreground">
           <span>
             {progressive
               ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${rowLabel} loaded`
@@ -595,7 +628,7 @@ export function DataTable<TData, TValue>({
               </Button>
             </>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

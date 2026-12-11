@@ -4,7 +4,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from "@/components/layout/theme-provider"
-import { NotificationProvider } from "@/components/notifications/NotificationProvider"
 import { GlobalRichTooltip } from "@/components/ui/global-rich-tooltip"
 import { AppErrorBoundary } from "@/components/errors/AppErrorBoundary"
 import App from './App.tsx'
@@ -19,10 +18,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>
       <ThemeProvider defaultTheme={USER_UI_DEFAULTS.theme} storageKey="vite-ui-theme" attribute="class">
-        <NotificationProvider>
-          <App />
-          <GlobalRichTooltip />
-        </NotificationProvider>
+        <App />
+        <GlobalRichTooltip />
       </ThemeProvider>
     </AppErrorBoundary>
   </StrictMode>,

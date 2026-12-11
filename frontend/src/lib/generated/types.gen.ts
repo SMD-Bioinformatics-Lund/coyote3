@@ -22653,6 +22653,18 @@ export type Request_listSamplesReadApiV1SamplesGet = {
          */
         search_mode?: string;
         /**
+         * Section
+         */
+        section?: 'both' | 'live' | 'reported';
+        /**
+         * Result
+         */
+        result?: 'full' | 'table' | 'count' | 'export';
+        /**
+         * Assay
+         */
+        assay?: string | null;
+        /**
          * Live Sort
          */
         live_sort?: string;
@@ -26753,7 +26765,12 @@ export type Request_readRnaAnalysisApiV1SamplesSampleIdRnaAnalysisGet = {
          */
         sample_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Include Quality
+         */
+        include_quality?: boolean;
+    };
     url: '/api/v1/samples/{sample_id}/rna-analysis';
 };
 
@@ -27717,7 +27734,12 @@ export type Request_smallVariantKnowledgeApiV1SamplesSampleIdSmallVariantsVarIdK
          */
         var_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Transcript
+         */
+        transcript?: string | null;
+    };
     url: '/api/v1/samples/{sample_id}/small-variants/{var_id}/knowledge';
 };
 
@@ -27777,7 +27799,12 @@ export type Request_smallVariantOccurrencesApiV1SamplesSampleIdSmallVariantsVarI
          */
         var_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Transcript
+         */
+        transcript?: string | null;
+    };
     url: '/api/v1/samples/{sample_id}/small-variants/{var_id}/occurrences';
 };
 

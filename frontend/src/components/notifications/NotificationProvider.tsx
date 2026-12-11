@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import type { QueryClient } from "@tanstack/react-query"
+import { subscribeClinicalQueries } from "@/lib/clinical-freshness"
 import { Badge } from "@/components/ui/badge"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { icon } from "@/lib/assets"
@@ -31,7 +33,7 @@ function newestFirst(a: AppNotification, b: AppNotification) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id)
 }
 
-export function NotificationProvider({ children }: { children: ReactNode }) {
+export function NotificationProvider({ children, clinicalClient }: { children: ReactNode; clinicalClient?: QueryClient }) {
   const sessionGeneration = useRef(0)
   const inboxRequest = useRef(0)
   const historyRequest = useRef(0)
@@ -42,6 +44,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const newestPage = useRef<AppNotification[]>([])
   const usernameRef = useRef("")
   const [streamUser, setStreamUser] = useState("")
+  const [clinicalUpdatesDegraded, setClinicalUpdatesDegraded] = useState(false)
   const initializedServerInbox = useRef(false)
   const seenServerIds = useRef(new Set<string>())
   const hiddenIds = useRef(new Set<string>())
@@ -65,6 +68,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     seenServerIds.current.clear()
     initializedServerInbox.current = false
     setInboxError("")
+    setClinicalUpdatesDegraded(false)
     setStreamUser("")
     setNotifications([])
     setVisibleToasts([])
@@ -116,6 +120,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         } catch { hiddenIds.current.clear() }
       }
 
+      setStreamUser(nextUsername)
       const { data: payload } = await api.get<{ notifications?: ServerNotification[], unread_total?: number }>(
         `/notifications?limit=${INBOX_PAGE_SIZE + 1}&include_unread_total=true`, options,
       )
@@ -131,7 +136,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       initializedServerInbox.current = true
       newestPage.current = newest
       newest.forEach(item => seenServerIds.current.add(item.id))
-      setStreamUser(nextUsername)
 
       // Keep the newest authorized page visible during history reads, including newer
       // arrivals that displace rows across the page boundary.
@@ -253,12 +257,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [refreshServerInbox])
 
   useEffect(() => {
-    if (!streamUser || typeof EventSource === "undefined") return
-    const source = new EventSource(apiPath("/notifications/events"))
-    source.addEventListener("ready", refresh)
-    source.addEventListener("changed", refresh)
-    return () => source.close()
-  }, [refresh, streamUser])
+    if (!streamUser) return
+    const source = typeof EventSource === "undefined" ? null : new EventSource(apiPath("/notifications/events"))
+    source?.addEventListener("ready", refresh)
+    source?.addEventListener("changed", refresh)
+    const stop = clinicalClient && subscribeClinicalQueries(clinicalClient, source, setClinicalUpdatesDegraded)
+    return () => { stop?.(); source?.close() }
+  }, [clinicalClient, refresh, streamUser])
 
   useEffect(() => {
     if (!usernameRef.current) return
@@ -353,7 +358,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<NotificationContextValue>(
     () => ({
-      notifications, inboxError, historyWindow, changeHistoryPage,
+      clinicalUpdatesDegraded, notifications, inboxError, historyWindow, changeHistoryPage,
       unreadCount: unloadedUnread + notifications.filter((notification) => !notification.read).length,
       push,
       markRead,
@@ -362,7 +367,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
     }),
-    [clear, markAllRead, markRead, markUnread, notifications, inboxError, push, remove, historyWindow, changeHistoryPage, unloadedUnread]
+    [clinicalUpdatesDegraded, clear, markAllRead, markRead, markUnread, notifications, inboxError, push, remove, historyWindow, changeHistoryPage, unloadedUnread]
   )
 
   return (

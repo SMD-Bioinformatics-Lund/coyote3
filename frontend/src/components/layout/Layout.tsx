@@ -59,9 +59,9 @@ export function Layout() {
   const mainScrollRef = useRef<HTMLElement>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const { appVersion } = runtimeConfig
-  const { unreadCount } = useNotifications()
+  const { unreadCount, clinicalUpdatesDegraded } = useNotifications()
   const backgroundFetches = useIsFetching({
-    predicate: (query) => query.state.data !== undefined,
+    predicate: (query) => query.state.data !== undefined && query.meta?.backgroundIndicator !== false,
   })
   const modulesQuery = useApplicationModules()
   const modules = modulesQuery.data
@@ -101,10 +101,8 @@ export function Layout() {
       `/samples/navigation-counts?profile_scope=${encodeURIComponent(navigationProfileScope)}`,
     ).then(res => res.data),
     enabled: !isPublicRoute && canViewSamples && !user?.must_change_password,
-    staleTime: 10 * 1000,
+    staleTime: 0,
     retry: (failureCount, error) => !navigationAccessDenied(error) && failureCount < 1,
-    refetchInterval: (query) => activeAssayCategory && !navigationAccessDenied(query.state.error) ? 15_000 : false,
-    refetchIntervalInBackground: false,
     refetchOnWindowFocus: (query) => navigationAccessDenied(query.state.error) ? false : "always",
     refetchOnReconnect: (query) => navigationAccessDenied(query.state.error) ? false : "always",
   })
@@ -585,6 +583,11 @@ export function Layout() {
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <main ref={mainScrollRef} className="app-scroll-viewport min-h-0 min-w-0 flex-1 overflow-y-auto">
               <div className="flex min-h-full w-full flex-col py-3">
+                {clinicalUpdatesDegraded && /^\/(samples|findings|reports|variants)(\/|$)/.test(location.pathname) && (
+                  <output className="px-4 py-1 text-sm text-muted-foreground">
+                    Live updates are interrupted. Data may be out of date while reconnecting.
+                  </output>
+                )}
                 <Outlet />
               </div>
             </main>

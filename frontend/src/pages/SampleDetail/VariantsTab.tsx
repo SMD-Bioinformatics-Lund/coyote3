@@ -9,7 +9,6 @@ import { ExpandableText } from "@/components/detail/ExpandableText";
 import { DataTable } from "@/components/data-table/DataTable";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
-import { AppLoader } from "@/components/layout/AppLoader";
 import { ColumnDef } from "@tanstack/react-table";
 import { icon } from "@/lib/assets"
 import { AnalysisIntentBadge, ConsequenceBadges, FallbackTierBadge, FilterFlagBadges, StatusBadges, TierBadge } from "@/lib/variant-ui";
@@ -28,6 +27,7 @@ import { AnalysisTableCard } from "./AnalysisTableCard";
 import { VepVersionBadge } from "@/components/ui/vep-version-badge";
 import { HotspotIndicator } from "@/components/detail/HotspotIndicator";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { percentValue } from "@/lib/detail-formatters";
 import { formatPopulationFrequency, hotspotExportValue } from "@/lib/variant-table-format";
 import { hasPermission, useCurrentUserAccess } from "@/lib/access-control";
 import { createRowSelectionColumn } from "@/components/data-table/row-selection-column";
@@ -70,7 +70,7 @@ export function VariantsTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "snv:manage");
   const location = useLocation();
-  const { page, perPage, tableProps, data, isLoading, error, debouncedSearchText } = useFindingResults(sampleId, "variants", intent);
+  const { page, perPage, tableProps, data, error, debouncedSearchText } = useFindingResults(sampleId, "variants", intent);
   const { data: filterFlagMetadata } = useQuery({
     queryKey: ["filter-flag-metadata"],
     queryFn: () => api.get("/public/filter-flags/metadata").then((res) => res.data),
@@ -78,7 +78,6 @@ export function VariantsTab({
   });
 
   useFindingCount(intent === "germline" ? "germline-snvs" : "snvs", data?.meta?.count);
-  if (isLoading) return <AppLoader label="Loading variants" />;
   if (error)
     return (
       <div className="text-destructive p-4 flex gap-2">
@@ -346,14 +345,14 @@ export function VariantsTab({
       header: "Case %",
       accessorFn: (row) => {
         const caseGt = row.GT?.find((gt: any) => gt.type === "case");
-        return caseGt ? caseGt.AF : 0;
+        return caseGt?.AF ?? null;
       },
       meta: {
         headerClassName: "w-28 min-w-28 max-w-30",
         cellClassName: "w-28 min-w-28 max-w-30",
         exportValue: (row: any) => {
           const gt = row.GT?.find((item: any) => item.type === "case");
-          return gt ? `${(gt.AF * 100).toFixed(1)}% (${gt.VD}/${gt.DP})` : "";
+          return gt ? `${percentValue(gt.AF, 1)} (${gt.VD}/${gt.DP})` : "";
         },
       },
       cell: ({ row }) => {
@@ -362,11 +361,11 @@ export function VariantsTab({
           <div
             className="type-table-value flex items-center gap-1 whitespace-nowrap text-foreground"
             title={
-              caseGt ? `Case ${(caseGt.AF * 100).toFixed(1)} (${caseGt.VD}/${caseGt.DP})` : "Case -"
+              caseGt ? `Case ${percentValue(caseGt.AF, 1)} (${caseGt.VD}/${caseGt.DP})` : "Case -"
             }
           >
             <span className="type-allele-frequency">
-              {caseGt ? `${(caseGt.AF * 100).toFixed(1)}` : "-"}
+              {percentValue(caseGt?.AF, 1).replace(/%$/, "")}
             </span>
             <span className="font-normal text-foreground">
               {caseGt ? `(${caseGt.VD}/${caseGt.DP})` : "-"}
@@ -382,14 +381,14 @@ export function VariantsTab({
             header: "Control %",
             accessorFn: (row: any) => {
               const ctrlGt = row.GT?.find((gt: any) => gt.type === "control");
-              return ctrlGt ? ctrlGt.AF : 0;
+              return ctrlGt?.AF ?? null;
             },
             meta: {
               headerClassName: "w-28 min-w-28 max-w-30",
               cellClassName: "w-28 min-w-28 max-w-30",
               exportValue: (row: any) => {
                 const gt = row.GT?.find((item: any) => item.type === "control");
-                return gt ? `${(gt.AF * 100).toFixed(1)}% (${gt.VD}/${gt.DP})` : "";
+                return gt ? `${percentValue(gt.AF, 1)} (${gt.VD}/${gt.DP})` : "";
               },
             },
             cell: ({ row }: any) => {
@@ -399,12 +398,12 @@ export function VariantsTab({
                   className="type-table-value flex items-center gap-1 whitespace-nowrap text-foreground"
                   title={
                     ctrlGt
-                      ? `Control ${(ctrlGt.AF * 100).toFixed(1)}% (${ctrlGt.VD}/${ctrlGt.DP})`
+                      ? `Control ${percentValue(ctrlGt.AF, 1)} (${ctrlGt.VD}/${ctrlGt.DP})`
                       : "Control -"
                   }
                 >
                   <span className="type-allele-frequency">
-                    {ctrlGt ? `${(ctrlGt.AF * 100).toFixed(1)}` : "-"}
+                    {percentValue(ctrlGt?.AF, 1).replace(/%$/, "")}
                   </span>
                   <span className="font-normal text-foreground">
                     {ctrlGt ? `(${ctrlGt.VD}/${ctrlGt.DP})` : "-"}
@@ -426,7 +425,7 @@ export function VariantsTab({
             <PinFinding row={row} table={table} label={`${intent} SNV`} href={href} />
             <DetailNavigationButton
               to={href}
-              state={{ from: `${location.pathname}${location.search}` }}
+              state={{ from: `${location.pathname}${location.search}`, finding: row.original._id, transcript: row.original.INFO?.selected_CSQ?.Feature ?? "" }}
               label="View variant details"
               description="Open the complete variant record, evidence, comments, and classification controls."
             />

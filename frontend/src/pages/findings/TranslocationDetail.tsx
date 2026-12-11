@@ -74,7 +74,7 @@ export function TranslocationDetail() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['translocation', id, varId],
-    queryFn: () => api.get(`/samples/${encodeURIComponent(id || "")}/translocations/${encodeURIComponent(varId || "")}`).then(res => res.data)
+    queryFn: ({ signal }) => api.get(`/samples/${encodeURIComponent(id || "")}/translocations/${encodeURIComponent(varId || "")}`, { signal }).then(res => res.data)
   })
   const routeSample = data?.sample
   useEffect(() => {

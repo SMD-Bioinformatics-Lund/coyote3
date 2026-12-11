@@ -25,8 +25,9 @@ it("keeps a pending report save scoped to its original sample after navigation",
     sampleId, reportType: "dna", includeSnapshot: false, pdfEnabled: false, onSaved: saved,
   }), { wrapper, initialProps: { sampleId: "SYNTHETIC-A" } })
   await waitFor(() => expect(result.current.data).toBeDefined())
-  act(() => result.current.saveReport.mutate())
+  act(() => result.current.saveReport.mutate("reviewed"))
   await waitFor(() => expect(finish).toBeDefined())
+  expect(mocks.post).toHaveBeenCalledWith("/samples/SYNTHETIC-A/reports/dna", { preview_fingerprint: "reviewed" })
   rerender({ sampleId: "SYNTHETIC-B" })
   await act(async () => finish())
   expect(saved).not.toHaveBeenCalled()
@@ -49,7 +50,7 @@ it("encodes sample identifiers consistently for report previews and saves", asyn
   expect(mocks.get).toHaveBeenCalledWith(
     "/samples/CASE%231%3Fscope%3Dtest/reports/dna/preview?include_snapshot=false&save=false",
   )
-  await act(async () => { await result.current.saveReport.mutateAsync() })
+  await act(async () => { await result.current.saveReport.mutateAsync("synthetic") })
   expect(mocks.post).toHaveBeenCalledWith("/samples/CASE%231%3Fscope%3Dtest/reports/dna", {
     preview_fingerprint: "synthetic",
   })

@@ -25,12 +25,12 @@ import "@/styles/report-workspace.css"
 export function ReportsTab({ sampleId, reportType: fixedReportType }: { sampleId: string; reportType?: ReportType }) {
   const [selectedReportType, setSelectedReportType] = useState<ReportType>("dna")
   const [includeSnapshot, setIncludeSnapshot] = useState(true)
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [reviewed, setReviewed] = useState<{ sampleId: string; type: ReportType; fingerprint: string; count: number } | null>(null)
   const [previewFormat, setPreviewFormat] = useState<"html" | "pdf">("html")
   const reportType = fixedReportType ?? selectedReportType
   const { data, isLoading, error, refetch, hasRenderedHtml, pdfPreview, saveReport, downloadPreviewPdf } = useReportPreview({
     sampleId, reportType, includeSnapshot, pdfEnabled: previewFormat === "pdf",
-    onSaved: () => setConfirmOpen(false),
+    onSaved: () => setReviewed(null),
   })
 
   const templateStatus = data?.meta?.template_status
@@ -93,7 +93,10 @@ export function ReportsTab({ sampleId, reportType: fixedReportType }: { sampleId
             <Button
               type="button"
               className="report-save"
-              onClick={() => setConfirmOpen(true)}
+              onClick={() => {
+                const fingerprint = data?.meta?.preview_fingerprint
+                if (fingerprint) setReviewed({ sampleId, type: reportType, fingerprint, count: snapshotCount })
+              }}
               disabled={!hasRenderedHtml || !data?.meta?.preview_fingerprint || saveReport.isPending}
               title={hasRenderedHtml ? "Save this rendered report" : templateStatusMessage}
             >
@@ -135,7 +138,7 @@ export function ReportsTab({ sampleId, reportType: fixedReportType }: { sampleId
       )}
 
       <ConfirmationDialog
-        open={confirmOpen}
+        open={reviewed?.sampleId === sampleId && reviewed?.type === reportType}
         title="Confirm report save"
         description={
           <div className="space-y-3">
@@ -143,14 +146,14 @@ export function ReportsTab({ sampleId, reportType: fixedReportType }: { sampleId
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/40 p-3">
               <dt>Sample</dt><dd className="font-semibold text-foreground">{sampleName}</dd>
               <dt>Format</dt><dd>smd-reports</dd>
-              <dt>Included findings</dt><dd className="type-numeric font-semibold text-foreground">{snapshotCount}</dd>
+              <dt>Included findings</dt><dd className="type-numeric font-semibold text-foreground">{reviewed?.count}</dd>
             </dl>
           </div>
         }
         confirmLabel="Confirm save"
         isPending={saveReport.isPending}
-        onConfirm={() => saveReport.mutate()}
-        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => { if (reviewed?.sampleId === sampleId && reviewed.type === reportType) saveReport.mutate(reviewed.fingerprint) }}
+        onCancel={() => setReviewed(null)}
       />
     </AnalysisTableCard>
   )

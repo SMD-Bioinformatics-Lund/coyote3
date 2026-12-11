@@ -57,8 +57,8 @@ function useRnaPinColumn<T>(rows: T[], label: string, keyFor: (record: T) => str
 function useRnaAnalysis(sampleId: string) {
   return useQuery({
     queryKey: ["sample-rna-analysis", sampleId],
-    queryFn: () => api.get(`/samples/${sampleId}/rna-analysis`).then((response) => response.data),
-    staleTime: 60_000,
+    queryFn: ({ signal }) => api.get(`/samples/${sampleId}/rna-analysis?include_quality=false`, { signal }).then((response) => response.data),
+    staleTime: 0,
   })
 }
 

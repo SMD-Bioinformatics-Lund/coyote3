@@ -12,7 +12,6 @@ import { GeneWithOncoKbBadge } from "@/components/knowledgebase/OncoKbGeneBadge"
 import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
-import { AppLoader } from "@/components/layout/AppLoader";
 import { ColumnDef } from "@tanstack/react-table";
 import { ExpandableText } from "@/components/detail/ExpandableText";
 import { ConsequenceBadges, FilterFlagBadges, StatusBadges, TierBadge } from "@/lib/variant-ui";
@@ -63,10 +62,9 @@ export function TranslocationsTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "translocation:manage");
   const location = useLocation();
-  const { page, perPage, tableProps, data, isLoading, error } = useFindingResults(sampleId, "translocations");
+  const { page, perPage, tableProps, data, error } = useFindingResults(sampleId, "translocations");
 
   useFindingCount("translocations", data?.meta?.count);
-  if (isLoading) return <AppLoader label="Loading translocations" />;
   if (error)
     return (
       <div className="text-destructive p-4 flex gap-2">
@@ -235,6 +233,7 @@ export function TranslocationsTab({
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}
+        searchPlaceholder="Search translocations by gene, HGVS or ID"
         filename={`translocations_${sampleId}.csv`}
         getRowClassName={findingRowClass}
         renderToolbar={

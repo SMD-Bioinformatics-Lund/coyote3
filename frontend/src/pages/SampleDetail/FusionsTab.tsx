@@ -9,7 +9,6 @@ import { DetailNavigationButton } from "@/components/data-table/DetailNavigation
 import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
-import { AppLoader } from "@/components/layout/AppLoader";
 import { ColumnDef } from "@tanstack/react-table";
 import { FallbackTierBadge, StatusBadges, TierBadge } from "@/lib/variant-ui";
 import { FusionCallerBadges, FusionEffectBadge, FusionEvidenceBadges } from "@/lib/fusion-ui";
@@ -52,10 +51,9 @@ export function FusionsTab({
   const access = useCurrentUserAccess();
   const canManage = hasPermission(access.data, "fusion:manage");
   const location = useLocation();
-  const { page, perPage, tableProps, data, isLoading, error } = useFindingResults(sampleId, "fusions");
+  const { page, perPage, tableProps, data, error } = useFindingResults(sampleId, "fusions");
 
   useFindingCount("fusions", data?.meta?.count);
-  if (isLoading) return <AppLoader label="Loading fusions" />;
   if (error)
     return (
       <div className="text-destructive p-4 flex gap-2">
@@ -228,6 +226,7 @@ export function FusionsTab({
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}
+        searchPlaceholder="Search fusions by partner genes, breakpoint or ID"
         filename={`fusions_${sampleId}.csv`}
         getRowClassName={findingRowClass}
         renderToolbar={

@@ -24,6 +24,26 @@ const data: Row[] = [
 ]
 
 describe("DataTable", () => {
+  it("keeps the active search focused and distinguishes pending results from no matches", async () => {
+    const progressive = { hasMore: true, busy: false, failed: false, load: vi.fn() }
+    const props = { columns, data, rowLabel: "findings", totalCount: 1234, progressive,
+      perPage: 0, findingPageSizes: true, onPageChange: vi.fn(), onPerPageChange: vi.fn() }
+    const view = render(<DataTable {...props} />)
+    const search = screen.getByRole("textbox")
+    const user = userEvent.setup()
+    await user.click(search)
+    await user.hover(screen.getByText("TP53"))
+    expect(progressive.load).not.toHaveBeenCalled()
+    expect(screen.getAllByText("2 of 1,234 findings loaded")[0]).toBeVisible()
+    expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveValue("0")
+    view.rerender(<DataTable {...props} loading data={[]} />)
+    expect(search).toHaveFocus()
+    expect(screen.getByRole("status")).toHaveTextContent("Loading findings")
+    expect(screen.queryByText("No results found.")).toBeNull()
+    view.rerender(<DataTable {...props} data={[]} totalCount={0} progressive={{ ...progressive, hasMore: false }} />)
+    expect(search).toHaveFocus()
+    expect(screen.getByText("No results found.")).toBeVisible()
+  })
   it("does not export a rendered header's JavaScript source", async () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
     render(<DataTable data={data} columns={[{ accessorKey: "gene", header: () => <span>Gene</span> }]} />)

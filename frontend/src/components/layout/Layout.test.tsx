@@ -175,7 +175,7 @@ describe("Layout", () => {
     expect(vi.mocked(api.get).mock.calls.some(([url]) => String(url).startsWith("/samples/"))).toBe(false)
   })
 
-  it("polls ready counts while viewing the assay menu and stops after closing it", async () => {
+  it("refreshes ready counts on opening the assay menu and avoids interval reads while open", async () => {
     const counts = vi.fn(() => ({ "dna:panel:hematology": 12 }))
     mockPrivateQueries(counts)
     renderLayout("/")
@@ -187,7 +187,9 @@ describe("Layout", () => {
       expect(counts).toHaveBeenCalledTimes(initial)
       fireEvent.click(menu)
       await act(async () => { await vi.advanceTimersByTimeAsync(16_000) })
-      expect(counts.mock.calls.length).toBeGreaterThan(initial)
+      expect(counts).toHaveBeenCalledTimes(initial + 1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(35_000) })
+      expect(counts).toHaveBeenCalledTimes(initial + 1)
       fireEvent.click(menu)
       const closed = counts.mock.calls.length
       await act(async () => { await vi.advanceTimersByTimeAsync(35_000) })

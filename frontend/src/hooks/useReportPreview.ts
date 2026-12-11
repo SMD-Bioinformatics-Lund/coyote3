@@ -44,7 +44,7 @@ export function useReportPreview({ sampleId, reportType, includeSnapshot, pdfEna
     refetchOnMount: "always",
   })
 
-  const hasRenderedHtml = Boolean(data?.meta?.template_status?.has_html && data?.report?.html)
+  const hasRenderedHtml = Boolean(!error && data?.meta?.template_status?.has_html && data?.report?.html)
   const pdfPreview = useQuery({
     queryKey: ["report-pdf-preview", sampleId, reportType, includeSnapshot, data?.meta?.preview_fingerprint],
     queryFn: ({ signal }) => loadPreviewPdf(pdfEndpoint, signal),
@@ -57,13 +57,15 @@ export function useReportPreview({ sampleId, reportType, includeSnapshot, pdfEna
 
   const saveReport = useMutation({
     onMutate: requestContext,
-    mutationFn: () => api.post(reportEndpoint, {
-      preview_fingerprint: data?.meta?.preview_fingerprint,
+    mutationFn: (reviewedFingerprint: string) => api.post(reportEndpoint, {
+      preview_fingerprint: reviewedFingerprint,
     }),
     onSuccess: (_response, _variables, context) => {
       const { sampleId, reportType, sampleName } = context
       if (activeScope.current === context.scope) onSaved()
       queryClient.invalidateQueries({ queryKey: ["report-preview", sampleId, reportType] })
+      queryClient.invalidateQueries({ queryKey: ["saved-report-library"] })
+      queryClient.invalidateQueries({ queryKey: ["sample"] })
       queryClient.invalidateQueries({ queryKey: ["samples"] })
       queryClient.invalidateQueries({ queryKey: ["sample-navigation-counts"] })
       notifySuccess("Report saved", `${reportType.toUpperCase()} report was saved for ${sampleName}.`, "Reports", {

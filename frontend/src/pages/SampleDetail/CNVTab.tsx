@@ -12,13 +12,12 @@ import { DetailNavigationButton } from "@/components/data-table/DetailNavigation
 import { FINDING_NAVIGATION_COLUMN_META } from "@/components/data-table/detail-navigation-column";
 import { BulkActionDropdown } from "@/components/data-table/BulkActionDropdown";
 import { ServerCsvButton } from "@/components/data-table/ServerCsvButton";
-import { AppLoader } from "@/components/layout/AppLoader";
 import { ColumnDef } from "@tanstack/react-table";
 import { findingRowClass, normalizedCallerList, statusLabels } from "@/lib/variant-helpers";
 import { useBulkFindingAction } from "@/hooks/useFindingActions";
 import { findingBulkActionOptions, previewBulkAnnotationText } from "@/lib/finding-actions";
 import { tieringIsEnabled, useApplicationModules } from "@/lib/app-module-state";
-import { sampleFileName, hasSampleFile } from "@/lib/sample-shape";
+import { sampleFileName } from "@/lib/sample-shape";
 import { apiPath } from "@/lib/runtime-paths";
 import { gensSampleUrl } from "@/lib/external-links";
 import { ResizableSplitPane } from "@/components/layout/ResizableSplitPane";
@@ -65,10 +64,12 @@ function artefactExportValue(cnv: any): string {
 
 export function CNVTab({
   sampleId,
+  workspaceProfileName,
   header,
   filterPanel,
 }: {
   sampleId: string;
+  workspaceProfileName?: string;
   header?: ReactNode;
   filterPanel?: ReactNode;
 }) {
@@ -89,10 +90,9 @@ export function CNVTab({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [hideProfile, setHideProfile] = useState(false);
   const [profileRotation, setProfileRotation] = useState(0);
-  const { page, perPage, tableProps, data, isLoading, error } = useFindingResults(sampleId, "cnvs");
+  const { page, perPage, tableProps, data, error } = useFindingResults(sampleId, "cnvs");
 
   useFindingCount("cnvs", data?.meta?.count);
-  if (isLoading) return <AppLoader label="Loading CNVs" />;
   if (error)
     return (
       <div className="text-destructive p-4 flex gap-2">
@@ -105,8 +105,8 @@ export function CNVTab({
   const hasNext = Boolean(data?.meta?.has_next);
   const hasPrevious = Boolean(data?.meta?.has_previous);
   const sample = data?.sample || {};
-  const cnvProfileName = sampleFileName(sample, "cnvprofile");
-  const hasCnvImage = hasSampleFile(sample, "cnvprofile") && cnvProfileName;
+  const cnvProfileName = data ? sampleFileName(sample, "cnvprofile") : workspaceProfileName;
+  const hasCnvImage = Boolean(cnvProfileName);
   const gensUrl = gensSampleUrl(sample.name);
   const cosmicCancerGeneMap = data?.cosmic_cancer_gene_map || {};
 
@@ -281,6 +281,7 @@ export function CNVTab({
         hasNext={hasNext}
         hasPrevious={hasPrevious}
         {...tableProps}
+        searchPlaceholder="Search CNVs by gene, region or ID"
         filename={`cnvs_${sampleId}.csv`}
         getRowClassName={findingRowClass}
         renderToolbar={

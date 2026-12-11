@@ -5,10 +5,14 @@ import { render, screen } from "@testing-library/react"
 import { Outlet, useParams } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("./lib/runtime-paths", () => ({ APP_BASENAME: "" }))
+vi.mock("./lib/runtime-paths", async (original) => ({
+  ...await original<typeof import("./lib/runtime-paths")>(), APP_BASENAME: "",
+}))
 vi.mock("./components/layout/Layout", () => ({ Layout: () => <main data-testid="layout"><Outlet /></main> }))
 vi.mock("./components/layout/AppLoader", () => ({ AppLoader: () => <div role="status">Loading route</div> }))
-vi.mock("./components/notifications/notification-store", () => ({ notify: vi.fn() }))
+vi.mock("./components/notifications/notification-store", async (original) => ({
+  ...await original<typeof import("./components/notifications/notification-store")>(), notify: vi.fn(),
+}))
 vi.mock("./components/admin/AdminPermissionBoundary", () => ({
   AdminPermissionBoundary: ({ permission, children }: { permission: string; children: React.ReactNode }) => (
     <div data-testid="permission-boundary" data-permission={permission}>{children}</div>
@@ -53,7 +57,10 @@ import App, { createAppRouter } from "./App"
 import { ADMIN_UTILITY_PERMISSIONS } from "./lib/access-control"
 
 const routers: ReturnType<typeof createAppRouter>[] = []
-afterEach(() => { for (const router of routers.splice(0)) router.dispose() })
+afterEach(() => {
+  for (const router of routers.splice(0)) router.dispose()
+  vi.unstubAllGlobals()
+})
 
 function navigate(path: string) {
   window.history.replaceState({}, "", path)
@@ -63,7 +70,10 @@ function navigate(path: string) {
 }
 
 describe("App route wiring", () => {
-  beforeEach(() => window.history.replaceState({}, "", "/"))
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/")
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 401 })))
+  })
 
   describe.each([
     ["asp", "Assays"],

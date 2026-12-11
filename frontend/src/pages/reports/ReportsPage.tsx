@@ -194,7 +194,7 @@ export function ReportsPage() {
           {displayError(query.error, "Unable to load saved reports")}
         </Notice>
       )}
-      {query.data && (
+      {query.data && !query.error && (
         <Surface as="section" variant="panel" className="p-3">
           <DataTable
             columns={columns}

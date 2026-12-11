@@ -5,8 +5,8 @@ import { displayError } from "@/lib/error-messages"
 import { useMemo } from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/lib/defaults"
-import { CLINICAL_TABLE_CACHE_MS, CLINICAL_TABLE_STALE_MS, useClinicalTableState } from "./useClinicalTableState"
+import { FINDING_BATCH_SIZE } from "@/lib/defaults"
+import { CLINICAL_TABLE_CACHE_MS, useClinicalTableState } from "./useClinicalTableState"
 
 type Kind = "variants" | "cnvs" | "fusions" | "translocations"
 const prefixes = { variants: "snv", cnvs: "cnv", fusions: "fusion", translocations: "transloc" }
@@ -26,15 +26,20 @@ function combinePages(kind: Kind, pages: Record<string, any>[]) {
 
 export function useFindingResults(sampleId: string, kind: Kind, intent?: "somatic" | "germline") {
   const tab = kind === "variants" ? (intent === "germline" ? "germline-snvs" : "snvs") : kind
-  const state = useClinicalTableState({ prefix: intent ? `snv-${intent}` : prefixes[kind], tab })
+  const state = useClinicalTableState({
+    prefix: intent ? `snv-${intent}` : prefixes[kind], tab, defaultPerPage: 0, maxPerPage: FINDING_BATCH_SIZE,
+  })
   const { page, perPage, debouncedSearchText, sortParam } = state
+  const searchReady = state.searchText.trim() === debouncedSearchText
   const all = perPage === 0
   const start = all ? 1 : page
   const query = useInfiniteQuery({
     queryKey: [`sample-${kind}`, sampleId, "pages", start, perPage, debouncedSearchText, sortParam, intent],
     initialPageParam: start,
+    enabled: searchReady,
+    meta: { backgroundIndicator: false },
     queryFn: async ({ pageParam, signal }) => {
-      const params = new URLSearchParams({ page: String(pageParam), per_page: String(perPage || DEFAULT_TABLE_PAGE_SIZE) })
+      const params = new URLSearchParams({ page: String(pageParam), per_page: String(perPage || FINDING_BATCH_SIZE) })
       if (debouncedSearchText) params.set("q", debouncedSearchText)
       if (sortParam) params.set("sort", sortParam)
       if (intent) params.set("intent", intent)
@@ -42,13 +47,14 @@ export function useFindingResults(sampleId: string, kind: Kind, intent?: "somati
       return (await api.get(`/samples/${sampleId}/${endpoint}?${params}`, { signal, errorNotice: pageParam > start && all ? "inline" : "toast" })).data
     },
     getNextPageParam: (last, _pages, previousPage) => all && last.meta?.has_next ? previousPage + 1 : undefined,
-    staleTime: CLINICAL_TABLE_STALE_MS,
+    staleTime: 0,
     gcTime: CLINICAL_TABLE_CACHE_MS,
   })
   const data = useMemo(() => query.data && combinePages(kind, query.data.pages), [kind, query.data])
-  return { ...state, data, isLoading: query.isLoading, error: query.isFetchNextPageError ? null : query.error,
+  return { ...state, data, error: searchReady && !query.isFetchNextPageError ? query.error : null,
     tableProps: {
       ...state.tableProps,
+      loading: !searchReady || query.isPending,
       findingPageSizes: true,
       emptyMessage: "No findings match the current filters.",
       progressive: all ? {

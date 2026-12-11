@@ -174,7 +174,7 @@ describe("structural finding detail pages", () => {
     expect(screen.getByText("RNA-CASE")).toBeVisible()
     expect(screen.getByText("Purity:").parentElement).toHaveTextContent("75%")
     expect(mocks.get).not.toHaveBeenCalledWith("/samples/RNA_001/biomarkers")
-    expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_001/fusions/F1")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_001/fusions/F1", expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
 
   it.each(["", "   ", false, true, 1024])("does not invent a CNV copy number from %j", async (ratio) => {
@@ -234,7 +234,7 @@ describe("structural finding detail pages", () => {
     expect(identity.getByText("16.7%")).toBeVisible()
     expect(identity.getByText("23.1%")).toBeVisible()
     expect(screen.queryByText("Sample Read Evidence")).not.toBeInTheDocument()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_002/translocations/T1")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_002/translocations/T1", expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
 
   it.each([

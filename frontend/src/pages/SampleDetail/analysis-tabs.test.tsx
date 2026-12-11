@@ -43,6 +43,7 @@ vi.mock("@/hooks/useFindingActions", () => ({
 vi.mock("@/components/data-table/DataTable", () => ({
   DataTable: (props: Record<string, unknown>) => {
     mocks.dataTable(props)
+    if (props.loading) return <output>Loading findings</output>
     const columns = (props.columns || []) as any[]
     const rows = (props.data || []) as any[]
     const valueFor = (record: any, id: string) => {
@@ -127,7 +128,7 @@ describe("sample analysis table tabs", () => {
     mount(<VariantsTab sampleId="S1" intent="somatic" />, "/samples/S1?tab=snvs")
     expect(await screen.findByText("Table with 201 rows")).toBeVisible()
     expect(mocks.get).toHaveBeenCalledWith(expect.stringMatching(
-      /^\/samples\/S1\/small-variants\?page=1&per_page=200&intent=somatic$/,
+      /^\/samples\/S1\/small-variants\?page=1&per_page=250&intent=somatic$/,
     ), expect.objectContaining({ signal: expect.anything() }))
     expect(mocks.dataTable).toHaveBeenLastCalledWith(expect.objectContaining({
       rowLabel: "variants", totalCount: 201, hasNext: true, hasPrevious: false,
@@ -164,7 +165,7 @@ describe("sample analysis table tabs", () => {
     expect(screen.getByText("CNV Profile")).toBeVisible()
     expect(screen.getByRole("img", { name: "CNV profile for S3" })).toBeVisible()
     expect(screen.getByLabelText("COSMIC Cancer Gene Census: TP53")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/S3/cnvs?page=1&per_page=200", expect.objectContaining({ signal: expect.anything() }))
+    expect(mocks.get).toHaveBeenCalledWith("/samples/S3/cnvs?page=1&per_page=250", expect.objectContaining({ signal: expect.anything() }))
   })
 
   it("uses the whole table width when no CNV profile exists", async () => {
@@ -249,7 +250,7 @@ describe("sample analysis table tabs", () => {
     expect(typeBadge).toBeVisible()
     fireEvent.mouseEnter(typeBadge)
     expect(await screen.findByText("A transcript altered by a structural gene fusion.")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_1/translocations?page=1&per_page=200", expect.objectContaining({ signal: expect.anything() }))
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_1/translocations?page=1&per_page=250", expect.objectContaining({ signal: expect.anything() }))
     expect(mocks.dataTable).toHaveBeenLastCalledWith(expect.objectContaining({
       rowLabel: "translocations",
       filename: "translocations_DNA_1.csv",
@@ -277,7 +278,7 @@ describe("sample analysis table tabs", () => {
     expect(screen.queryByRole("combobox", { name: "Coverage gene list" })).not.toBeInTheDocument()
     expect(screen.queryByText("Low-Coverage Genes")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Blacklist/ })).not.toBeInTheDocument()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/V2/coverage?cov_cutoff=500")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/V2/coverage?cov_cutoff=500", expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
 
   it("renders coverage metrics, low-gene navigation, and a flattened coverage table", async () => {
@@ -325,7 +326,7 @@ describe("sample analysis table tabs", () => {
     expect(screen.getAllByText("120.00X").some((element) => element.tagName === "P")).toBe(true)
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
     expect(plot).toHaveAttribute("width", "1375")
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_COV/coverage?cov_cutoff=500")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_COV/coverage?cov_cutoff=500", expect.objectContaining({ signal: expect.any(AbortSignal) }))
     expect(mocks.dataTable).toHaveBeenLastCalledWith(expect.objectContaining({
       data: expect.arrayContaining([expect.objectContaining({ gene: "TP53", region: "exon_4", cov: 120 })]),
       filename: "coverage_DNA_COV.csv",
@@ -358,7 +359,7 @@ describe("sample analysis table tabs", () => {
 
     rerender(<CoverageTab sampleId="DNA_COV" sample={{ filters: { somatic: { coverage: { warn_cov: 250 } } } }} />)
     expect(await screen.findByText("Coverage unavailable")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_COV/coverage?cov_cutoff=250")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_COV/coverage?cov_cutoff=250", expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
 
   it("can select a coverage gene list and recover to assay scope after an error", async () => {
@@ -373,7 +374,7 @@ describe("sample analysis table tabs", () => {
     await user.click(screen.getByRole("combobox", { name: "Coverage gene list" }))
     await user.click(await screen.findByRole("option", { name: "Focused genes" }))
     expect(await screen.findByText("List coverage unavailable")).toBeVisible()
-    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_COV/coverage?cov_cutoff=500&gene_list_id=focused")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/DNA_COV/coverage?cov_cutoff=500&gene_list_id=focused", expect.objectContaining({ signal: expect.any(AbortSignal) }))
     await user.click(screen.getByRole("combobox", { name: "Coverage gene list" }))
     await user.click(await screen.findByRole("option", { name: "Assay scope" }))
     await screen.findByText("No low-covered genes for the current cutoff and coverage scope.")
@@ -388,11 +389,11 @@ describe("sample analysis table tabs", () => {
     await screen.findByText("No low-covered genes for the current cutoff and coverage scope.")
     await user.click(screen.getByRole("combobox", { name: "Coverage gene list" }))
     await user.click(await screen.findByRole("option", { name: "Focused genes" }))
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("/samples/FIRST/coverage?cov_cutoff=500&gene_list_id=focused"))
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("/samples/FIRST/coverage?cov_cutoff=500&gene_list_id=focused", expect.objectContaining({ signal: expect.any(AbortSignal) })))
     rerender(<CoverageTab sampleId="SECOND" />)
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("/samples/SECOND/coverage?cov_cutoff=500"))
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("/samples/SECOND/coverage?cov_cutoff=500", expect.objectContaining({ signal: expect.any(AbortSignal) })))
     expect(screen.getByRole("combobox", { name: "Coverage gene list" })).toHaveTextContent("Assay scope")
-    expect(mocks.get).not.toHaveBeenCalledWith("/samples/SECOND/coverage?cov_cutoff=500&gene_list_id=focused")
+    expect(mocks.get).not.toHaveBeenCalledWith("/samples/SECOND/coverage?cov_cutoff=500&gene_list_id=focused", expect.objectContaining({ signal: expect.any(AbortSignal) }))
     rerender(<CoverageTab sampleId="FIRST" />)
     expect(screen.getByRole("combobox", { name: "Coverage gene list" })).toHaveTextContent("Assay scope")
   })

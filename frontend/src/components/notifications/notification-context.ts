@@ -8,6 +8,7 @@ export type NotificationContextValue = {
   notifications: AppNotification[]
   historyWindow: { page: number, ids: Set<string>, hasNext: boolean }
   changeHistoryPage: (page: number) => void
+  clinicalUpdatesDegraded?: boolean
   inboxError?: string
   unreadCount: number
   push: (input: NotificationInput) => AppNotification | null

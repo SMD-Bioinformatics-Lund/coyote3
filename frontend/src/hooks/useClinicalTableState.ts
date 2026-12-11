@@ -6,7 +6,6 @@ import type { SortingState } from "@tanstack/react-table"
 import { useUrlTableState } from "@/hooks/useUrlTableState"
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/lib/defaults"
 
-export const CLINICAL_TABLE_STALE_MS = 2 * 60 * 1000
 export const CLINICAL_TABLE_CACHE_MS = 15 * 60 * 1000
 
 type UseClinicalTableStateOptions = {
@@ -14,6 +13,7 @@ type UseClinicalTableStateOptions = {
   tab?: string
   defaultPage?: number
   defaultPerPage?: number
+  maxPerPage?: number
   searchDebounceMs?: number
 }
 

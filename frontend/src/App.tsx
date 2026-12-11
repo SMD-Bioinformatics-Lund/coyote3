@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import { configureClinicalQueries } from "@/lib/clinical-freshness"
+import { NotificationProvider } from "@/components/notifications/NotificationProvider"
 import { displayError } from "@/lib/error-messages"
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Suspense, lazy, type ReactNode } from "react"
@@ -111,6 +113,7 @@ const queryClient = new QueryClient({
     },
   }),
 })
+configureClinicalQueries(queryClient)
 
 function RouteFallback() {
   return <AppLoader />
@@ -253,7 +256,9 @@ export default function App({ router }: { router?: ReturnType<typeof createAppRo
   const activeRouter = router ?? (defaultRouter ??= createAppRouter())
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={activeRouter} />
+      <NotificationProvider clinicalClient={queryClient}>
+        <RouterProvider router={activeRouter} />
+      </NotificationProvider>
     </QueryClientProvider>
   )
 }

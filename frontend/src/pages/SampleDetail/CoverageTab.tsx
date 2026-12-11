@@ -43,13 +43,13 @@ export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: a
   const geneListId = !legacyIntervals && selection?.sampleId === sampleId ? selection.id : ""
   const [listOptions, setListOptions] = useState<{ sampleId: string; lists: CoverageGeneListOption[] } | null>(null)
   const exportButton = (rowKeys: () => [string | null, string][]) => <ServerCsvButton
-    endpoint={`/samples/${encodeURIComponent(sampleId)}/coverage/exports/context`}
+    endpoint={`/samples/${sampleId}/coverage/exports/context`}
     fallbackFilename={`coverage_${sampleId}.csv`}
     postBody={() => ({ cov_cutoff: cutoff, gene_list_id: geneListId || null, rows: rowKeys() })}
   />
   const { data, isLoading, error } = useQuery({
     queryKey: ["sample-coverage", sampleId, cutoff, geneListId],
-    queryFn: () => api.get<CoverageViewPayload>(`/samples/${sampleId}/coverage?cov_cutoff=${cutoff}${geneListId ? `&gene_list_id=${encodeURIComponent(geneListId)}` : ""}`).then((res) => res.data),
+    queryFn: ({ signal }) => api.get<CoverageViewPayload>(`/samples/${sampleId}/coverage?cov_cutoff=${cutoff}${geneListId ? `&gene_list_id=${encodeURIComponent(geneListId)}` : ""}`, { signal }).then((res) => res.data),
     retry: false,
   })
   useEffect(() => {
@@ -67,21 +67,31 @@ export function CoverageTab({ sampleId, sample }: { sampleId: string; sample?: a
   const rows = useMemo(() => flattenCoverageTable(data?.cov_table), [data])
   const coveredGenes = Object.keys(data?.coverage?.genes || {}).length
   const geneNames = useMemo(() => Object.keys(data?.coverage?.genes || {}).sort(), [data])
-  const geneSummaries = useMemo(() => {
-    return geneNames.map((gene) => {
-      const geneRows = rows.filter((row) => row.gene === gene)
-      const values = geneRows.map((row) => coverageNumber(row)).filter(Number.isFinite)
-      const min = values.length ? Math.min(...values) : Number.NaN
-      return { gene, count: geneRows.length, min }
-    })
-  }, [geneNames, rows])
+  const byGene = useMemo(() => {
+    const groups = new Map<string, { rows: typeof rows; min: number }>()
+    for (const row of rows) {
+      let group = groups.get(row.gene)
+      if (!group) {
+        group = { rows: [], min: Number.NaN }
+        groups.set(row.gene, group)
+      }
+      group.rows.push(row)
+      const depth = coverageNumber(row)
+      if (Number.isFinite(depth) && (!Number.isFinite(group.min) || depth < group.min)) group.min = depth
+    }
+    return groups
+  }, [rows])
+  const geneSummaries = useMemo(() => geneNames.map(gene => {
+    const group = byGene.get(gene)
+    return { gene, count: group?.rows.length ?? 0, min: group?.min ?? Number.NaN }
+  }), [byGene, geneNames])
   const filteredGeneSummaries = useMemo(() => {
     const query = geneSearch.trim().toLowerCase()
     if (!query) return geneSummaries
     return geneSummaries.filter((item) => item.gene.toLowerCase().includes(query))
   }, [geneSearch, geneSummaries])
   const selectedGeneData = selectedGene ? data?.coverage?.genes?.[selectedGene] : null
-  const selectedRows = selectedGene ? rows.filter((row) => row.gene === selectedGene) : rows
+  const selectedRows = selectedGene ? (byGene.get(selectedGene)?.rows ?? []) : rows
 
   useEffect(() => {
     if (!geneNames.length) {

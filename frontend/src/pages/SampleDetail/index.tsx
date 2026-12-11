@@ -16,7 +16,7 @@ import { PageFrame } from "@/components/layout/PageFrame"
 import { useCurrentUserAccess } from "@/lib/access-control"
 import { moduleIsEnabled, useApplicationModules } from "@/lib/app-module-state"
 import { isFindingSection, sampleDetailPath, sampleUrlKey, sampleWorkspacePath } from "@/lib/sample-routing"
-import { hasSampleFile } from "@/lib/sample-shape"
+import { hasSampleFile, sampleFileName } from "@/lib/sample-shape"
 import {
   analysisLayoutForUser,
   analysisModernViewTriedForUser,
@@ -191,7 +191,7 @@ export function SampleDetail() {
     queryKey: ["sample-comment-suggestion", sampleRouteKey, sample?.asp_category, activeIntent],
     queryFn: () => api.get(`${suggestionPath}?intent=${activeIntent}`).then((res) => res.data),
     enabled: false,
-    staleTime: 60_000,
+    staleTime: 0,
   })
   const requestCommentSuggestion = async () => {
     if (!data || !showComments || !sampleRouteKey) return ""
@@ -305,10 +305,11 @@ export function SampleDetail() {
                   <FindingsTab key={sampleRouteKey}
                     onFilters={section => setFilterRequest({ section })}
                     sampleId={sampleRouteKey}
+                    cnvProfileName={sampleFileName(sample, "cnvprofile")}
                     sections={findingSections}
                   />
                 )}
-                {activeTab === "cnvs" && <CNVTab sampleId={sampleRouteKey} />}
+                {activeTab === "cnvs" && <CNVTab sampleId={sampleRouteKey} workspaceProfileName={sampleFileName(sample, "cnvprofile")} />}
                 {activeTab === "fusions" && <FusionsTab sampleId={sampleRouteKey} />}
                 {activeTab === "rna-analysis" && <RnaAnalysisTab sampleId={sampleRouteKey} />}
                 {activeTab === "translocations" && <TranslocationsTab sampleId={sampleRouteKey} />}

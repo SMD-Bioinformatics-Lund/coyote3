@@ -61,7 +61,7 @@ describe("RNA analysis tabs", () => {
     expect(screen.getByText("ETV6-RUNX1")).toBeVisible()
     expect(screen.getByRole("separator", { name: "Resize expression and classification panes" })).toBeVisible()
     expect(mocks.get).toHaveBeenCalledTimes(1)
-    expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_1/rna-analysis")
+    expect(mocks.get).toHaveBeenCalledWith("/samples/RNA_1/rna-analysis?include_quality=false", expect.objectContaining({ signal: expect.any(AbortSignal) }))
   })
 
   it("uses a full-width expression table when classification is unavailable", async () => {

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import type { SortingState } from "@tanstack/react-table"
-import { TABLE_PAGE_SIZE_OPTIONS } from "@/lib/defaults"
+import { DEFAULT_TABLE_PAGE_SIZE } from "@/lib/defaults"
 
 export type UrlTableState = {
   page: number
@@ -31,6 +31,7 @@ type UseUrlTableStateOptions = {
   defaultPage?: number
   allowAll?: boolean
   defaultPerPage?: number
+  maxPerPage?: number
 }
 
 function positiveIntParam(value: string | null, fallback: number) {
@@ -64,6 +65,7 @@ export function useUrlTableState({
   defaultPage = 1,
   allowAll = false,
   defaultPerPage = 50,
+  maxPerPage = DEFAULT_TABLE_PAGE_SIZE,
 }: UseUrlTableStateOptions): UrlTableState {
   const [searchParams, setSearchParams] = useSearchParams()
   const pageKey = `${prefix}_page`
@@ -72,9 +74,11 @@ export function useUrlTableState({
   const sortKey = `${prefix}_sort`
 
   const [page, setPage] = useState(() => positiveIntParam(searchParams.get(pageKey), defaultPage))
-  const maxPerPage = Math.max(...TABLE_PAGE_SIZE_OPTIONS)
   const sizeParam = searchParams.get(perPageKey)
-  const urlPerPage = allowAll && sizeParam === "all" ? 0 : Math.min(maxPerPage, positiveIntParam(sizeParam, defaultPerPage))
+  // Older finding bookmarks beyond the first page used an implicit size of 200.
+  const fallbackSize = defaultPerPage === 0 && positiveIntParam(searchParams.get(pageKey), 1) > 1
+    ? DEFAULT_TABLE_PAGE_SIZE : defaultPerPage
+  const urlPerPage = allowAll && sizeParam === "all" ? 0 : Math.min(maxPerPage, positiveIntParam(sizeParam, fallbackSize))
   const [perPage, setPerPage] = useState(urlPerPage)
   const [searchText, setSearchText] = useState(() => searchParams.get(searchKey) || "")
   const [sorting, setSorting] = useState<SortingState>(() => sortingFromParam(searchParams.get(sortKey)))

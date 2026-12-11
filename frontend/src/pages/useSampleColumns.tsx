@@ -163,52 +163,48 @@ export function useSampleColumns() {
   return columns
 }
 
-export function useSampleExportColumns(liveSamples: SampleListRow[], reportedSamples: SampleListRow[]) {
-  const sampleExportColumns = useMemo<CsvExportColumn<any>[]>(() => {
-    const loadedSamples = [...liveSamples, ...reportedSamples]
-    const knownDataKeys = new Set<string>(
-      STANDARD_DATA_EXPORT_COLUMNS.flatMap(({ aliases }) => [...aliases]),
-    )
-    const extraDataKeys = [...new Set(
-      loadedSamples.flatMap((sample: any) => Object.keys(sample?.data_counts || {})),
-    )].filter((key) => !knownDataKeys.has(key)).sort()
-    const biomarkerKeys = [...new Set(
-      loadedSamples.flatMap((sample: any) => Object.keys(sample?.biomarker_values || {})),
-    )].sort()
+export function sampleExportColumns(liveSamples: SampleListRow[], reportedSamples: SampleListRow[]): CsvExportColumn<any>[] {
+  const loadedSamples = [...liveSamples, ...reportedSamples]
+  const knownDataKeys = new Set<string>(
+    STANDARD_DATA_EXPORT_COLUMNS.flatMap(({ aliases }) => [...aliases]),
+  )
+  const extraDataKeys = [...new Set(
+    loadedSamples.flatMap((sample: any) => Object.keys(sample?.data_counts || {})),
+  )].filter((key) => !knownDataKeys.has(key)).sort()
+  const biomarkerKeys = [...new Set(
+    loadedSamples.flatMap((sample: any) => Object.keys(sample?.biomarker_values || {})),
+  )].sort()
 
-    return [
-      { header: "Sample", value: (sample) => sample.name || sample.case_id || "" },
-      { header: "Case ID", value: (sample) => sample.case_id || sample.case?.id || "" },
-      { header: "Case Clarity", value: (sample) => sample.case?.clarity_id || "" },
-      { header: "Control ID", value: (sample) => sample.control_id || sample.control?.id || "" },
-      { header: "Control Clarity", value: (sample) => sample.control?.clarity_id || "" },
-      { header: "Profile", value: (sample) => sample.environment || "" },
-      { header: "Assay", value: (sample) => sample.asp_id || "" },
-      { header: "Diagnosis", value: (sample) => sampleDiagnosis(sample) || "" },
-      { header: "Pipeline", value: (sample) => sample.pipeline || "" },
-      { header: "Pipeline version", value: (sample) => sample.pipeline_version ?? "" },
-      { header: "Analysis status", value: (sample) => sample.ingest_status || "" },
-      { header: "Report status", value: (sample) => sample.reported ? "Reported" : "Unreported" },
-      ...STANDARD_DATA_EXPORT_COLUMNS.map(({ key, aliases }) => ({
-        header: DATA_EXPORT_LABELS[key],
-        value: (sample: any) => exportScalar(
-          firstDefinedValue(sample?.data_counts || {}, aliases),
-        ),
-      })),
-      ...extraDataKeys.map((key) => ({
-        header: DATA_EXPORT_LABELS[key] || key.replaceAll("_", " "),
-        value: (sample: any) => exportScalar(sample?.data_counts?.[key]),
-      })),
-      ...biomarkerKeys.map((key) => ({
-        header: key,
-        value: (sample: any) => exportScalar(sample?.biomarker_values?.[key]),
-      })),
-      { header: "Added", value: (sample) => fullDateTime(sample.time_added) },
-      { header: "Latest reported", value: (sample) => sample.latest_report_on ? fullDateTime(sample.latest_report_on) : "" },
-    ]
-  }, [liveSamples, reportedSamples])
-
-  return sampleExportColumns
+  return [
+    { header: "Sample", value: (sample) => sample.name || sample.case_id || "" },
+    { header: "Case ID", value: (sample) => sample.case_id || sample.case?.id || "" },
+    { header: "Case Clarity", value: (sample) => sample.case?.clarity_id || "" },
+    { header: "Control ID", value: (sample) => sample.control_id || sample.control?.id || "" },
+    { header: "Control Clarity", value: (sample) => sample.control?.clarity_id || "" },
+    { header: "Profile", value: (sample) => sample.environment || "" },
+    { header: "Assay", value: (sample) => sample.asp_id || "" },
+    { header: "Diagnosis", value: (sample) => sampleDiagnosis(sample) || "" },
+    { header: "Pipeline", value: (sample) => sample.pipeline || "" },
+    { header: "Pipeline version", value: (sample) => sample.pipeline_version ?? "" },
+    { header: "Analysis status", value: (sample) => sample.ingest_status || "" },
+    { header: "Report status", value: (sample) => sample.reported ? "Reported" : "Unreported" },
+    ...STANDARD_DATA_EXPORT_COLUMNS.map(({ key, aliases }) => ({
+      header: DATA_EXPORT_LABELS[key],
+      value: (sample: any) => exportScalar(
+        firstDefinedValue(sample?.data_counts || {}, aliases),
+      ),
+    })),
+    ...extraDataKeys.map((key) => ({
+      header: DATA_EXPORT_LABELS[key] || key.replaceAll("_", " "),
+      value: (sample: any) => exportScalar(sample?.data_counts?.[key]),
+    })),
+    ...biomarkerKeys.map((key) => ({
+      header: key,
+      value: (sample: any) => exportScalar(sample?.biomarker_values?.[key]),
+    })),
+    { header: "Added", value: (sample) => fullDateTime(sample.time_added) },
+    { header: "Latest reported", value: (sample) => sample.latest_report_on ? fullDateTime(sample.latest_report_on) : "" },
+  ]
 }
 
 type SampleListRow = {

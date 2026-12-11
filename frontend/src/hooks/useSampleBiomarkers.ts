@@ -17,7 +17,7 @@ export type SampleBiomarkerPayload = { biomarkers: BiomarkerRecord[]; analysis_t
 export function useSampleBiomarkers(sampleId: string) {
   return useQuery({
     queryKey: ["sample-biomarkers", sampleId],
-    queryFn: () => api.get<SampleBiomarkerPayload>(`/samples/${encodeURIComponent(sampleId)}/biomarkers`).then(({ data }) => data),
+    queryFn: ({ signal }) => api.get<SampleBiomarkerPayload>(`/samples/${encodeURIComponent(sampleId)}/biomarkers`, { signal }).then(({ data }) => data),
     enabled: Boolean(sampleId),
     retry: false,
   })

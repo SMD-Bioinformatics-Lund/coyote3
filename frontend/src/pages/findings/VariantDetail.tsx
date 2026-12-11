@@ -83,16 +83,25 @@ export function VariantDetail() {
     queryFn: ({ signal }) => api.get(`${endpoint}/review`, { signal }).then(res => res.data),
   })
   const canonicalReview = Boolean(data?.variant && (!data.sample?.name || data.sample.name === id))
+  const source = location.state
+  const fromTable = source?.finding === varId && typeof source?.transcript === "string"
+  const transcript = data ? data.variant?.INFO?.selected_CSQ?.Feature ?? "" : source?.transcript
+  const transcriptQuery = transcript === undefined ? "" : `?transcript=${encodeURIComponent(transcript)}`
+  const evidenceEnabled = data ? canonicalReview : fromTable
   const knowledge = useQuery({
-    queryKey: [...variantQueryKey, "knowledge", data?.variant?.INFO?.selected_CSQ?.Feature],
-    queryFn: ({ signal }) => api.get(`${endpoint}/knowledge`, { signal, errorNotice: "inline" }).then(res => res.data),
-    enabled: canonicalReview,
+    queryKey: [...variantQueryKey, "knowledge", transcript],
+    queryFn: ({ signal }) => api.get(`${endpoint}/knowledge${transcriptQuery}`, { signal, errorNotice: "inline" }).then(res => res.data),
+    enabled: evidenceEnabled,
   })
   const occurrences = useQuery({
-    queryKey: [...variantQueryKey, "occurrences", data?.variant?.INFO?.selected_CSQ?.Feature],
-    queryFn: ({ signal }) => api.get(`${endpoint}/occurrences`, { signal, errorNotice: "inline" }).then(res => res.data),
-    enabled: canonicalReview,
+    queryKey: [...variantQueryKey, "occurrences", transcript],
+    queryFn: ({ signal }) => api.get(`${endpoint}/occurrences${transcriptQuery}`, { signal, errorNotice: "inline" }).then(res => res.data),
+    enabled: evidenceEnabled,
   })
+  const retryEvidence = (query: typeof knowledge) => {
+    if (query.error && "status" in query.error && query.error.status === 409) void refetch()
+    else void query.refetch()
+  }
   const { data: filterFlagMetadata } = useQuery({
     queryKey: ["filter-flag-metadata"],
     queryFn: () => api.get("/public/filter-flags/metadata").then(res => res.data),
@@ -102,7 +111,8 @@ export function VariantDetail() {
     mutationFn: (featureId: string) =>
       api.patch(`${sampleDetailPath(null, id)}/small-variants/${encodeURIComponent(varId || "")}/selected-transcript`, { feature_id: featureId }).then(res => res.data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: variantQueryKey, exact: true })
+      void queryClient.invalidateQueries({ queryKey: variantQueryKey, refetchType: "none" })
+      void refetch()
       queryClient.invalidateQueries({ queryKey: ["sample-comment-suggestion", sampleUrlKey(data?.sample, id)] })
     },
     onError: (err) => notifyActionError("Unable to select transcript", err, "Transcript selection"),
@@ -358,7 +368,7 @@ export function VariantDetail() {
             </DetailCard>
 
             <DetailCard className="finding-seen" title="Seen In Other Samples" tone="info">
-              {occurrences.isError ? <p role="alert">Other samples could not be loaded. {displayError(occurrences.error, "")} <button className="link-text" onClick={() => void occurrences.refetch()}>Retry</button></p>
+              {occurrences.isError ? <p role="alert">Other samples could not be loaded. {displayError(occurrences.error, "")} <button className="link-text" onClick={() => retryEvidence(occurrences)}>Retry</button></p>
                 : !occurrences.data ? <p role="status">Loading other samples…</p>
                 : <SearchableEvidenceTable key={variant._id}
                 rows={occurrences.data}
@@ -388,7 +398,7 @@ export function VariantDetail() {
           </>
         }
       >
-        {knowledge.isError ? <DetailCard title="Knowledge Bases"><p role="alert">Knowledgebase evidence could not be loaded. {displayError(knowledge.error, "")} <button className="link-text" onClick={() => void knowledge.refetch()}>Retry</button></p></DetailCard>
+        {knowledge.isError ? <DetailCard title="Knowledge Bases"><p role="alert">Knowledgebase evidence could not be loaded. {displayError(knowledge.error, "")} <button className="link-text" onClick={() => retryEvidence(knowledge)}>Retry</button></p></DetailCard>
           : knowledge.data ? <VariantEvidencePanel key={variant._id} selectedTranscript={selectedFeature} data={{ ...knowledge.data, sample }} geneSymbol={csq.SYMBOL} id={id} varId={varId} />
           : <DetailCard title="Knowledge Bases"><p role="status">Loading knowledgebase evidence…</p></DetailCard>}
 

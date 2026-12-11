@@ -40,11 +40,13 @@ export const FILTERABLE_ANALYSIS_SECTIONS = new Set([
 function FindingPanel({
   section,
   sampleId,
+  cnvProfileName,
   onFilters,
 }: {
   section: FindingSection
   onFilters?: (id: string) => void
   sampleId: string
+  cnvProfileName?: string
 }) {
   const tableHeader = (
     <>
@@ -62,7 +64,7 @@ function FindingPanel({
     <section id={`findings-${section.id}`} tabIndex={-1} aria-labelledby={`finding-section-${section.id}`} className="finding-review-section">
       {section.id === "snvs" && <VariantsTab sampleId={sampleId} intent="somatic" header={tableHeader} />}
       {section.id === "germline-snvs" && <VariantsTab sampleId={sampleId} intent="germline" header={tableHeader} />}
-      {section.id === "cnvs" && <CNVTab sampleId={sampleId} header={tableHeader} />}
+      {section.id === "cnvs" && <CNVTab sampleId={sampleId} workspaceProfileName={cnvProfileName} header={tableHeader} />}
       {section.id === "fusions" && <FusionsTab sampleId={sampleId} header={tableHeader} />}
       {section.id === "rna-analysis" && <RnaAnalysisTab sampleId={sampleId} header={tableHeader} />}
       {section.id === "translocations" && <TranslocationsTab sampleId={sampleId} header={tableHeader} />}
@@ -187,8 +189,9 @@ export function ClassicAnalysisFiltersSidebar({
   )
 }
 
-export function FindingsTab({ sampleId, sections, onFilters }: {
+export function FindingsTab({ sampleId, sections, onFilters, cnvProfileName }: {
   sampleId: string
+  cnvProfileName?: string
   sections: FindingSection[]
   onFilters?: (section: string) => void
 }) {
@@ -245,7 +248,7 @@ export function FindingsTab({ sampleId, sections, onFilters }: {
         </nav>
         <PinnedFindings pinned={pinned} remove={remove} />
       </div>
-      {sections.map(section => <FindingPanel key={section.id} section={section} sampleId={sampleId} onFilters={onFilters} />)}
+      {sections.map(section => <FindingPanel key={section.id} section={section} sampleId={sampleId} cnvProfileName={cnvProfileName} onFilters={onFilters} />)}
     </div>
   </FindingsReview.Provider>
 }
