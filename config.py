@@ -131,7 +131,7 @@ class DefaultConfig:
 
     # Gens URI
     GENS_URI_OLD = os.getenv("GENS_URI_OLD", "http://mtcmdpgm01.lund.skane.se/gens")
-    GENS_URI = os.getenv("GENS_URI", "http://mtcmdpgm01.lund.skane.se/gens_somatic/app/viewer")
+    GENS_URI = os.getenv("GENS_URI", "https://scout.lund.skane.se/gens_somatic")
 
     # IGV URI
     IGV_URI = os.getenv("IGV_URI", "http://localhost:60151")
