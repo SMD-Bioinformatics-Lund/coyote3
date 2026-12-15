@@ -3,7 +3,7 @@
 
 ## v3.4.10
 
-- Fix the Gens link on the WGS CNV page for `tumwgs` samples without a control: it now uses the full sample name (keeping `-wgs`) and opens at the CNV region (±1 kb) in a new tab, instead of an empty case ID at `region=1`.
+- Fix the Gens link on the WGS CNV page for `tumwgs` samples: it now uses the full sample name (keeping `-wgs`) and opens at the CNV region (±1 kb) in a new tab, instead of an empty case ID at `region=1`.
 - Fix the Gens link URL for `tumwgs` samples to a correct link `https://scout.lund.skane.se/gens_somatic/viewer`
 
 ## v3.4.9
