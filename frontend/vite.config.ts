@@ -4,6 +4,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { createHash } from 'node:crypto'
 import fs from 'fs'
 import path from 'path'
 
@@ -50,6 +51,28 @@ function licenseNotices(): Plugin {
   }
 }
 
+// Compare the loaded shell (including Vite's hashed asset URLs) with the
+// deployed one, even when two builds share the same application version.
+function frontendBuild(): Plugin {
+  return {
+    name: 'coyote-frontend-build',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const shell = bundle['index.html']
+        if (shell?.type !== 'asset' || typeof shell.source !== 'string') {
+          throw new Error('Missing frontend HTML shell')
+        }
+        const build = createHash('sha256').update(shell.source).digest('hex')
+        shell.source = shell.source.replace('</head>', `  <meta name="coyote-build" content="${build}" />\n  </head>`)
+        this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify({ build }) })
+      },
+    },
+  }
+}
+
 const environment = String(process.env.ENV_NAME || 'development').trim().toLowerCase()
 const environmentSuffix = ({ development: 'dev', testing: 'test', staging: 'stage', production: 'prod' } as Record<string, string>)[environment] || environment
 const appVersion = `${readAppVersion()}${environmentSuffix === 'prod' ? '' : `-${environmentSuffix}`}`
@@ -57,7 +80,7 @@ const appVersion = `${readAppVersion()}${environmentSuffix === 'prod' ? '' : `-$
 // https://vite.dev/config/
 export default defineConfig({
   base: scriptName ? `${scriptName}/` : '/',
-  plugins: [react(), tailwindcss(), licenseNotices()],
+  plugins: [react(), tailwindcss(), licenseNotices(), frontendBuild()],
   define: {
     __COYOTE4_RUNTIME__: JSON.stringify({
       appVersion,

@@ -193,6 +193,14 @@ API, and `COYOTE4_NGINX_TRUSTED_PROXIES` for the hop from the center ingress to
 Nginx. Use the actual addresses described in the [proxy deployment table](containers-and-reverse-proxy.md).
 Use an empty `SCRIPT_NAME` when serving at the origin root.
 
+The Docker frontend includes the [optional web app](../user-guide/application-guide.md#open-coyote4-in-its-own-window).
+Server setup remains command-line only. Share the site's HTTPS URL with users.
+Keep the public path stable and route `manifest.webmanifest`, `logos/` and
+`build.json` under that path to the frontend. Preserve its cache headers.
+For the example above, check that `/coyote4/manifest.webmanifest` returns the
+manifest and `/coyote4/build.json` returns JSON, even when opening a nested page.
+If the origin or path changes, users should install again from the new URL.
+
 For local development over HTTP, use the [local quickstart](../getting-started/local-quickstart.md).
 
 ## 4. Prepare the center configuration directory
@@ -516,6 +524,13 @@ port (`COYOTE4_PORT`) before reporting success and displays it as **Local applic
 The separately labelled **Public application** address comes from `PUBLIC_BASE_URL`;
 for direct localhost access, use the same port in both
 settings. External HTTPS ingress and DNS require separate browser verification.
+
+For local staging bound to `127.0.0.1` on port `8804` with an empty `SCRIPT_NAME`,
+open `http://127.0.0.1:8804/login` in a browser on the Docker host. If `localhost`
+resolves to IPv6 (`::1`), an IPv4-only listener may refuse the connection. Use the
+same host and port for sign-in, bookmarks and web app installation. Browsers treat
+`localhost` and `127.0.0.1` as separate origins.
+
 Use the following commands to inspect service state and diagnose access failures:
 
 ```bash

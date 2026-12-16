@@ -21,6 +21,22 @@ Choose the account type if you have both local and LDAP accounts. Recovery uses 
 neutral response so it does not reveal whether a username exists. Use **Logout**
 in the account menu to end the current session.
 
+### Open Coyote4 in its own window
+
+You can keep using the browser or install the web app from your center's HTTPS
+site. After signing in, open the account menu and select **Install Coyote4** if
+offered. Confirm in the browser. If you see **How to install Coyote4**, open it
+for browser instructions. Your organization may restrict installation.
+
+The icon opens your center's Coyote4 home page. You still need a connection to
+the center and the same sign-in and permissions. No database settings are needed.
+Closing the window does not replace **Logout**.
+
+When an update appears, save your work and wait for changes to finish. Select
+**Reload…** and confirm **Reload** to update this window. **Cancel** keeps the
+current view. **Later** hides this update notice for the current session in this
+window. You can reload manually when ready.
+
 ## Main navigation
 
 The top bar contains the application logo, available DNA/RNA assay menus, theme

@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- The Docker frontend supports optional [web app installation](docs/user-guide/application-guide.md#open-coyote4-in-its-own-window) and prompts open windows to reload after a frontend change. Rebuild and deploy the frontend image. Existing windows need an initial refresh to pick up this feature. No database changes are required.
+
 - Small variants, CNVs, DNA translocations and RNA fusions open in continuous review and load up to 250 matches at a time. The saved table page size still applies to Samples and the report library. Open clinical views refresh after change notifications. [Review controls](docs/user-guide/pages-and-table-columns.md#sample-detail)
 - Small variants default to descending case allele frequency, with equal values ordered by displayed gene and record ID. On existing installations, provision the new `sample_genotype_role_af` index for case AF range filters. [Index upgrade](docs/deployment/application-upgrades.md#small-variant-allele-frequency-index)
 

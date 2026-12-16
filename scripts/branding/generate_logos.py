@@ -231,7 +231,7 @@ def emblem(source: ET.Element) -> ET.Element:
 
 
 def export_raster(output: Path, animal: ET.Element, source: bytes) -> None:
-    """Render transparent browser icons and the email logo.
+    """Render browser and installation icons and the email logo.
 
     Args:
         output: Output tree with repository-relative asset paths.
@@ -246,13 +246,26 @@ def export_raster(output: Path, animal: ET.Element, source: bytes) -> None:
 
     png = cairosvg.svg2png(bytestring=ET.tostring(animal), output_width=512, output_height=512)
     icon = BytesIO()
-    Image.open(BytesIO(png)).save(
+    emblem_image = Image.open(BytesIO(png)).convert("RGBA")
+    emblem_image.save(
         icon, format="ICO", sizes=[(size, size) for size in (16, 24, 32, 48, 64, 128, 256)]
     )
     for relative in FAVICONS:
         target = output / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(icon.getvalue())
+    logos = output / "frontend/public/logos"
+    for size in (192, 512):
+        emblem_image.resize((size, size), Image.Resampling.LANCZOS).save(
+            logos / f"coyote4-{size}.png"
+        )
+    # Keep the ring inside the central 80% safe circle on masked launchers.
+    for name, size, inset in (("maskable", 512, 56), ("apple-touch", 180, 12)):
+        side = size - 2 * inset
+        mark = emblem_image.resize((side, side), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGB", (size, size), "white")
+        canvas.paste(mark, (inset, inset), mark)
+        canvas.save(logos / f"coyote4-{name}.png")
     target = output / "api/src/coyote_api/config/assets/coyote4-email-logo.png"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(cairosvg.svg2png(bytestring=source, output_width=1422, output_height=510))

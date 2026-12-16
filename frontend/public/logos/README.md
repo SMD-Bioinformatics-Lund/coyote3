@@ -14,6 +14,8 @@ logos as data URLs, including when downloaded for offline viewing.
 | `coyote4-logo.svg` | Approved Coyote4 logo: howling coyote, purple/orange ring and DNA lettering. |
 | `coyote4-emblem.svg` | Animal and ring, cropped to a square transparent canvas. |
 | `coyote4-favicon.ico` | Matching emblem at 16, 24, 32, 48, 64, 128 and 256 pixels. |
+| `coyote4-192.png`, `coyote4-512.png` | Transparent web app icons from the same emblem. |
+| `coyote4-maskable.png`, `coyote4-apple-touch.png` | Padded installation icons on white for masked launchers and Apple devices. |
 | `brca-exchange-vector.svg` | [Official BRCA Exchange ribbon](https://github.com/BRCAChallenge/brca-exchange/blob/master/website/js/img/brca_logo.png), reconstructed with polygons and outlined lettering. |
 | `civic-vector.svg` | [Official CIViC reference](https://github.com/griffithlab/civic-v2/blob/main/client/src/assets/images/CIViC_logo_for-dark-bg_LG_v5a.png), reconstructed with medical-staff curves, gradients and outlined lettering. |
 | `clinpgx-vector.svg` | [Official ClinPGx branding](https://github.com/PharmGKB/pgkb-branding/blob/main/ClinPGx/logo/logo.svg), reconstructed with lettering and helix geometry. |

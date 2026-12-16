@@ -24,3 +24,16 @@ the development server or rebuilding the static application.
 Browser-visible configuration must not contain database credentials, signing
 secrets or private service tokens. Authentication and permission policy belong
 to the API.
+
+## Installable web app and updates
+
+The manifest resolves the launch URL, scope and icons relative to its own
+directory. Vite links it under the configured base path. The web app remains
+online only. It registers no service worker and adds no offline data store.
+
+Static builds include a fingerprint of the generated HTML and its hashed asset
+URLs in both the page and `build.json`. Deploy these files together. While the
+main layout is visible it checks the marker every five minutes, on reconnect
+and when returning to a stale view. A changed fingerprint offers a manual reload,
+including after a rebuild with the same version. Failed checks are ignored.
+The development server uses Vite hot updates instead.

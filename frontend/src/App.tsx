@@ -12,6 +12,7 @@ import { AdminPermissionBoundary } from "./components/admin/AdminPermissionBound
 import { TablePreferencesProvider } from "./components/data-table/TablePreferencesProvider"
 import { AppLoader } from "./components/layout/AppLoader"
 import { Layout } from "./components/layout/Layout"
+import { WebAppInstallProvider } from "./components/layout/WebAppInstall"
 import { notify } from "./components/notifications/notification-store"
 import { ADMIN_UTILITY_PERMISSIONS } from "./lib/access-control"
 import type { ApplicationModuleKey } from "./lib/app-module-state"
@@ -257,7 +258,9 @@ export default function App({ router }: { router?: ReturnType<typeof createAppRo
   return (
     <QueryClientProvider client={queryClient}>
       <NotificationProvider clinicalClient={queryClient}>
-        <RouterProvider router={activeRouter} />
+        <WebAppInstallProvider>
+          <RouterProvider router={activeRouter} />
+        </WebAppInstallProvider>
       </NotificationProvider>
     </QueryClientProvider>
   )

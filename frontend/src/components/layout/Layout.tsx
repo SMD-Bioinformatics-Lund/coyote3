@@ -7,6 +7,8 @@ import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query"
 import { clearSessionState } from "@/lib/session-state"
 import { ThemeToggle } from "./theme-toggle"
 import { EnvironmentBanner } from "./EnvironmentBanner"
+import { WebAppInstall } from "./WebAppInstall"
+import { FrontendUpdate } from "./FrontendUpdate"
 import { icon } from "@/lib/assets"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -316,6 +318,7 @@ export function Layout() {
       isCollapsed ? "md:[--app-sidebar-width:52px]" : "md:[--app-sidebar-width:180px]",
     )}>
       <EnvironmentBanner />
+      <FrontendUpdate />
       {backgroundFetches > 0 && <GlobalLoadingIndicator />}
       <div aria-hidden="true" className="app-chrome-bg pointer-events-none absolute inset-0 z-0">
         <span className="app-canvas-frame" />
@@ -454,7 +457,7 @@ export function Layout() {
               </button>
 
               {headerMenu === "user" && (
-                <div className="paper-menu absolute right-0 top-full z-50 mt-2 w-60 rounded-lg py-1">
+                <div className="paper-menu absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-8rem)] w-60 overflow-y-auto rounded-lg py-1">
               <Link to="/profile" className="flex items-center px-4 py-2.5 text-sm font-normal transition-colors hover:bg-muted/80" onClick={() => setHeaderMenu(null)}>
                     <icon.user className="mr-3 h-4 w-4 text-primary" /> Profile
                   </Link>
@@ -472,6 +475,7 @@ export function Layout() {
                     )}
                   </Link>
                   <div className="my-1 border-t border-border/50"></div>
+                  <WebAppInstall />
                   <Link to="/about" className="flex items-center px-4 py-2.5 text-sm font-normal transition-colors hover:bg-muted/80" onClick={() => setHeaderMenu(null)}>
                     <icon.fileQuestion className="mr-3 h-4 w-4 text-primary" /> About Coyote4
                   </Link>
