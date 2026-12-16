@@ -35,6 +35,14 @@ Expression and classification tables start at 200 rows per page.
 
 ## Fusion Table
 
+![Synthetic RNA fusion calls in the Modern layout.](../assets/screenshots/fusion-review.png)
+
+1. Open **Fusions** for the RNA sample.
+2. Read both breakpoints under **Fusion points** alongside the partner genes,
+   supporting reads and callers.
+3. Select the row's right arrow to inspect the individual calls. Verify which
+   call is selected before reviewing the tier match.
+
 The fusion table is loaded from the sample fusion endpoint. Searching,
 pagination, and sorting are applied by the API, so they operate on the complete
 result set rather than only the rows visible on the current page.
@@ -43,7 +51,7 @@ result set rather than only the rows visible on the current page.
 | --- | --- |
 | Select | Selects rows for an allowed bulk action. |
 | Info | Curation and knowledgebase markers such as false positive, irrelevant, or COSMIC Cancer Gene Census (`CGC`). Hover a marker to read its meaning and matched gene context. |
-| Gene 1 and Gene 2 | The two partners stored on the normalized fusion finding. |
+| Fusion | The two partner genes shown together for the normalized fusion finding. |
 | Effect | The predicted fusion effect, such as in-frame, when supplied by the source data. |
 | SP | Spanning-pair evidence supporting the selected fusion call. |
 | Unique SR | Unique split-read or spanning-read evidence, depending on the caller payload. |

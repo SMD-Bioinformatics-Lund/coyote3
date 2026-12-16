@@ -69,6 +69,15 @@ the list without surrounding quotation marks. Each sample has its own row.
 
 ### Reporting fields
 
+![Clinical reporting settings for a synthetic DNA configuration.](../assets/screenshots/configuration-reporting.png)
+
+1. Under **Clinical reporting**, check **Report Sections** against the analyses
+   enabled for the configuration.
+2. Review **Reportable tiers** separately for each selected analysis that supports
+   tiers. The choices shown here are examples.
+3. Check **Summary text order** and **Summary table order** independently. Use
+   [Reporting Rule Sets](report-rule-authoring.md) to change conditional wording.
+
 | Field within `reporting` | Required / default | Effect |
 | --- | --- | --- |
 | `report_sections` | Optional; `[]` | Selected analysis sections, constrained by enabled analyses. |

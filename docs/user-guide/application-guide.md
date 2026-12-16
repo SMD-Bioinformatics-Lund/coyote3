@@ -32,6 +32,17 @@ The icon opens your center's Coyote4 home page. You still need a connection to
 the center and the same sign-in and permissions. No database settings are needed.
 Closing the window does not replace **Logout**.
 
+On desktop displays, Coyote4 asks the browser to enlarge an undersized
+app window at launch. Your browser may keep its own window size. You can move
+or resize the window normally. The layout follows the available window space
+and respects your display scaling and browser zoom.
+
+Text, controls and spacing follow the display's logical resolution. Resizing
+the window rearranges the panels and tables while keeping the same scale.
+On displays at least twice as wide as they are tall, the workspace is
+centered and limited to a 16:9 area or 2560 logical pixels, whichever is
+narrower. Standard 4K displays can use the full window width.
+
 When an update appears, save your work and wait for changes to finish. Select
 **Reload…** and confirm **Reload** to update this window. **Cancel** keeps the
 current view. **Later** hides this update notice for the current session in this

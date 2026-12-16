@@ -6,6 +6,13 @@ applied.
 
 ## Find samples
 
+![Synthetic worklist in Modern layout with testing samples visible.](../assets/screenshots/find-sample.png)
+
+1. Choose **All profiles** to include testing samples you can access.
+2. Enter a sample or case identifier in **Search samples** and select **Search**.
+3. Check **Live samples** for active work or **Reported samples** for saved reports.
+   When several rows share a case ID, check the sample name and assay before opening one.
+
 | Control | Behavior |
 | --- | --- |
 | DNA/RNA menu | Restricts the worklist by omics layer, sequencing family, or assay group. |

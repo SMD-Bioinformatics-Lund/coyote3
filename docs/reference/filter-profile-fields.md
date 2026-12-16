@@ -23,6 +23,15 @@ An explicit empty list is a saved selection, not an instruction to reload an ASP
 
 ## SNV fields
 
+![Somatic SNV filter defaults in a synthetic testing configuration.](../assets/screenshots/configuration-filters.png)
+
+1. In **Assay Configurations**, open the configuration and find **Analytical filters**.
+   Check the profile heading before reading the values. This example shows **Somatic SNV**.
+2. Compare **Min Depth** (total reads) with **Min Alt Reads** (reads supporting the
+   alternate allele). The example values are for training only.
+3. Check **SNV Gene Lists** separately from the CNV list selection. For a sample
+   already in review, check its [saved filters](../user-guide/dna-review.md#small-variants).
+
 These keys apply to both SNV profiles except `max_control_freq`, which is somatic-only.
 All listed keys have defaults and may be omitted within a supplied profile.
 

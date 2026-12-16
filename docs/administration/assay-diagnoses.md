@@ -122,13 +122,20 @@ The audit event records the requested additions and shared revision numbers.
 
 ### Assay Associations
 
-Open **Admin > Assay diagnosis associations** (`/admin/assay-diagnoses`) and select
-an ASP. Only diagnoses already associated with that assay are shown, including
-inactive links. Use **Activate** or **Deactivate** to change that assay's
-availability without affecting other assays. Select an available, unassociated
-diagnosis and choose **Associate diagnosis** to add a link. Shared definition
-editing remains on **Diagnosis definitions**. The same association controls appear
-in the ASP editor. Saving a link refreshes the diagnosis and association views.
+Open **Admin > Assay diagnosis associations** (`/admin/assay-diagnoses`).
+
+![Two diagnoses linked to a synthetic hematology assay.](../assets/screenshots/assay-diagnoses.png)
+
+1. Select the **Assay**. The table lists its existing links, including inactive ones.
+2. Under **Diagnosis to associate**, choose an available, unassociated diagnosis,
+   then select **Associate diagnosis**.
+3. Check **Assay status** for the link and **Shared status** for the definition.
+   Use **Activate** or **Deactivate** on a row to change that assay's availability
+   without affecting other assays.
+
+Edit the shared definition on **Diagnosis definitions**. The same association
+controls appear in the ASP editor. Saving a link refreshes the diagnosis and
+association views.
 
 A globally retired definition cannot be enabled for an assay. Its existing links
 can still be disabled. Reactivating a shared definition does not reactivate disabled

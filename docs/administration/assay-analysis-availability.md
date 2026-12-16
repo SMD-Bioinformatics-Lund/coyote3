@@ -6,6 +6,17 @@ input mappings are defined in `core/src/coyote/config/factory_defaults.toml`.
 The [supported capabilities reference](supported-capabilities.md) lists the current
 workflows. DNA fusion evidence uses `TRANSLOCATION`; `FUSION` is RNA-only.
 
+![Configuration scope and enabled analyses for a synthetic assay.](../assets/screenshots/configuration-scope.png)
+
+1. In **Assay Configurations**, open the row and check the generated **Configuration ID**
+   against the selected assay.
+2. Verify the **Diagnosis**. A named scope needs an
+   [active association](assay-diagnoses.md#assay-associations) with this assay.
+3. Confirm the **Environment**. The example uses testing.
+4. Under **Enabled analysis**, review the checked **Analysis Types**. Scroll within
+   the list for additional choices. Only enabled analyses are available for
+   [report section selection](clinical-resource-fields.md#reporting-fields).
+
 `supported_analyses` selects a subset of the capabilities permitted by the family
 and accepted input files. An empty list supports no analyses. When omitted or
 null at creation, it resolves to every eligible capability and is stored as an

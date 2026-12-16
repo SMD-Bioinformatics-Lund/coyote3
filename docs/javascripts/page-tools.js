@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-/* Accessible mobile navigation and expandable documentation diagrams. */
+/* Accessible mobile navigation and expandable documentation figures. */
 (() => {
   document.addEventListener("DOMContentLoaded", () => {
     const sidebar = document.querySelector(".wy-nav-side");
@@ -14,7 +14,10 @@
     }
     const content = document.querySelector(".rst-content");
     if (!content) return;
-    content.querySelectorAll('img[src*="assets/diagrams/"]').forEach(image => {
+    const figures = 'img[src*="assets/diagrams/"], img[src*="assets/screenshots/"]';
+    content.querySelectorAll(figures).forEach(image => {
+      const screenshot = image.src.includes("assets/screenshots/");
+      const kind = screenshot ? "screenshot" : "diagram";
       const figure = document.createElement("figure");
       figure.className = "docs-figure";
       image.before(figure);
@@ -24,21 +27,21 @@
       text.textContent = image.alt;
       const expand = document.createElement("button");
       expand.type = "button";
-      expand.textContent = "Expand diagram";
-      expand.setAttribute("aria-label", `Expand diagram: ${image.alt}`);
+      expand.textContent = `Expand ${kind}`;
+      expand.setAttribute("aria-label", `Expand ${kind}: ${image.alt}`);
       caption.append(text, expand);
       figure.append(caption);
       expand.addEventListener("click", () => {
         const dialog = document.createElement("dialog");
         dialog.className = "docs-diagram-dialog";
-        dialog.setAttribute("aria-label", image.alt || "Expanded diagram");
+        dialog.setAttribute("aria-label", image.alt || `Expanded ${kind}`);
         const close = document.createElement("button");
         close.type = "button";
-        close.textContent = "Close diagram";
+        close.textContent = `Close ${kind}`;
         close.addEventListener("click", () => dialog.close());
         const original = document.createElement("a");
         original.href = image.src;
-        original.textContent = "Open original SVG";
+        original.textContent = screenshot ? "Open original PNG" : "Open original SVG";
         original.target = "_blank";
         original.rel = "noopener";
         const toolbar = document.createElement("div");
@@ -46,6 +49,9 @@
         toolbar.append(original, close);
         const canvas = document.createElement("div");
         canvas.className = "docs-diagram-canvas";
+        canvas.tabIndex = 0;
+        canvas.setAttribute("role", "region");
+        canvas.setAttribute("aria-label", `Expanded ${kind}`);
         canvas.append(image.cloneNode());
         dialog.append(toolbar, canvas);
         dialog.addEventListener("close", () => { dialog.remove(); expand.focus(); }, { once: true });

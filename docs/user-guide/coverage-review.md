@@ -20,11 +20,14 @@ The sections below describe D4 coverage.
 
 ## Open Coverage Review
 
-1. Open a DNA sample.
-2. Confirm on **Overview** that coverage data was loaded.
-3. Open **Coverage**.
-4. Review coverage using the warning depth configured in the sample's coverage filters.
-5. Select a low-coverage gene to inspect its detailed design and measurements.
+On **Overview** for a DNA sample, confirm that coverage data was loaded, then open **Coverage**.
+
+![Coverage for a synthetic sample with one low region.](../assets/screenshots/coverage-review.png)
+
+1. Check **Coverage scope**. Choose the whole assay or narrow the view to a gene list.
+2. Select a gene under **Low-Coverage Genes** to inspect its regions.
+3. Read the cutoff above the gene's measurements. It comes from the sample's coverage
+   filters. The depth shown here is an example from the synthetic dataset.
 
 Changing the saved warning depth requests a new server-side coverage result. The displayed
 counts and low-coverage lists therefore use the same cutoff.

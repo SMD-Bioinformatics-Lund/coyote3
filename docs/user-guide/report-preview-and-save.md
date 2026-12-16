@@ -3,10 +3,15 @@
 Open a DNA or RNA sample's **Reports** tab. Reports use `smd-reports` with the
 sample's applied configuration, selected findings and reporting rules.
 
+![Unsaved report preview for a synthetic DNA sample.](../assets/screenshots/report-review.png)
+
 1. Review the **HTML preview** and **PDF preview**. **Refresh** reloads current inputs.
-2. Use **Download HTML** or **Download PDF** for an unsaved local copy.
-3. Select **Save report**, review the sample and included finding count,
+2. Check **Review summary** against the report. With **Include findings** enabled,
+   inspect the included finding count and the entries for each analysis.
+3. Select **Save report**, verify the sample and finding count in the confirmation,
    then confirm to create the issued report and its immutable snapshots.
+
+**Download HTML** and **Download PDF** give you an unsaved local copy of the preview.
 
 Preview and download require `report:preview`; saving requires `report:create`.
 All operations require sample access. Saving rejects a changed preview, including

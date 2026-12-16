@@ -28,6 +28,15 @@ In Classic, **Jump to** moves directly to a finding section. Use **Filters** bes
 
 ## Small Variants
 
+![Synthetic somatic SNVs in the Modern layout.](../assets/screenshots/small-variants.png)
+
+1. Check the **SNV** entry under **Gene Panel(s)**. The adjacent CNV entry applies to a
+   separate analysis. Use **View genes** to inspect the selected lists.
+2. Expand the filters on the right to review the active thresholds. Use the search
+   box above the table to find a gene or HGVS description within the results.
+3. Select the arrow at the end of a row to open the [variant details](#variant-detail).
+   Scroll horizontally if needed. The gene link opens **Tiered Variant Search**.
+
 The Small Variants table shows SNVs and indels in descending order of case allele frequency (AF). Equal values are ordered by the displayed gene A–Z, ignoring case, then by record ID. A measured zero precedes an unavailable case AF. Within an AF group, rows without a gene follow the named genes. The order applies across the full filtered result, including when you load more rows.
 
 SNV CSV exports show case and control evidence as allele percentage followed by
@@ -105,7 +114,13 @@ explicit confirmation.
 
 ## Variant Detail
 
-The variant detail page arranges decision-making cards around the finding.
+![Evidence and annotation controls for a synthetic small variant.](../assets/screenshots/variant-evidence.png)
+
+1. Confirm the gene, transcript, position and HGVS values under **Variant Identity**.
+2. Compare the case **VAF** with the case and control read counts at the foot of
+   the card. Control evidence is available for paired samples.
+3. Leave **Global annotation** unchecked for a comment on this sample's finding.
+   Select it only when you intend to create an annotation shared across matching findings.
 
 | Card/table | Information |
 | --- | --- |

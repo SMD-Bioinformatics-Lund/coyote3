@@ -15,6 +15,20 @@ Use the individual pages in **Admin**. Saving an assay (ASP), assay configuratio
 
 For a sample with a named diagnosis, intake uses the active matching ASPC or falls back to the active Base ASPC in the same environment. If neither exists, intake cannot proceed. A missing reporting-rule publication affects automatic report wording.
 
+## Import and check an assay configuration
+
+![Base, MPN and CLL configurations for one synthetic assay.](../assets/screenshots/assay-configurations.png)
+
+1. On **Assay Configurations**, use **Show example** to inspect the expected fields
+   before importing a file. Use **Upload JSON / YAML** or **Paste JSON / YAML** to
+   supply your records.
+2. After installation, match the assay, diagnosis ID and environment on the **same row**.
+   In this example, the MPN row and the Base row both belong to the testing environment.
+3. Use the eye icon to inspect the active revision. Check the
+   [enabled analyses](assay-analysis-availability.md),
+   [filter defaults](../reference/filter-profile-fields.md#snv-fields) and
+   [reporting fields](clinical-resource-fields.md#reporting-fields).
+
 ## Revisions and existing samples
 
 Saving an edit creates a new document with the same business ID, a new database ID and the next version. The previous version becomes inactive and remains available under **Version history**. An assay edit refreshes its active configurations. A shared list edit refreshes the configurations of all affected assays, including group associations. These revisions and their audit receipts commit together.

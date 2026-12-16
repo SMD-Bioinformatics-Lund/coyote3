@@ -2,74 +2,31 @@
 
 ## v4.0.0
 
-- [Native application installation](docs/deployment/installation-operations.md#native-application-on-wsl-or-linux) now selects launchd in a signed-in macOS session. Sample plots retain range delivery through the opened file on macOS. Existing Linux and WSL deployments keep systemd. No database migration is needed.
-
-- The Docker frontend supports optional [web app installation](docs/user-guide/application-guide.md#open-coyote4-in-its-own-window) and prompts open windows to reload after a frontend change. Rebuild and deploy the frontend image. Existing windows need an initial refresh to pick up this feature. No database changes are required.
-
-- Small variants, CNVs, DNA translocations and RNA fusions open in continuous review and load up to 250 matches at a time. The saved table page size still applies to Samples and the report library. Open clinical views refresh after change notifications. [Review controls](docs/user-guide/pages-and-table-columns.md#sample-detail)
-- Small variants default to descending case allele frequency, with equal values ordered by displayed gene and record ID. On existing installations, provision the new `sample_genotype_role_af` index for case AF range filters. [Index upgrade](docs/deployment/application-upgrades.md#small-variant-allele-frequency-index)
-
-- Dashboard aggregates refresh on demand. Ordinary DNA findings pages rank projected observations, and notification history loads by page. Provision the new chronological inbox index during the normal upgrade. The optional MongoDB containers default to zero additional swap on recreation. [Workload measurements and upgrade steps](docs/operations/database-workloads.md)
-- Audit forwarding can drain queued receipts faster during ingestion. Daily retention again applies the configured cutoff to expired operational events. Review the current retention horizon before restarting upgraded maintenance workers. [Audit operations](docs/operations/audit-and-logging.md)
-
-- Index maintenance now records each audit receipt with a single journaled majority write. This removes a transaction commit that could expire during concurrent ingestion. Rebuild the staging API image to use the fix. [Standalone index maintenance](docs/deployment/installation-operations.md#standalone-index-maintenance)
-
-- Knowledgebase index writes and fresh reference installation can use an optional maintenance login in the existing deployment env file. [Installer configuration](docs/deployment/configuration-reference.md)
-
-- Small-variant genotype records can preserve an explicit null depth when the measurement is unavailable. The depth key remains required.
-
-- The UI, API documentation viewers and operator commands show the failed operation,
-  a public diagnostic and a request reference when available. Unknown HTTP responses
-  can include a bounded plain-text explanation. Update Core, server, frontend and
-  installed Relay or demo tools together. [Error handling](docs/api/routes-and-workflows.md)
-
-- The frontend OpenAPI generator now pins its build dependency `cross-spawn` to
-  7.1.1, which fixes a Windows command-handling vulnerability. [Security advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
-
-- The installation and operations guides clarify production database privileges, HTTPS setup,
-  Relay credentials and metrics access. The workflow diagrams distinguish fresh bootstrap from
-  existing installations and show how requests and background tasks reach storage.
-
-- Login and password recovery use distributed credential quotas. Local passwords upgrade to Argon2id
-  on successful authentication. Production requires an explicit HTTPS ingress configuration
-  and the verified release wheel record. Legacy ingestion credentials require explicit
-  enablement and assay and environment grants. Review proxy trust, secret mounts and service-token compatibility
-  before upgrading. Configure separate metrics and legacy ingest credentials during transition.
-  Native and proxied requests share body-size limits. The release gate scans the edge proxy as an
-  independent artifact. [Security configuration](docs/deployment/configuration-reference.md)
-
-- DNA, RNA and whole-genome findings share one workspace for somatic and germline review.
-  Ratio-based CNVs follow configured size limits even when `ratio > 3`. MANE transcript
-  selection for DNA translocations checks both gene partners. [Clinical changes](core/CHANGELOG.md)
-- Assays, configurations and shared gene lists have version histories. Updating a shared
-  list advances affected active configurations. Reviewers choose when an existing sample adopts a new revision.
-  If the configuration or a selected gene list is unavailable, Overview still shows the sample's saved settings.
-- Saved HTML and PDF reports retain the findings, filters and clinical rules used to produce them.
-  Reapprove existing template profiles for their `dna` or `rna` report identity.
-  [Report snapshots](docs/reference/report-snapshots.md)
-- Permissions govern access by assay and environment. Clinical writes commit with field-level audit
-  evidence. Routine notification checkpoints no longer generate retained audit events. Production
-  installation verifies that the runtime account cannot alter retained audit history.
-- Deleting a migrated sample preserves the original archived report files and queues
-  any reports subsequently generated by Coyote4 for erasure.
-- Relay ingests new samples. For supported v2 and v3 assays, HOP migrates a sample and its
-  linked findings in one audited transaction. Missing specimen FFPE status stays unknown.
-  Core preserves numeric and text values in legacy panel-of-normals and ClinVar accession
-  fields. Migrated CNVs retain recorded false-positive flags, including explicit false values.
-  New sample writes normalize human assembly labels to `GRCh37` or `GRCh38`.
-  `make wheels` packages the application services.
-  `make wheels-hop` builds the two dependencies for the independent HOP package.
-  [Migration guide](docs/operations/migrations/clinical-data.md)
-- Native and Docker deployments use `install.sh`, with support for modern Compose and standalone
-  Compose 1.29.2. Legacy API images check that the MongoDB index command loads on Python 3.12
-  during the build. Startup checks retry refused connections on hosts with older curl releases.
-  On existing v4 installations, verify the replacement VEP
-  index before retiring the old one, update restricted identity grants for live notifications
-  and preserve Redis storage when separating services. The data installer loads the center's
-  configuration before prompting for an administrator login and honors the deployment's
-  session cookie name. [Upgrade guide](docs/deployment/application-upgrades.md)
-- The v4 repository excludes HTML documentation and rendered report snapshots from language statistics.
-  Coyote4 code and documentation are licensed under `GPL-3.0-only`. [License terms](LICENSING.md)
+- Replaced Flask and Jinja2 pages with a React and TypeScript frontend backed by FastAPI.
+  The browser and external integrations share the versioned `/api/v1` API.
+- Moved clinical workflows, validation and reporting into `coyote-core`. The
+  `coyote-server` package brings together the API and MongoDB adapter.
+- Separated clinical data, identity and audit records, reference data and BAM records
+  into four MongoDB databases. Each sample and its analysis results are imported in one transaction.
+- Added Celery workers backed by Redis for sample ingestion and scheduled maintenance.
+  Administrators can manage background tasks and application modules from the web interface.
+- Unified somatic and germline review across DNA, RNA and whole-genome analyses.
+  Reviewers can compare findings and search prior classifications across samples.
+- Added version histories for assays, diagnosis-specific configurations and gene lists.
+  Reviewers choose when to apply a new revision to an existing sample.
+- Centers can test, review and publish rules for finding selection and report wording independently.
+- Saved HTML and PDF reports preserve the exact findings, annotations, filters,
+  configuration and rules used to produce them. Later edits leave issued reports unchanged.
+- Added role-based access by assay and environment for local and LDAP accounts.
+  Clinical changes and their audit records commit in the same transaction.
+- Relay validates and submits pipeline output, Atlas supplies versioned reference data,
+  and pyClient gives Python applications access to the API.
+- Unified Docker and native installation under `install.sh`, with native support for
+  macOS, Linux and WSL. MongoDB and Redis run independently of the application.
+- Users can open Coyote4 in a browser or install it as a progressive web app.
+  Neither option requires database configuration on individual workstations.
+- HOP migrates supported v2 and v3 samples and their linked findings into an initialized
+  v4 installation. Existing v4 sites must reapprove affected report templates before issuing reports.
 
 ## v3.4.3
 

@@ -6,8 +6,9 @@ and save the report.
 
 ## 1. Find the sample
 
-Open **Samples**, choose the assay and date range, and search for the sample or case
-identifier. Select the document icon beside the sample name to check Overview. Select the name to go directly to Findings.
+Open [Samples](sample-management.md#find-samples), choose the assay and date range,
+and search for the sample or case identifier. Select the document icon beside the
+sample name to check **Overview**. Select the name to go directly to **Findings**.
 
 Check its ingest status. **Ready** means the required ingest completed; optional
 evidence may still be missing. **Reported** means a report has been saved, not that
@@ -16,9 +17,15 @@ missing, use [missing samples or results](sample-readiness-and-missing-results.m
 
 ## 2. Check the overview
 
-Confirm the sample and control identifiers, assay, diagnosis, pipeline, files and
-applied assay configuration (**ASPC**). Stop if they do not match the submitted case.
-Review any warning that a Base configuration was used instead of a diagnosis-specific one.
+![Overview of a synthetic paired DNA sample.](../assets/screenshots/sample-overview.png)
+
+1. Check the sample name, assay, diagnosis and environment in the header.
+   Under **Sample Meta**, verify the pipeline and applied assay configuration (**ASPC**).
+   Review any warning that a Base configuration was used instead of a diagnosis-specific one.
+2. Match the identifiers under **Case and Control** to the submitted case.
+3. Check **Files & QC** for required and optional inputs and their upload status.
+
+Stop if the sample details or evidence do not match the submitted case.
 
 Available analyses depend on the sample and its configuration. A missing analysis
 tab does not mean that the analysis ran and found nothing.
