@@ -5,7 +5,7 @@ settings, application installation and first sign-in. Run the commands from the
 repository root in the same Bash shell. Bootstrap runs inside the API image;
 you do not need a host Python virtual environment.
 
-For native Linux or WSL processes, use the
+For native macOS, Linux or WSL processes, use the
 [native installation instructions](installation-operations.md#native-application-on-wsl-or-linux).
 For an existing installation, use [upgrade](application-upgrades.md) or
 [restart and redeploy](application-redeployment.md). To investigate an installation

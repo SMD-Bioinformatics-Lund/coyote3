@@ -1,8 +1,38 @@
 """Registered artifact paths cannot escape the mounted sample data root."""
 
+import asyncio
+
 import pytest
 from coyote.domain.exceptions import AppError
-from coyote_api.infra.artifact_paths import resolve_sample_file_path
+from coyote_api.infra.artifact_paths import SamplePlotResponse, resolve_sample_file_path
+
+
+def test_plot_range_stays_on_open_file_during_replacement(tmp_path):
+    """A replaced registration must not switch the bytes delivered after headers."""
+    plot = tmp_path / "plot.png"
+    plot.write_bytes(b"abcdefgh")
+    replacement = tmp_path / "new.png"
+    replacement.write_bytes(b"12345678")
+    messages = []
+
+    async def send(message):
+        messages.append(message)
+        if message["type"] == "http.response.start":
+            replacement.replace(plot)
+
+    async def receive():
+        raise AssertionError("Plot delivery must not need a request body")
+
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "headers": [(b"range", b"bytes=2-4")],
+        "extensions": {"http.response.pathsend": {}},
+    }
+    asyncio.run(SamplePlotResponse(plot)(scope, receive, send))
+    assert messages[0]["status"] == 206
+    assert dict(messages[0]["headers"])[b"content-range"] == b"bytes 2-4/8"
+    assert b"".join(message["body"] for message in messages[1:]) == b"cde"
 
 
 def test_artifact_root_rejects_external_paths_and_symlinks(tmp_path, monkeypatch):

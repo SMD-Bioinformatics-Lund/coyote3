@@ -1,6 +1,7 @@
 """Exercise mixed native/container deployment boundaries without contacting services."""
 
 import json
+import plistlib
 import shutil
 import socket
 import subprocess
@@ -12,6 +13,7 @@ import pytest
 
 from deploy.installer import cli, infrastructure, native, native_process
 from deploy.installer.config import Profile, native_environment
+from deploy.installer.launchd import LaunchdServices
 from deploy.installer.native import NativeInstaller
 from deploy.installer.native_services import (
     UserServices,
@@ -19,6 +21,7 @@ from deploy.installer.native_services import (
     prepare_directory,
     write_environment,
 )
+from deploy.installer.process import CommandFailure
 from deploy.installer.workflow import Options
 
 
@@ -378,6 +381,90 @@ def test_native_service_owner_check_prevents_stopping_unrelated_processes(profil
         manager.stop(["api"])
     assert runner.run.call_count == 1
     assert "stop" not in runner.run.call_args.args[0]
+
+
+def test_macos_web_job_uses_only_the_public_snapshot_and_unloads_after_failure(
+    profile, monkeypatch
+):
+    """A failed startup must release the label without publishing backend credentials."""
+    monkeypatch.setattr(native.sys, "platform", "darwin")
+    runner = Mock(redactions={})
+    installer = NativeInstaller(profile, Options(), runner=runner)
+    prepare_directory(profile.directory)
+    public = profile.directory / "public-runtime.json"
+    write_environment(public, installer.public_environment())
+    loaded = False
+
+    def launch(command, **kwargs):
+        nonlocal loaded
+        assert command[0] == "launchctl"
+        if command[1] == "bootstrap":
+            assert not loaded
+            path = Path(command[3])
+            job = plistlib.loads(path.read_bytes())
+            assert path.stat().st_mode & 0o777 == 0o600
+            assert str(public) in job["ProgramArguments"]
+            assert installer.environment["SECRET_KEY"] not in path.read_text()
+            loaded = True
+        elif command[1] == "bootout":
+            assert loaded
+            loaded = False
+        elif command[1] == "print":
+            if not loaded:
+                raise CommandFailure(113, "No such service")
+            return (
+                f"\tpath = {profile.directory}/{command[2].split('/')[-1]}.plist\n"
+                "\tstate = waiting\n\tlast exit code = 1\n"
+            )
+        return ""
+
+    runner.run.side_effect = launch
+    with pytest.raises(RuntimeError, match="did not become active"):
+        installer.services.start("proxy", installer.commands()["proxy"], environment_file=public)
+    assert not loaded
+
+
+def test_macos_stop_checks_all_job_owners_before_unloading(profile):
+    """A matching label from another checkout must not authorize a bootout."""
+    runner = Mock()
+    manager = LaunchdServices(profile.project, profile.directory, runner)
+    runner.run.side_effect = [
+        f"\tpath = {profile.directory}/org.coyote4.{profile.project}.api.plist\n\tstate = running",
+        "\tpath = /unrelated/worker.plist\n\tstate = running",
+    ]
+    with pytest.raises(ValueError, match="another installation"):
+        manager.stop(["api", "worker"])
+    assert runner.run.call_count == 2
+    assert all(call.args[0][1] == "print" for call in runner.run.call_args_list)
+
+
+def test_launchd_access_denied_does_not_mean_stopped(profile):
+    runner = Mock()
+    runner.run.side_effect = CommandFailure(1, "Permission denied")
+    manager = LaunchdServices(profile.project, profile.directory, runner)
+    with pytest.raises(CommandFailure, match="Permission denied"):
+        manager.assert_stopped(["api"])
+
+
+def test_macos_nginx_uses_configured_mime_directory(profile, monkeypatch):
+    """Resolve a non-system Nginx prefix, including paths containing spaces."""
+    configuration = profile.directory / "nginx configuration"
+    configuration.mkdir(parents=True)
+    types = configuration / "mime.types"
+    types.touch()
+    result = subprocess.CompletedProcess(
+        ["nginx", "-V"],
+        0,
+        "",
+        f"configure arguments: --prefix='{configuration}' --conf-path=nginx.conf",
+    )
+    monkeypatch.setattr(native.sys, "platform", "darwin")
+    monkeypatch.setattr(native.subprocess, "run", Mock(return_value=result))
+    installer = NativeInstaller(profile, Options())
+    assert installer._mime_types() == types
+    types.unlink()
+    with pytest.raises(ValueError, match="mime.types"):
+        installer._mime_types()
 
 
 def test_absent_native_services_are_safe_to_inspect_and_stop(profile):

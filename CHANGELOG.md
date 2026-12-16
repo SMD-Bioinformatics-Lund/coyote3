@@ -2,6 +2,8 @@
 
 ## v4.0.0
 
+- [Native application installation](docs/deployment/installation-operations.md#native-application-on-wsl-or-linux) now selects launchd in a signed-in macOS session. Sample plots retain range delivery through the opened file on macOS. Existing Linux and WSL deployments keep systemd. No database migration is needed.
+
 - The Docker frontend supports optional [web app installation](docs/user-guide/application-guide.md#open-coyote4-in-its-own-window) and prompts open windows to reload after a frontend change. Rebuild and deploy the frontend image. Existing windows need an initial refresh to pick up this feature. No database changes are required.
 
 - Small variants, CNVs, DNA translocations and RNA fusions open in continuous review and load up to 250 matches at a time. The saved table page size still applies to Samples and the report library. Open clinical views refresh after change notifications. [Review controls](docs/user-guide/pages-and-table-columns.md#sample-detail)

@@ -87,7 +87,9 @@ def test_health_check_with_legacy_curl(environment_file, tmp_path, monkeypatch, 
     curl = tmp_path / "curl"
     curl.write_text(
         '#!/bin/sh\nfor arg do [ "$arg" != "--retry-connrefused" ] || exit 2; done\n'
-        'read -r code < "$RESPONSES" || exit 1\nsed -i "1d" "$RESPONSES"\nexit "$code"\n'
+        'read -r code < "$RESPONSES" || exit 1\n'
+        'sed "1d" "$RESPONSES" > "$RESPONSES.next" && mv "$RESPONSES.next" "$RESPONSES" || exit 1\n'
+        'exit "$code"\n'
     )
     curl.chmod(0o700)
     profile = Profile.load(environment_file)

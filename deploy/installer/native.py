@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -15,6 +16,7 @@ from pathlib import Path
 
 from .config import ROOT, STEPS, Profile
 from .development import DevelopmentWatcher
+from .launchd import LaunchdServices
 from .native_services import (
     UserServices,
     operation_lock,
@@ -103,7 +105,9 @@ class NativeInstaller(Installer):
         self.python = str(self.directory / "venv/bin/python")
         self.runner = runner or Runner(self.environment)
         self.runner.redactions.update(self.environment)
-        self.services = UserServices(profile.project, self.directory, self.runner)
+        self.macos = sys.platform == "darwin"
+        manager = LaunchdServices if self.macos else UserServices
+        self.services = manager(profile.project, self.directory, self.runner)
         self.target = Target.from_settings(
             self.environment, local_origin=f"http://127.0.0.1:{self.ports['proxy']}"
         )
@@ -212,6 +216,31 @@ class NativeInstaller(Installer):
                 "Upgrade Nginx for startup logging without system log permissions."
             )
 
+    def _mime_types(self) -> Path:
+        """Find the MIME table beside the Nginx build's configured default on macOS."""
+        if not self.macos:
+            return Path("/etc/nginx/mime.types")
+        result = subprocess.run(
+            ["nginx", "-V"],
+            env=self.public_environment(),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        arguments = (result.stdout + result.stderr).partition("configure arguments:")[2]
+        options = dict(arg.split("=", 1) for arg in shlex.split(arguments) if "=" in arg)
+        prefix = Path(options.get("--prefix", ""))
+        config = prefix / options.get("--conf-path", "conf/nginx.conf")
+        types = config.with_name("mime.types")
+        if (
+            not types.is_absolute()
+            or any(c in str(types) for c in '\n\r"$;{}\\')
+            or not types.is_file()
+        ):
+            raise ValueError("Native macOS requires mime.types beside the configured Nginx file")
+        return types
+
     def public_environment(self) -> dict[str, str]:
         """Limit frontend builds and web processes to public UI settings and tool paths."""
         return {key: value for key, value in self.environment.items() if key in PUBLIC_SETTINGS}
@@ -233,6 +262,7 @@ class NativeInstaller(Installer):
         if self.options.collection:
             self.console.log(f"Index collection: {self.options.collection}")
         self.console.log("Services: " + ", ".join(self.commands()))
+        self.console.log("Service manager: " + ("launchd" if self.macos else "systemd --user"))
         self.console.log(
             "MongoDB and Redis are external dependencies; their lifecycle is unchanged"
         )
@@ -441,7 +471,7 @@ pid "{self.directory / "nginx.pid"}";
 error_log "{self.directory / "nginx-error.log"}";
 events {{ worker_connections 1024; }}
 http {{
-    include /etc/nginx/mime.types;
+    include "{self._mime_types()}";
     client_body_temp_path "{self.directory / "nginx-temp/client"}";
     proxy_temp_path "{self.directory / "nginx-temp/proxy"}";
     fastcgi_temp_path "{self.directory / "nginx-temp/fastcgi"}";
@@ -482,9 +512,10 @@ http {{
         """Execute validated installation steps while the caller owns the operation lock."""
         self.options.validate()
         self.profile.validate()
+        manager_tools = ("launchctl", "tail") if self.macos else ("systemctl", "systemd-run")
         missing = [
             name
-            for name in ("uv", "npm", "nginx", "systemctl", "systemd-run", "curl")
+            for name in ("uv", "npm", "nginx", *manager_tools, "curl")
             if not shutil.which(name)
         ]
         if missing:

@@ -7,7 +7,7 @@ For synthetic DNA/RNA samples, use the separate
 has its own databases, credentials and storage and supports Docker or native processes.
 For host-run API development,
 use the [developer environment](developer-environment.md).
-For a complete application running natively on WSL, follow
+For a complete application running natively on macOS, Linux or WSL, follow
 [native installation](../deployment/installation-operations.md#native-application-on-wsl-or-linux).
 MongoDB, Redis and the application can each use a different runtime.
 
@@ -80,8 +80,9 @@ bash install.sh deploy --ensure-indexes \
 
 Prepare `.redis-dev.env` from `deploy/env/example.redis-server.env`. Set the application's
 three Redis URLs in `.coyote4_dev_env` to match that server's credentials and address.
-For native Redis, use `redis start --mode native --unit redis-server.service` with its
-server file instead. See [independent infrastructure](../deployment/installation-operations.md#independent-infrastructure-and-application).
+For native Redis managed by systemd, use `redis start --mode native --unit redis-server.service`
+with its server file. On macOS, start native Redis with its existing service manager.
+See [independent infrastructure](../deployment/installation-operations.md#independent-infrastructure-and-application).
 
 The installer builds images, validates mounted configuration and database/Redis
 connectivity, installs a fresh baseline and starts the stack. It creates a distinct

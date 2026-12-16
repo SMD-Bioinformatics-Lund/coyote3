@@ -43,11 +43,20 @@ Samples use `production`, `development`, `testing` or `validation`; the installe
 does not translate `staging` into sample `validation`. See the
 [environment naming map](environments-and-secrets.md#environment-naming-map).
 
-Preview a regular deployment using local files only:
+Preview a staging deployment with `plan`. Once the external network, databases
+and storage are ready, use `deploy` for a fresh installation and `compose` to
+inspect the services. The example assumes a dedicated staging knowledgebase.
+
+For Docker Desktop on macOS with an existing single-member MongoDB replica set
+on the Mac, use `host.docker.internal` in the application's MongoDB URIs. Keep
+the actual port and replica-set name and set `directConnection=true`. Choose four
+unused database names for a fresh test. For a native application on the same
+Mac, use `127.0.0.1` instead. See [connection settings](#independent-infrastructure-and-application).
 
 ```bash
 bash install.sh plan --environment stage --env-file .stage.env --project coyote4-stage
-bash install.sh deploy --environment stage --env-file .stage.env --project coyote4-stage
+bash install.sh deploy --environment stage --env-file .stage.env --project coyote4-stage \
+  --ensure-indexes --with-knowledgebase-indexes
 bash install.sh compose --env-file .stage.env --project coyote4-stage ps
 ```
 
@@ -80,8 +89,9 @@ For example, Docker databases with a native staging application:
 ./install.sh deploy --mode native --environment stage --env-file .app-stage.env --ensure-indexes
 ```
 
-Change the application's mode to `docker` to use containers. For a provisioned native
-database service, use its systemd unit instead:
+Change the application's mode to `docker` to use containers. On macOS, manage
+host databases separately with their existing service manager. The native
+`mongo` and `redis` commands below require provisioned systemd units:
 
 ```bash
 ./install.sh mongo start --mode native --env-file .mongo-stage.env --unit mongod.service
@@ -121,13 +131,25 @@ Redis container before starting the independent server against that volume. Do n
 two Redis processes against the same files, remove volumes or use `--remove-orphans`
 as an upgrade shortcut. Merely changing project names does not move existing data.
 
-## Native application on WSL or Linux
+## Native application on macOS, WSL or Linux {#native-application-on-wsl-or-linux}
 
-Native deployment requires Python 3.12+, uv, Git, Node.js 22+, npm, curl, Nginx 1.19.5+ and an
-available systemd user manager. Install the runtime libraries used by the backend,
-including the report-rendering system dependencies, before deployment. The installer
-checks executable availability; it does not install OS packages or enable systemd.
+Native deployment requires Python 3.12+, uv, Git, Node.js 22+, npm, curl and
+Nginx 1.19.5+. Install the runtime libraries used by the backend, including
+report-rendering dependencies such as Pango, before deployment. The installer
+checks executable availability and does not install OS packages.
 MongoDB and Redis must already accept the configured application connections.
+
+Linux and WSL require a systemd user manager. On macOS run the same commands
+from a signed-in desktop session. The installer uses `launchctl` in that user's
+GUI domain, writes private job definitions in the runtime directory and loads
+them only on request. Logging out ends the jobs. Sign in and use `app start`
+to resume. No login items or global daemons are installed. For unattended hosts
+use Docker or a Linux service installation.
+
+On macOS, put the Nginx executable on `PATH`. The installer locates `mime.types`
+beside the default configuration reported by `nginx -V` and runs its own
+Nginx process with private configuration. Leave the Homebrew Nginx service
+stopped if it would occupy the same ports.
 
 Edit the application file's existing connection keys for the selected client location.
 For native clients using locally published ports, use the MongoDB selections in
@@ -165,7 +187,7 @@ existing permissions are never silently changed. Credentials are stored with mod
 An existing runtime `.env` is rejected so it cannot override the explicitly selected file.
 
 The installer synchronizes locked packages without changing the checkout's `.venv`,
-reuses the normal bootstrap/index checks, then starts owned systemd user services.
+reuses the normal bootstrap/index checks, then starts the installation's user services.
 It does not install the optional Demo package. Stop the native application before
 redeploying its dependencies. Each running native installation needs distinct ports;
 each concurrently developed checkout should have its own state and project name.
@@ -207,7 +229,10 @@ used for installation:
 ./install.sh app restart --mode native --env-file .app-stage.env
 ```
 
-`app logs` shows recent journal entries. Follow all staging services live with:
+On macOS, `app logs` reads the last 100 lines per service from private files
+such as `.runtime/coyote4-stage/api.log`. These capture service output separately
+from application logs. Monitor their size and rotate them while jobs are stopped.
+On Linux and WSL, `app logs` shows recent journal entries. Follow all staging services live with:
 
 ```bash
 journalctl --user -f -u 'coyote4-stage-*.service'
@@ -231,7 +256,7 @@ Nginx errors are in the selected state directory:
 tail -n 100 -f .runtime/coyote4-stage/nginx-error.log
 ```
 
-Nginx startup diagnostics use stderr, captured by the proxy service's journal.
+Nginx startup diagnostics use stderr, captured in the proxy log or journal.
 Configuration validation uses the same startup log selection. Native deployment
 does not require write access to `/var/log/nginx` or root privileges for Nginx.
 

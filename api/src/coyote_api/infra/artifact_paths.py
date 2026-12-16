@@ -7,6 +7,7 @@ import errno
 import logging
 import os
 import stat
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -61,8 +62,8 @@ def resolve_sample_file_path(value: str) -> Path:
 
 @contextmanager
 def _open_canonical_file(path: Path) -> Iterator[int]:
-    """Pin each resolved Linux path component to prevent symlink substitution before delivery."""
-    directory = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_PATH
+    """Pin each path component to prevent symlink substitution before delivery."""
+    directory = os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_PATH", os.O_RDONLY)
     descriptor = os.open("/", directory)
     try:
         for part in path.parts[1:-1]:
@@ -83,13 +84,19 @@ def _open_canonical_file(path: Path) -> Iterator[int]:
 
 
 class SamplePlotResponse(FileResponse):
-    """Serve the opened inode, including range requests, on the Linux application host."""
+    """Serve the opened inode, including range requests, on Linux and macOS."""
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async with contextmanager_in_threadpool(
             _open_canonical_file(Path(self.path))
         ) as descriptor:
-            self.path = f"/proc/self/fd/{descriptor}"
+            if sys.platform == "darwin":
+                # macOS exposes a descriptor device. Use the pinned file for size and ranges.
+                self.stat_result = os.fstat(descriptor)
+                self.set_stat_headers(self.stat_result)
+                self.path = f"/dev/fd/{descriptor}"
+            else:
+                self.path = f"/proc/self/fd/{descriptor}"
             # Keep the descriptor open through the last body chunk; an ASGI server
             # handling pathsend separately could open the path after this method returns.
             extensions = dict(scope.get("extensions", {}))

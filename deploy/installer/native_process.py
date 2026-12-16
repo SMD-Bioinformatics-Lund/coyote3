@@ -3,7 +3,7 @@
 
 """Execute a native service with its exact saved environment, excluding manager state.
 
-Systemd may retain environment variables from unrelated login sessions. This small
+Service managers may retain variables from unrelated login sessions. This small
 standard-library entry point runs under isolated Python before importing any server
 packages, then replaces itself with the selected service and configuration.
 """

@@ -10,7 +10,7 @@
 | --- | --- |
 | Review a sample and issue a report | [Clinical review](user-guide/clinical-review-workflow.md) |
 | Install or change assay settings | [Assay installation order](administration/install-assay-resources.md) · [Revisions and existing samples](administration/planning-configuration-changes.md) |
-| Run Coyote4 for the first time | [Docker](deployment/first-installation.md) · [Native Linux or WSL](deployment/installation-operations.md#native-application-on-wsl-or-linux) · [Synthetic demo](deployment/demo-installation.md) |
+| Run Coyote4 for the first time | [Docker](deployment/first-installation.md) · [Native macOS, Linux or WSL](deployment/installation-operations.md#native-application-on-wsl-or-linux) · [Synthetic demo](deployment/demo-installation.md) |
 | Maintain a running installation | [Index maintenance](deployment/installation-operations.md#standalone-index-maintenance) · [Upgrades](deployment/application-upgrades.md) · [Restarts](deployment/application-redeployment.md) |
 | Submit a pipeline result | [Credentials](api/authentication.md) · [Submit a sample](api/submit-sample.md) |
 | Investigate missing data | [Sample readiness](user-guide/sample-readiness-and-missing-results.md) · [Service troubleshooting](operations/troubleshooting.md) |

@@ -58,6 +58,20 @@ def write_environment(path: Path, environment: dict[str, str]) -> None:
     private_write(path, json.dumps(environment, ensure_ascii=False) + "\n")
 
 
+def service_arguments(
+    directory: Path, environment_file: Path | None, command: list[str]
+) -> list[str]:
+    """Launch through isolated Python so the manager never needs the application's secrets."""
+    return [
+        str(directory / "venv/bin/python"),
+        "-I",
+        "-B",
+        str(ROOT / "deploy/installer/native_process.py"),
+        str(environment_file or directory / "runtime.json"),
+        *command,
+    ]
+
+
 class UserServices:
     """Use the existing systemd user manager without installing global services.
 
@@ -138,12 +152,7 @@ class UserServices:
                 "--property=TimeoutStopSec=7500",
                 "--property=UMask=0077",
                 "--",
-                str(self.directory / "venv/bin/python"),
-                "-I",
-                "-B",
-                str(ROOT / "deploy/installer/native_process.py"),
-                str(environment_file or self.directory / "runtime.json"),
-                *command,
+                *service_arguments(self.directory, environment_file, command),
             ],
             label=f"Start native {service}",
         )
