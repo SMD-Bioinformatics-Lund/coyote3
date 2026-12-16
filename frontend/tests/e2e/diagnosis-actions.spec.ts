@@ -30,7 +30,7 @@ for (const theme of ["light", "dark"]) {
       await expect(page.getByRole("button", { name: "View Editable diagnosis", exact: true })).toHaveCount(0)
       await expect(page.getByRole("button", { name: "View Installed diagnosis", exact: true })).toBeVisible()
       await page.getByLabel("Filter Global status", { exact: true }).selectOption("Retired")
-      await expect(page.getByText("No diagnoses found.", { exact: true })).toBeVisible()
+      await expect(page.getByText("No diagnoses match these filters.", { exact: true })).toBeVisible()
       await page.getByRole("button", { name: "Clear column filters", exact: true }).click()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
       const view = page.getByRole("button", { name: "View Installed diagnosis", exact: true })

@@ -4,6 +4,8 @@
 import { displayError } from "@/lib/error-messages"
 import { useEffect, useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ChoiceOption } from "@/components/ui/choice-group"
+import { Surface } from "@/components/ui/surface"
 import { icon } from "@/lib/assets"
 import { downloadJson } from "@/lib/json-download"
 import { configurationContent, configurationWithMetadata } from "@/lib/configuration-transfer"
@@ -11,9 +13,10 @@ import { configurationContent, configurationWithMetadata } from "@/lib/configura
 type Document = Record<string, unknown>
 
 /** Transfer editable configuration; importing stages a document for normal validation. */
-export function ConfigurationTransfer({ label, filename, document, metadataDocument, onImport, fields,
+export function ConfigurationTransfer({ label, heading, filename, document, metadataDocument, onImport, fields,
   required = [], disabled = false, importLabel = "Import JSON" }: {
   label: string
+  heading?: string
   filename: string
   document?: unknown
   metadataDocument?: unknown
@@ -25,6 +28,7 @@ export function ConfigurationTransfer({ label, filename, document, metadataDocum
 }) {
   const input = useRef<HTMLInputElement>(null)
   const errorId = useId()
+  const headingId = useId()
   const [error, setError] = useState("")
   const [reading, setReading] = useState(false)
   const [includeMetadata, setIncludeMetadata] = useState(false)
@@ -36,9 +40,10 @@ export function ConfigurationTransfer({ label, filename, document, metadataDocum
   }, [])
   // A file read must not stage into an editor whose scope or availability changed.
   useEffect(() => () => { importGeneration.current += 1 }, [disabled, onImport])
-  return <div className="flex flex-wrap items-center gap-2">
+  if (!onImport && document === undefined) return null
+  const actions = <div className="flex min-w-0 flex-wrap items-center gap-2">
     {onImport && <>
-      <input ref={input} type="file" accept="application/json,.json" className="sr-only"
+      <input ref={input} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1}
         aria-label={`Import ${label} JSON`} aria-describedby={error ? errorId : undefined}
         disabled={disabled || reading} onChange={async event => {
           const file = event.target.files?.[0]
@@ -69,13 +74,18 @@ export function ConfigurationTransfer({ label, filename, document, metadataDocum
       <Button type="button" variant="outline" disabled={disabled || reading}
         onClick={() => input.current?.click()}><icon.upload aria-hidden="true" />{importLabel}</Button>
     </>}
-    {document !== undefined && <><label className="flex items-center gap-2 type-body-sm"><input
-      type="checkbox" checked={includeMetadata} disabled={disabled || reading}
-      onChange={event => setIncludeMetadata(event.target.checked)} />Include metadata</label>
+    {document !== undefined && <><ChoiceOption option={{ value: "metadata", label: "Include metadata" }}
+      checked={includeMetadata} disabled={disabled || reading} onCheckedChange={setIncludeMetadata} />
       <Button type="button" variant="outline" disabled={disabled || reading}
       onClick={() => downloadJson(filename, includeMetadata
         ? configurationWithMetadata(configurationContent(document), metadataDocument ?? document)
         : configurationContent(document))}><icon.download aria-hidden="true" />Export JSON</Button></>}
     {error && <p id={errorId} role="alert" className="w-full type-body-sm text-destructive">{error}</p>}
   </div>
+  if (!heading) return actions
+  return <Surface as="section" variant="card" aria-labelledby={headingId}
+    className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <h2 id={headingId} className="type-card-title">{heading}</h2>
+    {actions}
+  </Surface>
 }

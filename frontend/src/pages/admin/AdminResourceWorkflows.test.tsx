@@ -398,7 +398,7 @@ describe("Managed admin resource workflows", () => {
     await user.click(screen.getByLabelText("adhoc_snv"))
     fireEvent.change(screen.getByLabelText(/Notes/), { target: { value: "first\nsecond" } })
     await user.clear(screen.getByDisplayValue("1"))
-    await user.type(screen.getByPlaceholderText("Value"), "42")
+    await user.type(screen.getByRole("textbox", { name: "Value" }), "42")
     await user.clear(screen.getByLabelText(/Minimum depth/))
     await user.type(screen.getByLabelText(/Minimum depth/), "250")
     await user.click(screen.getByRole("button", { name: "Save" }))

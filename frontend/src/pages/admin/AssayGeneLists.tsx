@@ -57,7 +57,7 @@ export function AssayGeneLists({ aspId, aspGroup, readonly }: Props) {
     <h3 className="type-card-title">Existing gene lists</h3>
     <p className="type-body-sm text-muted-foreground">Manage explicit assay links. Lists shared with this assay’s group are also available in its configurations.</p>
     {!canList ? <p role="status">Gene-list list permission is required to browse existing lists.</p> : <>
-      <SearchInput aria-label="Search existing gene lists" value={search}
+      <SearchInput label="Search existing gene lists" value={search}
         onChange={(event) => { setSearch(event.target.value); setPage(1) }} />
       {registry.isLoading && <p role="status">Loading gene lists…</p>}
       {registry.error && <p role="alert">Unable to load gene lists. {displayError(registry.error, "")}</p>}

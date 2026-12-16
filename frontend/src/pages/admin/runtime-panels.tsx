@@ -264,7 +264,7 @@ function formatDuration(seconds?: number | null) {
 
 export function ControlSection({ title, description, icon, children }: { title: string; description: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <Surface as="section" variant="panel" className="!overflow-visible p-3">
+    <Surface as="section" variant="panel" className="min-w-0 p-3">
       <div className="mb-3 flex items-start gap-2">
         <div className="rounded-lg bg-primary/10 p-2 text-primary">{icon}</div>
         <div>
@@ -272,7 +272,7 @@ export function ControlSection({ title, description, icon, children }: { title: 
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
       </div>
-      <div className="grid gap-2">{children}</div>
+      <div className="grid grid-cols-1 gap-2">{children}</div>
     </Surface>
   )
 }
@@ -297,7 +297,7 @@ export function ControlHelp({ definition }: { definition: AppControlHelp }) {
     <AppTooltip context="Application control" label={definition.label} content={content} persistOnClick>
       <button
         type="button"
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`About ${definition.label}`}
       >
         <appIcon.info className="h-3.5 w-3.5" />
@@ -308,10 +308,10 @@ export function ControlHelp({ definition }: { definition: AppControlHelp }) {
 
 export function ControlToggle({ definition, checked, onChange, disabled = false }: { definition: AppControlHelp; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/70 px-3 py-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-background/70 px-3 py-2">
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{definition.label}</p>
-        <p className="truncate text-xs text-muted-foreground">{definition.summary}</p>
+        <p className="type-body-sm text-muted-foreground">{definition.summary}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <ControlHelp definition={definition} />
@@ -322,9 +322,11 @@ export function ControlToggle({ definition, checked, onChange, disabled = false 
           aria-label={`${definition.label}: ${checked ? "enabled" : "disabled"}`}
           disabled={disabled}
           onClick={() => onChange(!checked)}
-          className={`relative h-6 w-11 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "border-primary bg-primary" : "border-border bg-muted"}`}
+          className="inline-flex min-h-10 min-w-[44px] shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span className={`absolute top-0.5 h-[1.125rem] w-[1.125rem] rounded-full bg-background shadow-sm transition-transform ${checked ? "left-[1.35rem]" : "left-0.5"}`} />
+          <span className={`flex h-6 w-11 items-center rounded-full border px-0.5 transition-colors ${checked ? "justify-end border-primary bg-primary" : "border-border bg-muted"}`}>
+            <span className="size-[1.125rem] rounded-full bg-background shadow-sm" />
+          </span>
         </button>
       </div>
     </div>

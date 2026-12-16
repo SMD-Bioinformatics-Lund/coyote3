@@ -31,11 +31,14 @@ export function QueryRuleTestingPage() {
           {versions.data?.items.map(rule => <option key={rule._id} value={rule._id}>{rule.name} · v{rule.version} · {rule.status}</option>)}
         </select>
       </label>
-      {versions.isLoading && <p role="status">Loading versions…</p>}
+      {versions.isLoading && <output>Loading versions…</output>}
       {versions.isError && <p role="alert">Unable to load query-rule versions. {displayError(versions.error, "")} <Button variant="outline" onClick={() => void versions.refetch()}>Retry</Button></p>}
       {selected && <div className="flex flex-wrap items-center gap-2 type-body-sm"><ClinicalRuleStatusBadge status={selected.status} prefix={`v${selected.version} `} /><span>{selected.scope.assay_group ?? "All groups"} · {selected.scope.asp_id ?? "All assays"} · {selected.scope.diagnosis_id ?? "All diagnoses"}</span></div>}
       <p className="type-body-sm text-muted-foreground">Save draft changes in the editor before testing. Only ready samples within your assay and environment access are available.</p>
+      {!selected && versions.isSuccess && <output className="block border-t border-border pt-3 type-body">
+        {versions.data.items.length ? "Select a version to find and test samples." : "No saved versions are available. A rule set must be saved in Query rules before testing."}
+      </output>}
     </Surface>
-    {selected ? <div className="mt-4"><QueryRuleSampleTestPanel key={`${selected._id}:${selected.revision}`} scope={selected.scope} content={selected.content} readOnly={selected.status !== "draft"} /></div> : <p className="mt-4 type-body-sm text-muted-foreground">Select a version to find and test samples.</p>}
+    {selected && <QueryRuleSampleTestPanel key={`${selected._id}:${selected.revision}`} scope={selected.scope} content={selected.content} readOnly={selected.status !== "draft"} />}
   </PageShell>
 }

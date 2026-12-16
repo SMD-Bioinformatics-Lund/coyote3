@@ -253,7 +253,7 @@ describe("AdminAuditPage", () => {
     expect(screen.queryByText("Report created")).not.toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Clear" }))
-    await user.type(screen.getByPlaceholderText("Search event, resource, or tag"), "REPORT_A")
+    await user.type(screen.getByRole("textbox", { name: "Search event, resource, or tag" }), "REPORT_A")
     await user.click(screen.getByRole("button", { name: "Apply" }))
     expect(screen.getByText("Report created")).toBeVisible()
     expect(screen.queryByText("Sample ingest failed")).not.toBeInTheDocument()

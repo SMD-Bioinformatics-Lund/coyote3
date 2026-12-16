@@ -208,7 +208,7 @@ export function AdminControlsPage() {
       }
     >
       <DocumentEditorNotice editor={documentEditor} />
-      {controls && !controlsQuery.error && <ConfigurationTransfer label="application controls"
+      {controls && !controlsQuery.error && <ConfigurationTransfer label="application controls" heading="Controls configuration"
         filename="application-controls" metadataDocument={controls} document={{ email: controls.email, celery: controls.celery,
           retention: controls.retention, modules: controls.modules, curation: controls.curation }}
         fields={["email", "celery", "retention", "modules", "curation"]}
@@ -225,7 +225,7 @@ export function AdminControlsPage() {
           <AppLoader label="Loading controls" />
         </Surface>
       ) : (
-        <div className="grid gap-3 xl:grid-cols-[1fr_1fr]">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,max(25rem,45%)),1fr))]">
           <ControlSection
             title="Celery Task Families"
             description="Sample ingestion is one complete clinical transaction. Generic collection writes and retention remain independent operational jobs."
@@ -264,7 +264,7 @@ export function AdminControlsPage() {
             ))}
           </ControlSection>
 
-          <Surface as="section" variant="panel" className="p-3 xl:col-span-2">
+          <Surface as="section" variant="panel" className="p-3 col-span-full">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">Public OncoKB reference refresh</h2>
@@ -275,7 +275,7 @@ export function AdminControlsPage() {
             </div>
           </Surface>
 
-          <Surface as="section" variant="panel" className="!overflow-visible p-3 xl:col-span-2">
+          <Surface as="section" variant="panel" className="!overflow-visible p-3 col-span-full">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">Observed Runtime State</h2>
@@ -356,7 +356,7 @@ export function AdminControlsPage() {
             ) : null}
           </Surface>
 
-          <Surface as="section" variant="panel" className="!overflow-visible p-3 xl:col-span-2">
+          <Surface as="section" variant="panel" className="!overflow-visible p-3 col-span-full">
             <div className="mb-3">
               <h2 className="text-base font-semibold">Retention Policies</h2>
               <p className="text-sm text-muted-foreground">All values are days. Audit retention also updates the expiry horizon used when new audit events are written.</p>

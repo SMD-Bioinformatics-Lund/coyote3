@@ -282,7 +282,7 @@ export function AdminAuditPage() {
       </div>
 
       <Surface as="section" variant="panel" className="p-3">
-        <div className="grid gap-2 md:grid-cols-[minmax(13rem,1fr)_10rem_11rem_11rem_auto]">
+        <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_10rem_11rem_11rem_auto]">
           <form
             className="relative"
             onSubmit={(event) => {
@@ -291,52 +291,66 @@ export function AdminAuditPage() {
             }}
           >
             <SearchInput
+              className="max-w-none"
+              label="Search event, resource, or tag"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search event, resource, or tag"
+              placeholder="Event, resource or tag"
             />
           </form>
-          <select
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value)
-            }}
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
-          >
-            <option value="">All categories</option>
-            {categories.map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <select
-            value={timeWindow}
-            onChange={(event) => {
-              setTimeWindow(event.target.value as TimeWindow)
-            }}
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
-          >
-            <option value="24h">Last 24 hours</option>
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="all">All retained</option>
-          </select>
-          <input
-            value={actor}
-            onChange={(event) => {
-              setActor(event.target.value)
-            }}
-            placeholder="Filter by username"
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
-          />
+          <div className="grid min-w-0 gap-1">
+            <label className="type-label" htmlFor="audit-category">Event category</label>
+            <select
+              id="audit-category"
+              value={category}
+              onChange={(event) => {
+                setCategory(event.target.value)
+              }}
+              className="min-w-0 responsive-control-height rounded-lg border border-input bg-background px-3 text-sm"
+            >
+              <option value="">All categories</option>
+              {categories.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label className="type-label" htmlFor="audit-window">Event time window</label>
+            <select
+              id="audit-window"
+              value={timeWindow}
+              onChange={(event) => {
+                setTimeWindow(event.target.value as TimeWindow)
+              }}
+              className="min-w-0 responsive-control-height rounded-lg border border-input bg-background px-3 text-sm"
+            >
+              <option value="24h">Last 24 hours</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="all">All retained</option>
+            </select>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label className="type-label" htmlFor="audit-username">Filter by username</label>
+            <input
+              id="audit-username"
+              value={actor}
+              onChange={(event) => {
+                setActor(event.target.value)
+              }}
+              placeholder="Username"
+              className="min-w-0 responsive-control-height rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => {
                 setAppliedSearch(search.trim())
               }}
-              className="h-9 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground"
+              className="responsive-control-height rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground"
             >
               Apply
             </button>
-            <button type="button" onClick={clearFilters} className="h-9 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted">
+            <button type="button" onClick={clearFilters} className="responsive-control-height rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted">
               Clear
             </button>
           </div>

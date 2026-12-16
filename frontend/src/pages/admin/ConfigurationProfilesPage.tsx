@@ -116,7 +116,10 @@ export function ConfigurationProfilesPage() {
       </div>}
       {rows.isError ? <p role="alert">Configuration records could not be loaded. {displayError(rows.error, "")} <Button variant="link" onClick={() => void rows.refetch()}>Retry</Button></p>
         : rows.isPending ? <p role="status">Loading configuration records…</p>
-        : <DataTable columns={columns} data={rows.data || []} filename={`configuration-${section}.csv`} />}
+        : <DataTable columns={columns} data={rows.data || []} filename={`configuration-${section}.csv`}
+            emptyMessage={rows.data?.length ? "No configuration records match this search." : section === "promotions"
+              ? "No promotions yet. Promotions require an existing assay configuration."
+              : `No ${profileStatus} profiles. Choose another workflow state${canCreate ? " or create a profile" : ""}.`} />}
       {draft && <JsonDocumentEditor document={draft} label="Configuration" onCancel={() => setDraft(null)}
         onSave={(value) => create.mutate(value)} isSaving={create.isPending} serverError={create.error ? displayError(create.error, "Unable to save the configuration.") : undefined} />}
       {review && <section className="space-y-3" aria-label="Configuration review">

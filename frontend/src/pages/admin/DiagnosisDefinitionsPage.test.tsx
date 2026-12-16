@@ -45,7 +45,7 @@ it("searches every displayed diagnosis column and combines independent column fi
   expect(screen.getByText("Other", { exact: true })).toBeVisible()
   expect(screen.queryByText("Myeloid")).not.toBeInTheDocument()
   fireEvent.change(screen.getByLabelText("Filter Description"), { target: { value: "molecular" } })
-  expect(screen.getByText("No diagnoses found.")).toBeVisible()
+  expect(screen.getByText("No diagnoses match these filters.")).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "Clear column filters" }))
   expect(screen.getByText("Myeloid")).toBeVisible()
   expect(screen.getByText("Other", { exact: true })).toBeVisible()

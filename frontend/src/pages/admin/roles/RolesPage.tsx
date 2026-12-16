@@ -28,7 +28,7 @@ export function RolesPage() {
       <Surface variant="card" className="p-3">
         <AdminListToolbar state={state} spec={spec} />
         <AdminListContent state={state} spec={spec}>
-          <DataTable columns={tableColumns} data={visibleRows} filename="roles.csv" hideSearch />
+          <DataTable columns={tableColumns} data={visibleRows} filename="roles.csv" rowLabel="roles" hideSearch />
         </AdminListContent>
       </Surface>
 

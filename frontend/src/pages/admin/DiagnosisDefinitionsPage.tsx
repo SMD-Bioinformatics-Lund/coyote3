@@ -12,6 +12,7 @@ import { DataTable } from "@/components/data-table/DataTable"
 import { TableBadge } from "@/components/ui/table-badge"
 import { DiagnosisNavigation } from "./DiagnosisNavigation"
 import { Button } from "@/components/ui/button"
+import { FieldLabel } from "@/components/ui/field-label"
 import { Input } from "@/components/ui/input"
 import { SearchInput } from "@/components/ui/search-input"
 import { api } from "@/lib/api"
@@ -131,7 +132,9 @@ export function DiagnosisDefinitionsPage() {
         rowLabel="diagnoses"
         hideExport
         showColumnFilters
-        emptyMessage="No diagnoses found."
+        emptyMessage={rows.length || search.trim() ? "No diagnoses match these filters."
+          : canEdit ? "No diagnoses yet. Create a diagnosis or import definitions, then associate them with an assay."
+          : "No diagnoses are available. Ask an administrator to create or import diagnosis definitions."}
         searchPlaceholder="Search diagnosis definitions"
         searchValue={search}
         onSearchChange={setSearch}
@@ -178,19 +181,24 @@ export function DiagnosisDefinitionsPage() {
       {canEdit && editing && <form onSubmit={(event) => { event.preventDefault(); if (documentEditor.owned && validId && values.display_name.trim()) mutation.mutate() }}><fieldset disabled={!documentEditor.owned} className="grid gap-4 border-t border-border py-4 md:grid-cols-2">
         <h2 className="text-lg font-semibold md:col-span-2">{editing === "new" ? "New diagnosis" : "Edit shared definition"}</h2>
         {editing !== "new" && <p className="type-body md:col-span-2" role="status">Changes apply to every associated assay.</p>}
-        <div><label className="type-label">Display name<Input autoFocus required maxLength={200} value={values.display_name} onChange={(event) => {
+        <div><FieldLabel htmlFor="diagnosis-name">Display name</FieldLabel><Input id="diagnosis-name" autoFocus required maxLength={200} value={values.display_name} onChange={(event) => {
           const name = event.target.value
           setValues({ ...values, display_name: name, ...(editing === "new" && !idEdited ? { diagnosis_id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 100).replace(/^-|-$/g, "") } : {}) })
-        }} /></label>
-        <p className="mt-1 type-meta text-muted-foreground">Display name is the readable diagnosis label used in cards, tables and dropdowns. Diagnoses have no separate short-name field; the identifier remains the stable reference. Example: Myeloproliferative Neoplasm.</p></div>
-        <label className="type-label">Diagnosis identifier<Input required readOnly={editing !== "new"} maxLength={100} value={values.diagnosis_id} aria-invalid={Boolean(values.diagnosis_id) && !validId} onChange={(event) => { setIdEdited(true); setValues({ ...values, diagnosis_id: event.target.value }) }} />
-          {values.diagnosis_id && !validId && <span className="text-destructive">Use lowercase letters, numbers, hyphens between distinct terms; underscores within names. Base is implicit.</span>}
-        </label>
+        }} />
+        <p className="mt-1 type-body-sm text-muted-foreground">Display name is the readable diagnosis label used in cards, tables and dropdowns. Diagnoses have no separate short-name field; the identifier remains the stable reference. Example: Myeloproliferative Neoplasm.</p></div>
+        <div>
+          <FieldLabel htmlFor="diagnosis-id" readOnly={editing !== "new"}>Diagnosis identifier</FieldLabel>
+          <Input id="diagnosis-id" aria-describedby="diagnosis-id-help" required readOnly={editing !== "new"} maxLength={100} value={values.diagnosis_id} aria-invalid={Boolean(values.diagnosis_id) && !validId} onChange={(event) => { setIdEdited(true); setValues({ ...values, diagnosis_id: event.target.value }) }} />
+          <p id="diagnosis-id-help" className="mt-1 type-body-sm text-muted-foreground">
+            {values.diagnosis_id && !validId && <span className="block text-destructive">Use lowercase letters, numbers, hyphens between distinct terms and underscores within names. Base is implicit.</span>}
+            The identifier cannot be changed after creation.
+          </p>
+        </div>
         <label className="type-label md:col-span-2">Description<textarea className="paper-inset mt-1 w-full rounded-md border border-border p-3" rows={3} maxLength={4000} value={values.description} onChange={(event) => setValues({ ...values, description: event.target.value })} /></label>
         <label className="flex items-center gap-2 type-body"><input type="checkbox" checked={values.is_active} onChange={(event) => setValues({ ...values, is_active: event.target.checked })} />Globally available</label>
         <fieldset className="min-w-0 space-y-3 border-t border-border pt-3 md:col-span-2"><legend className="type-label">Associate assays</legend>
           {editing !== "new" && <p className="type-meta text-muted-foreground">Existing associations: {editing.associated_asp_ids?.join(", ") || "None"}. Deactivate existing links on the Assay associations tab.</p>}
-          <SearchInput aria-label="Search available assays" placeholder="Search assays" value={assaySearch} onChange={(event) => setAssaySearch(event.target.value)} />
+          <SearchInput label="Search available assays" placeholder="Search assays" value={assaySearch} onChange={(event) => setAssaySearch(event.target.value)} />
           <p className="type-meta text-muted-foreground">{values.asp_ids.length} selected</p>
           {assays.isLoading && <p role="status">Loading assays...</p>}
           {assays.error && <p role="alert" className="text-destructive">Unable to load available assays. {displayError(assays.error, "")}</p>}

@@ -28,7 +28,7 @@ export function GeneListsPage() {
       <Surface variant="card" className="p-3">
         <AdminListToolbar state={state} spec={spec} />
         <AdminListContent state={state} spec={spec}>
-          <DataTable columns={tableColumns} data={visibleRows} filename="genelists.csv" hideSearch />
+          <DataTable columns={tableColumns} data={visibleRows} filename="genelists.csv" rowLabel="gene lists" emptyMessage={state.emptyMessage} hideSearch />
         </AdminListContent>
       </Surface>
 

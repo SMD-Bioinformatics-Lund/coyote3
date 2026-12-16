@@ -40,13 +40,13 @@ export function QueryRuleSampleTestPanel({ scope, content, readOnly = false }: {
     <div className="grid gap-4 xl:grid-cols-2">
     <section className="min-w-0 space-y-3 rounded-lg border bg-background p-4" aria-label="Sample selection">
     <h3 className="type-section-title">1. Select a sample</h3>
-    <form className="flex flex-wrap gap-2" onSubmit={event => { event.preventDefault(); if (!samples.isPending && scope.assay_group !== "") samples.mutate(1) }}><SearchInput className="flex-1" aria-label="Search query-rule test samples" placeholder="Sample name or identifier" value={search} onChange={event => setSearch(event.target.value)} /><Button type="submit" variant="outline" disabled={samples.isPending || scope.assay_group === ""}>Find samples</Button></form>
-    {!page && <p className="type-supporting text-muted-foreground">Search for ready samples within this rule’s scope, then select Test to compare finding selection.</p>}
+    <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (!samples.isPending && scope.assay_group !== "") samples.mutate(1) }}><SearchInput className="flex-[1_1_12rem]" label="Search query-rule test samples" placeholder="Sample name or identifier" value={search} onChange={event => setSearch(event.target.value)} /><Button type="submit" variant="outline" disabled={samples.isPending || scope.assay_group === ""}>Find samples</Button></form>
+    {samples.isPending ? <output>Finding ready samples…</output> : !page && !samples.isError && <p className="type-supporting text-muted-foreground">Search for ready samples within this rule’s scope, then select Test to compare finding selection.</p>}
     {page && <>
       <p className="type-supporting">{page.total} samples · page {page.page}</p>
-      {page.items.length === 0 && <p>No ready samples match this scope and your access.</p>}
+      {page.items.length === 0 && <output>No ready samples match this scope and your access. Check the rule scope or try a different sample identifier.</output>}
       <ul className="space-y-2">{page.items.map(sample => <li key={sample.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"><div className="min-w-0 break-words"><strong>{sample.name}</strong><p className="type-supporting text-muted-foreground">{sample.asp_id} · {sample.diagnosis_id}</p></div><Button type="button" variant="outline" aria-label={`Test ${sample.name}`} disabled={test.isPending} onClick={() => test.mutate(sample)}>Test sample</Button></li>)}</ul>
-      <div className="flex gap-2"><Button type="button" variant="outline" disabled={samples.isPending || page.page <= 1} onClick={() => samples.mutate(page.page - 1)}>Previous samples</Button><Button type="button" variant="outline" disabled={samples.isPending || page.page * page.per_page >= page.total} onClick={() => samples.mutate(page.page + 1)}>Next samples</Button></div>
+      {page.total > page.per_page && <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={samples.isPending || page.page <= 1} onClick={() => samples.mutate(page.page - 1)}>Previous samples</Button><Button type="button" variant="outline" disabled={samples.isPending || page.page * page.per_page >= page.total} onClick={() => samples.mutate(page.page + 1)}>Next samples</Button></div>}
     </>}
     </section>
     <section className="min-w-0 space-y-3 rounded-lg border bg-background p-4" aria-label="Sample comparison">

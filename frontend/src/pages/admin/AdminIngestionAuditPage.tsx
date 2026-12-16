@@ -119,7 +119,7 @@ export function AdminIngestionAuditPage() {
       </div>
       <Surface as="section" variant="card" className="space-y-4 p-4" aria-label="Ingestion events">
         <div className="flex flex-wrap items-end gap-3">
-          <SearchInput aria-label="Search ingestion events" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Sample, manifest, actor, error or attempt ID…" />
+          <SearchInput label="Search ingestion events" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Sample, manifest or actor…" />
           <label className="type-label">Outcome<select aria-label="Outcome" className="form-control mt-1 block h-9 rounded-lg px-3 type-body" value={outcome} onChange={(event) => setOutcome(event.target.value)}>
             <option value="">All outcomes</option>{["Started", "Succeeded", "Failed", "Denied", "Needs reconciliation", "Information"].map((value) => <option key={value}>{value}</option>)}
           </select></label>
@@ -129,8 +129,8 @@ export function AdminIngestionAuditPage() {
           <Button variant="ghost" onClick={() => { setSearch(""); setOutcome(""); setSource("") }}>Clear filters</Button>
         </div>
         <p className="type-meta text-muted-foreground">{events.length} latest events loaded of {query.data?.total ?? events.length}. Filters and counts apply to this window. Updates every 30 seconds.</p>
-        <DataTable columns={columns} data={visible} filename="ingestion-audit.csv" hideSearch />
-        {!events.length && <p className="text-muted-foreground">No ingestion events have been recorded yet.</p>}
+        <DataTable columns={columns} data={visible} filename="ingestion-audit.csv" hideSearch
+          emptyMessage={events.length ? "No ingestion events match. Change or clear the filters." : "No ingestion events have been recorded yet."} />
       </Surface>
       {selected && <section ref={detailsRef} tabIndex={-1} className="glass-card space-y-3 p-4 focus-visible:outline focus-visible:outline-primary" aria-label="Ingestion attempt details">
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Attempt details</h2><Button variant="ghost" onClick={() => setSelected(null)}>Close details</Button></div>

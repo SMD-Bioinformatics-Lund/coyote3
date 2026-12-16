@@ -47,7 +47,7 @@ const fields: Record<Analysis, string[]> = {
   translocation: ["genes", "gene_pairs", "svtypes", "chromosomes"],
   fusion: ["genes", "gene_pairs", "callers", "effects", "descriptions"],
 }
-const control = "rounded-md border border-input bg-background px-3 py-2 text-foreground"
+const control = "min-w-0 w-full rounded-md border border-input bg-background px-3 py-2 text-foreground"
 const label = (key: string) => key.replaceAll("_", " ").replace(/^./, text => text.toUpperCase())
 const queryId = (scope: Scope) => [scope.assay_group || "default", scope.asp_id || "all", scope.diagnosis_id || "base", `${scope.intent}_${{ snv: "snvs", cnv: "cnvs", fusion: "fusions", translocation: "translocations" }[scope.analysis]}`, ...(scope.family ? [scope.modality, scope.family] : []), ...(scope.environment ? [scope.environment] : [])].join("__")
 
@@ -57,10 +57,10 @@ function InfoEqualityEditor({ value, onChange }: { value: Record<string, string 
     if (entries[index][0] !== key && key in value) return
     onChange(Object.fromEntries(entries.map((row, i) => i === index ? [key, item] : row)))
   }
-  return <fieldset className="space-y-2">
+  return <fieldset className="min-w-0 space-y-2">
     <legend>Exact INFO values</legend>
     <p className="text-muted-foreground">Every named field must equal its typed value.</p>
-    {entries.map(([key, item], index) => <div key={index} className="grid gap-2 md:grid-cols-4">
+    {entries.map(([key, item], index) => <div key={index} className="query-field-grid grid gap-2">
       <Input aria-label={`INFO field ${index + 1}`} value={key} onChange={e => update(index, e.target.value, item)} />
       <select aria-label={`INFO value type ${index + 1}`} className={control} value={typeof item} onChange={e => update(index, key, e.target.value === "number" ? 0 : e.target.value === "boolean" ? false : "")}><option value="string">Text</option><option value="number">Number</option><option value="boolean">Boolean</option></select>
       {typeof item === "boolean" ? <select aria-label={`INFO value ${index + 1}`} className={control} value={String(item)} onChange={e => update(index, key, e.target.value === "true")}><option value="false">False</option><option value="true">True</option></select> : <Input aria-label={`INFO value ${index + 1}`} type={typeof item === "number" ? "number" : "text"} value={item} onChange={e => update(index, key, typeof item === "number" ? Number(e.target.value) : e.target.value)} />}
@@ -192,10 +192,10 @@ export function QueryRulesPage() {
     const searchable = [rule.name, groupName, rule.scope.assay_group, rule.scope.asp_id, rule.scope.diagnosis_id, rule.scope.analysis, rule.scope.intent, rule.scope.family, rule.scope.environment].join(" ").toLowerCase()
     return (!statusFilter || rule.status === statusFilter) && (!groupFilter || (rule.scope.assay_group ?? "__default__") === groupFilter) && searchable.includes(search.trim().toLowerCase())
   })
-  return <PageShell eyebrow="Finding selection" title="Query rules" description="Author, review and publish finding-selection policies for groups, assays and diagnoses."
+  return <PageShell className="rule-workspace-page" eyebrow="Finding selection" title="Query rules" description="Author, review and publish finding-selection policies for groups, assays and diagnoses."
     actions={<>{dirty && <Badge variant="outline">Unsaved</Badge>}{hasPermission(access, "query_rules:test") && <Button variant="outline" nativeButton={false} render={<Link to={selected ? `/admin/query-rules/testing?version=${encodeURIComponent(selected._id)}` : "/admin/query-rules/testing"} />}><icon.beaker />Test rules</Button>}<Button variant="outline" onClick={() => selectVersion(null)} disabled={mutation.isPending || !hasPermission(access, "query_rules:draft")}><icon.plus />New scope version</Button></>}>
     <DocumentEditorNotice editor={documentEditor} />
-    <ConfigurationTransfer label="query rules" filename={selected ? `${selected.name}-query-rules` : "query-rules"}
+    <ConfigurationTransfer label="query rules" heading="Query rule configuration" filename={selected ? `${selected.name}-query-rules` : "query-rules"}
       document={selected ? { name: selected.name, scope: selected.scope, content: selected.content } : undefined}
       metadataDocument={selected}
       onImport={hasPermission(access, "query_rules:draft") ? importDraft : undefined}
@@ -205,18 +205,20 @@ export function QueryRulesPage() {
     <div className={cn("query-rules-layout clinical-rules-workspace surface-panel overflow-hidden", listCollapsed && "is-rule-list-collapsed")} style={{ "--rule-list-width": `${listWidth}px`, "--preview-width": `${previewWidth}px` } as CSSProperties}>
       <aside className="flex min-h-0 min-w-0 flex-col border-b border-border xl:border-b-0" aria-label="Query-rule navigation">
         {listCollapsed ? <button type="button" className="clinical-rules-rail" aria-label="Expand query-rule list" onClick={() => setListCollapsed(false)}><icon.panelLeftOpen /><span>Rule sets</span></button> : <>
-          <div className="space-y-2 border-b border-border p-3">
-            <div className="flex items-center gap-1">
-              <SearchInput aria-label="Search query rules" placeholder="Search rules" value={search} onChange={event => setSearch(event.target.value)} />
-              <Button size="icon-sm" variant="ghost" aria-label="Collapse query-rule list" title="Collapse query-rule list" onClick={() => setListCollapsed(true)}><icon.panelLeftClose /></Button>
+          <div className="query-rule-filters grid grid-cols-1 items-end gap-2 border-b border-border p-3">
+            <div className="flex items-end gap-1">
+              <SearchInput className="max-w-none" label="Search query rules" placeholder="Search rules" value={search} onChange={event => setSearch(event.target.value)} />
+              <Button size="icon" variant="ghost" className="responsive-control-height w-[var(--control-height)]" aria-label="Collapse query-rule list" title="Collapse query-rule list" onClick={() => setListCollapsed(true)}><icon.panelLeftClose /></Button>
             </div>
-            <label className="block type-meta text-muted-foreground">Workflow state<select aria-label="Filter query rules by workflow state" className="paper-inset mt-1 w-full rounded-lg p-2 type-body-sm text-foreground" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>{["published", "draft", "approved", ...(retiredOpen ? ["retired"] : [])].map(status => <option key={status} value={status}>{label(status)}</option>)}</select></label>
-            <Button variant="outline" size="sm" aria-expanded={retiredOpen} onClick={() => { setRetiredOpen(!retiredOpen); setStatusFilter(retiredOpen ? "published" : "retired") }}><icon.history />{retiredOpen ? "Hide retired versions" : "Browse retired versions"}</Button>
-            <select aria-label="Filter query rules by assay group" className="paper-inset w-full rounded-lg p-2 type-supporting" value={groupFilter} onChange={event => setGroupFilter(event.target.value)}><option value="">All assay groups</option><option value="__default__">Default: all groups</option>{options.data?.groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
-            <p className="type-supporting text-muted-foreground" role="status">{visibleRules.length} of {list.data?.items.length ?? 0} versions</p>
+            <label className="block type-label text-muted-foreground">Workflow state<select aria-label="Filter query rules by workflow state" className="paper-inset mt-1 w-full rounded-lg p-2 type-body-sm text-foreground" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>{["published", "draft", "approved", ...(retiredOpen ? ["retired"] : [])].map(status => <option key={status} value={status}>{label(status)}</option>)}</select></label>
+            <Button variant="outline" aria-expanded={retiredOpen} onClick={() => { setRetiredOpen(!retiredOpen); setStatusFilter(retiredOpen ? "published" : "retired") }}><icon.history />{retiredOpen ? "Hide retired versions" : "Browse retired versions"}</Button>
+            <label className="grid min-w-0 gap-1 type-label text-muted-foreground">Filter by assay group
+              <select aria-label="Filter query rules by assay group" className="paper-inset w-full rounded-lg p-2 type-supporting" value={groupFilter} onChange={event => setGroupFilter(event.target.value)}><option value="">All assay groups</option><option value="__default__">Default: all groups</option>{options.data?.groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
+            </label>
+            {!!list.data?.items.length && <output className="type-supporting text-muted-foreground">{visibleRules.length} of {list.data.items.length} {list.data.items.length === 1 ? "version" : "versions"}</output>}
           </div>
           <nav className="min-h-0 max-h-96 flex-1 overflow-y-auto p-2 xl:max-h-none" aria-label="Query rule sets">
-            {list.isLoading ? <p className="p-3 type-body-sm text-muted-foreground">Loading…</p> : !list.data?.items.length ? <p className="p-3 type-body-sm text-muted-foreground">No published overrides. Default policies apply.</p> : !visibleRules.length ? <p className="p-3 type-body-sm text-muted-foreground">No versions match these filters.</p> : visibleRules.map(rule => <button type="button" key={rule._id} disabled={mutation.isPending} aria-pressed={selected?._id === rule._id} className={cn("mb-2 w-full rounded-lg border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60", selected?._id === rule._id ? "border-primary/40 bg-primary/10" : "border-border bg-card hover:border-primary/30 hover:bg-muted")} onClick={() => selectVersion(rule)}>
+            {list.isLoading ? <p className="p-3 type-body-sm text-muted-foreground">Loading…</p> : list.isError ? null : !list.data?.items.length ? <div className="p-3 type-body-sm text-muted-foreground"><p>No published overrides. Default policies apply.</p><p>Choose a scope to preview its policy.</p></div> : !visibleRules.length ? <p className="p-3 type-body-sm text-muted-foreground">No versions match these filters.</p> : visibleRules.map(rule => <button type="button" key={rule._id} disabled={mutation.isPending} aria-pressed={selected?._id === rule._id} className={cn("mb-2 w-full rounded-lg border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60", selected?._id === rule._id ? "border-primary/40 bg-primary/10" : "border-border bg-card hover:border-primary/30 hover:bg-muted")} onClick={() => selectVersion(rule)}>
               <span className="block truncate type-body-sm font-semibold" title={rule.name}>{rule.name}</span>
               <span className="mt-0.5 block truncate type-meta text-muted-foreground" title={`${rule.scope.assay_group ?? "All groups"} / ${rule.scope.asp_id ?? "All assays"} / ${rule.scope.diagnosis_id ?? "All diagnoses"}`}>{rule.scope.assay_group ?? "Default: all groups"} · {rule.scope.asp_id ?? "All assays"} · {rule.scope.diagnosis_id ?? "All diagnoses"}</span>
               <span className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5"><span className="type-meta text-muted-foreground">{rule.scope.analysis.toUpperCase()} · {label(rule.scope.intent)}</span><ClinicalRuleStatusBadge status={rule.status} prefix={`v${rule.version} `} /></span>
@@ -226,7 +228,7 @@ export function QueryRulesPage() {
         </>}
       </aside>
       {!listCollapsed && <ResizeDivider label="Resize query-rule list" width={listWidth} setWidth={setListWidth} min={210} max={440} />}
-      <section className="flex min-h-0 min-w-0 flex-col" aria-label="Query-rule editor">
+      <section className="min-h-0 min-w-0 overflow-y-auto" aria-label="Query-rule editor">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-muted/35 p-3">
           <div className="min-w-0 flex-1"><h2 className="break-words font-semibold">{selected ? selected.name : "New draft"}</h2><p className="mt-1 type-supporting text-muted-foreground">{selected ? `Version ${selected.version} · revision ${selected.revision}` : "Choose a scope and define its selection policy."}</p></div>
           <div className="flex items-center gap-2">{selected && !editable && <Badge variant="outline">Read-only</Badge>}{selected && <ClinicalRuleStatusBadge status={selected.status} />}</div>
@@ -242,11 +244,11 @@ export function QueryRulesPage() {
           {[{ id: "scope", title: "Scope and inheritance" }, { id: "conditions", title: `Conditions (${draft.content.exceptions?.length ?? 0})` }].map(section => <Button size="sm" variant={activeSection === section.id ? "secondary" : "ghost"} aria-pressed={activeSection === section.id} key={section.id} onClick={() => setActiveSection(section.id)}>{section.title}</Button>)}
         </nav>
         </div>
-        <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="min-w-0 space-y-4 p-4">
         {selected && <p className="type-supporting text-muted-foreground">The scope of a saved version is fixed. Select New scope version to choose another group, assay or diagnosis.</p>}
         {selected && selected.status !== "draft" && <Button disabled={!hasPermission(access, "query_rules:draft")} onClick={() => { setSelected(null); setDirty(true); setDraft({ ...draft, reason: "" }) }}>Copy to new draft version</Button>}
         {!editable && selected ? <section className="space-y-4" aria-label="Saved query definition">
-          <dl hidden={activeSection !== "scope"} className="grid gap-3 rounded-lg border bg-background p-4 sm:grid-cols-2">
+          <dl hidden={activeSection !== "scope"} className="query-field-grid grid gap-3 rounded-lg border bg-background p-4">
             {Object.entries({ "Query ID": queryId(draft.scope), Analysis: draft.scope.analysis.toUpperCase(), Intent: label(draft.scope.intent), "Assay group": draft.scope.assay_group ?? "All groups", Family: draft.scope.family ?? "All families", Environment: draft.scope.environment ?? "Shared across environments", Assay: draft.scope.asp_id ?? "All assays", Diagnosis: draft.scope.diagnosis_id ?? "All diagnoses", ...(draft.content.evidence_mode ? { "Evidence mode": label(draft.content.evidence_mode) } : {}), Exceptions: draft.content.exceptions === null ? "Inherit parent" : draft.content.exception_mode === "extend" ? "Inherit and add" : "Replace parent list" }).map(([key, value]) => <div key={key} className="min-w-0"><dt className="type-label text-muted-foreground">{key}</dt><dd className="mt-1 break-words type-supporting">{value}</dd></div>)}
           </dl>
           {(draft.content.exceptions === null || draft.content.exception_mode === "extend") && <PolicySummary title="Inherited policy" value={parent.data} analysis={draft.scope.analysis} compact />}
@@ -256,10 +258,10 @@ export function QueryRulesPage() {
             {Object.entries(rule).filter(([key, value]) => !["id", "mode", "condition"].includes(key) && value !== null && value !== undefined).map(([key, value]) => <dl key={key}><dt className="type-label text-muted-foreground">{label(key)}</dt><dd className="break-words type-supporting">{JSON.stringify(value)}</dd></dl>)}
           </section>)}
           {draft.content.exceptions?.length === 0 && <p className="type-supporting text-muted-foreground">No local exceptions are defined.</p>}
-        </section> : <fieldset disabled={!editable || mutation.isPending} className="space-y-4">
+        </section> : <fieldset disabled={!editable || mutation.isPending} className="min-w-0 space-y-4">
           <div hidden={activeSection !== "scope"} className="space-y-4">
           <label className="block">Query ID<Input readOnly value={draft.scope.assay_group === "" ? "" : queryId(draft.scope)} placeholder="Select a scope to generate the query ID" /></label>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="query-field-grid grid gap-3">
             <label className="flex flex-col gap-1">Analysis<select className={control} disabled={!!selected} value={draft.scope.analysis} onChange={e => change({ ...draft, scope: { ...draft.scope, analysis: e.target.value as Analysis, intent: "somatic", asp_id: null, diagnosis_id: null, modality: null, family: null }, content: { evidence_mode: null, exceptions: null } })}>{Object.keys(fields).map(key => <option key={key} value={key}>{key.toUpperCase()}</option>)}</select></label>
             <label className="flex flex-col gap-1">Intent<select className={control} disabled={!!selected || draft.scope.analysis !== "snv"} value={draft.scope.intent} onChange={e => scopeChange({ ...draft.scope, intent: e.target.value })}><option value="somatic">Somatic</option><option value="germline">Germline</option></select></label>
             <label className="flex flex-col gap-1">Assay group<select className={control} disabled={!!selected} value={draft.scope.assay_group ?? "__all_groups__"} onChange={e => scopeChange({ ...draft.scope, assay_group: e.target.value === "__all_groups__" ? null : e.target.value, asp_id: null, diagnosis_id: null })}><option value="">Select scope</option><option value="__all_groups__">Default: all assay groups</option>{options.data?.groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
@@ -285,7 +287,7 @@ export function QueryRulesPage() {
             {options.data?.conditions && <p className="text-muted-foreground type-supporting">Each tree supports up to {options.data.conditions.max_depth} levels and {options.data.conditions.max_nodes} conditions; value lists accept up to {options.data.conditions.max_list_values} entries. Field names and operators are supplied by the application contract.</p>}
             {draft.content.exceptions.map((rule, index) => <fieldset key={index} className="min-w-0 rounded-lg border bg-background p-4 space-y-4">
               <legend>Exception {index + 1}</legend>
-              <div className="grid items-start gap-3 md:grid-cols-2">
+              <div className="query-field-grid grid items-start gap-3">
               <label className="block">Identifier<Input value={rule.id} onChange={e => exceptionChange(index, { ...rule, id: e.target.value })} /></label>
               <label className="flex flex-col gap-1">Action<select className={control} value={rule.mode} onChange={e => exceptionChange(index, { ...rule, mode: e.target.value })}>{["admit", "exclude", ...(draft.scope.analysis === "snv" ? ["extend_consequence"] : [])].map(mode => <option key={mode} value={mode}>{label(mode)}</option>)}</select></label>
               </div>
@@ -293,7 +295,7 @@ export function QueryRulesPage() {
                 ? <><QueryConditionBuilder key={`${selected?._id ?? "new"}:${index}`} value={rule.condition} fields={options.data.conditions.fields[draft.scope.analysis]} catalog={options.data.conditions} onChange={condition => exceptionChange(index, { ...rule, condition })} /><Button variant="outline" onClick={() => { const next = { ...rule }; delete next.condition; exceptionChange(index, next) }}>Remove condition tree</Button></>
                 : <Button variant="outline" onClick={() => exceptionChange(index, { ...rule, condition: newQueryPredicate(options.data!.conditions!.fields[draft.scope.analysis]) })}>Add condition tree</Button>)}
               <details open={!rule.condition} className="rounded-lg border p-3"><summary className="cursor-pointer type-label">Additional field criteria (AND)</summary>
-              <div className="grid gap-3 md:grid-cols-2">{fields[draft.scope.analysis].map(key => <label key={key} className="block">{label(key)}<Input placeholder={/_min$|_max$/.test(key) ? "Not specified" : key === "alt_regex" ? "Optional pattern" : "Comma-separated values"} value={Array.isArray(rule[key]) ? (rule[key] as string[]).join(", ") : String(rule[key] ?? "")} onChange={e => {
+              <div className="query-field-grid grid gap-3">{fields[draft.scope.analysis].map(key => <label key={key} className="block">{label(key)}<Input placeholder={/_min$|_max$/.test(key) ? "Not specified" : key === "alt_regex" ? "Optional pattern" : "Comma-separated values"} value={Array.isArray(rule[key]) ? (rule[key] as string[]).join(", ") : String(rule[key] ?? "")} onChange={e => {
                 const next = { ...rule }; const value = e.target.value;
                 if (!value) delete next[key]; else next[key] = /_min$|_max$/.test(key) ? Number(value) : key === "alt_regex" ? value : value.split(",").map(v => v.trim());
                 exceptionChange(index, next)

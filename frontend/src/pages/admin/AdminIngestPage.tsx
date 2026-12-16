@@ -72,7 +72,7 @@ export function AdminIngestPage() {
 
   return (
     <PageShell eyebrow="Admin" title="Ingest Workspace" description="Validate and enqueue sample-bundle ingestion through the internal API and Celery ingest workers.">
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid items-start gap-3 xl:grid-cols-2">
         <Surface as="section" variant="panel" className="p-4">
           <div className="mb-3 flex items-center gap-2">
             <icon.fileUp className="h-5 w-5 text-dna" />
@@ -173,7 +173,7 @@ export function AdminIngestPage() {
 function TaskMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border bg-background/70 p-3">
-      <p className="type-meta font-semibold uppercase text-muted-foreground">{label}</p>
+      <p className="type-body-sm font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-semibold">{value}</p>
     </div>
   )

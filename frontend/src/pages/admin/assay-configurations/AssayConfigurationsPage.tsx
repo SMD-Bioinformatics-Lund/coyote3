@@ -39,7 +39,7 @@ export function AssayConfigurationsPage() {
       <Surface variant="card" className="p-3">
         <AdminListToolbar state={state} spec={spec} />
         <AdminListContent state={state} spec={spec}>
-          <DataTable columns={tableColumns} data={visibleRows} filename="aspc.csv" hideSearch />
+          <DataTable columns={tableColumns} data={visibleRows} filename="aspc.csv" rowLabel="configurations" emptyMessage={state.emptyMessage} hideSearch />
         </AdminListContent>
       </Surface>
 

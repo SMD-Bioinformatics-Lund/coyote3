@@ -206,11 +206,11 @@ export function AdminHubPage() {
       ) : (
         <div className="min-w-0">
           <Surface variant="card" className="space-y-3 p-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <SearchInput aria-label="Search administration" placeholder="Search administration" value={search} onChange={event => setSearch(event.target.value)}
+            <div className="flex flex-wrap items-end gap-3">
+              <SearchInput label="Search administration" placeholder="Search administration" value={search} onChange={event => setSearch(event.target.value)}
                 endAdornment={search && <Button variant="ghost" size="icon" title="Clear search" aria-label="Clear search" onClick={() => setSearch("")}><icon.x className="size-4" /></Button>}
               />
-              <span role="status" className="type-meta text-muted-foreground">{matching.reduce((total, section) => total + section.items.length, 0)} destinations</span>
+              <span role="status" className="inline-flex responsive-control-height items-center type-meta text-muted-foreground">{matching.reduce((total, section) => total + section.items.length, 0)} destinations</span>
             </div>
           </Surface>
           {modulesQuery.isError && hasPermission(user, ADMIN_UTILITY_PERMISSIONS.ingestManage) && <div role="alert" className="flex flex-wrap items-center gap-3 type-body-sm"><p>Ingest availability could not be checked. {displayError(modulesQuery.error, "")}</p><Button variant="outline" onClick={() => void modulesQuery.refetch()}><icon.refreshCw className="size-4" />Retry module status</Button></div>}

@@ -32,7 +32,7 @@ export function UsersPage() {
       <Surface variant="card" className="p-3">
         <AdminListToolbar state={state} spec={spec} />
         <AdminListContent state={state} spec={spec}>
-          <DataTable columns={tableColumns} data={visibleRows} filename="users.csv" hideSearch />
+          <DataTable columns={tableColumns} data={visibleRows} filename="users.csv" rowLabel="users" hideSearch />
         </AdminListContent>
       </Surface>
 

@@ -9,6 +9,7 @@ import { icon } from "@/lib/assets"
 import { PageShell } from "@/components/layout/PageShell"
 import { DataTable } from "@/components/data-table/DataTable"
 import { Button } from "@/components/ui/button"
+import { FieldLabel } from "@/components/ui/field-label"
 import { Input } from "@/components/ui/input"
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 import { api } from "@/lib/api"
@@ -109,18 +110,20 @@ export function AssayGroupsPage() {
       {groups.error && <p role="alert" className="text-destructive">Unable to load assay groups. {displayError(groups.error, "")}</p>}
       {creating && canCreate && <form className="grid gap-4 border-t border-border py-4 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (validId && values.display_name.trim()) save.mutate() }}>
         <h2 className="type-section-title md:col-span-2">New assay group</h2>
-        <div><label className="type-label">Display name<Input required maxLength={200} aria-describedby="group-name-help" value={values.display_name} onChange={(event) => {
+        <div><FieldLabel htmlFor="group-name">Display name</FieldLabel><Input id="group-name" required maxLength={200} aria-describedby="group-name-help" value={values.display_name} onChange={(event) => {
           const name = event.target.value
           setValues({ ...values, display_name: name, ...(!idEdited ? { group_id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 100).replace(/^-|-$/g, "") } : {}) })
-        }} /></label><p id="group-name-help" className="mt-1 type-meta text-muted-foreground">Readable group name used in cards, tables and dropdowns. Groups have no separate short-name field. Example: Hematology.</p></div>
-        <label className="type-label">Group identifier<Input required maxLength={100} value={values.group_id} aria-invalid={Boolean(values.group_id) && !validId} aria-describedby="group-id-help" onChange={(event) => { setIdEdited(true); setValues({ ...values, group_id: event.target.value }) }} /><span id="group-id-help" className={values.group_id && !validId ? "text-destructive" : "text-muted-foreground"}>Lowercase letters, numbers, hyphens between distinct terms; underscores within names. Cannot be renamed after creation.</span></label>
+        }} /><p id="group-name-help" className="mt-1 type-body-sm text-muted-foreground">Readable group name used in cards, tables and dropdowns. Groups have no separate short-name field. Example: Hematology.</p></div>
+        <div><FieldLabel htmlFor="group-id">Group identifier</FieldLabel><Input id="group-id" required maxLength={100} value={values.group_id} aria-invalid={Boolean(values.group_id) && !validId} aria-describedby="group-id-help" onChange={(event) => { setIdEdited(true); setValues({ ...values, group_id: event.target.value }) }} /><p id="group-id-help" className={values.group_id && !validId ? "mt-1 type-body-sm text-destructive" : "mt-1 type-body-sm text-muted-foreground"}>
+          Use lowercase letters and numbers, hyphens between terms and underscores within names. Cannot be renamed after creation.
+        </p></div>
         <label className="type-label md:col-span-2">Description<textarea className="paper-inset mt-1 w-full rounded-md border border-border p-3" maxLength={4000} rows={3} value={values.description} onChange={(event) => setValues({ ...values, description: event.target.value })} /></label>
         <label className="type-label">Parent group (optional)
           <select className="paper-inset mt-1 w-full rounded-md border border-border p-2" value={values.parent_group_id} onChange={(event) => setValues({ ...values, parent_group_id: event.target.value })}>
             <option value="">None - top-level group</option>
             {(groups.data ?? []).filter((group) => group.is_active).map((group) => <option key={group.group_id} value={group.group_id}>{group.display_name} ({group.group_id})</option>)}
           </select>
-          <span className="type-meta text-muted-foreground">Parent classifications provide fallback evidence and require confirmation for this assay and diagnosis. Access and assay assignments remain explicit.</span>
+          <span className="mt-1 block type-body-sm font-normal text-muted-foreground">Parent classifications provide fallback evidence and require confirmation for this assay and diagnosis. Access and assay assignments remain explicit.</span>
         </label>
         {save.error && <p role="alert" className="text-destructive md:col-span-2">{displayError(save.error, "The operation failed.")}</p>}
         <div className="flex gap-2 md:col-span-2"><Button type="submit" disabled={save.isPending || !validId || !values.display_name.trim()}><icon.save className="h-4 w-4" />Save group</Button><Button type="button" variant="outline" disabled={save.isPending} onClick={() => setCreating(false)}><icon.x className="h-4 w-4" />Cancel</Button></div>
@@ -144,7 +147,9 @@ export function AssayGroupsPage() {
           { accessorKey: "updated_by", header: "Updated by", meta: { searchValue: (row: Group) => provenanceSearchValue(row, "updated") }, cell: ({ row }) => <RecordProvenance record={row.original} kind="updated" /> },
           { id: "actions", header: "Actions", enableSorting: false, cell: ({ row }) => {
             const group = row.original
-            return canCreate && !group.system_managed && !group.system_installed && <Button variant="ghost" size="icon" className="text-validation" title={group.is_active ? "Deactivate group" : "Activate group"} aria-label={`${group.is_active ? "Deactivate" : "Activate"} ${group.display_name}`} disabled={status.isPending} onClick={() => { setTarget(group); setReason(""); setReasonError(false); status.reset() }}><icon.power className="h-4 w-4" aria-hidden="true" /></Button>
+            if (group.system_managed || group.system_installed) return <span className="type-body-sm text-muted-foreground">System managed</span>
+            if (!canCreate) return <span className="type-body-sm text-muted-foreground">Read only</span>
+            return <Button variant="ghost" size="icon" className="text-validation" title={group.is_active ? "Deactivate group" : "Activate group"} aria-label={`${group.is_active ? "Deactivate" : "Activate"} ${group.display_name}`} disabled={status.isPending} onClick={() => { setTarget(group); setReason(""); setReasonError(false); status.reset() }}><icon.power className="h-4 w-4" aria-hidden="true" /></Button>
           } },
         ]}
       />}

@@ -85,7 +85,7 @@ export function StatusBadge({ value }: { value: unknown }) {
   const active = value !== false
   return (
     <TableBadge className={cn(
-      "rounded-full font-semibold uppercase",
+      "rounded-full font-semibold",
       active
         ? "border-pass/40 bg-pass/10 text-pass"
         : "border-muted-foreground/30 bg-muted text-muted-foreground"
@@ -104,9 +104,16 @@ export function MiniBadges({ values, max = 4, kind, roleColors }: { values: unkn
         <ValueBadge key={item} value={item} kind={kind} color={kind === "role" ? roleColors?.[item] : undefined} />
       ))}
       {items.length > max && (
-        <TableBadge className="rounded-full border-primary/20 bg-primary/10 text-primary">
-          +{items.length - max}
-        </TableBadge>
+        <details className="w-full">
+          <summary className="cursor-pointer rounded-md py-1.5 type-body-sm font-medium text-link">
+            More ({items.length - max})
+          </summary>
+          <div className="flex flex-wrap gap-1">
+            {items.slice(max).map(item => (
+              <ValueBadge key={item} value={item} kind={kind} color={kind === "role" ? roleColors?.[item] : undefined} />
+            ))}
+          </div>
+        </details>
       )}
     </div>
   )
@@ -339,7 +346,9 @@ export function adminTableColumns(
 export function adminFields(preferred: string[], rows: any[]) {
   const seen = new Set<string>()
   const hidden = new Set(["_id", "id", "version_history", "created_by", "updated_by", "installed_by", "system_managed", "system_installed", "record_provenance"])
-  const rowHas = (key: string) => rows.some((row) => row?.[key] !== undefined)
+  // With no records, use the resource's declared columns and the same
+  // composite identity headers used by the populated list.
+  const rowHas = (key: string) => !rows.length || rows.some((row) => row?.[key] !== undefined)
   for (const key of ["created_on", "created_at", "updated_on", "updated_at"]) hidden.add(key)
   if (rowHas(preferred[0])) {
     for (const key of identityDisplayFields[preferred[0]] || []) hidden.add(key)
@@ -452,7 +461,7 @@ export function adminCell(
   return (
     <span
       className={cn(
-        "block max-w-[24rem] truncate text-sm",
+        "block max-w-[24rem] wrap-anywhere type-body-sm",
         context?.primaryIdentifier ? "font-semibold text-foreground" : "font-normal",
       )}
       title={valueLabel(value)}

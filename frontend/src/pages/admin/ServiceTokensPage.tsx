@@ -12,6 +12,7 @@ import { PageShell } from "@/components/layout/PageShell"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
+import { FieldLabel } from "@/components/ui/field-label"
 import { Input } from "@/components/ui/input"
 import { ChoiceGroup } from "@/components/ui/choice-group"
 import { icon } from "@/lib/assets"
@@ -108,9 +109,9 @@ export function ServiceTokensPage({ personal = false }: { personal?: boolean }) 
       {personal && options.data && !options.data.operations.length && <p className="type-body text-muted-foreground">Your account currently has no supported ingestion permissions. You can still revoke your existing tokens below.</p>}
       {options.isError && <p role="alert">Unable to load token options. {displayError(options.error, "")} <Button type="button" variant="outline" onClick={() => void options.refetch()}>Retry</Button></p>}
       <div className={cn("grid gap-4", personal ? "sm:grid-cols-2" : "md:grid-cols-3")}>
-        <div><label className="mb-2 block type-label" htmlFor="token-name">Name</label><Input id="token-name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="Sequencing pipeline" /><p className="mt-2 type-meta text-muted-foreground">A recognizable name for this script or integration.</p></div>
-        {!personal && <div><label htmlFor="token-owner" className="mb-2 block type-label">Owner</label><select id="token-owner" required className="form-control w-full rounded-lg px-3 py-2 type-body" value={owner} onChange={event => setOwner(event.target.value)}><option value="">Select an owner</option>{options.data?.owners.map(user => <option key={user.username} value={user.username}>{user.name} ({user.username})</option>)}</select><p className="mt-2 type-meta text-muted-foreground">Disabling this account also disables its tokens.</p></div>}
-        <div><label htmlFor="token-hours" className="mb-2 block type-label">Lifetime (hours)</label><Input id="token-hours" required type="number" min={1} max={8760} value={hours} onChange={event => setHours(Number(event.target.value))} /><p className="mt-2 type-meta text-muted-foreground">Expires automatically. Up to 8,760 hours (one year).</p></div>
+        <div><FieldLabel htmlFor="token-name">Name</FieldLabel><Input id="token-name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="Sequencing pipeline" /><p className="mt-2 type-meta text-muted-foreground">A recognizable name for this script or integration.</p></div>
+        {!personal && <div><FieldLabel htmlFor="token-owner">Owner</FieldLabel><select id="token-owner" required className="form-control w-full rounded-lg px-3 py-2 type-body" value={owner} onChange={event => setOwner(event.target.value)}><option value="">Select an owner</option>{options.data?.owners.map(user => <option key={user.username} value={user.username}>{user.name} ({user.username})</option>)}</select><p className="mt-2 type-meta text-muted-foreground">Disabling this account also disables its tokens.</p></div>}
+        <div><FieldLabel htmlFor="token-hours">Lifetime (hours)</FieldLabel><Input id="token-hours" required type="number" min={1} max={8760} value={hours} onChange={event => setHours(Number(event.target.value))} /><p className="mt-2 type-meta text-muted-foreground">Expires automatically. Up to 8,760 hours (one year).</p></div>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <ChoiceGroup title="Allowed operations" description="Enable only the requests this integration needs." layout="list" options={options.data?.operations.map(operation => ({ value: operation, label: operationLabels[operation], description: operationDescriptions[operation] })) || []} value={operations} onValueChange={values => setOperations(values.filter((value): value is Operation => value in operationLabels))} />
@@ -128,7 +129,9 @@ export function ServiceTokensPage({ personal = false }: { personal?: boolean }) 
     </form>
     <Surface as="section" variant="card" className="min-w-0 p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h2 className="type-card-title">{personal ? "Your tokens" : "Managed tokens"}</h2><p className="mt-1 type-body-sm text-muted-foreground">Review access, expiry and recent use. Revoke credentials you no longer need.</p></div>{tokens.data && <Badge variant="secondary">{tokens.data.items.length} total</Badge>}</div>
-      {tokens.isPending ? <p role="status">Loading tokens…</p> : tokens.isError ? <p role="alert">Unable to load tokens. {displayError(tokens.error, "")} <Button variant="outline" onClick={() => void tokens.refetch()}>Retry</Button></p> : <DataTable columns={columns} data={tokens.data?.items || []} emptyMessage="No tokens yet. Create one above to connect a script or pipeline." filename={personal ? "personal-token-metadata.csv" : "service-token-metadata.csv"} />}
+      {tokens.isPending ? <p role="status">Loading tokens…</p> : tokens.isError ? <p role="alert">Unable to load tokens. {displayError(tokens.error, "")} <Button variant="outline" onClick={() => void tokens.refetch()}>Retry</Button></p> : <DataTable columns={columns} data={tokens.data?.items || []}
+        emptyMessage={tokens.data?.items.length ? "No tokens match your search." : "No tokens yet. Create one above to connect a script or pipeline."}
+        filename={personal ? "personal-token-metadata.csv" : "service-token-metadata.csv"} />}
     </Surface>
     <ConfirmationDialog open={!!revoking} title={personal ? "Revoke personal token?" : "Revoke service token?"} description={`Future requests using ${revoking?.name || "this token"} will be rejected. Work already in progress may complete.`} confirmLabel="Revoke token" variant="destructive" isPending={revoke.isPending} onCancel={() => setRevoking(null)} onConfirm={() => { if (revoking) revoke.mutate(revoking.token_id) }} />
   </PageShell>

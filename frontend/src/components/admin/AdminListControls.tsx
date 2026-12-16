@@ -28,13 +28,14 @@ export function AdminListToolbar({ state, spec }: { state: AdminListState; spec:
   return (
     <div className="mb-3 flex flex-wrap items-end gap-2">
         <SearchInput
+          label={`Search ${spec.title.toLowerCase()}`}
           value={q}
           onChange={(event) => setQ(event.target.value)}
           placeholder={`Search ${spec.title.toLowerCase()}...`}
         />
       {listFilterDefinitions.map((definition, index) => (
-        <label key={definition.field} className="grid min-w-52 gap-1">
-          <span className="type-meta font-bold uppercase text-muted-foreground">{definition.label}</span>
+        <label key={definition.field} className="grid w-52 min-w-0 max-w-full gap-1">
+          <span className="type-label text-muted-foreground">{definition.label}</span>
           <select
             value={resourceFilters[definition.field] || ""}
             onChange={(event) => {
@@ -53,9 +54,9 @@ export function AdminListToolbar({ state, spec }: { state: AdminListState; spec:
           </select>
         </label>
       ))}
-      <span className="pb-2 text-xs font-semibold text-muted-foreground">
-        {visibleRows.length === rows.length ? `${rows.length} loaded` : `${visibleRows.length} of ${rows.length} loaded`}
-      </span>
+      {visibleRows.length !== rows.length && <output className="inline-flex responsive-control-height items-center type-body-sm text-muted-foreground">
+        {visibleRows.length} of {rows.length} loaded
+      </output>}
       {state.canView && ["asp", "aspc", "genelists"].includes(spec.key) && <Button variant="outline" onClick={() => state.setVersionHistory("")}><icon.history />Version history</Button>}
     </div>
   )
@@ -93,11 +94,12 @@ export function AdminRowActions({ state, spec, row, allowInvite = false }: { sta
   const versionedComponent = isVersionedAssayResource(spec.key)
   const readOnly = systemManaged || (versionedComponent && row.is_active === false)
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 *:inline-flex *:size-9 *:shrink-0 *:items-center *:justify-center pointer-coarse:*:size-10">
       {canView && <Link
         to={`/admin/${spec.key}/${encodeURIComponent(id)}/view`}
         className="rounded-md p-1.5 text-primary hover:bg-primary/10"
-        title="View"
+        title={`View ${id}`}
+        aria-label={`View ${id}`}
       >
         <icon.eye className="h-4 w-4" />
       </Link>}
@@ -106,6 +108,7 @@ export function AdminRowActions({ state, spec, row, allowInvite = false }: { sta
         to={`/admin/${spec.key}/${encodeURIComponent(id)}/edit`}
         className="rounded-md p-1.5 text-panel hover:bg-panel/10"
         title="Edit"
+        aria-label={`Edit ${id}`}
       >
         <icon.edit className="h-4 w-4" />
       </Link>}
@@ -117,6 +120,7 @@ export function AdminRowActions({ state, spec, row, allowInvite = false }: { sta
           disabled={mutate.isPending}
           className="rounded-md p-1.5 text-validation hover:bg-validation/10"
           title={row.is_active === false ? "Activate" : "Deactivate"}
+          aria-label={`${row.is_active === false ? "Activate" : "Deactivate"} ${id}`}
         >
           <icon.power className="h-4 w-4" />
         </button>
@@ -127,6 +131,7 @@ export function AdminRowActions({ state, spec, row, allowInvite = false }: { sta
           disabled={mutate.isPending}
           className="rounded-md p-1.5 text-rna hover:bg-rna/10"
           title="Invite user"
+          aria-label={`Invite user ${id}`}
         >
           <icon.mailPlus className="h-4 w-4" />
         </button>
@@ -137,6 +142,7 @@ export function AdminRowActions({ state, spec, row, allowInvite = false }: { sta
           disabled={mutate.isPending}
           className="rounded-md p-1.5 text-destructive hover:bg-destructive/10"
           title={versionedComponent ? "Withdraw" : "Delete"}
+          aria-label={`${versionedComponent ? "Withdraw" : "Delete"} ${id}`}
         >
           <icon.trash2 className="h-4 w-4" />
         </button>

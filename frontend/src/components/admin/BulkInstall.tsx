@@ -121,8 +121,8 @@ export function BulkInstall(props: { kind: Exclude<BulkKind, "assay-diagnoses"> 
       finally { setReading(false) }
     }} />
     <Button size="sm" variant="outline" disabled={running || reading || !contract.data} onClick={() => input.current?.click()}><icon.fileUp aria-hidden="true" />Upload JSON / YAML</Button>
-    <Button size="sm" variant="ghost" disabled={running || reading || !contract.data} onClick={() => setMode("paste")}><icon.clipboardPaste aria-hidden="true" />Paste JSON / YAML</Button>
-    <Button size="sm" variant="ghost" disabled={running || reading || !contract.data} onClick={() => setMode("example")}><icon.fileJson aria-hidden="true" />Show example</Button>
+    <Button size="sm" variant="outline" disabled={running || reading || !contract.data} onClick={() => setMode("paste")}><icon.clipboardPaste aria-hidden="true" />Paste JSON / YAML</Button>
+    <Button size="sm" variant="outline" disabled={running || reading || !contract.data} onClick={() => setMode("example")}><icon.fileJson aria-hidden="true" />Show example</Button>
     {contract.isLoading && <span role="status" className="type-meta">Loading accepted fields…</span>}
     {(error || contract.error) && <p role="alert" className="type-body-sm text-destructive">{error || displayError(contract.error, "Unable to load the import contract.")}</p>}
     <Dialog.Root open={mode !== null} onOpenChange={(open) => { if (!open && !running) setMode(null) }}>

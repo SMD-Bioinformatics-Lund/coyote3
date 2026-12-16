@@ -150,6 +150,19 @@ export function useAdminList({ spec, filters, preferredColumns = NO_COLUMNS, ser
       && (serverFilters || !query || fields.some(field => csvCellText(adminSearchValue(field, row)).toLocaleLowerCase().includes(query))))
   }, [listFilterDefinitions, resourceFilters, rows, q, serverFilters, preferredColumns])
 
-  return { accessQuery, canList, canView, canCreate, canEdit, canDelete, data, isLoading, error, rows, visibleRows, q, setQ, resourceFilters, setResourceFilters, listFilterDefinitions, listFilterOptions, pendingAction, setPendingAction, mutate, versionHistory, setVersionHistory }
+  const emptyMessage = q.trim() || Object.values(resourceFilters).some(Boolean)
+    ? "No records match. Clear the search or change the filters."
+    : emptyListHint(spec.key, canCreate)
+  return { accessQuery, canList, canView, canCreate, canEdit, canDelete, data, isLoading, error, rows, visibleRows, emptyMessage, q, setQ, resourceFilters, setResourceFilters, listFilterDefinitions, listFilterOptions, pendingAction, setPendingAction, mutate, versionHistory, setVersionHistory }
+}
+
+function emptyListHint(key: string, canCreate: boolean): string | undefined {
+  if (!canCreate) return "No records are available to your account. Ask an administrator to check setup and access."
+  switch (key) {
+    case "samples": return "No samples yet. Set up an assay and its environment configuration before creating or importing a sample."
+    case "asp": return "No assays yet. Register an assay group, then create or import an assay."
+    case "genelists": return "No gene lists yet. Create or import a list of genes for an assay."
+    case "aspc": return "No configurations yet. Select an installed assay and diagnosis when creating a configuration for an environment."
+  }
 }
 export type AdminListState = ReturnType<typeof useAdminList>

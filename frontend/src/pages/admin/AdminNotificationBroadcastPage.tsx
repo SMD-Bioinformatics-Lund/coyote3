@@ -93,7 +93,7 @@ export function AdminNotificationBroadcastPage() {
       description="Publish application information, feature notices, maintenance messages, warnings, or security notices to active accounts."
       actions={<Button onClick={() => setConfirming(true)} disabled={!valid || mutation.isPending}><icon.send className="h-4 w-4" />Send</Button>}
     >
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
         <Surface as="section" variant="panel" className="space-y-4 p-4">
           <div className="flex items-center gap-2">
             <span className="rounded-lg bg-primary/10 p-2 text-primary"><icon.megaphone className="h-4 w-4" /></span>
@@ -119,7 +119,7 @@ export function AdminNotificationBroadcastPage() {
             {!recipientQuery.isLoading && !(recipientQuery.data?.roles || []).length && <p className="p-3 text-sm text-muted-foreground">No active roles have recipients.</p>}
           </div>}
           {audience === "selected" && <div className="mt-3">
-            <SearchInput value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search users" />
+            <SearchInput label="Search users" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search users" />
             <div className="mt-2 max-h-80 space-y-1 overflow-auto rounded-lg border border-border bg-background p-2">
               {filteredRecipients.map((user) => <label key={user.username} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-2 hover:bg-muted"><input type="checkbox" className="mt-0.5" checked={recipients.includes(user.username)} onChange={(event) => setRecipients((current) => event.target.checked ? [...current, user.username] : current.filter((item) => item !== user.username))} /><span className="min-w-0"><span className="block text-sm font-semibold">{user.name || user.username}</span><span className="block truncate text-xs text-muted-foreground">{user.username}{user.email ? ` · ${user.email}` : ""}</span></span></label>)}
               {!recipientQuery.isLoading && !filteredRecipients.length && <p className="p-3 text-sm text-muted-foreground">No active users match this search.</p>}

@@ -108,7 +108,7 @@ describe("Resource Form UI", () => {
         <button onClick={() => { submitted = submitPayload(form, values, "edit") }}>Save sample lists</button></>
     }
     render(<VerificationForm />)
-    fireEvent.change(screen.getAllByPlaceholderText("Value")[0], { target: { value: "[404, 505]" } })
+    fireEvent.change(screen.getAllByRole("textbox", { name: "Value" })[0], { target: { value: "[404, 505]" } })
     fireEvent.click(screen.getByRole("button", { name: "Save sample lists" }))
     expect(submitted).toEqual({ verification_samples: { SYNTHETIC_A: [404, 505], SYNTHETIC_B: [303] } })
   })

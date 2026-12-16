@@ -41,7 +41,7 @@ export function AssayDiagnosesPage() {
       <p role="alert">Assay list and view permissions are required.</p>
     ) : <>
       <section className="grid gap-3 border-b border-border pb-3 sm:grid-cols-2" aria-label="Select assay">
-        <label className="type-label">Search assays<Input className="mt-1 w-full" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} /></label>
+        <label htmlFor="association-assay-search" className="type-label">Search assays<Input id="association-assay-search" className="mt-1 w-full" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} /></label>
         <label className="type-label">Assay<select aria-label="Assay" className="paper-inset mt-1 w-full rounded-md border border-border px-3 py-2" value={selected} onChange={(event) => setParams(event.target.value ? { assay: event.target.value } : {})}>
           <option value="">Select assay</option>
           {selected && !(assays.data?.panels || []).some((assay) => assay.asp_id === selected) && <option value={selected}>{selected}</option>}
@@ -49,7 +49,7 @@ export function AssayDiagnosesPage() {
         </select></label>
         {assays.isLoading && <AppLoader label="Loading assays" />}
         {assays.error && <p role="alert" className="text-destructive">Unable to load assays. {displayError(assays.error, "")}</p>}
-        {assays.data && <div className="flex items-center gap-3 sm:col-span-2">
+        {assays.data && (page > 1 || assays.data.pagination.total > 30) && <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <span className="type-body text-muted-foreground">{assays.data.pagination.total} assays</span>
           <Button variant="outline" size="icon" aria-label="Previous assay page" title="Previous assay page" disabled={page === 1 || assays.isFetching} onClick={() => setPage(page - 1)}><icon.chevronLeft /></Button>
           <span className="type-body">{page}</span>
@@ -57,7 +57,11 @@ export function AssayDiagnosesPage() {
         </div>}
       </section>
       {selected && <AssayDiagnoses key={selected} aspId={selected} canEdit={hasPermission(access.data, "assay.panel:edit")} />}
-      {!selected && !assays.isLoading && !assays.error && <p className="border-t border-border py-6 text-center type-body text-muted-foreground">No assay selected.</p>}
+      {!selected && assays.isSuccess && <output className="block py-6 text-center type-body text-muted-foreground">
+        {assays.data.pagination.total > 0 ? "Select an assay to view its diagnosis associations."
+          : search.trim() ? "No assays match. Try another name or clear the search."
+          : "No assays are available. An assay must be installed before diagnoses can be associated with it."}
+      </output>}
     </>}
     </Surface>
   </PageShell>

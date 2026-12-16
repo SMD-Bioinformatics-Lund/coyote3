@@ -135,7 +135,7 @@ describe("Assays page", () => {
     mocks.permissions = ["assay.panel:list", "assay.panel:view"];
     mount();
     const row = (await screen.findByText("demo_rna")).closest("tr")!;
-    expect(within(row).getByTitle("View")).toHaveAttribute("href", "/admin/asp/demo_rna/view");
+    expect(within(row).getByRole("link", { name: "View demo_rna" })).toHaveAttribute("href", "/admin/asp/demo_rna/view");
     expect(within(row).queryByTitle("Edit")).not.toBeInTheDocument();
     expect(within(row).queryByTitle("Withdraw")).not.toBeInTheDocument();
     expect(within(row).queryByTitle("Deactivate")).not.toBeInTheDocument();

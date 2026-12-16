@@ -29,7 +29,7 @@ export function PermissionsPage() {
       <Surface variant="card" className="p-3">
         <AdminListToolbar state={state} spec={spec} />
         <AdminListContent state={state} spec={spec}>
-          <DataTable columns={tableColumns} data={visibleRows} filename="permissions.csv" hideSearch />
+          <DataTable columns={tableColumns} data={visibleRows} filename="permissions.csv" rowLabel="permissions" hideSearch />
         </AdminListContent>
       </Surface>
       {canList && <PermissionCategoryOverview rows={visibleRows} canEdit={canEdit} />}

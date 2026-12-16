@@ -27,7 +27,7 @@ const columns: ColumnDef<UiRouteAudit, any>[] = [
   {
     accessorKey: "path",
     header: "Route",
-    cell: ({ row }) => <span className="text-xs font-medium text-link">{row.original.path}</span>,
+    cell: ({ row }) => <span className="font-medium text-link">{row.original.path}</span>,
   },
   {
     accessorKey: "page",
@@ -48,10 +48,10 @@ const columns: ColumnDef<UiRouteAudit, any>[] = [
     header: "API Dependencies",
     accessorFn: (row) => row.api.join(" "),
     cell: ({ row }) => (
-      <div className="flex max-w-[460px] flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1">
         {row.original.api.length ? (
           row.original.api.map((item) => (
-            <Badge key={item} variant="outline" className="max-w-full truncate text-xs font-normal">
+            <Badge key={item} variant="outline" className="max-w-full whitespace-normal type-body-sm">
               {item}
             </Badge>
           ))
@@ -66,7 +66,7 @@ const columns: ColumnDef<UiRouteAudit, any>[] = [
     header: "Expected Fields",
     accessorFn: (row) => row.dataUsed.join(" "),
     cell: ({ row }) => (
-      <div className="max-w-[520px] text-xs leading-5 text-muted-foreground">
+      <div className="leading-5 text-muted-foreground">
         {routeExpectedFields(row.original).join(", ")}
       </div>
     ),
@@ -76,7 +76,7 @@ const columns: ColumnDef<UiRouteAudit, any>[] = [
     header: "Empty / Error States",
     accessorFn: (row) => `${routeEmptyState(row)} ${routeErrorState(row)}`,
     cell: ({ row }) => (
-      <div className="max-w-[420px] space-y-1 text-xs leading-5 text-muted-foreground">
+      <div className="space-y-1 leading-5 text-muted-foreground">
         <p><span className="font-medium text-foreground">Empty:</span> {routeEmptyState(row.original)}</p>
         <p><span className="font-medium text-foreground">Error:</span> {routeErrorState(row.original)}</p>
       </div>
@@ -98,11 +98,14 @@ export function UiRouteAuditPage() {
         </div>
       }
     >
-      <Surface as="section" variant="panel" className="p-3">
+      <Surface as="section" variant="panel" className="route-audit p-3">
         <DataTable
           columns={columns}
           data={uiRouteRegistry}
           filename="coyote4-ui-route-audit.csv"
+          rowLabel="routes"
+          searchLabel="Search routes, endpoints and fields"
+          searchPlaceholder="Route, endpoint or field…"
         />
       </Surface>
     </PageShell>
