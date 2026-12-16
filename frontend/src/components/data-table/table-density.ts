@@ -18,9 +18,9 @@ export function resolveTableDensity(columnCount: number, containerWidth: number)
 
 export function resolveTableMinimumWidth(columnCount: number, density: TableDensity): string {
   const sizing = {
-    compact: { floor: 32, perColumn: 4.5 },
-    standard: { floor: 38, perColumn: 5.5 },
-    relaxed: { floor: 42, perColumn: 6.5 },
+    compact: { floor: 32, perColumn: 6.5 },
+    standard: { floor: 38, perColumn: 7 },
+    relaxed: { floor: 42, perColumn: 7.5 },
   }[density]
   return `${Math.max(sizing.floor, columnCount * sizing.perColumn)}rem`
 }

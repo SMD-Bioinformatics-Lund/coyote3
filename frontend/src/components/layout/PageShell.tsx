@@ -23,8 +23,8 @@ export function PageShell({
   return (
     <PageFrame className={className}>
       <Surface variant="panel" className="page-heading responsive-card-padding text-left">
-        <div className="responsive-section-gap flex flex-col md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0 text-left">
+        <div className="responsive-section-gap flex flex-wrap items-center justify-between">
+          <div className="min-w-0 flex-[1_1_18rem] text-left">
             {eyebrow && (
               <p className="type-page-eyebrow mb-1 text-primary">
                 {eyebrow}
@@ -43,7 +43,7 @@ export function PageShell({
           </div>
 
           {actions && (
-            <div className="flex shrink-0 flex-wrap justify-start gap-2 md:justify-end">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 md:justify-end">
               {actions}
             </div>
           )}

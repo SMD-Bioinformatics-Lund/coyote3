@@ -23,7 +23,7 @@ export function RowSelectionCheckbox({
   }, [indeterminate])
 
   return (
-    <div className="flex w-full items-center justify-center">
+    <label className="flex min-h-8 w-full min-w-6 cursor-pointer items-center justify-center">
       <input
         ref={inputRef}
         type="checkbox"
@@ -32,6 +32,6 @@ export function RowSelectionCheckbox({
         className="table-checkbox"
         aria-label={label}
       />
-    </div>
+    </label>
   )
 }

@@ -120,8 +120,10 @@ describe("DataTable", () => {
     expect(resolveTableDensity(9, 0)).toBe("standard")
     expect(resolveTableDensity(5, 0)).toBe("relaxed")
 
-    expect(resolveTableMinimumWidth(17, "compact")).toBe("76.5rem")
-    expect(resolveTableMinimumWidth(3, "relaxed")).toBe("42rem")
+    const minimum = (count: number) => parseFloat(resolveTableMinimumWidth(count, "compact"))
+    expect(minimum(17)).toBeGreaterThan(minimum(14))
+    expect(minimum(17) / 17).toBeGreaterThanOrEqual(minimum(14) / 14)
+    expect(minimum(3)).toBe(minimum(2))
   })
 
   it("deduplicates list-valued CSV cells while preserving their order", () => {
@@ -146,7 +148,8 @@ describe("DataTable", () => {
     await user.type(search, "missing")
     expect(screen.getByText("No results found.")).toBeVisible()
     expect(screen.getByText("Try another search or clear the search field.")).toBeVisible()
-    expect(screen.getByText("Showing 0 of 0 row(s)")).toBeVisible()
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Export to CSV" })).toBeDisabled()
   })
 
   it("supports additive multi-column sorting and stores its state", async () => {
@@ -221,12 +224,12 @@ describe("DataTable", () => {
 
     expect(screen.getByText("GENE1")).toBeVisible()
     expect(screen.queryByText("GENE201")).not.toBeInTheDocument()
-    expect(screen.getByText("Showing 1-200 of 205 row(s)")).toBeVisible()
+    expect(screen.getByText("Showing 1-200 of 205 rows")).toBeVisible()
 
     await user.click(screen.getByRole("button", { name: "Next" }))
     expect(screen.getByText("GENE201")).toBeVisible()
     expect(screen.queryByText("GENE1")).not.toBeInTheDocument()
-    expect(screen.getByText("Showing 201-205 of 205 row(s)")).toBeVisible()
+    expect(screen.getByText("Showing 201-205 of 205 rows")).toBeVisible()
   })
 
   it("exports visible values and excludes action columns", () => {

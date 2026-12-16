@@ -75,6 +75,6 @@ describe("RNA analysis tabs", () => {
 
     expect(await screen.findByText("CD19")).toBeVisible()
     expect(screen.queryByRole("separator")).not.toBeInTheDocument()
-    expect(screen.getByText("1 genes")).toBeVisible()
+    expect(screen.getByText("1 gene")).toBeVisible()
   })
 })

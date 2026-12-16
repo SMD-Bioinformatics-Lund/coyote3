@@ -20,8 +20,8 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await page.goto("/admin/aspc/create")
     for (const [index, sample, text] of [[0, "SYNTHETIC_A", "[101, 202]"], [1, "SYNTHETIC_B", "[303, 404]"]] as const) {
       await page.getByText("Add entry", { exact: true }).click()
-      await page.getByPlaceholder("Key", { exact: true }).nth(index).fill(sample)
-      await page.getByPlaceholder("Value", { exact: true }).nth(index).fill(text)
+      await page.getByRole("textbox", { name: "Key", exact: true }).nth(index).fill(sample)
+      await page.getByRole("textbox", { name: "Value", exact: true }).nth(index).fill(text)
     }
     expect(writes).toEqual([])
     await page.getByRole("button", { name: "Save", exact: true }).first().click()

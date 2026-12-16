@@ -16,8 +16,9 @@
   input[type="checkbox"] {
     appearance: none;
     display: inline-grid;
-    width: 1rem;
-    height: 1rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
     margin: 0;
     place-content: center;
     vertical-align: -0.12em;
@@ -67,25 +68,8 @@
   }
   html {
     @apply font-sans;
-    font-size: 16px;
-  }
-
-  @media (max-width: 1440px) {
-    html {
-      font-size: 15px;
-    }
-  }
-
-  @media (max-width: 1180px) {
-    html {
-      font-size: 14px;
-    }
-  }
-
-  @media (max-width: 1600px) and (max-height: 820px) {
-    html {
-      font-size: 14.5px;
-    }
+    /* Keep the browser's preferred text size in the calculation at every scale. */
+    font-size: clamp(81.25%, 75% + var(--workspace-unit) * 0.06, 87.5%);
   }
 }
 
@@ -331,6 +315,7 @@
   .segmented-control {
     position: relative;
     display: inline-grid;
+    max-width: 100%;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     align-items: center;
@@ -355,20 +340,24 @@
     position: relative;
     z-index: 1;
     min-width: 0;
-    padding: 0.6rem 0.75rem;
+    min-height: var(--control-height);
+    padding: 0.45rem clamp(0.4rem, 1vw, 0.75rem);
+    overflow-wrap: anywhere;
     border-radius: calc(0.9rem - 2px);
     color: var(--muted-foreground);
-    font-size: 0.72rem;
+    font-size: max(12px, 0.75rem);
     font-weight: 600;
     letter-spacing: 0.06em;
     line-height: 1.1;
     text-transform: uppercase;
     transition: color 150ms ease, opacity 150ms ease;
   }
-  .segmented-control-item:hover:not(:disabled),
-  .segmented-control-item:focus-visible {
+  .segmented-control-item:not(.is-active):hover:not(:disabled) {
     color: var(--foreground);
-    outline: none;
+  }
+  .segmented-control-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
   }
   .segmented-control-item.is-active {
     color: var(--primary-foreground);
@@ -665,8 +654,10 @@
     background: var(--brand-gradient);
     box-shadow: 0 2px 6px color-mix(in srgb, var(--brand-start) 20%, transparent);
   }
+  .brand-action[aria-pressed="true"],
   .brand-action:hover {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--brand-start) 88%, white), color-mix(in srgb, var(--brand-end) 88%, white));
+    background: var(--primary);
+    color: var(--primary-foreground);
     box-shadow: 0 3px 8px color-mix(in srgb, var(--brand-start) 26%, transparent);
   }
   .brand-action:active {
@@ -903,10 +894,9 @@
     background: var(--paper-raised);
   }
   .dashboard-workload-summary span {
+    @apply type-body-sm;
     color: var(--muted-foreground);
-    font-size: 0.6875rem;
     font-weight: 600;
-    text-transform: uppercase;
   }
   .dashboard-workload-summary strong {
     color: var(--foreground);
@@ -1604,12 +1594,12 @@
     @apply size-4;
   }
   .catalog-matrix-header th {
-    font-size: 0.6rem;
+    font-size: max(12px, 0.8rem);
     letter-spacing: 0;
   }
 
   .catalog-annotation-tag {
-    font-size: 0.5rem;
+    font-size: max(12px, 0.8rem);
     min-height: 0.75rem;
     padding: 1px 2px;
     letter-spacing: 0;
@@ -2078,7 +2068,8 @@
   }
 
   .login-title {
-    @apply type-hero-title font-bold leading-[1.02] tracking-[-0.055em];
+    @apply type-hero-title font-bold tracking-[-0.055em];
+    overflow-wrap: anywhere;
   }
 
   .login-description {
@@ -2107,7 +2098,7 @@
 @media (min-width: 1600px) {
   .login-layout {
     width: 74vw;
-    max-width: none;
+    max-width: var(--workspace-max-width);
   }
 }
 
@@ -2223,30 +2214,70 @@
   }
 }
 
-@media (min-width: 1280px) {
+.rule-workspace-page {
+  container: rule-workspace / inline-size;
+}
+
+.clinical-rules-layout > main {
+  container: rule-editor / inline-size;
+}
+
+.clinical-rules-layout :is(fieldset, label, details, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.clinical-rules-layout [data-slot="button"] {
+  white-space: normal;
+}
+
+.query-field-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 48%)), 1fr));
+}
+
+.query-rules-layout :is(fieldset, label, details, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.query-rules-layout [data-slot="button"] {
+  height: auto;
+  white-space: normal;
+}
+
+@container rule-workspace (width < 72rem) {
+  .query-rule-filters {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .clinical-rules-rail {
+    min-height: var(--control-height);
+  }
+}
+
+@container rule-workspace (min-width: 72rem) {
   .clinical-rules-workspace {
     height: calc(100dvh - 8.5rem);
     min-height: 44rem;
   }
 
   .clinical-rules-layout {
-    grid-template-columns: var(--rule-list-width) auto minmax(32rem, 1fr) auto var(--preview-width);
+    grid-template-columns: min(var(--rule-list-width), 22%) auto minmax(0, 1fr) auto min(var(--preview-width), 28%);
   }
 
   .clinical-rules-layout.is-rule-list-collapsed {
-    grid-template-columns: 3rem minmax(32rem, 1fr) auto var(--preview-width);
+    grid-template-columns: 3rem minmax(0, 1fr) auto min(var(--preview-width), 40%);
   }
 
   .query-rules-layout {
-    grid-template-columns: var(--rule-list-width) auto minmax(0, 1fr) auto var(--preview-width);
+    grid-template-columns: min(var(--rule-list-width), 25%) auto minmax(0, 1fr) auto min(var(--preview-width), 30%);
   }
 
   .query-rules-layout.is-rule-list-collapsed {
-    grid-template-columns: 3rem minmax(0, 1fr) auto var(--preview-width);
+    grid-template-columns: 3rem minmax(0, 1fr) auto min(var(--preview-width), 40%);
   }
 
   .clinical-rules-editor-layout {
-    grid-template-columns: var(--sections-width) auto minmax(0, 1fr);
+    grid-template-columns: min(var(--sections-width), 33%) auto minmax(0, 1fr);
   }
 
   .clinical-rules-editor-layout.is-sections-collapsed {
@@ -2254,7 +2285,7 @@
   }
 
   .clinical-rules-divider {
-    @apply flex w-5;
+    @apply flex w-7;
   }
 
   .clinical-rules-rail {
@@ -2265,6 +2296,31 @@
     writing-mode: vertical-rl;
   }
 
+}
+
+/* A narrow editor can sit between two wide, independently resizable panes. */
+@container rule-editor (width < 42rem) {
+  #rule-panel-report .clinical-rules-editor-layout:not(.is-sections-collapsed) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #rule-panel-report .clinical-rules-editor-layout > .clinical-rules-divider {
+    display: none;
+  }
+
+  #rule-panel-report .clinical-rules-editor-layout:not(.is-sections-collapsed) > aside {
+    max-height: 18rem;
+    border-bottom-width: 1px;
+  }
+}
+
+@media (max-height: 52rem) {
+  @container rule-workspace (min-width: 72rem) {
+    .clinical-rules-workspace > main {
+      display: block;
+      overflow-y: auto;
+    }
+  }
 }
 
 @container split-workspace (min-width: 52rem) {

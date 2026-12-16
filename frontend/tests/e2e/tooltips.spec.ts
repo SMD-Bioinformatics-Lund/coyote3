@@ -56,11 +56,15 @@ for (const width of [1440, 390]) {
     const tooltip = page.getByRole("tooltip")
     // It may dismiss on pointer exit or remain by the focused control, never at the distant cursor.
     await expect.poll(async () => {
-      if (await tooltip.count() === 0) return true
-      const hint = await tooltip.boundingBox()
-      const control = await toggle.boundingBox()
-      return Boolean(hint && control && hint.y >= control.y && hint.y - control.y - control.height < 40
-        && hint.x + hint.width >= control.x && hint.x <= control.x + control.width)
+      // Read both bounds together. Dismissal between separate locator calls can
+      // otherwise leave boundingBox waiting for a tooltip that has closed.
+      return toggle.evaluate(element => {
+        const hint = document.querySelector('[role="tooltip"]')?.getBoundingClientRect()
+        if (!hint) return true
+        const control = element.getBoundingClientRect()
+        return hint.y >= control.y && hint.y - control.bottom < 40
+          && hint.right >= control.x && hint.x <= control.right
+      })
     }).toBe(true)
 
     await toggle.evaluate(button => (button as HTMLElement).blur())

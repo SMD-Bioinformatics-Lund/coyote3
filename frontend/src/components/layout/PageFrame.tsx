@@ -14,7 +14,7 @@ export function PageFrame({
   return (
     <div
       className={cn(
-        "page-shell-fluid responsive-page-padding responsive-section-gap flex w-full flex-col 3xl:mx-auto 3xl:content-ultrawide",
+        "page-shell-fluid responsive-page-padding responsive-section-gap flex min-w-0 flex-col",
         className,
       )}
     >

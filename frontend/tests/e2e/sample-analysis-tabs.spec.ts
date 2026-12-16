@@ -176,7 +176,7 @@ test("Classic compares fusions and embedded RNA results while filtering", async 
   await page.route("**/api/v1/samples/RNA_001/fusions?**", route => route.fulfill({ json: {
     sample, fusions: [{ _id: "fusion1", gene1: "GENE1", gene2: "GENE2" }], meta: { count: 1 },
   } }))
-  await page.route("**/api/v1/samples/RNA_001/rna-analysis", route => route.fulfill({ json: {
+  await page.route("**/api/v1/samples/RNA_001/rna-analysis?include_quality=false", route => route.fulfill({ json: {
     expression: { sample: [
       { ensembl_gene_id: "gene-1", hgnc_symbol: "GENE1", sample_expression: 8, reference_mean: 4, z: 2 },
       { ensembl_gene_id: "gene-1", hgnc_symbol: "GENE1", sample_expression: 12, reference_mean: 4, z: 4 },
@@ -311,7 +311,15 @@ test("Modern SNV filters scroll from consequences to the last flag with both act
     await expect(reset).toBeInViewport({ ratio: 1 })
     expect(await controls.evaluate(el => el.getBoundingClientRect().bottom))
       .toBeLessThanOrEqual(await apply.evaluate(el => el.getBoundingClientRect().top))
+    // Hover can scroll a sticky panel into view. Measure the actual page
+    // position before the wheel gestures that must stay inside the panel.
     await firstConsequence.hover()
+    const beforeWheel = await main.evaluate(el => el.scrollTop)
+    if (top === 0) expect(beforeWheel).toBe(0)
+    else {
+      expect(beforeWheel).toBeGreaterThan(0)
+      expect(beforeWheel).toBeLessThan(range)
+    }
     await expect(lastOption).not.toBeInViewport()
     await page.mouse.wheel(0, 10000)
     await expect(lastOption).toBeInViewport({ ratio: 1 })
@@ -319,8 +327,14 @@ test("Modern SNV filters scroll from consequences to the last flag with both act
     await expect(reset).toBeInViewport({ ratio: 1 })
     expect(await lastOption.evaluate(el => el.getBoundingClientRect().bottom))
       .toBeLessThanOrEqual(await apply.evaluate(el => el.getBoundingClientRect().top))
+    // mouse.wheel returns before Chrome finishes processing the gesture.
+    // Check containment after paint, before resetting the drawer for the next position.
     await page.mouse.wheel(0, 500)
-    await expect.poll(() => main.evaluate(el => el.scrollTop)).toBe(top)
+    await page.evaluate(() => new Promise<void>(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    }))
+    expect(await main.evaluate(el => el.scrollTop)).toBe(beforeWheel)
+    await expect(lastOption).toBeInViewport({ ratio: 1 })
   }
 })
 
@@ -380,7 +394,7 @@ test("Classic compares five complete finding rows and retains them across table 
   await expect(rows).toHaveCount(5)
   await expect(rows.first().locator("td[data-column-id]")).toHaveText(cellValues)
   await expect(section.getByRole("button", { name: "Unpin a finding to compare another" })).toBeDisabled()
-  await section.getByRole("textbox", { name: "Search variants, genes, HGVS, flags..." }).fill("no matches")
+  await section.getByRole("textbox", { name: "Search variants, genes, HGVS, flags" }).fill("no matches")
   await expect(section.getByText("No findings match the current filters.")).toBeVisible()
   await expect(rows).toHaveCount(5)
   await expect(rows.first().locator("td[data-column-id]")).toHaveText(cellValues)

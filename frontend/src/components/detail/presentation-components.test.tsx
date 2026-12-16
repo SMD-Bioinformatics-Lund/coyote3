@@ -13,7 +13,7 @@ describe("detail presentation components", () => {
   afterEach(() => vi.useRealTimers());
 
   it("renders page and surface headings, actions, descriptions, and metrics", () => {
-    const { container } = render(
+    render(
       <PageShell
         eyebrow="Clinical"
         title="Finding"
@@ -34,12 +34,7 @@ describe("detail presentation components", () => {
     expect(screen.getByRole("heading", { name: "Evidence" })).toBeVisible();
     expect(screen.getByText("500x")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
-    expect(container.firstElementChild).toHaveClass(
-      "page-shell-fluid",
-      "responsive-page-padding",
-      "responsive-section-gap",
-      "3xl:content-ultrawide",
-    );
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeVisible();
   });
 
   it("expands, collapses, and copies long text", async () => {

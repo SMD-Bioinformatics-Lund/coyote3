@@ -36,6 +36,8 @@ for (const theme of ["light", "dark"]) {
       await page.getByRole("option", { name: "Focused genes" }).click()
       await expect.poll(() => selected).toBe("focused")
       await expect(select).toHaveText("Focused genes")
+      // The loading view has its own scope selector. Measure the one alongside the new metrics.
+      await expect(page.getByText("Low regions", { exact: true })).toBeVisible()
       const bounds = await select.boundingBox()
       expect(bounds).not.toBeNull()
       expect(bounds!.x).toBeGreaterThanOrEqual(0)

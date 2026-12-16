@@ -24,7 +24,7 @@ export function ChoiceOption({ option, checked, disabled, inline = false, onChec
   return (
     <label className={cn("flex min-w-0 gap-2", option.description ? "items-start" : "items-center",
       inline
-        ? "min-h-7 cursor-pointer rounded px-1 hover:has-[:enabled]:bg-muted has-[:disabled]:cursor-default has-[:disabled]:text-muted-foreground"
+        ? "responsive-control-height cursor-pointer rounded px-1 hover:has-[:enabled]:bg-muted has-[:disabled]:cursor-default has-[:disabled]:text-muted-foreground"
         : "form-option gap-2.5 px-3 py-2")}>
       <input
         type="checkbox"
@@ -65,7 +65,7 @@ export function ChoiceGroup({ title, description, options, value, onValueChange,
         <span className="type-meta tabular-nums text-muted-foreground">{value.length} selected</span>
       </div>
       {description && <p className="mb-3 type-body-sm text-muted-foreground">{description}</p>}
-      {searchable && <SearchInput aria-label={`Search ${title.toLowerCase()}`} placeholder="Search by name or ID…" value={search} onChange={event => setSearch(event.target.value)} className="mb-3 max-w-none" />}
+      {searchable && <SearchInput label={`Search ${title.toLowerCase()}`} placeholder="Search by name or ID…" value={search} onChange={event => setSearch(event.target.value)} className="mb-3 max-w-none" />}
       <div className={cn(
         "gap-2 p-1",
         layout === "inline" ? "flex flex-wrap" : "grid",

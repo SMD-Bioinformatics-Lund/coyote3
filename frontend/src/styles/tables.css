@@ -8,6 +8,69 @@
     border-radius: var(--content-card-radius);
     background: var(--paper-raised);
   }
+  .data-table-viewport { container-type: inline-size; }
+  .data-table-grid .ui-table-head {
+    padding-inline: max(0.6rem, var(--table-cell-x));
+    color: var(--foreground);
+  }
+  .data-table-grid td:not([colspan]) {
+    max-width: 32rem;
+    overflow-wrap: anywhere;
+  }
+  .data-table-grid :is(th, td):is([data-column-id="data_counts"], [data-column-id="data"], [data-column-id="updated_by"], [data-column-id="record_provenance"]) {
+    min-width: 9rem;
+  }
+  .data-table-grid :is(th, td):is([data-column-id="name"], [data-column-id="sample"], [data-column-id="role_id"], [data-column-id="permission_id"]) {
+    min-width: 11rem;
+  }
+  .data-table-grid :is(th, td)[data-column-id="description"] {
+    min-width: min(18rem, 72cqw);
+  }
+  .data-table-grid td[data-column-id="actions"] :is(a, button) {
+    min-height: var(--control-height);
+  }
+  .data-table-grid td :is([data-slot="table-badge"], [data-slot="badge"]) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .route-audit {
+    --table-min-width: 100%;
+  }
+  .route-audit .data-table-grid {
+    table-layout: fixed;
+  }
+  .route-audit .data-table-grid td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+  .route-audit th[data-column-id="area"] { width: 7rem; }
+  .route-audit th[data-column-id="api"],
+  .route-audit th[data-column-id="dataUsed"],
+  .route-audit th[data-column-id="states"] { width: 21%; }
+  @container (width < 72rem) {
+    /* Keep the sorting controls and show each route's long fields together. */
+    .route-audit :is(table, thead, tbody) { display: block; }
+    .route-audit thead tr { display: flex; flex-wrap: wrap; }
+    .route-audit thead tr th[data-column-id] { width: auto; border: 0; }
+    .route-audit tbody tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--table-border-strong);
+      padding-block: 0.5rem;
+    }
+    .route-audit tbody tr td { border: 0; }
+    .route-audit td[colspan] { grid-column: 1 / -1; }
+    .route-audit td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+      color: var(--muted-foreground);
+    }
+  }
+  @container (width < 40rem) {
+    .route-audit tbody tr { grid-template-columns: minmax(0, 1fr); }
+  }
   .ui-table {
     --table-cell-x: var(--space-table-x);
     --table-cell-y: var(--space-table-y);
@@ -17,8 +80,8 @@
     text-align: left;
   }
   .ui-table[data-density="compact"] {
-    --table-cell-x: 0.375rem;
-    --table-cell-y: 0.25rem;
+    --table-cell-x: 0.625rem;
+    --table-cell-y: 0.375rem;
   }
   .ui-table-header {
     background: var(--table-header-surface);

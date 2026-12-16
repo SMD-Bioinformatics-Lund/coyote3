@@ -32,7 +32,7 @@ it("shows stored intervals with inclusive lengths and distinct zero and missing 
 it("searches and exports the visible legacy intervals without changing depth values", async () => {
   const user = userEvent.setup()
   render(<IntervalCoverageView canExport exportButton={exportButton} intervals={intervals} cutoff={500} sampleId="SYNTHETIC" />)
-  await user.type(screen.getByRole("textbox", { name: "Search all columns..." }), "ZERO")
+  await user.type(screen.getByRole("textbox", { name: "Search all columns" }), "ZERO")
   expect(screen.getByRole("row", { name: /ZERO/ })).toBeVisible()
   expect(screen.queryByRole("row", { name: /DEEP/ })).not.toBeInTheDocument()
   await user.click(screen.getByRole("button", { name: /Export to CSV/i }))

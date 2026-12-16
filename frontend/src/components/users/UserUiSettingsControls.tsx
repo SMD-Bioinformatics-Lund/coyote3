@@ -65,7 +65,7 @@ export function UserUiSettingsControls({
           value={settings.analysis_layout}
           onValueChange={updateAnalysisLayout}
           items={LAYOUT_ITEMS.map((item) => ({ ...item, disabled }))}
-          className="w-full sm:w-64"
+          className="w-full sm:max-w-64"
         />
       </SettingRow>
       <SettingRow
@@ -73,7 +73,7 @@ export function UserUiSettingsControls({
         title="Table page size"
         description="Set the default number of rows shown in paginated tables."
       >
-        <label className="grid gap-1">
+        <label className="grid min-w-0 grid-cols-1 gap-1">
           <span className="sr-only">Rows per table page</span>
           <PageSizeSelect
             ariaLabel="Rows per table page"
@@ -81,7 +81,7 @@ export function UserUiSettingsControls({
             disabled={disabled}
             onValueChange={(tablePageSize) => onChange({ ...settings, table_page_size: tablePageSize })}
             optionLabel={(pageSize) => `${pageSize} rows`}
-            className="paper-inset h-9 w-full rounded-lg px-3 text-sm font-medium text-foreground outline-none focus:ring-3 focus:ring-ring/30 sm:w-64"
+            className="paper-inset h-9 w-full rounded-lg px-3 text-sm font-medium text-foreground outline-none focus:ring-3 focus:ring-ring/30 sm:max-w-64"
           />
         </label>
       </SettingRow>
@@ -95,7 +95,7 @@ export function UserUiSettingsControls({
           value={settings.sample_list_layout}
           onValueChange={updateSampleListLayout}
           items={LAYOUT_ITEMS.map((item) => ({ ...item, disabled }))}
-          className="w-full sm:w-64"
+          className="w-full sm:max-w-64"
         />
       </SettingRow>
     </div>
@@ -114,8 +114,8 @@ function SettingRow({
   children: ReactNode
 }) {
   return (
-    <Surface variant="inset" className="preference-item  p-3">
-      <div className="mb-3 flex items-start gap-2">
+    <Surface variant="inset" className="preference-item flex min-w-0 flex-col p-3">
+      <div className="mb-3 flex flex-1 items-start gap-2">
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div>
           <h4 className="text-sm font-semibold text-foreground">{title}</h4>

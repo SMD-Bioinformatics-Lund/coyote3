@@ -74,6 +74,7 @@ interface DataTableProps<TData, TValue> {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
+  searchLabel?: string;
   emptyMessage?: string;
   getRowClassName?: (row: NoInfer<TData>) => string;
   sortingState?: SortingState;
@@ -109,6 +110,7 @@ export function DataTable<TData, TValue>({
   searchValue,
   onSearchChange,
   searchPlaceholder = "Search all columns...",
+  searchLabel,
   emptyMessage = "No results found.",
   getRowClassName,
   sortingState,
@@ -122,6 +124,8 @@ export function DataTable<TData, TValue>({
   prepareExport,
 }: DataTableProps<TData, TValue>) {
   const tableContainerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
   const [tableContainerWidth, setTableContainerWidth] = useState(0);
   const { pageSize: preferredPageSize, setPageSize: persistPageSize } = useTablePreferences();
   const serverPaginated = Boolean(onPageChange);
@@ -310,6 +314,9 @@ export function DataTable<TData, TValue>({
   const allFilteredRows = table.getPrePaginationRowModel().rows;
   const visibleRows = table.getRowModel().rows;
   const returnedCount = totalCount ?? allFilteredRows.length;
+  const countLabel = returnedCount === 1
+    ? rowLabel.replace(/diagnoses$|classes$|s$/, suffix => suffix === "diagnoses" ? "diagnosis" : suffix === "classes" ? "class" : "")
+    : rowLabel;
   const clientPage = clientPagination.pageIndex + 1;
   const clientPageCount = Math.max(
     1,
@@ -322,11 +329,13 @@ export function DataTable<TData, TValue>({
 
   useEffect(() => {
     const container = tableContainerRef.current;
-    if (!container) return;
+    const viewport = viewportRef.current;
+    if (!container || !viewport) return;
 
     const updateWidth = (width?: number) => {
       const nextWidth = Math.round(width ?? container.getBoundingClientRect().width);
       setTableContainerWidth((current) => (current === nextWidth ? current : nextWidth));
+      setScrollable(viewport.scrollWidth > viewport.clientWidth + 1);
     };
     const handleWindowResize = () => updateWidth();
     updateWidth();
@@ -336,10 +345,9 @@ export function DataTable<TData, TValue>({
       return () => window.removeEventListener("resize", handleWindowResize);
     }
 
-    const observer = new ResizeObserver((entries) => {
-      updateWidth(entries[0]?.contentRect.width);
-    });
+    const observer = new ResizeObserver(() => updateWidth());
     observer.observe(container);
+    if (viewport.firstElementChild) observer.observe(viewport.firstElementChild);
     return () => observer.disconnect();
   }, []);
 
@@ -366,12 +374,13 @@ export function DataTable<TData, TValue>({
       data-table-density={tableDensity}
     >
       {/* Table Toolbar */}
-      <div className={cn("flex flex-wrap items-center justify-between gap-2 px-1.5 pb-3 pt-1", toolbarHeading && "mb-2 rounded-md border border-border bg-muted/60 px-3 py-2")}>
-        <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-center sm:gap-2">
+      <div className={cn("flex flex-wrap justify-between gap-2 px-1.5 pb-3 pt-1", hideSearch ? "items-center" : "items-end", toolbarHeading && "mb-2 rounded-md border border-border bg-muted/60 px-3 py-2")}>
+        <div className={cn("contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:gap-2", hideSearch ? "sm:items-center" : "sm:items-end")}>
           {toolbarHeading}
           {!hideSearch && (
               <SearchInput
-                aria-label={searchPlaceholder}
+                className="max-sm:max-w-none sm:flex-[1_1_16rem]"
+                label={searchLabel ?? searchPlaceholder.replace(/(\.\.\.|…)$/, "")}
                 placeholder={searchPlaceholder}
                 value={displayedSearchValue}
                 onChange={(event) => {
@@ -384,11 +393,15 @@ export function DataTable<TData, TValue>({
                 }}
               />
           )}
-          {!loading && <TableBadge className="border-border bg-muted/70 font-semibold text-foreground shadow-none">
-            {progressive
-              ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${rowLabel} loaded`
-              : `${findingPageSizes ? returnedCount.toLocaleString() : shortCount(returnedCount)} ${rowLabel}`}
-          </TableBadge>}
+          {!loading && (
+            <span className="inline-flex responsive-control-height items-center">
+              <TableBadge className="border-border bg-muted/70 font-semibold text-foreground shadow-none">
+                {progressive
+                  ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${countLabel} loaded`
+                  : `${findingPageSizes ? returnedCount.toLocaleString() : shortCount(returnedCount)} ${countLabel}`}
+              </TableBadge>
+            </span>
+          )}
           {findingPageSizes && <PageSizeSelect value={chosenSize} allowAll showPageSuffix sizes={serverPaginated ? FINDING_PAGE_SIZE_OPTIONS : undefined}
             onValueChange={size => {
               if (onPerPageChange) onPerPageChange(size);
@@ -398,13 +411,13 @@ export function DataTable<TData, TValue>({
           {showColumnFilters && columnFilters.length > 0 && <Button variant="outline" size="sm" onClick={() => setColumnFilters([])}>Clear column filters</Button>}
         </div>
         {!loading && !hideExport && (
-          <div className="ml-auto flex shrink-0 items-center">
+          <div className="ml-auto flex responsive-control-height min-w-0 max-w-full flex-wrap items-center">
             {renderExportButton ? (
               renderExportButton(table)
             ) : (
               <Button
                 type="button" size="sm" variant="outline"
-                onClick={exportToCSV} disabled={exporting}
+                onClick={exportToCSV} disabled={exporting || !allFilteredRows.length}
               >
                 <icon.arrowDownToLine className="h-4 w-4" />
                 Export to CSV
@@ -416,12 +429,15 @@ export function DataTable<TData, TValue>({
 
       {/* Table Area */}
       <div className="data-table-frame table-frame [contain:paint]">
-        <div className="data-table-viewport max-w-full overflow-x-auto overscroll-x-contain">
+        {scrollable && <p className="border-b border-border px-3 py-1 type-meta text-muted-foreground">Scroll horizontally for more columns.</p>}
+        <div ref={viewportRef} className="data-table-viewport max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          tabIndex={scrollable ? 0 : undefined} role={scrollable ? "region" : undefined}
+          aria-label={scrollable ? `Scrollable table of ${rowLabel}` : undefined}>
           <Table
             className="data-table-grid table-auto type-numeric"
             density={tableDensity}
             data-column-count={visibleColumnCount}
-            style={{ minWidth: tableMinimumWidth }}
+            style={{ minWidth: `var(--table-min-width, ${tableMinimumWidth})` }}
           >
             <TableHeader className="text-foreground align-middle text-center">
               {table.getHeaderGroups().map((headerGroup) => (
@@ -431,11 +447,11 @@ export function DataTable<TData, TValue>({
                     const meta = header.column.columnDef.meta as DataTableColumnMeta<TData> | undefined;
                     const sortedIcon =
                       {
-                        asc: <icon.arrowUp className="h-2 w-2 shrink-0" />,
-                        desc: <icon.arrowDown className="h-2 w-2 shrink-0" />,
+                        asc: <icon.arrowUp className="size-3 shrink-0" />,
+                        desc: <icon.arrowDown className="size-3 shrink-0" />,
                       }[header.column.getIsSorted() as string] ??
                       (header.column.getCanSort() ? (
-                        <icon.arrowUpDown className="h-2 w-2 shrink-0 opacity-70" />
+                        <icon.arrowUpDown className="size-3 shrink-0 opacity-70" />
                       ) : null);
                     const sortIndex = sorting.findIndex((item) => item.id === header.column.id);
                     const HeaderControl = header.column.getCanSort() ? "button" : "div";
@@ -455,7 +471,7 @@ export function DataTable<TData, TValue>({
                           <HeaderControl
                             type={header.column.getCanSort() ? "button" : undefined}
                             className={cn(
-                              "flex min-h-7 items-end gap-0.5",
+                              "flex min-h-9 items-center gap-1 text-left",
                               align === "center" ? "justify-center" : "justify-start",
                               header.column.getCanSort()
                                 ? "cursor-pointer select-none hover:text-foreground transition-colors"
@@ -470,8 +486,7 @@ export function DataTable<TData, TValue>({
                           >
                             <span
                               className={cn(
-                                "min-w-0 break-words leading-tight",
-                                header.column.id === "tier" && "whitespace-nowrap break-normal",
+                                "leading-tight whitespace-nowrap",
                               )}
                             >
                               {flexRender(header.column.columnDef.header, header.getContext())}
@@ -521,6 +536,7 @@ export function DataTable<TData, TValue>({
                         <TableCell
                           key={cell.id}
                           data-column-id={cell.column.id}
+                          data-label={typeof cell.column.columnDef.header === "string" ? cell.column.columnDef.header : undefined}
                           className={tableCellClass(cell.column.id, meta?.cellClassName)}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -535,10 +551,11 @@ export function DataTable<TData, TValue>({
                     colSpan={columns.length}
                     className="h-36 text-center text-muted-foreground font-medium"
                   >
-                    <div className="flex flex-col items-center gap-2 px-4 py-6">
+                    <div className="sticky left-0 flex max-w-[calc(100cqw-2rem)] flex-col items-center gap-2 px-4 py-6">
                       <span className="rounded-xl border border-border bg-muted/50 p-2.5"><icon.searchX className="size-5" aria-hidden="true" /></span>
-                      <p className="type-body-sm text-foreground">{emptyMessage}</p>
-                      {displayedSearchValue.trim() && <p className="type-supporting">Try another search or clear the search field.</p>}
+                      <p className="type-body text-foreground">{emptyMessage}</p>
+                      {displayedSearchValue.trim() && <p className="type-body-sm">Try another search or clear the search field.</p>}
+                      {columnFilters.length > 0 && <p className="type-body-sm">Change or clear the column filters.</p>}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -546,15 +563,16 @@ export function DataTable<TData, TValue>({
             </TableBody>
           </Table>
         </div>
-        {!loading && <div className="data-table-footer flex min-h-11 flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-card px-2 py-2 text-xs font-medium text-muted-foreground">
+        {!loading && (visibleRows.length > 0 || hasPrevious || hasNext || progressive?.hasMore) && <div className="data-table-footer flex min-h-11 flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-card px-2 py-2 text-xs font-medium text-muted-foreground">
           <span>
             {progressive
-              ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${rowLabel} loaded`
+              ? `${visibleRows.length.toLocaleString()} of ${returnedCount.toLocaleString()} ${countLabel} loaded`
+              : !visibleRows.length ? "No rows on this page."
               : serverPaginated
-              ? `Showing ${rangeStart}-${rangeEnd} of ${shortCount(returnedCount)} ${rowLabel}`
+              ? `Showing ${rangeStart}-${rangeEnd} of ${shortCount(returnedCount)} ${countLabel}`
               : paginated
-                ? `Showing ${clientPagination.pageIndex * clientPagination.pageSize + 1}-${Math.min((clientPagination.pageIndex + 1) * clientPagination.pageSize, allFilteredRows.length)} of ${allFilteredRows.length} row(s)`
-                : `Showing ${visibleRows.length} of ${allFilteredRows.length} row(s)`}
+                ? `Showing ${clientPagination.pageIndex * clientPagination.pageSize + 1}-${Math.min((clientPagination.pageIndex + 1) * clientPagination.pageSize, allFilteredRows.length)} of ${allFilteredRows.length} ${countLabel}`
+                : `Showing ${visibleRows.length} of ${allFilteredRows.length} ${countLabel}`}
           </span>
           {progressive?.hasMore && <div ref={moreRef} className="flex items-center gap-1">
             {progressive.failed && <span role="alert">Could not load more findings. {progressive.errorMessage}</span>}

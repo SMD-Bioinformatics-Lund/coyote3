@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
-import { useState, useRef, useEffect, useMemo } from "react"
-import { Outlet, Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react"
+import { Outlet, Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom"
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query"
 import { clearSessionState } from "@/lib/session-state"
 import { ThemeToggle } from "./theme-toggle"
@@ -44,6 +44,7 @@ export function Layout() {
   const updateUiSettings = useUpdateUiSettings()
   const queryClient = useQueryClient()
   const location = useLocation()
+  const navigationType = useNavigationType()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const isPublicRoute =
@@ -52,13 +53,19 @@ export function Layout() {
     location.pathname === "/contact" ||
     location.pathname === "/public" ||
     location.pathname.startsWith("/public/")
-  const [isCollapsed, setIsCollapsed] = useState(true)
+  const [desktopCollapsed, setDesktopCollapsed] = useState(true)
+  const [compact, setCompact] = useState(() => window.matchMedia("(width < 48rem)").matches)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const isCollapsed = compact ? !menuOpen : desktopCollapsed
+  const sidebarTrigger = useRef<HTMLButtonElement>(null)
   const [headerMenu, setHeaderMenu] = useState<"user" | "notifications" | null>(null)
   const [activeAssayCategory, setActiveAssayCategory] = useState<string | null>(null)
   const headerControls = useRef<HTMLDivElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
   const assayMenuRef = useRef<HTMLDivElement>(null)
   const mainScrollRef = useRef<HTMLElement>(null)
+  const scrollPositions = useRef(new Map<string, number>())
+  const previousPath = useRef(location.pathname)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const { appVersion } = runtimeConfig
   const { unreadCount, clinicalUpdatesDegraded } = useNotifications()
@@ -130,6 +137,66 @@ export function Layout() {
     document.addEventListener("mousedown", handleClickOutside)
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
+
+  useEffect(() => {
+    const media = window.matchMedia("(width < 48rem)")
+    const resize = () => {
+      setCompact(media.matches)
+      setMenuOpen(false)
+    }
+    media.addEventListener("change", resize)
+    return () => media.removeEventListener("change", resize)
+  }, [])
+
+  useEffect(() => { setMenuOpen(false) }, [location.key])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      setMenuOpen(false)
+      sidebarTrigger.current?.focus()
+    }
+    document.addEventListener("keydown", close)
+    return () => document.removeEventListener("keydown", close)
+  }, [menuOpen])
+
+  // The scrolling element survives route changes. Keep positions per history
+  // entry, leaving in-place filter changes and fragment links alone.
+  useLayoutEffect(() => {
+    const main = mainScrollRef.current
+    if (!main) return
+    const positions = scrollPositions.current
+    const saved = navigationType === "POP" ? positions.get(location.key) : undefined
+    const changed = previousPath.current !== location.pathname
+    previousPath.current = location.pathname
+    let observer: ResizeObserver | undefined
+    const stopRestoring = () => observer?.disconnect()
+    if (saved !== undefined || (changed && !location.hash)) {
+      const target = saved ?? 0
+      main.scrollTop = target
+      main.scrollLeft = 0
+      // A lazy route may render a short loading indicator before its content.
+      if (main.scrollTop < target && main.firstElementChild) {
+        observer = new ResizeObserver(() => {
+          main.scrollTop = target
+          if (main.scrollTop >= target) stopRestoring()
+        })
+        observer.observe(main.firstElementChild)
+      }
+    }
+    const remember = () => positions.set(location.key, main.scrollTop)
+    remember()
+    if (positions.size > 100) positions.delete(positions.keys().next().value!)
+    main.addEventListener("scroll", remember)
+    const interruptions = ["wheel", "touchstart", "pointerdown", "keydown"]
+    for (const event of interruptions) main.addEventListener(event, stopRestoring)
+    return () => {
+      stopRestoring()
+      main.removeEventListener("scroll", remember)
+      for (const event of interruptions) main.removeEventListener(event, stopRestoring)
+    }
+  }, [location.key, location.pathname, location.hash, navigationType])
 
   useEffect(() => {
     const scrollContainer = mainScrollRef.current
@@ -315,7 +382,7 @@ export function Layout() {
   return (
     <div className={cn(
       "relative isolate flex h-dvh flex-col overflow-hidden bg-transparent font-sans antialiased [--app-sidebar-width:0px]",
-      isCollapsed ? "md:[--app-sidebar-width:52px]" : "md:[--app-sidebar-width:180px]",
+      isCollapsed ? "md:[--app-sidebar-width:52px]" : "md:[--app-sidebar-width:max(196px,13.5rem)]",
     )}>
       <EnvironmentBanner />
       <FrontendUpdate />
@@ -326,12 +393,15 @@ export function Layout() {
         <span className="app-canvas-frame" />
         <span className="app-canvas-frame" />
       </div>
-      <header className={cn("app-chrome-surface h-16 flex-shrink-0 rounded-none border-0 text-chrome-foreground", headerMenu ? "z-[81]" : "z-30")}>
-        <div className="flex h-full w-full items-center justify-between gap-4 px-2">
+      <header className={cn("app-chrome-surface shrink-0 rounded-none border-0 text-chrome-foreground", headerMenu ? "z-[81]" : "z-30")}>
+        <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1 sm:gap-x-4">
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+            ref={sidebarTrigger}
+            aria-expanded={!isCollapsed}
+            aria-controls="app-sidebar"
+            onClick={() => compact ? setMenuOpen(open => !open) : setDesktopCollapsed(collapsed => !collapsed)}
             className="h-8 w-8 shrink-0 rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-control)] text-chrome-muted-foreground hover:bg-[var(--chrome-control-hover)] hover:text-chrome-foreground"
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -339,12 +409,12 @@ export function Layout() {
             {isCollapsed ? <icon.panelRightClose className="h-8 w-8" /> : <icon.panelLeftClose className="h-8 w-8" />}
           </Button>
           <Link to="/" aria-label="Coyote4 home" className="flex shrink-0 items-center gap-y-3 gap-x-1.5">
-            <BrandLogo className="h-10" />
+            <BrandLogo className="h-8 sm:h-10" />
           </Link>
 
-          {!publicOnlyMode && canViewSamples && (
-          <div className="relative flex h-full min-w-0 items-center" ref={assayMenuRef}>
-            <div className="flex h-full items-center gap-1.5 py-2 text-xs font-bold text-chrome-muted-foreground">
+          {!publicOnlyMode && canViewSamples && assayCategories.length > 0 && (
+          <div className="relative order-last flex w-full min-w-0 items-center sm:order-none sm:w-auto" ref={assayMenuRef}>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-chrome-muted-foreground">
               {assayCategories.map(category => (
                 <button
                   key={category}
@@ -356,7 +426,7 @@ export function Layout() {
                     }
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 uppercase tracking-wider transition-colors duration-100",
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-4 py-1.5 uppercase tracking-wider transition-colors duration-100",
                     activeCategory === category || activeAssayCategory === category
                       ? "border border-[var(--chrome-active-border)] bg-[var(--chrome-active)] text-chrome-foreground shadow-sm"
                       : "border border-[var(--chrome-border)] bg-[var(--chrome-control)] text-chrome-muted-foreground hover:bg-[var(--chrome-control-hover)] hover:text-chrome-foreground"
@@ -368,7 +438,7 @@ export function Layout() {
               ))}
             </div>
             {activeAssayCategory && (
-              <div className="paper-menu absolute left-0 top-full z-50 mt-2 w-[min(720px,calc(100vw-2rem))] rounded-lg p-3">
+              <div className="paper-menu absolute left-0 top-full z-50 mt-2 max-h-[60dvh] w-full overflow-y-auto rounded-lg p-3 sm:w-[min(720px,calc(100vw-14rem))]">
                 <div className="mb-3 flex items-center justify-between gap-3 border-b border-border pb-2">
                   <div>
                     <p className="type-meta font-semibold uppercase tracking-wider text-primary">{activeAssayCategory}</p>
@@ -449,9 +519,9 @@ export function Layout() {
                 <div className="brand-gradient-fill flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold text-primary-foreground shadow-md">
                   {userInitial}
                 </div>
-                <div className="hidden sm:flex flex-col items-start text-xs leading-tight">
-                  <span className="font-bold">{userDisplayName}</span>
-                  <span className="text-chrome-muted-foreground">{user?.role || "Guest"}</span>
+                <div className="hidden max-w-[16vw] flex-col items-start text-xs leading-tight md:flex">
+                  <span className="max-w-full truncate font-bold">{userDisplayName}</span>
+                  <span className="max-w-full truncate text-chrome-muted-foreground">{user?.role || "Guest"}</span>
                 </div>
                 <icon.chevronDown className="h-4 w-4 text-chrome-muted-foreground" />
               </button>
@@ -506,9 +576,13 @@ export function Layout() {
         </div>
       </header>
 
-      <div className="z-10 flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
+        {menuOpen && <button type="button" aria-label="Dismiss navigation" className="absolute inset-0 z-40 bg-foreground/20" onClick={() => setMenuOpen(false)} />}
         <aside
-          className="app-chrome-surface app-chrome-sidebar hidden w-[var(--app-sidebar-width)] md:flex flex-col flex-shrink-0 rounded-none border-0 text-chrome-foreground transition-[width] duration-150 ease-out"
+          id="app-sidebar"
+          className={cn("app-chrome-surface app-chrome-sidebar flex shrink-0 flex-col rounded-none border-0 text-chrome-foreground transition-[width] duration-150 ease-out",
+            compact ? "absolute inset-y-0 left-0 z-50 w-56 max-w-[85%]" : "w-[var(--app-sidebar-width)]",
+            compact && !menuOpen && "hidden")}
         >
           <nav className="app-scroll-viewport min-h-0 flex-1 overflow-y-auto px-1.5 py-3 overflow-x-hidden scrollbar-none">
             <div className="space-y-3">
@@ -530,6 +604,9 @@ export function Layout() {
                       <Link
                         key={item.name}
                         to={item.href}
+                        onClick={() => setMenuOpen(false)}
+                        aria-label={item.name}
+                        aria-current={isActive ? "page" : undefined}
                         title={isCollapsed ? `${section.label}: ${item.name}` : undefined}
                         className={cn(
                           "group flex items-center rounded-lg py-2.5 text-sm font-semibold transition-colors duration-100",
@@ -539,8 +616,8 @@ export function Layout() {
                             : "text-chrome-muted-foreground hover:bg-[var(--chrome-control-hover)] hover:text-chrome-foreground"
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5 flex-shrink-0", !isCollapsed && "mr-3")} />
-                        {!isCollapsed && <span className="truncate">{item.name}</span>}
+                        <item.icon className={cn("h-5 w-5 flex-shrink-0", !isCollapsed && "mr-2")} aria-hidden="true" />
+                        {!isCollapsed && <span className="min-w-0 wrap-anywhere">{item.name}</span>}
                       </Link>
                     )
                   })}
@@ -583,10 +660,10 @@ export function Layout() {
           </div>
         </aside>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div inert={menuOpen} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <main ref={mainScrollRef} className="app-scroll-viewport min-h-0 min-w-0 flex-1 overflow-y-auto">
-              <div className="flex min-h-full w-full flex-col py-3">
+              <div className="mx-auto flex min-h-full w-full max-w-(--workspace-max-width) flex-col py-3">
                 {clinicalUpdatesDegraded && /^\/(samples|findings|reports|variants)(\/|$)/.test(location.pathname) && (
                   <output className="px-4 py-1 text-sm text-muted-foreground">
                     Live updates are interrupted. Data may be out of date while reconnecting.
@@ -595,25 +672,25 @@ export function Layout() {
                 <Outlet />
               </div>
             </main>
-            {showBackToTop && (
-              <Button
-                type="button"
-                size="icon"
-                className="page-back-to-top absolute bottom-3 right-5 z-40 rounded-full shadow-lg"
-                aria-label="Back to top"
-                title="Back to top"
-                onClick={() => {
-                  mainScrollRef.current?.scrollTo({
-                    top: 0,
-                    behavior: "auto",
-                  })
-                }}
-              >
-                <icon.arrowUp className="h-5 w-5" />
-              </Button>
-            )}
           </div>
-          <AppFooter />
+          <AppFooter>
+            {/* Reserve the button space so scrolling never changes the footer height. */}
+            <Button
+              type="button"
+              size="icon"
+              className={cn("rounded-full shadow-lg", !showBackToTop && "invisible")}
+              aria-label="Back to top"
+              title="Back to top"
+              onClick={() => {
+                mainScrollRef.current?.scrollTo({
+                  top: 0,
+                  behavior: "auto",
+                })
+              }}
+            >
+              <icon.arrowUp className="h-5 w-5" />
+            </Button>
+          </AppFooter>
         </div>
       </div>
     </div>

@@ -10,9 +10,15 @@ import App from './App.tsx'
 import './index.css'
 import { reportUiError } from "@/lib/api"
 import { USER_UI_DEFAULTS } from "@/lib/defaults"
+import { trackDisplayLayout } from "@/lib/display-layout"
+import { sizeStandaloneWindow } from "@/lib/standalone-window"
 
 window.addEventListener("error", (event) => reportUiError(event.error || event.message))
 window.addEventListener("unhandledrejection", (event) => reportUiError(event.reason))
+
+sizeStandaloneWindow(window)
+const stopTrackingDisplay = trackDisplayLayout(window)
+import.meta.hot?.dispose(stopTrackingDisplay)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

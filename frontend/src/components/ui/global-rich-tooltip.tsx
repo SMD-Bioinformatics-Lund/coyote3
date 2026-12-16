@@ -127,6 +127,19 @@ export function GlobalRichTooltip() {
       if (!target || (event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) return
       if (!(pointerActive && hoveredTarget === target)) close()
     }
+    const onScroll = () => {
+      const target = activeTarget.current
+      // Tabbing into a wide table scrolls both the table and the page after focus.
+      // Keep a keyboard hint with its control only while the control remains visible.
+      if (target && !pointerActive && target.matches(":focus-visible")) {
+        const { x, y, width, height } = target.getBoundingClientRect()
+        if (target.contains(document.elementFromPoint(x + width / 2, y + height / 2))) {
+          activate(target, tooltipElementPosition(target))
+          return
+        }
+      }
+      close()
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       touchInteraction = false
       if (event.key === "Escape") {
@@ -142,7 +155,7 @@ export function GlobalRichTooltip() {
     document.addEventListener("focusin", onFocusIn, true)
     document.addEventListener("focusout", onFocusOut, true)
     document.addEventListener("keydown", onKeyDown, true)
-    window.addEventListener("scroll", close, { capture: true, passive: true })
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true })
     window.addEventListener("resize", close)
     window.addEventListener("blur", close)
     return () => {
@@ -154,7 +167,7 @@ export function GlobalRichTooltip() {
       document.removeEventListener("focusin", onFocusIn, true)
       document.removeEventListener("focusout", onFocusOut, true)
       document.removeEventListener("keydown", onKeyDown, true)
-      window.removeEventListener("scroll", close, true)
+      window.removeEventListener("scroll", onScroll, true)
       window.removeEventListener("resize", close)
       window.removeEventListener("blur", close)
       restoreTarget()

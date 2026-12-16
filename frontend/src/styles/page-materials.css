@@ -219,10 +219,6 @@ main [class*="space-y-"] > :is(
   max-height: none;
   overflow: visible;
 }
-.app-scroll-viewport:has(.modern-filter-controls) + .page-back-to-top {
-  right: auto;
-  left: var(--space-page-x);
-}
 @media (max-width: 48rem) {
   .finding-filter-drawer {
     position: fixed;

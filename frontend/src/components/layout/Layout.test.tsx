@@ -111,7 +111,7 @@ describe("Layout", () => {
         disconnect() {}
       },
     )
-    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })))
+    vi.stubGlobal("matchMedia", vi.fn(() => Object.assign(new EventTarget(), { matches: false })))
   })
 
   it("renders authenticated navigation, administration, and unread notifications", async () => {

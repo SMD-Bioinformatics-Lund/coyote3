@@ -11,7 +11,7 @@
     box-shadow: var(--inner-card-shadow);
   }
   .form-option {
-    min-height: 2.25rem;
+    min-height: var(--control-height);
     border: 1px solid var(--paper-edge);
     border-radius: calc(var(--radius) * 0.65);
     background: var(--paper-inset);
@@ -24,7 +24,7 @@
     background: color-mix(in srgb, var(--primary) 8%, var(--field-surface));
   }
   .form-option:focus-within {
-    outline: 2px solid color-mix(in srgb, var(--ring) 35%, transparent);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
   .form-option:hover:not(:has(input:disabled)) {
@@ -69,7 +69,7 @@
   ) {
     border: 1px solid color-mix(in srgb, var(--foreground) 32%, var(--border));
     border-radius: calc(var(--radius) * 0.8);
-    background: var(--field-surface);
+    background-color: var(--field-surface);
     color: var(--foreground);
     box-shadow: var(--inset-shadow);
     transition: border-color 120ms ease, box-shadow 120ms ease;
@@ -80,7 +80,7 @@
 
     &:focus-visible {
       border-color: var(--ring);
-      outline: 2px solid color-mix(in srgb, var(--ring) 30%, transparent);
+      outline: 2px solid var(--ring);
       outline-offset: 2px;
     }
 
@@ -91,7 +91,7 @@
     }
 
     &:is(:disabled, [readonly], [aria-disabled="true"]) {
-      background: var(--paper-inset);
+      background-color: var(--paper-inset);
       color: var(--muted-foreground);
       box-shadow: var(--inset-shadow);
     }
@@ -125,8 +125,68 @@
     }
   }
 
+  select:not([multiple], [size]),
+  button[role="combobox"] {
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--control-height);
+    font-size: max(13px, 0.875rem);
+    text-transform: none;
+  }
+
+  /* Give single-line controls the same box on platforms with compact native menus. */
+  select:not([multiple], [size]),
+  input[data-slot="input"]:not([type="file"], [type="checkbox"], [type="radio"]) {
+    height: var(--control-height);
+    min-height: var(--control-height);
+    line-height: 1.35;
+    padding-block: 0.25rem;
+  }
+
+  select:not([multiple], [size]) {
+    appearance: none;
+    padding-inline-end: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: 0.35rem 0.35rem;
+    background-position: right 1rem center, right 0.65rem center;
+    background-repeat: no-repeat;
+  }
+
+  label:has(> input[type="checkbox"]:not(.sr-only)) {
+    min-height: var(--control-height);
+    overflow-wrap: anywhere;
+  }
+  input[type="checkbox"]:not(.sr-only) {
+    min-width: 1.125rem;
+    min-height: 1.125rem;
+  }
+  @media (forced-colors: active) {
+    select:not([multiple], [size]), input[type="checkbox"] {
+      appearance: auto;
+      background-image: none;
+    }
+  }
+
+  :where([data-slot="button"]) {
+    max-width: 100%;
+    min-height: 26px;
+    min-width: 26px;
+  }
+
+  @media (pointer: coarse) {
+    [data-slot="button"],
+    .segmented-control-item,
+    [role="switch"],
+    select:not([multiple], [size]),
+    input[data-slot="input"] {
+      min-height: var(--control-height);
+    }
+    [data-slot="button"] { min-width: var(--control-height); }
+  }
+
   select option {
-    background: var(--field-surface);
+    background-color: var(--field-surface);
     color: var(--foreground);
   }
 

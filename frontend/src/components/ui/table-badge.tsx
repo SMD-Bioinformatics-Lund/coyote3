@@ -14,7 +14,7 @@ export type TableBadgeProps = HTMLAttributes<HTMLElement> & {
 }
 
 export const infoBadgeClassName =
-  "h-3 min-h-3 min-w-2.5 rounded-[0.15rem] px-0.5 py-0 type-info-badge font-semibold leading-none"
+  "min-h-5 min-w-5 rounded-[0.15rem] px-1 py-0.5 type-info-badge font-semibold leading-none"
 
 export const clinicalBadgeClassName =
   "min-h-[1.375rem] min-w-[1.375rem] px-1.5 py-0 text-xs leading-none"
