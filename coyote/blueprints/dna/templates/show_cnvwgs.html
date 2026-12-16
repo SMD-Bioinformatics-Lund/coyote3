@@ -2,7 +2,6 @@
 
 {% block body %}
 
-{% set gens_id = sample.name|replace("-wgs","",1) %}
 {% set cnv_region =  cnv.chr ~ ":" ~ cnv.start ~ "-" ~ cnv.end %}
 {% set cnv_region_left = cnv.chr ~ ":" ~ (cnv.start - 50) ~ "-" ~ (cnv.start + 50) %}
 {% set cnv_region_right = cnv.chr ~ ":" ~ (cnv.end - 50) ~ "-" ~ (cnv.end + 50) %}
@@ -134,14 +133,14 @@
               <tr class="hover:bg-brown-100 shadow-md rounded-lg">
                 <th class="p-1 font-semibold text-left w-1/2">Gens Control URL</th>
                 <td class="p-1 text-right font-medium">
-                  <a class="text-blue-600 underline" href="{{app_config.GENS_URI}}{{ sample.gensNorm }}?case_id={{sample.gensNorm}}&region={{cnv.chr}}:{{cnv.start-1000}}-{{cnv.end+1000}}" target='_blank'> {{ sample.gensNorm }} </a>
+                  <a class="text-blue-600 underline" href="{{app_config.GENS_URI}}/{{ sample.gensNorm }}?case_id={{sample.gensNorm}}&region={{cnv.chr}}:{{cnv.start-1000}}-{{cnv.end+1000}}" target='_blank'> {{ sample.gensNorm }} </a>
                 </td>
               </tr>
             {% else %}
               <tr class="hover:bg-brown-100 shadow-md rounded-lg">
                 <th class="p-1 font-semibold text-left w-1/2">Gens URL</th>
                 <td class="p-1 text-right font-medium">
-                  <a class="text-blue-600 underline" href="{{app_config.GENS_URI}}/{{gens_id}}?case_id={{gene_id}}&region=1">{{ gens_id }}</a>
+                  <a class="text-blue-600 underline" href="{{app_config.GENS_URI}}/{{ sample.name }}?case_id={{ sample.name }}&region={{cnv.chr}}:{{cnv.start-1000}}-{{cnv.end+1000}}" target='_blank'>{{ sample.name }}</a>
                 </td>
               </tr>
             {% endif %}
