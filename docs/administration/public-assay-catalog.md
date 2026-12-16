@@ -69,8 +69,23 @@ Catalog text cannot enable an unsupported analysis.
 ## Author an offering
 
 Select **Create first draft**, or **Edit published catalog** for an existing release.
-Choose a section or entry in the editor sidebar. Folders organize presentation;
-they do not create biological groups, diagnoses, assays or configurations.
+In an editable draft, choose **Add service** for the guided workflow.
+
+1. Select the assay and diagnosis. The guide selects a sole eligible production
+   configuration automatically. Check the destination section or create a new one.
+2. Choose enabled analyses. Assign eligible public lists for each analysis or
+   explicitly choose **No gene list**. Changing the assay or diagnosis clears
+   these selections.
+3. Enter the display name, then review specimen, turnaround, price and wording.
+   Blank values can inherit section defaults.
+4. Select **Preview service** to check the new entry against its linked resources.
+   Use **Back** to correct it. **Add to draft** places the service in the local
+   draft and opens the full catalog preview. Review the complete catalog and
+   choose **Save draft** before assigning an independent reviewer.
+
+For existing services or more complex structures, choose **Edit draft** and
+select a section or entry in the editor sidebar. Folders organize presentation
+without creating biological groups, diagnoses, assays or configurations.
 The linked resources determine the public modality, method, group and diagnosis
 levels. Named presentation folders can provide wording for the corresponding
 level when their descendant offerings belong to that branch.
@@ -337,6 +352,12 @@ See the [collection contract](../reference/mongodb-collections.md#public_assay_c
 for stored fields and defaults.
 
 ## Permissions and API
+
+The admin workspace includes `sources.aspcs[].service_choices` for the guide.
+It lists enabled analyses and eligible public list identifiers by analysis, or
+explains why the configuration is unavailable. This adds no fields to saved
+catalogs and requires no data migration. Preview and submission still validate
+the linked resources on the server.
 
 | Role | Permissions |
 | --- | --- |

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { installApiFixtures } from "./support/api-fixtures"
 
-test("empty catalog fills the available space above the footer without stretching preview cards", async ({ page }, testInfo) => {
+test("empty catalog keeps the preview compact and the footer docked when the window grows", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const catalog = { header: "Assay Catalog", description: "Synthetic catalog.",
     version: 1, layout: { order: [] }, modalities: {} }
@@ -30,10 +30,12 @@ test("empty catalog fills the available space above the footer without stretchin
   expect(footerBounds).not.toBeNull()
   const panelBottom = panelBounds!.y + panelBounds!.height
   expect(panelBottom).toBeLessThanOrEqual(footerBounds!.y)
-  expect(footerBounds!.y - panelBottom).toBeLessThanOrEqual(mainBounds!.height * 0.05)
   expect(mainBounds!.y + mainBounds!.height).toBeLessThanOrEqual(footerBounds!.y + 1)
   expect(Math.abs(footerBounds!.y + footerBounds!.height - 1000)).toBeLessThanOrEqual(1)
-  expect(previewBounds!.height).toBeLessThan(panelBounds!.height / 2)
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await expect.poll(async () => (await footer.boundingBox())!.y).toBeGreaterThan(footerBounds!.y)
+  expect((await panel.boundingBox())!.height).toBeCloseTo(panelBounds!.height, 0)
+  expect((await preview.boundingBox())!.height).toBeCloseTo(previewBounds!.height, 0)
   await page.evaluate(() => document.documentElement.classList.remove("dark"))
   await page.screenshot({ path: testInfo.outputPath("catalog-empty-light.png") })
   await page.evaluate(() => document.documentElement.classList.add("dark"))
@@ -42,7 +44,7 @@ test("empty catalog fills the available space above the footer without stretchin
 
 for (const theme of ["light", "dark"]) {
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-  test(`catalog draft and preview fit ${theme} ${viewport.width}px`, async ({ page }) => {
+  test(`catalog draft and preview fit ${theme} ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport)
     const catalog = { header: "Assay Catalog", description: "Synthetic catalog.",
       version: 1, layout: { order: ["wgs"] }, modalities: {
@@ -139,7 +141,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     expect(saveBounds!.height).toBeLessThanOrEqual(40)
     expect(previewBounds!.height).toBeLessThanOrEqual(40)
     expect(Math.abs(saveBounds!.y - previewBounds!.y)).toBeLessThanOrEqual(2)
-    await page.screenshot({ path: `/tmp/catalog-simple-header-${theme}-${viewport.width}.png` })
+    await page.screenshot({ path: testInfo.outputPath(`catalog-simple-header-${theme}-${viewport.width}.png`) })
     await page.getByRole("button", { name: "Add section", exact: true }).click()
     await expect(page.getByRole("heading", { name: "New section", exact: true })).toBeVisible()
     await expect(page.getByText("Add an entry or subsection to New section to preview the catalog.", { exact: true })).toBeVisible()
@@ -160,14 +162,14 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
       .getByRole("button", { name: "New subsection", exact: true }).locator("..").locator("..")
     await expect(sectionBranch.getByRole("button", { name: "New child", exact: true })).toBeVisible()
     await expect(page.getByText("Source structure and unlinked entries", { exact: true })).toHaveCount(0)
-    await setup.screenshot({ path: `/tmp/catalog-simple-setup-${theme}-${viewport.width}.png` })
+    await setup.screenshot({ path: testInfo.outputPath(`catalog-simple-setup-${theme}-${viewport.width}.png`) })
     await page.getByRole("navigation", { name: "Catalog levels", exact: true })
-      .screenshot({ path: `/tmp/catalog-simple-tree-${theme}-${viewport.width}.png` })
+      .screenshot({ path: testInfo.outputPath(`catalog-simple-tree-${theme}-${viewport.width}.png`) })
     const configuration = page.getByRole("group", { name: "Entry configuration", exact: true })
     expect(await configuration.evaluate(el => getComputedStyle(el).boxShadow)).not.toBe("none")
     await page.getByText("Entry structure and source settings", { exact: true }).click()
     await expect(page.getByLabel("Parent entry", { exact: true })).not.toHaveValue("")
-    await page.screenshot({ path: `/tmp/catalog-new-subsection-${theme}-${viewport.width}.png`, fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`catalog-new-subsection-${theme}-${viewport.width}.png`), fullPage: true })
     await page.getByRole("navigation", { name: "Catalog structure", exact: true }).getByRole("button", { name: "New section", exact: true }).click()
     await page.getByText("Section structure and source settings", { exact: true }).click()
     await page.getByRole("button", { name: "Remove section", exact: true }).click()
@@ -200,8 +202,8 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await page.getByRole("button", { name: "Edit turnaround", exact: true }).click()
     await expect(page.getByLabel("Turnaround value or range")).toHaveValue("7-10")
     await page.getByRole("button", { name: "Cancel field edit", exact: true }).click()
-    await page.screenshot({ path: `/tmp/catalog-gene-editor-${theme}-${viewport.width}.png`, fullPage: true })
-    await configuration.screenshot({ path: `/tmp/catalog-gene-configuration-${theme}-${viewport.width}.png` })
+    await page.screenshot({ path: testInfo.outputPath(`catalog-gene-editor-${theme}-${viewport.width}.png`), fullPage: true })
+    await configuration.screenshot({ path: testInfo.outputPath(`catalog-gene-configuration-${theme}-${viewport.width}.png`) })
     await levels.locator('button[data-level="group"]').filter({ hasText: "Solid" }).click()
     await page.getByRole("button", { name: "Add shared defaults", exact: true }).click()
     await page.getByRole("button", { name: "Edit description", exact: true }).click()
@@ -216,7 +218,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await expect(page.getByRole("region", { name: "Service information" }).getByText("1 unique gene in the published scope", { exact: true })).toBeVisible()
     expect(version.revision).toBe(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy()
-    await page.screenshot({ path: `/tmp/catalog-builder-${theme}-${viewport.width}.png`, fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`catalog-builder-${theme}-${viewport.width}.png`), fullPage: true })
     await page.getByRole("button", { name: "Save draft", exact: true }).click()
     await expect(page.getByRole("region", { name: "Catalog preview" })).toBeVisible()
     await expect(page.getByLabel("Catalog heading")).toHaveCount(0)
@@ -232,7 +234,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await expect(preview.getByText("Parent group service information", { exact: true })).toBeVisible()
     await expect(preview.getByText(/450/)).toBeVisible()
     expect(await preview.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)")
-    await page.screenshot({ path: `/tmp/catalog-preview-${theme}-${viewport.width}.png`, fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`catalog-preview-${theme}-${viewport.width}.png`), fullPage: true })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy()
     await preview.getByRole("button", { name: "Matrix", exact: true }).click()
     await expect(preview.getByRole("heading", { name: "Assay Catalog Matrix" })).toBeVisible()
@@ -243,9 +245,17 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await expect(preview.getByRole("columnheader", { name: "Annotations" })).toBeVisible()
     const tags = preview.getByLabel("Knowledgebase sources")
     await expect(tags).toBeVisible()
-    expect(await tags.locator("span").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(8)
+    for (const source of ["OncoKB", "CGC", "CIViC", "PGx"]) {
+      const badge = tags.getByText(source, { exact: true })
+      await expect(badge).toBeVisible()
+      expect(await badge.evaluate(el => {
+        const cell = el.closest("td")!.getBoundingClientRect()
+        const bounds = el.getBoundingClientRect()
+        return bounds.left >= cell.left && bounds.right <= cell.right && el.scrollWidth <= el.clientWidth + 1
+      })).toBe(true)
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy()
-    await page.screenshot({ path: `/tmp/catalog-matrix-${theme}-${viewport.width}.png`, fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`catalog-matrix-${theme}-${viewport.width}.png`), fullPage: true })
     await preview.getByRole("button", { name: "Catalog", exact: true }).click()
     await preview.getByRole("button", { name: "Catalog introduction" }).click()
     await expect(preview.getByRole("navigation", { name: "Test categories" })).toBeVisible()

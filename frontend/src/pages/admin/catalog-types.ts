@@ -48,7 +48,10 @@ export type Version = {
 }
 export type SourceOptions = {
   asps: { asp_id: string; label: string; category?: string; family?: string; group?: string; group_label?: string }[]
-  aspcs: { aspc_id: string; asp_id: string; diagnosis_id?: string; diagnosis_label?: string }[]
+  aspcs: {
+    aspc_id: string; asp_id: string; diagnosis_id?: string; diagnosis_label?: string
+    service_choices?: { unavailable?: string; analyses?: string[]; public_lists?: Record<string, string[]> }
+  }[]
   gene_lists: { isgl_id: string; label: string; asp_ids: string[]; asp_groups?: string[]; diagnosis: string[]; list_type?: string[] }[]
 }
 export type Workspace = {

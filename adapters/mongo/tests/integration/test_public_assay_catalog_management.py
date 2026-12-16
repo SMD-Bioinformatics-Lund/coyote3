@@ -29,6 +29,36 @@ def test_editor_source_options_include_registered_hierarchy_labels(service):
     assert "filters" not in options["aspcs"][0]
 
 
+def test_guided_choices_restrict_analysis_and_lists_to_eligible_public_sources(service):
+    """Do not disclose private filter selections or suggest lists for another diagnosis."""
+    configs = service.assay_configuration_repository.get_all_aspc()
+    configs[0]["analysis_types"] = ["SNV", "FUSION"]
+    configs[0]["filters"]["somatic"]["snv"]["snvlists"] += ["private", "other"]
+    service.assay_configuration_repository.get_all_aspc = lambda: configs
+    lists = service.gene_list_repository.get_all_isgl()
+    lists.append(dict(lists[0], isgl_id="other", diagnosis=["another"]))
+    service.gene_list_repository.get_all_isgl = lambda **kw: lists
+    (production,) = service.source_options()["aspcs"]
+    assert production["service_choices"] == {
+        "analyses": ["SNV"],
+        "public_lists": {"SNV": ["diagnosis"]},
+    }
+    assert "private" not in str(production)
+
+
+@pytest.mark.parametrize(
+    "change", [{"catalog": {"is_public": False}}, {"diagnosis_id": "inactive"}]
+)
+def test_unavailable_context_cannot_advertise_guided_choices(service, change):
+    """Keep the identifier visible to existing editors but withhold invalid guided scope."""
+    config = service.assay_configuration_repository.get_all_aspc()[0]
+    config.update(change)
+    service.assay_configuration_repository.get_all_aspc = lambda: [config]
+    (production,) = service.source_options()["aspcs"]
+    assert production["service_choices"]["unavailable"]
+    assert "public_lists" not in production["service_choices"]
+
+
 @pytest.mark.parametrize(
     ("short_name", "display_name", "expected"),
     [

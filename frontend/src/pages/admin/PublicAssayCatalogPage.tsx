@@ -21,6 +21,7 @@ import { configurationContent, configurationWithMetadata } from "@/lib/configura
 import { notifyActionError, notifySuccess } from "@/lib/notifications"
 import { RecordProvenance } from "./RecordProvenance"
 import { CatalogBuilder } from "./CatalogBuilder"
+import { CatalogServiceGuide } from "./CatalogServiceGuide"
 import type { Catalog, Version, Workspace } from "./catalog-types"
 import { CatalogPreview } from "./CatalogPreview"
 import { CatalogTree } from "../catalog/CatalogTree"
@@ -179,12 +180,15 @@ export function PublicAssayCatalogPage() {
   const order = [...new Set([...draft.layout.order, ...Object.keys(draft.modalities)])].filter((key) => draft.modalities[key])
   return <PageShell className="flex-1" title="Assay Catalog" eyebrow="Administration" actions={<div className="flex flex-wrap items-center gap-2">
     {version?.status === "rejected" && <Button disabled={busy || !allowed("catalog:draft")} onClick={() => mutation.mutate({ action: "import", document: version.catalog })}><icon.plus /> Revise as new draft</Button>}
-    {editable && !snapshot && <><Button variant="outline" disabled={busy} onClick={() => setEditing(!editing)}>{editing ? <icon.eye /> : <icon.edit />}{editing ? "Preview changes" : "Edit draft"}</Button>
+    {editable && !snapshot && <>
+      <CatalogServiceGuide key={id} catalog={draft} workspace={data} disabled={busy}
+        onAdd={(next, target) => { setDraft(next); selectEditorTarget(target); setEditing(false) }} />
+      <Button variant="outline" disabled={busy} onClick={() => setEditing(!editing)}>{editing ? <icon.eye /> : <icon.edit />}{editing ? "Preview changes" : "Edit draft"}</Button>
       <Button disabled={!dirty || busy || Boolean(priceIssue)} title={priceIssue}
         onClick={() => mutation.mutate({ action: "save" })}><icon.save /> Save draft</Button></>}
   </div>}>
     <DocumentEditorNotice editor={documentEditor} />
-    <div className="grid flex-1 gap-3 rounded-lg border border-border bg-card text-card-foreground lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className={`grid gap-3 rounded-lg border border-border bg-card text-card-foreground lg:grid-cols-[15rem_minmax(0,1fr)] ${id ? "flex-1" : ""}`}>
       <aside className="space-y-4 border-b border-border p-3 lg:border-b-0 lg:border-r">
         <Button className="w-full" variant={!id ? "default" : "outline"} onClick={() => select("")}>{data.has_published ? `Published catalog v${data.catalog.version}` : "Starter catalog"}</Button>
         {!id && <div className="space-y-2">

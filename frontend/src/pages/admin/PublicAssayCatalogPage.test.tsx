@@ -90,6 +90,97 @@ beforeEach(() => {
 })
 
 describe("Public assay catalog governance", () => {
+  it("guides an author through eligible sources and preserves existing services until an explicit save", async () => {
+    const user = userEvent.setup()
+    workspace.presets.analysis = ["SNV", "CNV"]
+    workspace.sources.aspcs[0].service_choices = { analyses: ["SNV"], public_lists: { SNV: ["selected"] } }
+    workspace.sources.gene_lists = ["selected", "unconfigured"].map(id => ({
+      isgl_id: id, label: id, asp_ids: ["assay"], diagnosis: [], list_type: ["snv"],
+    }))
+    version.catalog.modalities.wgs.omics = "dna"
+    renderPage("/admin/assay-catalog?version=draft-one")
+    await user.click(await screen.findByRole("button", { name: "Add service" }))
+    const guide = within(await screen.findByRole("dialog", { name: "Add service" }))
+    const next = () => guide.getByRole("button", { name: "Continue" })
+    expect(next()).toBeDisabled()
+    await user.selectOptions(guide.getByLabelText("Service assay"), "assay")
+    expect(guide.getByLabelText("Diagnosis and production configuration")).toHaveValue("assay_base")
+    await user.click(next())
+    expect(guide.queryByLabelText("CNV")).not.toBeInTheDocument()
+    await user.click(guide.getByLabelText("SNV"))
+    expect(next()).toBeDisabled()
+    expect(guide.queryByRole("option", { name: "unconfigured" })).not.toBeInTheDocument()
+    await user.selectOptions(guide.getByLabelText("Add gene list for SNV"), "selected")
+    await user.click(next())
+    await user.type(guide.getByLabelText("Display name"), "Second service")
+    await user.click(guide.getByLabelText("DNA"))
+    mocks.post.mockRejectedValueOnce({ status: 422 })
+    await user.click(guide.getByRole("button", { name: "Preview service" }))
+    expect(await guide.findByRole("alert")).toBeVisible()
+    expect(guide.queryByRole("button", { name: "Add to draft" })).not.toBeInTheDocument()
+    await user.click(guide.getByRole("button", { name: "Back" }))
+    expect(guide.getByLabelText("Display name")).toHaveValue("Second service")
+    mocks.post.mockResolvedValueOnce({ data: { offerings: [{
+      title: "Second service", analysis: ["SNV"], description: "Reviewed description", input_material: ["DNA"],
+      turnaround: "7 days", gene_scopes: [], pricing_message: "Contact the laboratory",
+    }] } })
+    await user.click(guide.getByRole("button", { name: "Preview service" }))
+    expect(await guide.findByText("Reviewed description")).toBeVisible()
+    await user.click(guide.getByRole("button", { name: "Add to draft" }))
+    expect(mocks.patch).not.toHaveBeenCalled()
+    await user.click(await screen.findByRole("button", { name: "Save draft" }))
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1))
+    const updated: Catalog = mocks.patch.mock.calls[0][1].catalog
+    expect(updated.modalities.wgs.categories.solid).toEqual(catalog.modalities.wgs.categories.solid)
+    expect(Object.values(updated.modalities.wgs.categories)).toContainEqual(expect.objectContaining({
+      label: "Second service", analysis: ["SNV"], aspc_id: "assay_base", input_material: ["DNA"],
+      gene_lists: [expect.objectContaining({ isgl_id: "selected", analysis: ["SNV"] })],
+    }))
+  })
+
+  it("does not offer authorship to a catalog viewer", async () => {
+    mocks.permissions = ["catalog:view"]
+    renderPage("/admin/assay-catalog?version=draft-one")
+    await screen.findByRole("button", { name: /Draft by author/ })
+    expect(screen.queryByRole("button", { name: "Add service" })).not.toBeInTheDocument()
+  })
+
+  it("clears assignments when changing diagnosis and blocks an unavailable production context", async () => {
+    const user = userEvent.setup()
+    workspace.presets.analysis = ["SNV"]
+    workspace.sources.aspcs[0].service_choices = { analyses: ["SNV"] }
+    workspace.sources.aspcs.push(
+      { asp_id: "assay", aspc_id: "second", diagnosis_id: "second", service_choices: { analyses: ["SNV"] } },
+      { asp_id: "assay", aspc_id: "hidden", diagnosis_id: "hidden",
+        service_choices: { unavailable: "Public use disabled for this configuration." } },
+    )
+    renderPage("/admin/assay-catalog?version=draft-one")
+    await user.click(await screen.findByRole("button", { name: "Add service" }))
+    const guide = within(await screen.findByRole("dialog", { name: "Add service" }))
+    const next = () => guide.getByRole("button", { name: "Continue" })
+    const scope = () => guide.getByLabelText("Diagnosis and production configuration")
+    await user.selectOptions(guide.getByLabelText("Service assay"), "assay")
+    expect(scope()).toHaveValue("")
+    await user.selectOptions(scope(), "hidden")
+    expect(next()).toBeDisabled()
+    expect(guide.getByText("Public use disabled for this configuration.")).toBeVisible()
+    await user.selectOptions(scope(), "assay_base")
+    await user.click(next())
+    await user.click(guide.getByLabelText("SNV"))
+    await user.click(guide.getByLabelText("No gene list for SNV"))
+    expect(next()).toBeEnabled()
+    await user.click(guide.getByRole("button", { name: "Back" }))
+    await user.selectOptions(scope(), "second")
+    await user.click(next())
+    expect(guide.getByLabelText("SNV")).not.toBeChecked()
+    await user.click(guide.getByLabelText("SNV"))
+    expect(guide.getByLabelText("No gene list for SNV")).not.toBeChecked()
+    expect(next()).toBeDisabled()
+    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled()
+    expect(mocks.patch).not.toHaveBeenCalled()
+  })
+
   it("keeps retired catalog versions out of the initial navigation", async () => {
     workspace.catalog.version = 8
     workspace.items.push({ ...version, _id: "retired-one", status: "published", content_version: 7 })

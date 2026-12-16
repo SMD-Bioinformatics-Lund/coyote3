@@ -11,7 +11,11 @@ from typing import Any
 from uuid import uuid4
 
 from coyote.application.common.protected_records import reject_system_managed_change
-from coyote.application.public.offering_snapshots import build_offering_snapshot
+from coyote.application.public.offering_snapshots import (
+    LIST_KEYS,
+    build_offering_snapshot,
+    configured_lists,
+)
 from coyote.application.public.published_catalog_views import (
     catalog_discovery,
     publication_context,
@@ -138,8 +142,8 @@ class PublicAssayCatalogManagementService:
 
         Returns:
             Assay IDs with modality, family and biological-group labels; active
-            production configuration IDs with diagnosis labels; and eligible public
-            gene-list metadata. Operational filters and gene contents are excluded.
+            production configurations with diagnosis labels, available analyses and
+            public list choices. Operational filters and gene contents are excluded.
         """
         panels = (
             available_panels(self.assay_panel_repository) if self.assay_panel_repository else []
@@ -154,6 +158,14 @@ class PublicAssayCatalogManagementService:
             if self.gene_list_repository
             else []
         )
+        public_lists = {
+            item["isgl_id"]: item
+            for item in gene_lists
+            if isinstance(item, dict) and item.get("isgl_id")
+        }
+        by_assay = {
+            item["asp_id"]: item for item in panels if isinstance(item, dict) and item.get("asp_id")
+        }
         groups = {
             item.get("asp_group"): self.groups.get(item["asp_group"]) or {}
             for item in panels
@@ -167,6 +179,41 @@ class PublicAssayCatalogManagementService:
             for item in panels
             if self.diagnoses and item.get("asp_id")
         }
+
+        def service_choices(config: dict[str, Any]) -> dict[str, Any]:
+            """Limit guided choices to the selected production context and public resources."""
+            assay = config.get("asp_id")
+            panel = by_assay.get(assay)
+            diagnosis = config.get("diagnosis_id") or "base"
+            group = config.get("asp_group")
+            if (
+                not panel
+                or panel.get("asp_group") != group
+                or not groups.get(group, {}).get("is_active")
+            ):
+                return {"unavailable": "Check the assay and its active biological group."}
+            if not (config.get("catalog") or {}).get("is_public", True):
+                return {"unavailable": "Enable public catalog use in this configuration."}
+            if diagnosis != "base" and diagnosis not in diagnoses.get(assay, {}):
+                return {"unavailable": "Activate the diagnosis association for this assay."}
+            supported = set(panel.get("supported_analyses") or [])
+            analyses = [key for key in config.get("analysis_types") or [] if key in supported]
+            choices = {}
+            for key in analyses:
+                if key not in LIST_KEYS:
+                    continue
+                selected = configured_lists(config.get("filters"), LIST_KEYS[key])
+                choices[key] = sorted(
+                    identifier
+                    for identifier in selected & public_lists.keys()
+                    if (source := public_lists[identifier])
+                    and assay in (source.get("asp_ids") or [])
+                    and (not source.get("asp_groups") or group in source["asp_groups"])
+                    and (not source.get("diagnosis") or diagnosis in source["diagnosis"])
+                    and key.lower() in (source.get("list_type") or [])
+                )
+            return {"analyses": analyses, "public_lists": choices}
+
         return {
             "asps": sorted(
                 [
@@ -194,6 +241,7 @@ class PublicAssayCatalogManagementService:
                         ),
                         "environment": item.get("environment"),
                         "is_active": bool(item.get("is_active")),
+                        "service_choices": service_choices(item),
                     }
                     for item in configurations
                     if isinstance(item, dict)
