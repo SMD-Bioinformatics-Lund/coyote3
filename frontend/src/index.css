@@ -1672,7 +1672,20 @@
     color: var(--badge-success-foreground);
     vertical-align: middle;
   }
-  .coyote-spinner { animation: coyote-spin 2s linear infinite; }
+  .coyote-loader {
+    stroke-width: 0.75px;
+    filter: drop-shadow(0 0 1px var(--card));
+  }
+  .dark .coyote-loader use {
+    filter: brightness(1.85) saturate(0.75);
+  }
+  .coyote-howl-wave {
+    stroke: var(--brand-end);
+  }
+  .global-loader .coyote-loader {
+    stroke-width: 0.18rem;
+    filter: drop-shadow(0 0 2px var(--card)) drop-shadow(0 0 4px var(--card));
+  }
   .global-loader {
     pointer-events: none;
     position: fixed;
@@ -2314,14 +2327,26 @@
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
-@keyframes coyote-spin { to { transform: rotate(360deg); } }
+/* Each arc travels for 60% of the cycle. Five starts spaced 10% apart
+   let the last wave clear the muzzle before the next howl begins. */
+@keyframes coyote-howl {
+  0% { transform: scale(0.14); opacity: 1; stroke: var(--brand-end); }
+  48% { opacity: 1; }
+  60%, 100% { transform: scale(0.88); opacity: 0; stroke: var(--primary); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coyote-howl-wave {
+    opacity: 0;
+    animation: coyote-howl 2.4s linear infinite;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   :is(.transition-colors, .transition-transform, .transition-opacity, .animate-in, .animate-out) {
     transition-duration: 1ms;
     animation-duration: 1ms;
   }
-  .coyote-spinner { animation: none; }
   .detail-navigation-button:hover,
   .detail-navigation-button:active {
     transform: none;

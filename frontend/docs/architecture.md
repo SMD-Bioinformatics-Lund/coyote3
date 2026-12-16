@@ -29,7 +29,7 @@ instead of copying page-specific border, background, badge or loading styles:
 | `Notice` | Inline success, warning or error feedback; set a live-region role when needed. |
 | `Button` | Action sizing, focus, hover and disabled states. |
 | `GlobalRichTooltip`, `AppTooltip` | Shared pointer/keyboard hints and richer domain descriptions. |
-| `LoadingIndicator`, `AppLoader` | Circular coyote emblem for inline progress or a labelled page loading state. |
+| `LoadingIndicator`, `AppLoader` | Howling coyote for inline progress and labelled page loading. The sound waves stay still when reduced motion is enabled. |
 
 `styles/tailwind-theme.css` owns theme tokens; `styles/page-materials.css` owns
 surface treatment and `styles/tables.css` owns table density, borders and row

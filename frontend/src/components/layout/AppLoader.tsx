@@ -10,7 +10,7 @@ export function AppLoader({ label = "Loading" }: { label?: string }) {
 export function GlobalLoadingIndicator({ label = "Loading" }: { label?: string }) {
   return (
     <div className="global-loader" role="status" aria-live="polite" aria-label={label}>
-      <LoadingIndicator className="size-14" />
+      <LoadingIndicator className="size-24" />
       <span className="sr-only">{label}</span>
     </div>
   )
