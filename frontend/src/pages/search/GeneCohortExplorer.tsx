@@ -73,9 +73,9 @@ export function GeneCohortExplorer() {
       description="Review reported SNV, CNV, fusion, and translocation prevalence for one gene across samples visible to your account."
       actions={
         <div className="flex w-full flex-col items-end gap-2 md:w-auto">
-          <form onSubmit={submit} className="flex w-full items-center gap-2 md:w-auto">
+          <form onSubmit={submit} className="flex w-full items-end gap-2 md:w-auto">
               <SearchInput
-                aria-label="Gene symbol or HGNC identifier"
+                label="Gene symbol or HGNC identifier"
                 value={geneInput}
                 onChange={(event) => setGeneInput(event.target.value)}
                 placeholder="Gene symbol or HGNC ID"
@@ -121,11 +121,9 @@ export function GeneCohortExplorer() {
                 <h2 className="text-2xl font-semibold text-foreground">{gene}</h2>
                 {hgncId && <p className="type-caption mt-1 text-muted-foreground">{hgncId}</p>}
               </div>
-              <Link to={`/public/gene/${encodeURIComponent(gene)}/info`}>
-                <Button variant="outline" size="sm">
+              <Button nativeButton={false} render={<Link to={`/public/gene/${encodeURIComponent(gene)}/info`} />} variant="outline" size="sm">
                   Gene information
                 </Button>
-              </Link>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
@@ -136,7 +134,7 @@ export function GeneCohortExplorer() {
               <MetricCard
                 label="Finding prevalence"
                 value={percent(cohortQuery.data.summary.prevalence_percent)}
-                detail={`${cohortQuery.data.summary.finding_samples} sample(s) with a reported finding`}
+                detail={`${cohortQuery.data.summary.finding_samples} ${cohortQuery.data.summary.finding_samples === 1 ? "sample" : "samples"} with a reported finding`}
               />
               <MetricCard
                 label="Reported observations"
@@ -179,6 +177,7 @@ export function GeneCohortExplorer() {
                 columns={assayColumns}
                 data={cohortQuery.data.assays}
                 stateKey="gene-cohort-assays"
+                emptyMessage={cohortQuery.data.assays.length ? "No assays match this filter." : "No assay prevalence is available for this gene."}
                 rowLabel="assays"
                 searchPlaceholder="Search assays or groups..."
                 enablePagination={false}

@@ -334,18 +334,21 @@ export function TieredVariantSearch() {
     >
       <Surface variant="card" className="p-3">
         <form
-          className="mb-3 flex flex-wrap items-center gap-2"
+          className="mb-3 flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault()
             submitSearch()
           }}
         >
             <SearchInput
+              label="Search tiered findings"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search gene, finding, annotation..."
             />
+          <label className="grid min-w-0 gap-1 type-label">Search by
           <select
+            aria-label="Search by"
             value={mode}
             onChange={(event) => setMode(event.target.value)}
             className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
@@ -360,8 +363,8 @@ export function TieredVariantSearch() {
             <option value="author">Author</option>
             <option value="annotation">Annotation text</option>
             <option value="all">All fields</option>
-          </select>
-          <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          </select></label>
+          <label className="form-option flex items-center gap-2 px-3 type-body-sm">
             <input type="checkbox" checked={includeText} onChange={(event) => setIncludeText(event.target.checked)} />
             Include annotation text
           </label>
@@ -380,7 +383,7 @@ export function TieredVariantSearch() {
             <div className="mb-2 type-label text-muted-foreground">Assay groups</div>
             <div className="flex flex-wrap gap-2">
               {assayChoices.map((assay: string) => (
-                <label key={assay} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/80 px-2.5 py-1.5 text-xs font-bold hover:bg-muted">
+                <label key={assay} className="form-option inline-flex items-center gap-2 px-2.5 py-1.5 type-body-sm">
                   <input
                     type="checkbox"
                     checked={selectedAssays.includes(assay)}
@@ -400,7 +403,7 @@ export function TieredVariantSearch() {
             <div className="mb-2 type-label text-muted-foreground">Nomenclature</div>
             <div className="flex flex-wrap gap-2">
               {nomenclatureChoices.map((value: string) => (
-                <label key={value} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/80 px-2.5 py-1.5 type-body-sm hover:bg-surface-hover">
+                <label key={value} className="form-option inline-flex items-center gap-2 px-2.5 py-1.5 type-body-sm">
                   <input
                     type="checkbox"
                     checked={selectedNomenclatures.includes(value)}
@@ -428,9 +431,9 @@ export function TieredVariantSearch() {
 
         {assayStats.length > 0 && (
           <details className="group mb-3 overflow-hidden rounded-xl border border-border bg-card">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3 marker:hidden hover:bg-muted/30">
+            <summary aria-label="Assay distribution" className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3 marker:hidden hover:bg-muted/30">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Assay distribution</div>
+                <div className="type-label font-semibold text-muted-foreground">Assay distribution</div>
                 <div className="text-xs text-muted-foreground">Tiered clinical findings by assay for the current search.</div>
               </div>
               <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
@@ -502,7 +505,12 @@ export function TieredVariantSearch() {
             <DataTable
               columns={columns}
               data={data?.docs || []}
+              emptyMessage={data?.docs?.length || appliedSearch || appliedAssays.length || appliedNomenclatures.length || searchParams.has("search_mode")
+                ? "No tiered findings match. Change the search terms or clear the filters."
+                : "Enter a finding or gene and select Search. Only tiered findings available to your account can appear here."}
               filename="tiered_findings.csv"
+              searchLabel="Filter returned findings"
+              searchPlaceholder="Filter these results…"
               stateKey="tiered_variants"
               sortingState={sorting}
               onSortingChange={(value) => {

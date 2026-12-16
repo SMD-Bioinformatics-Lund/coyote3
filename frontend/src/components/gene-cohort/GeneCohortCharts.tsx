@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ram Nanduri
 // SPDX-License-Identifier: GPL-3.0-only
 
+import type { ComponentProps } from "react";
 import { Surface } from "@/components/ui/surface"
 import {
   Bar,
@@ -101,6 +102,21 @@ function sexLabel(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+function CohortChart({
+  emptyMessage,
+  ...props
+}: ComponentProps<typeof ChartPanel> & { emptyMessage?: string }) {
+  if (emptyMessage) {
+    return (
+      <section className="chart-panel min-w-0 rounded-lg p-3">
+        <h3 className="type-card-title">{props.title}</h3>
+        <p className="type-body-sm mt-1 text-muted-foreground">{emptyMessage}</p>
+      </section>
+    );
+  }
+  return <div className="h-[26rem] min-w-0 sm:h-[22rem]"><ChartPanel {...props} /></div>;
+}
+
 export function GeneCohortCharts({
   gene,
   includeHistory,
@@ -166,239 +182,211 @@ export function GeneCohortCharts({
           Cohort visual summary
         </h2>
         <p className="type-caption text-muted-foreground">
-          Prevalence and reported clinical finding patterns for {gene}. Download controls export
-          each plot or its underlying rows.
+          Prevalence and reported clinical finding patterns for {gene}.
         </p>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <div className="h-[22rem] min-w-0">
-          <ChartPanel
-            title="Prevalence by assay"
-            description="Unique samples with a reported finding divided by samples that profiled the gene."
-            filename={`${filenamePrefix}_assay_prevalence`}
-            data={assayData}
-          >
-            {assayData.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={assayData}
-                  layout="vertical"
-                  margin={{ top: 8, right: 24, left: 16, bottom: 8 }}
-                >
-                  <CartesianGrid
-                    stroke="var(--border)"
-                    strokeDasharray="3 3"
-                    opacity={0.55}
-                    horizontal={false}
-                  />
-                  <XAxis
-                    type="number"
-                    domain={[0, 100]}
-                    unit="%"
-                    tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="assay"
-                    width={132}
-                    tick={{ fontSize: 10, fill: "var(--foreground)" }}
-                  />
-                  <Tooltip
-                    {...stableTooltipProps}
-                    shared={false}
-                    content={({ active, payload }) => (
-                      <PrevalenceTooltip active={active} payload={payload} />
-                    )}
-                  />
-                  <Bar
-                    dataKey="prevalence_percent"
-                    name="Prevalence"
-                    fill="var(--color-panel)"
-                    radius={[0, 4, 4, 0]}
-                    activeBar={false}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <p className="type-body grid h-full place-items-center text-muted-foreground">
-                No assay prevalence is available.
-              </p>
-            )}
-          </ChartPanel>
-        </div>
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <CohortChart
+          title="Prevalence by assay"
+          description="Unique samples with a reported finding divided by samples that profiled the gene."
+          filename={`${filenamePrefix}_assay_prevalence`}
+          data={assayData}
+          emptyMessage={assayData.some((row) => row.prevalence_percent != null) ? undefined : "No assay prevalence is available."}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={assayData}
+              layout="vertical"
+              margin={{ top: 8, right: 24, left: 16, bottom: 8 }}
+            >
+              <CartesianGrid
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+                opacity={0.55}
+                horizontal={false}
+              />
+              <XAxis
+                type="number"
+                domain={[0, 100]}
+                unit="%"
+                tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              />
+              <YAxis
+                type="category"
+                dataKey="assay"
+                width={132}
+                tick={{ fontSize: 12, fill: "var(--foreground)" }}
+              />
+              <Tooltip
+                {...stableTooltipProps}
+                shared={false}
+                content={({ active, payload }) => (
+                  <PrevalenceTooltip active={active} payload={payload} />
+                )}
+              />
+              <Bar
+                dataKey="prevalence_percent"
+                name="Prevalence"
+                fill="var(--color-panel)"
+                radius={[0, 4, 4, 0]}
+                activeBar={false}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </CohortChart>
 
-        <div className="h-[22rem] min-w-0">
-          <ChartPanel
-            title="Reported tier composition"
-            description="Distribution of deduplicated reported finding observations."
-            filename={`${filenamePrefix}_tier_distribution`}
-            data={tierData}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={tierData}
-                  dataKey="observations"
-                  nameKey="tier"
-                  innerRadius={54}
-                  outerRadius={92}
-                  paddingAngle={3}
-                  isAnimationActive={false}
-                >
-                  {tierData.map((row, index) => (
-                    <Cell key={row.tier} fill={tierColors[index]} />
-                  ))}
-                </Pie>
-                <Tooltip {...stableTooltipProps} contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </ChartPanel>
-        </div>
+        <CohortChart
+          title="Reported tier composition"
+          description="Distribution of deduplicated reported finding observations."
+          filename={`${filenamePrefix}_tier_distribution`}
+          data={tierData}
+          emptyMessage={tierData.some((row) => row.observations > 0) ? undefined : "No tiered observations are available."}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={tierData}
+                dataKey="observations"
+                nameKey="tier"
+                innerRadius={54}
+                outerRadius={92}
+                paddingAngle={3}
+                isAnimationActive={false}
+              >
+                {tierData.map((row, index) => (
+                  <Cell key={row.tier} fill={tierColors[index]} />
+                ))}
+              </Pie>
+              <Tooltip {...stableTooltipProps} contentStyle={tooltipStyle} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+            </PieChart>
+          </ResponsiveContainer>
+        </CohortChart>
 
-        <div className="h-[22rem] min-w-0">
-          <ChartPanel
-            title="Prevalence by recorded sex"
-            description="Finding prevalence within each recorded sample-sex group."
-            filename={`${filenamePrefix}_sex_prevalence`}
-            data={sexData}
-          >
-            {sexData.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={sexData} margin={{ top: 8, right: 18, left: 0, bottom: 8 }}>
-                  <CartesianGrid
-                    stroke="var(--border)"
-                    strokeDasharray="3 3"
-                    opacity={0.55}
-                    vertical={false}
-                  />
-                  <XAxis dataKey="sex" tick={{ fontSize: 10, fill: "var(--foreground)" }} />
-                  <YAxis
-                    domain={[0, 100]}
-                    unit="%"
-                    tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                  />
-                  <Tooltip
-                    {...stableTooltipProps}
-                    shared={false}
-                    content={({ active, payload }) => (
-                      <PrevalenceTooltip active={active} payload={payload} />
-                    )}
-                  />
-                  <Bar
-                    dataKey="prevalence_percent"
-                    name="Prevalence"
-                    fill="var(--color-pass)"
-                    radius={[4, 4, 0, 0]}
-                    activeBar={false}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <p className="type-body grid h-full place-items-center text-muted-foreground">
-                No sex information is available.
-              </p>
-            )}
-          </ChartPanel>
-        </div>
+        <CohortChart
+          title="Prevalence by recorded sex"
+          description="Finding prevalence within each recorded sample-sex group."
+          filename={`${filenamePrefix}_sex_prevalence`}
+          data={sexData}
+          emptyMessage={sexData.some((row) => row.prevalence_percent != null) ? undefined : "No sex information is available."}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={sexData} margin={{ top: 8, right: 18, left: 0, bottom: 8 }}>
+              <CartesianGrid
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+                opacity={0.55}
+                vertical={false}
+              />
+              <XAxis dataKey="sex" tick={{ fontSize: 12, fill: "var(--foreground)" }} />
+              <YAxis
+                domain={[0, 100]}
+                unit="%"
+                tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              />
+              <Tooltip
+                {...stableTooltipProps}
+                shared={false}
+                content={({ active, payload }) => (
+                  <PrevalenceTooltip active={active} payload={payload} />
+                )}
+              />
+              <Bar
+                dataKey="prevalence_percent"
+                name="Prevalence"
+                fill="var(--color-pass)"
+                radius={[4, 4, 0, 0]}
+                activeBar={false}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </CohortChart>
 
-        <div className="h-[22rem] min-w-0">
-          <ChartPanel
-            title="Top recurrent findings"
-            description="Up to ten typed finding identities ranked by affected samples."
-            filename={`${filenamePrefix}_recurrent_findings`}
-            data={recurrentData}
-          >
-            {recurrentData.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={recurrentData}
-                  layout="vertical"
-                  margin={{ top: 8, right: 18, left: 18, bottom: 8 }}
-                >
-                  <CartesianGrid
-                    stroke="var(--border)"
-                    strokeDasharray="3 3"
-                    opacity={0.55}
-                    horizontal={false}
-                  />
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="finding"
-                    width={126}
-                    tick={{ fontSize: 10, fill: "var(--foreground)" }}
-                  />
-                  <Tooltip {...stableTooltipProps} shared={false} contentStyle={tooltipStyle} />
-                  <Bar
-                    dataKey="affected_samples"
-                    name="Affected samples"
-                    fill="var(--color-germline)"
-                    radius={[0, 4, 4, 0]}
-                    activeBar={false}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <p className="type-body grid h-full place-items-center text-muted-foreground">
-                No recurrent findings are available.
-              </p>
-            )}
-          </ChartPanel>
-        </div>
+        <CohortChart
+          title="Top recurrent findings"
+          description="Up to ten typed finding identities ranked by affected samples."
+          filename={`${filenamePrefix}_recurrent_findings`}
+          data={recurrentData}
+          emptyMessage={recurrentData.length ? undefined : "No recurrent findings are available."}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={recurrentData}
+              layout="vertical"
+              margin={{ top: 8, right: 18, left: 18, bottom: 8 }}
+            >
+              <CartesianGrid
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+                opacity={0.55}
+                horizontal={false}
+              />
+              <XAxis
+                type="number"
+                allowDecimals={false}
+                tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              />
+              <YAxis
+                type="category"
+                dataKey="finding"
+                width={126}
+                tick={{ fontSize: 12, fill: "var(--foreground)" }}
+              />
+              <Tooltip {...stableTooltipProps} shared={false} contentStyle={tooltipStyle} />
+              <Bar
+                dataKey="affected_samples"
+                name="Affected samples"
+                fill="var(--color-germline)"
+                radius={[0, 4, 4, 0]}
+                activeBar={false}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </CohortChart>
 
-        <div className="h-[22rem] min-w-0 xl:col-span-2">
-          <ChartPanel
+        <div className="min-w-0 xl:col-span-2">
+          <CohortChart
             title="Findings by analysis type"
             description="Deduplicated reported observations grouped as SNV, CNV, fusion, or translocation."
             filename={`${filenamePrefix}_analysis_types`}
             data={analysisTypeData}
+            emptyMessage={analysisTypeData.some((row) => row.observations > 0) ? undefined : "No finding types are available."}
           >
-            {analysisTypeData.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={analysisTypeData}
-                  margin={{ top: 8, right: 18, left: 0, bottom: 8 }}
-                >
-                  <CartesianGrid
-                    stroke="var(--border)"
-                    strokeDasharray="3 3"
-                    opacity={0.55}
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="analysis_type"
-                    tick={{ fontSize: 10, fill: "var(--foreground)" }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                  />
-                  <Tooltip {...stableTooltipProps} shared={false} contentStyle={tooltipStyle} />
-                  <Bar
-                    dataKey="observations"
-                    name="Reported observations"
-                    fill="var(--color-panel)"
-                    radius={[4, 4, 0, 0]}
-                    activeBar={false}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <p className="type-body grid h-full place-items-center text-muted-foreground">
-                No finding types are available.
-              </p>
-            )}
-          </ChartPanel>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={analysisTypeData}
+                margin={{ top: 8, right: 18, left: 0, bottom: 8 }}
+              >
+                <CartesianGrid
+                  stroke="var(--border)"
+                  strokeDasharray="3 3"
+                  opacity={0.55}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="analysis_type"
+                  tick={{ fontSize: 12, fill: "var(--foreground)" }}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                />
+                <Tooltip {...stableTooltipProps} shared={false} contentStyle={tooltipStyle} />
+                <Bar
+                  dataKey="observations"
+                  name="Reported observations"
+                  fill="var(--color-panel)"
+                  radius={[4, 4, 0, 0]}
+                  activeBar={false}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </CohortChart>
         </div>
       </div>
     </Surface>

@@ -261,8 +261,8 @@ export function Dashboard() {
       )}
 
       <SurfacePanel className="dashboard-panel" title="Operational Snapshot" description="Current clinical workload, analysis progress, and finding volume.">
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-[1.45fr_1fr_1fr]">
-          <div className="dashboard-snapshot-card p-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr]">
+          <div className="dashboard-snapshot-card p-4 sm:col-span-2 lg:col-span-1">
             {isUnavailable("samples") ? <MetricUnavailable label="Sample progress" /> : <>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -286,27 +286,27 @@ export function Dashboard() {
             {isUnavailable("samples") ? <MetricUnavailable label="Visible sample count" /> : <>
             <p className="type-label text-muted-foreground">My visible samples</p>
             <p className="mt-1 type-metric-value text-foreground">{fmt(userScope.total_samples ?? data?.total_samples)}</p>
-            <p className="type-meta mt-2 text-muted-foreground">Available through your roles, assays, and environments.</p>
+            <p className="type-body-sm mt-2 text-muted-foreground">Available through your roles, assays, and environments.</p>
             </>}
           </div>
           <div className="dashboard-snapshot-card p-4">
             {isUnavailable("findings") ? <MetricUnavailable label="Finding inventory" /> : <>
             <p className="type-label text-muted-foreground">Finding inventory</p>
             <p className="mt-1 type-metric-value text-foreground">{fmt(findingTotal)}</p>
-            <p className="type-meta mt-2 text-muted-foreground">Small variant, CNV, fusion, and translocation records.</p>
+            <p className="type-body-sm mt-2 text-muted-foreground">Small variant, CNV, fusion, and translocation records.</p>
             </>}
           </div>
         </div>
       </SurfacePanel>
 
-      <div className="grid items-stretch gap-3 xl:grid-cols-[1.05fr_0.95fr]">
+      <div className="grid items-start gap-3 xl:grid-cols-[1.05fr_0.95fr]">
         <SurfacePanel className="dashboard-panel dashboard-panel--teal h-full" title="Review Workload" description="Assay progress and profile distribution.">
           {isUnavailable("samples") ? <MetricUnavailable label="Review workload" /> : (
-          <div className="flex h-full flex-col gap-3">
+          <div className="flex flex-col gap-3">
           <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
             <div className="grid gap-2 sm:grid-cols-2">
             {Object.keys(uStats).length === 0 ? (
-              <p className="text-xs text-muted-foreground">No progress data available.</p>
+              <p className="type-body-sm text-muted-foreground sm:col-span-2">No progress data available.</p>
             ) : Object.keys(uStats).map((assay) => {
               const stats = uStats[assay]
               const percent = stats.total > 0 ? (stats.analysed / stats.total) * 100 : 0
@@ -332,7 +332,7 @@ export function Dashboard() {
               <h3 className="type-label text-muted-foreground">Sample Profiles</h3>
               {profileData.length ? profileData.map((item, index) => (
                 <div key={item.name} className="dashboard-subcard p-2">
-                  <div className="type-meta flex justify-between uppercase">
+                  <div className="type-body-sm flex justify-between">
                     <span>{item.name}</span>
                     <span>{fmt(item.value)}</span>
                   </div>
@@ -340,7 +340,7 @@ export function Dashboard() {
                     <div className="progress-pipe-fill h-full rounded-full" style={{ width: `${Math.min(100, (item.value / Math.max(...profileData.map(p => p.value), 1)) * 100)}%`, backgroundColor: chartColors[index % chartColors.length] }} />
                   </div>
                 </div>
-              )) : <p className="text-xs text-muted-foreground">No profile data.</p>}
+              )) : <p className="type-body-sm text-muted-foreground">No profile data.</p>}
             </div>
           </div>
           <div className="dashboard-workload-summary mt-auto grid gap-2 sm:grid-cols-3">
@@ -400,10 +400,10 @@ export function Dashboard() {
         </SurfacePanel>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <SurfacePanel className="dashboard-panel dashboard-panel--blue" title="Variant Review" description="Finding counts and classification quality indicators.">
+          <SurfacePanel className="@container/variants dashboard-panel dashboard-panel--blue" title="Variant Review" description="Finding counts and classification quality indicators.">
             {isUnavailable("findings") ? <MetricUnavailable label="Finding review metrics" /> : (
-            <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(16rem,0.8fr)_minmax(14rem,0.7fr)]">
-              <div className="grid grid-cols-2 gap-2 break-words md:grid-cols-4">
+            <div className="grid gap-3 @lg/variants:grid-cols-2 @[52rem]/variants:grid-cols-[minmax(0,1.55fr)_minmax(16rem,0.8fr)_minmax(14rem,0.7fr)]">
+              <div className="grid min-w-0 grid-cols-2 gap-2 break-words @lg/variants:col-span-2 @[42rem]/variants:grid-cols-5 @[52rem]/variants:col-span-1 @[52rem]/variants:grid-cols-2 @[90rem]/variants:grid-cols-5">
                 <Metric title="Small variants" value={vStats.snv || vStats.small_variants} sub={`${fmt(vStats.snps)} SNV/SNP class`} />
                 <Metric title="CNV" value={vStats.cnv || vStats.cnvs} />
                 <Metric title="Fusions" value={vStats.fusion || vStats.fusions} />
@@ -415,26 +415,26 @@ export function Dashboard() {
                 <Metric title="Reported findings" value={vStats.reported_findings} sub="Saved report snapshots" />
                 <Metric title="Benign (Tier 4)" value={vStats.tier4} sub="Not included in reports" />
               </div>
-              <div className="min-h-64 min-w-0">
-                {tierChartData.length ? (
-                  <div className="h-full min-h-64 min-w-0">
+              {tierChartData.length ? (
+                <div className="relative min-h-[24rem] min-w-0 sm:min-h-[22rem]">
+                  <div className="absolute inset-0">
                     <Suspense fallback={<ChartFallback />}>
                       <TierDistributionChart data={tierChartData} colors={chartColors} />
                     </Suspense>
                   </div>
-                ) : (
-                  <Surface className="dashboard-subcard h-full p-2">
-                    <h3 className="mb-2 type-meta font-semibold uppercase tracking-wide text-muted-foreground">Tier distribution</h3>
-                    <p className="text-xs text-muted-foreground">No tier data available.</p>
-                  </Surface>
-                )}
-              </div>
-              <div className="dashboard-subcard min-h-48 p-2">
-                <h3 className="mb-2 type-meta font-semibold uppercase tracking-wide text-muted-foreground">Small Variant Classes</h3>
+                </div>
+              ) : (
+                <Surface className="dashboard-subcard min-w-0 p-2.5">
+                  <h3 className="mb-2 type-card-title text-foreground">Tier distribution</h3>
+                  <p className="text-xs text-muted-foreground">No tier data available.</p>
+                </Surface>
+              )}
+              <div className="dashboard-subcard min-w-0 p-2.5">
+                <h3 className="mb-2 type-card-title text-foreground">Small Variant Classes</h3>
                 <div className="space-y-2">
                   {variantClassData.length ? variantClassData.slice(0, 6).map((item, index) => (
                     <div key={item.name} className="space-y-1">
-                      <div className="flex justify-between gap-3 type-meta font-medium uppercase">
+                      <div className="flex justify-between gap-3 type-body-sm font-medium">
                         <span className="truncate">{item.name || "unknown"}</span>
                         <span>{fmt(item.value)}</span>
                       </div>
@@ -495,13 +495,13 @@ export function Dashboard() {
       <div className="grid items-stretch gap-3 xl:grid-cols-[1.35fr_0.65fr]">
         <SurfacePanel className="dashboard-panel dashboard-panel--teal h-full" title="Panel Gene Coverage" description="Covered and germline gene scope across active targeted panels.">
           {isUnavailable("panels") ? <MetricUnavailable label="Panel gene coverage" /> : (
-          <div className="h-[320px]">
+          <div className={hasGeneChartData ? "h-[320px]" : "py-2"}>
             {hasGeneChartData ? (
               <Suspense fallback={<ChartFallback />}>
                 <GeneCoverageChart data={geneChartData} />
               </Suspense>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 text-center">
+              <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 p-4 text-center">
                 <p className="text-sm font-semibold text-foreground">No active panel gene counts available</p>
                 <p className="mt-1 max-w-md text-xs text-muted-foreground">
                   Active assay definitions need populated covered_genes or germline_genes arrays before the coverage chart can be drawn.
@@ -514,10 +514,10 @@ export function Dashboard() {
 
         <SurfacePanel className="dashboard-panel dashboard-panel--amber h-full" title="Resource Capacity" description="Configured resources and reference inventory.">
           {isUnavailable("resources") ? <MetricUnavailable label="Resource capacity" /> : (
-          <div className="grid grid-cols-2 gap-2 xl:h-[320px] xl:auto-rows-fr">
+          <div className="grid grid-cols-2 gap-2">
             {capacityEntries.length ? capacityEntries.map(([key, value], index) => (
               <div key={key} className="dashboard-subcard p-2.5">
-                <p className="type-label font-semibold uppercase tracking-wide text-muted-foreground">{key.replaceAll("_", " ")}</p>
+                <p className="type-label font-semibold text-muted-foreground">{key.replaceAll("_", " ")}</p>
                 <p className="mt-1 type-metric-value" style={{ color: chartColors[index % chartColors.length] }}>{fmt(value)}</p>
               </div>
             )) : <p className="text-xs text-muted-foreground">No capacity data available.</p>}
@@ -528,13 +528,13 @@ export function Dashboard() {
 
       <SurfacePanel className="dashboard-panel dashboard-panel--blue">
         {isUnavailable("panels") ? <MetricUnavailable label="Panel analysis capabilities" /> : (
-        <div className="h-[300px]">
+        <div className={panelAnalysisCapabilityData.length ? "h-[300px]" : "py-2"}>
           {panelAnalysisCapabilityData.length ? (
             <Suspense fallback={<ChartFallback />}>
               <PanelAnalysisCapabilityChart data={panelAnalysisCapabilityData} />
             </Suspense>
           ) : (
-            <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
+            <div className="flex items-center justify-center rounded-lg border border-dashed border-border p-4 text-center type-body-sm text-muted-foreground">
               No targeted-panel analysis capabilities are configured.
             </div>
           )}
@@ -553,7 +553,7 @@ export function Dashboard() {
           </div>
           <div className="dashboard-subcard p-2.5">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 className="type-meta font-semibold uppercase tracking-wide text-muted-foreground">Top Assay Gene List Associations</h3>
+              <h3 className="type-label font-semibold text-muted-foreground">Top Assay Gene List Associations</h3>
               <Link to="/public/catalog" className="link-text type-meta font-medium">Open catalog</Link>
             </div>
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">

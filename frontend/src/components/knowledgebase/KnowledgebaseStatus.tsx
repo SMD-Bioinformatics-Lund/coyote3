@@ -47,7 +47,7 @@ export function KnowledgebaseStatus({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <section aria-label="Installed knowledgebase products" className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" tabIndex={0}>
         <Table className="min-w-[42rem]">
           <TableHeader>
             <TableRow>
@@ -70,13 +70,17 @@ export function KnowledgebaseStatus({
                   <TableCell className="text-right tabular-nums">{shortCount(release.records, "Count unavailable")}</TableCell>
                   <TableCell className="text-right tabular-nums">{release.collections?.length || 0}</TableCell>
                   {!compact && <TableCell className="text-muted-foreground">{release.published_at ? <TimeDisplay value={release.published_at} /> : "-"}</TableCell>}
-                  <TableCell className="text-center">{release.status === "configured" ? <icon.cloud className="mx-auto size-4 text-info" aria-label="Configured remote service" /> : <icon.checkCircle2 className="mx-auto size-4 text-pass" aria-label="Installed" />}</TableCell>
+                  <TableCell className="text-center">
+                    {release.status === "configured"
+                      ? <span className="inline-flex items-center gap-1.5 whitespace-nowrap type-body-sm"><icon.cloud className="size-4 text-info" aria-hidden="true" />Configured remote service</span>
+                      : <span className="inline-flex items-center gap-1.5 type-body-sm"><icon.checkCircle2 className="size-4 text-pass" aria-hidden="true" />Installed</span>}
+                  </TableCell>
                 </TableRow>
               )
             })}
           </TableBody>
         </Table>
-      </div>
+      </section>
     </div>
   )
 }

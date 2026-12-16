@@ -108,41 +108,40 @@ export function GeneKnowledgebaseSummary({ payload }: { payload?: GeneKnowledgeb
           </p>
         </div>
       </div>
-      <div className="grid gap-3 lg:grid-cols-[12rem_minmax(0,1fr)]">
-        <div className="content-item flex items-center gap-3 p-3">
-          <div className="flex size-20 shrink-0 items-center justify-center rounded-full border-8 border-primary/20 text-center">
-            <div>
-              <p className="text-xl font-semibold text-primary">{availableSources.length}</p>
-              <p className="type-label uppercase text-muted-foreground">sources</p>
-            </div>
-          </div>
-          <div className="min-w-0">
-            <p className="type-label uppercase text-muted-foreground">Evidence coverage</p>
-            <p className="type-body-sm mt-1 text-foreground">
-              {census.length} census and {hallmarks.length} hallmark records
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {availableSources.map((source: string) => (
+      <div className="mb-2 flex flex-wrap items-center gap-2 type-body-sm">
+        <span className="font-semibold">{availableSources.length} {availableSources.length === 1 ? "source" : "sources"}</span>
+        {!!(census.length || hallmarks.length) && (
+          <span className="text-muted-foreground">{census.length} census and {hallmarks.length} hallmark records</span>
+        )}
+      </div>
+      <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
+        {availableSources.map((source) => {
+          const facts = sourceFacts(source, sources[source])
+          return (
             <div key={source} className="content-item min-w-0 p-2.5">
               <div className="flex items-center gap-2">
                 <DatabaseBrand source={source} label={sourceLabels[source] || source}
                   className="type-body-sm text-foreground" />
               </div>
-              {sourceFacts(source, sources[source]).length > 0 && (
+              {facts.length ? (
                 <dl className="mt-2 flex flex-wrap gap-1">
-                  {sourceFacts(source, sources[source]).map((fact) => (
+                  {facts.map((fact) => (
                     <div key={fact.label} className="rounded-md bg-muted px-1.5 py-1 type-label text-muted-foreground">
                       <dt className="inline">{fact.label}: </dt>
                       <dd className="inline text-foreground">{displayFact(fact.value)}</dd>
                     </div>
                   ))}
                 </dl>
+              ) : (
+                <p className="mt-1 type-body-sm text-muted-foreground">
+                  {source === "iarc_tp53" ? "Available for individual variants by coding HGVS description."
+                    : source === "brca_exchange" ? "Available for individual variants by genomic coordinates."
+                    : "No gene-level summary is available."}
+                </p>
               )}
             </div>
-          ))}
-        </div>
+          )
+        })}
       </div>
       {(census.length > 0 || hallmarks.length > 0) && (
         <div className="mt-3 columns-1 gap-3 lg:columns-2">

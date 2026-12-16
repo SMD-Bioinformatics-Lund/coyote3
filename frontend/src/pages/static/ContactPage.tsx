@@ -3,6 +3,8 @@
 
 import { AppLoader } from "@/components/layout/AppLoader"
 import { PageShell } from "@/components/layout/PageShell"
+import { Button } from "@/components/ui/button"
+import { Surface } from "@/components/ui/surface"
 import { api } from "@/lib/api"
 import { runtimeConfig } from "@/lib/runtime-config"
 import { useQuery } from "@tanstack/react-query"
@@ -12,7 +14,7 @@ import { AddressCard, ContactCard, ContentSection, DetailHeading, HoursSummary, 
 import { STATIC_TONES, type PublicContactPayload } from "./static-values"
 
 export function ContactPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["public-contact"],
     queryFn: () => api.get<PublicContactPayload>("/public/contact").then((res) => res.data),
     staleTime: 10 * 60 * 1000,
@@ -35,34 +37,37 @@ export function ContactPage() {
       <section className="space-y-3">
         {isLoading ? (
           <AppLoader label="Loading contact information" />
-        ) : null}
-
-        <ContentSection
-          icon={icon.lifeBuoy}
-          title="Support channels"
-          description="Choose the clinical, sample, or platform channel that matches the request."
-          aside={<HoursSummary hours={hours} />}
-          tone="primary"
-          bodyClassName="static-card-grid gap-4 p-4"
-        >
+        ) : error && !data ? (
+          <Surface variant="panel" role="alert" className="flex flex-wrap items-center gap-3 p-4">
+            <p>Unable to load contact information.</p>
+            <Button variant="outline" onClick={() => void refetch()}>Retry</Button>
+          </Surface>
+        ) : <>
+          <ContentSection
+            icon={icon.lifeBuoy}
+            title="Support channels"
+            description="Choose the clinical, sample, or platform channel that matches the request."
+            aside={<HoursSummary hours={hours} />}
+            tone="primary"
+            bodyClassName="static-card-grid gap-4 p-4"
+          >
             {contacts.length ? contacts.map((contact, index) => (
               <ContactCard key={`${contact.label}-${index}`} contact={contact} tone={STATIC_TONES[index % STATIC_TONES.length]} />
             )) : (
               <div className="min-w-full flex-1 rounded-lg border border-dashed border-border bg-muted/25 p-4 type-body-sm text-muted-foreground">No contact channels are configured yet.</div>
             )}
-        </ContentSection>
+          </ContentSection>
 
-        <ContentSection
-          icon={icon.building2}
-          title="Center and service details"
-          description="Deployment ownership, central contacts, location, and related resources."
-          tone="info"
-          bodyClassName="static-card-grid gap-4 p-4"
-        >
+          <ContentSection
+            icon={icon.building2}
+            title="Center and service details"
+            description="Deployment ownership, central contacts, location, and related resources."
+            tone="info"
+            bodyClassName="static-card-grid gap-4 p-4"
+          >
             <OrganizationCard organization={organization} fallbackName={orgName} />
             <SupportCard support={support} />
             <AddressCard organization={organization} />
-            <UsefulLinksCard links={links} />
             <Link
               to="/about"
               className="static-info-card flex min-w-full flex-1 flex-col justify-between gap-3 p-4 md:min-w-80 md:basis-96"
@@ -79,7 +84,9 @@ export function ContactPage() {
                 <icon.externalLink className="size-4" />
               </span>
             </Link>
-        </ContentSection>
+            <UsefulLinksCard links={links} />
+          </ContentSection>
+        </>}
       </section>
     </PageShell>
   )

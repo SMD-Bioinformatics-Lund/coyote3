@@ -159,6 +159,16 @@ describe("PublicCatalogMatrix", () => {
     expect(vi.mocked(api.get).mock.calls).toHaveLength(callsBefore)
   })
 
+  it("keeps incompatible filters recoverable without rendering an empty matrix header", async () => {
+    renderPage(<PublicCatalogMatrix />)
+    const section = await screen.findByLabelText("Section")
+    fireEvent.change(section, { target: { value: "solid" } })
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Reset filters and search/ }))
+    expect(section).toHaveValue("")
+    expect(screen.getByRole("columnheader", { name: /Myeloid genes/ })).toBeVisible()
+  })
+
   it("filters matrix analyses locally without additional requests", async () => {
     renderPage(<PublicCatalogMatrix />)
     await screen.findByText("1 visible catalog column(s)")

@@ -159,10 +159,21 @@ describe("GeneCohortCharts", () => {
     expect(screen.getByText("5 finding samples / 20 profiled samples")).toBeVisible();
   });
 
-  it("shows clear empty states while retaining exportable empty datasets", () => {
-    render(<GeneCohortCharts {...props} assays={[]} sexDistribution={[]} recurrentFindings={[]} />);
+  it("explains unavailable charts and omits empty exports", () => {
+    render(<GeneCohortCharts {...props} assays={[]} sexDistribution={[]} recurrentFindings={[]}
+      tierCounts={{ "1": 0 }} analysisTypeCounts={{ SNV: 0 }} />);
+    expect(screen.getByText("No tiered observations are available.")).toBeVisible();
+    expect(screen.getByText("No finding types are available.")).toBeVisible();
     expect(screen.getByText("No assay prevalence is available.")).toBeVisible();
     expect(screen.getByText("No sex information is available.")).toBeVisible();
     expect(screen.getByText("No recurrent findings are available.")).toBeVisible();
+  });
+
+  it("keeps calculated zero prevalence visible but explains missing denominators", () => {
+    const row = { ...props.assays[0], finding_samples: 0 };
+    const { rerender } = render(<GeneCohortCharts {...props} assays={[{ ...row, prevalence_percent: 0 }]} />);
+    expect(screen.getByRole("region", { name: "Prevalence by assay" })).toBeVisible();
+    rerender(<GeneCohortCharts {...props} assays={[{ ...row, profiled_samples: 0, prevalence_percent: null }]} />);
+    expect(screen.getByText("No assay prevalence is available.")).toBeVisible();
   });
 });

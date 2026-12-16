@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -86,6 +86,17 @@ describe("public static pages", () => {
     )
   })
 
+  it("keeps a failed contact request distinct from an unconfigured center and supports retry", async () => {
+    mocks.get.mockRejectedValueOnce(new Error("Unavailable"))
+    mount(<ContactPage />)
+    expect(screen.getByRole("status", { name: "Loading contact information" })).toBeInTheDocument()
+    expect(await screen.findByRole("alert")).toBeVisible()
+    expect(screen.queryByText(/No contact channels/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+    expect(await screen.findByRole("link", { name: "Central support" })).toBeVisible()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
   it("renders configured contact channels, hours, address, and prefixed internal links", async () => {
     mount(<ContactPage />)
 
@@ -98,6 +109,20 @@ describe("public static pages", () => {
     expect(screen.getByRole("link", { name: /Documentation/ })).toHaveAttribute("href", "/coyote4/docs-site/")
     expect(screen.getByRole("link", { name: /External help/ })).toHaveAttribute("target", "_blank")
     expect(mocks.get).toHaveBeenCalledWith("/public/contact")
+  })
+
+  it.each([
+    "Replace with the center's support hours and timezone.",
+    "Replace with the center’s support hours and timezone",
+  ])("provides neutral guidance for copied example hours (%s) and retains a configured schedule", async (value) => {
+    mocks.get.mockResolvedValue({ data: { hours: [
+      { label: "Service desk", value },
+      { label: "On call", value: "Weekdays 08:00–16:00 UTC" },
+    ] } })
+    mount(<ContactPage />)
+    expect(await screen.findByText(/confirm support hours/i)).toBeVisible()
+    expect(screen.queryByText(/replace with/i)).not.toBeInTheDocument()
+    expect(screen.getByText("Weekdays 08:00–16:00 UTC")).toBeVisible()
   })
 
   it("uses safe empty states when optional contact configuration is absent", async () => {

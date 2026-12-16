@@ -20,9 +20,9 @@ const service = (name: string, amount: string): Offering => ({
   methodology: "Targeted sequencing", limitations: "Validated scope", ordering_information: "Contact the center",
   gene_scopes: [{ list_id: "genes", label: "MPN genes", revision: 1, analysis: "SNV", genes: ["TP53"], excluded_gene_count: 0 }],
 })
-function show(path = "/public/catalog/compare", preview = false) {
+function show(path = "/public/catalog/compare", preview = false, count = 4) {
   const data = { version: 1, header: "Synthetic catalog", description: "", navigation: [],
-    offerings: [service("A", "100"), service("B", "200"), service("C", "300"), service("D", "400")] }
+    offerings: [service("A", "100"), service("B", "200"), service("C", "300"), service("D", "400")].slice(0, count) }
   vi.mocked(api.get).mockResolvedValue({ data } as never)
   vi.mocked(api.post).mockResolvedValue({ data } as never)
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -49,6 +49,13 @@ it("compares exact reviewed services with aligned pricing, TAT and gene-scope ro
   expect(screen.getByRole("checkbox", { name: /Assay D/ })).toBeDisabled()
   fireEvent.click(screen.getByRole("checkbox", { name: /Assay B/ }))
   expect(screen.getByRole("checkbox", { name: /Assay D/ })).toBeEnabled()
+})
+
+it("explains why a single available service cannot be compared", async () => {
+  show("/public/catalog/compare?compare=A", false, 1)
+  expect(await screen.findByText(/only one service/i)).toBeVisible()
+  expect(screen.getByRole("checkbox", { name: /Assay A/ })).toBeChecked()
+  expect(screen.queryByRole("table")).not.toBeInTheDocument()
 })
 
 it("previews comparisons through the authenticated endpoint without publishing", async () => {

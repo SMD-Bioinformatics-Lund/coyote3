@@ -60,7 +60,7 @@ export function OrganizationCard({ organization, fallbackName }: { organization:
   return (
     <section className="static-info-card min-w-full flex-1 p-4 md:min-w-80 md:basis-96" data-static-tone="primary">
       <DetailHeading icon={appIcon.building2} title={fallbackName} />
-      {organization.department ? <p className="type-label mt-2 uppercase text-muted-foreground">{organization.department}</p> : null}
+      {organization.department ? <p className="type-label mt-2 text-muted-foreground">{organization.department}</p> : null}
       {organization.description ? <p className="type-body-sm mt-2 text-muted-foreground">{organization.description}</p> : null}
     </section>
   )
@@ -75,7 +75,11 @@ export function HoursSummary({ hours }: { hours: Array<Record<string, string>> }
             <appIcon.clock3 className="size-4 shrink-0 text-primary" />
             <div>
               <dt className="type-label text-muted-foreground">{item.label}</dt>
-              <dd className="type-meta text-foreground">{item.value}</dd>
+              <dd className="type-body text-foreground">
+                {/^Replace with the center['’]s support hours and time ?zone\.?$/i.test(item.value?.trim())
+                  ? "Contact the center to confirm support hours and time zone."
+                  : item.value}
+              </dd>
             </div>
           </div>
         ))}
@@ -96,9 +100,9 @@ export function AddressCard({ organization }: { organization: Record<string, str
 export function UsefulLinksCard({ links }: { links: LinkLike[] }) {
   if (!links.length) return null
   return (
-    <div className="static-info-card min-w-full flex-1 p-4 md:min-w-80 md:basis-96" data-static-tone="info">
+    <div className="static-info-card col-span-full min-w-0 p-4" data-static-tone="info">
       <DetailHeading icon={appIcon.externalLink} title="Useful links" />
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
         {links.map((link) => <ResourceLink key={`${link.label}-${link.url}`} link={link} embedded />)}
       </div>
     </div>

@@ -249,14 +249,15 @@ describe("Samples page", () => {
     queryState.error = null
     queryState.data = { live_samples: [], done_samples: [], live_total: 0, done_total: 0 }
     renderWithRouter(<Samples />)
-    expect(screen.getAllByText("No samples found.")).toHaveLength(2)
+    expect(screen.getByText(/No live samples yet/)).toBeVisible()
+    expect(screen.getByText(/No reported samples yet/)).toBeVisible()
   })
 
   it("explains an empty assay assignment separately from a filtered result", () => {
     queryState.data = { live_samples: [], done_samples: [], has_sample_assignments: false }
     renderWithRouter(<Samples />)
     expect(screen.getByRole("heading", { name: "No sample access assigned" })).toBeVisible()
-    expect(screen.queryByText("No samples found.")).not.toBeInTheDocument()
+    expect(screen.queryByText(/No (live|reported) samples yet/)).not.toBeInTheDocument()
   })
 
   it("paginates the complete matching result set", async () => {

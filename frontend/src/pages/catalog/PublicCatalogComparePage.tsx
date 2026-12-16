@@ -41,15 +41,25 @@ export function PublicCatalogCompare({ previewDocument, onCatalog }: {
   }
   const visible = offerings.filter(item => [item.title, item.assay_label, item.assay_display_name,
     item.group_label, item.diagnosis_label, item.modality, item.family].join(" ").toLowerCase().includes(search.toLowerCase()))
-  return <PageShell title="Compare assays" description="Select up to three published assay and diagnosis services to compare their scope and requirements."
+  return <PageShell title="Compare assays" description="Compare the scope and requirements of assay and diagnosis services."
     actions={onCatalog ? <Button variant="outline" onClick={onCatalog}>Catalog</Button>
       : <Button variant="outline" nativeButton={false} render={<Link to="/public/catalog" />}>Catalog</Button>}>
     {isLoading ? <AppLoader label="Loading published assays" /> : error ? <Surface as="section" variant="panel" role="alert" className="space-y-3 p-4">
       <p>Unable to load published assays. {displayError(error, "")}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button>
-    </Surface> : <>
+    </Surface> : !offerings.length ? (
+      <Surface as="section" variant="panel" className="space-y-2 p-4" aria-live="polite">
+        <h2 className="type-card-title">{previewDocument ? "No services in this preview" : "No published services"}</h2>
+        <p className="type-body-sm">Comparison becomes available when the catalog contains at least two services.</p>
+      </Surface>
+    ) : <>
       <Surface as="section" variant="panel" className="space-y-3 p-4" aria-label="Choose assays to compare">
-        <SearchInput aria-label="Search assays to compare" placeholder="Search assays, groups and diagnoses…" value={search} onChange={event => setSearch(event.target.value)} />
-        <p role="status" className="type-body-sm">{selected.length} of 3 services selected</p>
+        <SearchInput label="Search assays to compare" placeholder="Assay, group or diagnosis" value={search} onChange={event => setSearch(event.target.value)} />
+        <output className="flex flex-wrap justify-between gap-2 type-body-sm">
+          {offerings.length === 1 ? <span>Only one service is available. A second service is needed for comparison.</span> : <>
+            <span>{selected.length} of 3 services selected</span>
+            {selected.length < 2 && <span>Select at least two services for a comparison.</span>}
+          </>}
+        </output>
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {visible.map(item => <label key={item.offering_id} className="flex cursor-pointer items-start gap-3 rounded-lg p-2 type-body-sm hover:bg-muted">
             <input type="checkbox" checked={ids.includes(item.offering_id)} disabled={!ids.includes(item.offering_id) && ids.length >= 3}
@@ -57,11 +67,10 @@ export function PublicCatalogCompare({ previewDocument, onCatalog }: {
             <span><span className="block font-semibold">{item.assay_display_name || item.assay_label} · {item.diagnosis_label}</span>
               <span className="text-muted-foreground">{item.modality.toUpperCase()} · {item.family} · {item.group_label}</span></span>
           </label>)}
-          {!visible.length && <p className="type-body-sm text-muted-foreground">{offerings.length ? "No assays match the search." : "No published services."}</p>}
+          {!visible.length && <p className="type-body-sm text-muted-foreground">No assays match the search.</p>}
         </div>
       </Surface>
-      {selected.length < 2 ? <p role="status" className="type-body-sm text-muted-foreground">Select at least two services for a comparison.</p>
-        : <CatalogComparisonTable offerings={selected.map(item =>
+      {selected.length >= 2 && <CatalogComparisonTable offerings={selected.map(item =>
           catalogService(item, data?.navigation?.find(node => node.offering_id === item.offering_id)))} />}
     </>}
   </PageShell>

@@ -17,9 +17,8 @@ phone = ""
 primary_email = "support@example.org"
 urgent_phone = ""
 
-[[hours]]
-label = "Service desk"
-value = "Replace with the center's support hours and timezone."
+# Add a [[hours]] entry with a label and value only when the center has
+# confirmed the schedule and time zone.
 
 [[contacts]]
 label = "Clinical support"

@@ -201,6 +201,7 @@ export function ReportsPage() {
             data={query.data.reports}
             filename="saved_reports.csv"
             rowLabel="reports"
+            emptyMessage={search.trim() ? "No saved reports match this search." : "Reports appear here when they are saved for samples you can access."}
             totalCount={query.data.total}
             page={query.data.page}
             perPage={query.data.per_page}
@@ -216,7 +217,8 @@ export function ReportsPage() {
               setSearch(value)
               setPage(1)
             }}
-            searchPlaceholder="Search reports, samples, assays, environments, or authors..."
+            searchLabel="Search reports by sample, assay, environment or author"
+            searchPlaceholder="Search saved reports…"
             stateKey="saved-reports"
           />
         </Surface>

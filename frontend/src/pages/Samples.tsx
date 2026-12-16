@@ -198,6 +198,7 @@ export function Samples() {
     })
     return { rows: enriched, columns: sampleExportColumns(data.live_samples, data.done_samples) }
   }
+  const filtered = Boolean(category || panelTech || assay || group || searchStr || dateRange !== "all")
   const renderSampleTable = (rows: Record<string, unknown>[], state: SampleTab) => {
     const { title, description, Icon } = sampleSections[state]
     const query = state === "live" ? live : reported
@@ -238,7 +239,10 @@ export function Samples() {
             </div>
           </div>
         )}
-        emptyMessage="No samples found."
+        emptyMessage={filtered
+          ? `No ${title.toLowerCase()} match. Clear the filters or try another search.`
+          : state === "live" ? "No live samples yet. Imported samples appear here when available to your account."
+          : "No reported samples yet. Samples appear here after reporting."}
       />
     )
   }
@@ -266,7 +270,7 @@ export function Samples() {
         title="Samples"
         description="Manage and analyze loaded genomic cases."
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <SegmentedControl
               ariaLabel="Sample profile scope"
               value={showAllProfiles ? "all" : "production"}
@@ -285,10 +289,11 @@ export function Samples() {
                 resetSamplePagination(newParams)
                 setSearchParams(newParams)
               }}
-              className="relative flex items-center gap-2"
+              className="relative flex min-w-0 max-w-full flex-auto items-end gap-2"
             >
                 <SearchInput
                   type="text"
+                  label="Search samples"
                   placeholder="Search samples..."
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
@@ -300,8 +305,8 @@ export function Samples() {
       >
 
         {/* Filters Summary */}
-        {(category || panelTech || assay || group || searchStr || showAllProfiles || dateRange !== "all") && (
-          <Surface variant="card" className="flex items-center gap-2 text-sm text-muted-foreground px-5 py-3">
+        {(filtered || showAllProfiles) && (
+          <Surface variant="card" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground px-5 py-3 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
             <span className="mr-2 text-xs font-semibold uppercase tracking-wider">Active Filters</span>
             <Badge variant="secondary" className="uppercase bg-primary/10 text-primary hover:bg-primary/20 rounded-md">{showAllProfiles ? "all profiles" : DEFAULT_ENVIRONMENT}</Badge>
             {searchStr && <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 rounded-md">Search: {searchStr}</Badge>}
