@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { sectionStarter } from "./clinical-rule-authoring"
 import { RuleEditor } from "./RuleEditor"
+import type { Condition } from "./clinical-rules-types"
 import { matchingConditionPreset } from "./rule-condition-presets"
 
 const block = sectionStarter([], "snv", { asp_id: "synthetic", diagnosis_id: "base", analyte: "dna", language: "sv", name: "Synthetic" })
@@ -12,6 +13,24 @@ block.evaluation = { mode: "once", collection: null }
 const rule = { ...block.rules[0], condition: null, output: [{ type: "renderer" as const, name: "tier_summary" as const }] }
 
 describe("Grouped SNV sentences", () => {
+  it("keeps nested checks and grouped output intact when editing in Guided after inspecting Advanced", () => {
+    const change = vi.fn()
+    const condition: Condition = { type: "all", children: [
+      { type: "not", child: { type: "predicate", fact: "sample.paired", operator: "eq", value: true } },
+      { type: "collection_match", collection: "findings", quantifier: "count", count: { operator: "gte", value: 2 },
+        where: { type: "predicate", fact: "item.tier", operator: "eq", value: 2 } },
+    ] }
+    render(<RuleEditor rule={{ ...rule, condition }} block={block} facts={[]} controlledValues={{}} change={change} />)
+    expect(screen.getByText(/sample.paired.*item.tier/)).toBeVisible()
+    expect(screen.queryByLabelText("Start with a common scenario")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("tab", { name: "Advanced" }))
+    expect(screen.getByRole("spinbutton", { name: "Number" })).toHaveValue(2)
+    fireEvent.click(screen.getByRole("tab", { name: "Guided" }))
+    expect(change).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText("Clinical rule name"), { target: { value: "Grouped findings" } })
+    expect(change).toHaveBeenCalledWith({ ...rule, condition, name: "Grouped findings" })
+  })
+
   it("offers a valid selected-list count without asking users to assemble nested conditions", () => {
     const change = vi.fn()
     const facts = [{ path: "item.selected_for", label: "Gene list selected analyses", group: "Current gene list", kind: "string_list" as const, operators: ["contains"], scopes: ["each_item"] }]

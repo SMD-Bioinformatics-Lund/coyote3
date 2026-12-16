@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { Button } from "@/components/ui/button"
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useEffect, useRef, useState } from "react"
@@ -35,16 +36,26 @@ export function ConditionBuilder({
   controlledValues?: Record<string, string[]>
   allowCollections?: boolean
 }) {
+  const [replacement, setReplacement] = useState<Condition | null>(null)
   const replaceType = (type: Condition["type"]) => {
-    if (type === "predicate") onChange(newPredicate(facts))
-    else if (type === "all" || type === "any") onChange({ type, children: [newPredicate(facts)] })
-    else if (type === "not") onChange({ type, child: newPredicate(facts) })
-    else onChange({ type, collection: "findings", quantifier: "any", where: newCollectionPredicate(allFacts, "findings") })
+    if (value.type === "not" && value.child.type === type) onChange(value.child)
+    else if (type === "all" || type === "any") {
+      onChange({ type, children: value.type === "all" || value.type === "any" ? value.children : [value] })
+    } else if (type === "not") onChange({ type, child: value })
+    else if ((value.type === "all" || value.type === "any") && value.children.length === 1 && value.children[0].type === type) {
+      onChange(value.children[0])
+    } else {
+      const next: Condition = type === "predicate" ? newPredicate(facts) : {
+        type, collection: "findings", quantifier: "any", where: newCollectionPredicate(allFacts, "findings"),
+      }
+      if (value.type === "predicate") onChange(next)
+      else setReplacement(next)
+    }
   }
   return (
     <div className={cn("rounded-r-lg border-l-2 p-3", clinicalConditionTone(value.type), depth > 0 && "mt-2")}>
       <div className="flex flex-wrap items-center gap-2">
-        <select className="paper-inset responsive-control-height rounded-lg px-2 text-sm" value={value.type} onChange={(event) => replaceType(event.target.value as Condition["type"])}>
+        <select aria-label="Condition type" className="paper-inset responsive-control-height max-w-full rounded-lg px-2 text-sm" value={value.type} onChange={(event) => replaceType(event.target.value as Condition["type"])}>
           <option value="predicate">Condition</option>
           <option value="all">Match all</option>
           <option value="any">Match any</option>
@@ -54,6 +65,10 @@ export function ConditionBuilder({
         <RuleHelp label="Combine conditions">Condition checks one value. Match all requires every child condition. Match any accepts at least one. Exclude when reverses a condition. Find in collection checks individual findings, selected gene lists or measurements; put related checks inside the same item match.</RuleHelp>
         {onRemove && <Button type="button" variant="ghost" size="icon-sm" title="Remove condition" onClick={onRemove}><icon.trash2 /></Button>}
       </div>
+      {replacement && <ConfirmationDialog open title="Replace nested checks?"
+        description="This changes the condition type and removes its nested checks. Cancel to keep the current condition."
+        confirmLabel="Replace checks" variant="destructive" onCancel={() => setReplacement(null)}
+        onConfirm={() => { onChange(replacement); setReplacement(null) }} />}
       {value.type === "predicate" && (
         <PredicateEditor value={value} facts={facts} controlledValues={controlledValues} onChange={onChange} />
       )}
@@ -78,12 +93,12 @@ export function ConditionBuilder({
       {value.type === "not" && <ConditionBuilder allowCollections={allowCollections} value={value.child} facts={facts} allFacts={allFacts} depth={depth + 1} controlledValues={controlledValues} onChange={(child) => onChange({ ...value, child })} />}
       {value.type === "collection_match" && (
         <div className="mt-2 space-y-2">
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
             <label className="type-label">Collection<select className="paper-inset mt-1 w-full rounded-lg p-2 text-sm" value={value.collection} onChange={(event) => onChange({ ...value, collection: event.target.value as typeof value.collection, where: newCollectionPredicate(allFacts, event.target.value) })}><option value="findings">Findings</option><option value="hrd">HRD</option><option value="msi">MSI</option><option value="tmb">TMB</option><option value="applied_gene_lists">Applied gene lists</option><option value="tier_summaries">Tier summaries</option></select></label>
             <label className="type-label">Match<select className="paper-inset mt-1 w-full rounded-lg p-2 text-sm" value={value.quantifier} onChange={(event) => onChange({ ...value, quantifier: event.target.value as typeof value.quantifier, count: event.target.value === "count" ? value.count || { operator: "gte", value: 1 } : undefined })}><option value="any">At least one</option><option value="none">None</option><option value="all">Every item</option><option value="count">A specific count</option></select></label>
           </div>
           {value.quantifier === "count" && (
-            <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
               <label className="type-label">Comparison<select className="paper-inset mt-1 w-full rounded-lg p-2 text-sm" value={value.count?.operator || "gte"} onChange={(event) => onChange({ ...value, count: { operator: event.target.value as NonNullable<typeof value.count>["operator"], value: value.count?.value ?? 1 } })}><option value="eq">Exactly</option><option value="ne">Not equal to</option><option value="gt">More than</option><option value="gte">At least</option><option value="lt">Fewer than</option><option value="lte">At most</option></select></label>
               <label className="type-label">Number<Input className="mt-1" type="number" min={0} value={value.count?.value ?? 1} onChange={(event) => onChange({ ...value, count: { operator: value.count?.operator || "gte", value: Number(event.target.value) } })} /></label>
             </div>
@@ -107,7 +122,7 @@ export function PredicateEditor({ value, facts, controlledValues, onChange }: { 
     : configuredOptions
   const error = noValue ? "" : valueError(value.value, value.operator, { ...fact, value_options: options })
   return (
-    <div className="mt-2 grid gap-2 lg:grid-cols-[1.2fr_1fr_1.4fr]">
+    <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
       <select aria-label="Condition fact" className="paper-inset rounded-lg p-2 text-sm" value={value.fact} onChange={(event) => { const selected = facts.find((item) => item.path === event.target.value); onChange(predicateFor(event.target.value, selected?.operators[0] || "eq", selected)) }}>
         {[...new Set(facts.map(item => item.group))].map(group => <optgroup key={group} label={group}>{facts.filter(item => item.group === group).map(item => <option key={item.path} value={item.path}>{item.label}</option>)}</optgroup>)}
       </select>

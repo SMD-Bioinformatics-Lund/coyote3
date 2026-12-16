@@ -5,8 +5,8 @@ import { useState } from "react"
 import { icon } from "@/lib/assets"
 import { MarkdownText } from "@/components/comments/MarkdownText"
 import { Badge } from "@/components/ui/badge"
-import type { ClinicalRuleSet, Condition, FactDefinition, RuleBlock } from "./clinical-rules-types"
-import { OPERATOR_LABELS, valueText } from "./rule-condition-values"
+import type { ClinicalRuleSet, FactDefinition, RuleBlock } from "./clinical-rules-types"
+import { describeCondition } from "./rule-condition-values"
 import { outputPreview } from "./rule-output-preview"
 import { ruleSectionLabel } from "./clinical-rule-authoring"
 
@@ -23,26 +23,6 @@ const matchLabels: Record<RuleBlock["match_strategy"], string> = {
   first_match: "Use the first matching sentence only.",
   exactly_one: "Exactly one sentence must match each evaluation.",
   at_most_one: "Include at most one matching sentence per evaluation.",
-}
-
-function describeCondition(condition: Condition, facts: FactDefinition[]): string {
-  if (condition.type === "predicate") {
-    const label = facts.find(fact => fact.path === condition.fact)?.label || condition.fact
-    const operator = OPERATOR_LABELS[condition.operator] || condition.operator
-    const value = typeof condition.value === "boolean"
-      ? condition.value ? "Yes" : "No" : valueText(condition.value)
-    return `${label} ${operator}${value ? ` ${value}` : ""}`
-  }
-  if (condition.type === "not") return `Not (${describeCondition(condition.child, facts)})`
-  if (condition.type === "collection_match") {
-    const collection = condition.collection.replaceAll("_", " ")
-    const match = condition.quantifier === "count"
-      ? `Count ${OPERATOR_LABELS[condition.count?.operator || "gte"] || "at least"} ${condition.count?.value ?? 1}`
-      : { any: "At least one", none: "No", all: "Every" }[condition.quantifier]
-    return `${match} ${collection} matching (${describeCondition(condition.where, facts)})`
-  }
-  const conjunction = condition.type === "all" ? " AND " : " OR "
-  return condition.children.map(child => `(${describeCondition(child, facts)})`).join(conjunction)
 }
 
 export function RuleCompositionPreview({ draft, facts }: {

@@ -19,6 +19,31 @@ const geneFact: FactDefinition = {
 }
 
 describe("clinical rule condition editor", () => {
+  it("retains the original checks when grouping, changing the connective or negating", async () => {
+    const user = userEvent.setup()
+    const first: Condition = { type: "predicate", fact: geneFact.path, operator: "eq", value: "DEMO1" }
+    const second: Condition = { ...first, operator: "is_unknown" }
+    const change = vi.fn()
+    const editor = (value: Condition) => <ConditionBuilder value={value} facts={[geneFact]} onChange={change} />
+    const { rerender } = render(editor(first))
+    await user.selectOptions(screen.getByLabelText("Condition type"), "all")
+    expect(change).toHaveBeenLastCalledWith({ type: "all", children: [first] })
+    rerender(editor({ type: "all", children: [first, second] }))
+    await user.selectOptions(screen.getAllByLabelText("Condition type")[0], "any")
+    const either: Condition = { type: "any", children: [first, second] }
+    expect(change).toHaveBeenLastCalledWith(either)
+    rerender(editor(either))
+    await user.selectOptions(screen.getAllByLabelText("Condition type")[0], "not")
+    expect(change).toHaveBeenLastCalledWith({ type: "not", child: either })
+    change.mockClear()
+    await user.selectOptions(screen.getAllByLabelText("Condition type")[0], "predicate")
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(change).not.toHaveBeenCalled()
+    await user.selectOptions(screen.getAllByLabelText("Condition type")[0], "predicate")
+    await user.click(screen.getByRole("button", { name: "Replace checks" }))
+    expect(change).toHaveBeenCalledWith(expect.objectContaining({ type: "predicate" }))
+  })
+
   it("shows biological tree labels while storing canonical group identifiers", async () => {
     const user = userEvent.setup()
     const change = vi.fn()

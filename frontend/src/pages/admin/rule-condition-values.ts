@@ -97,3 +97,23 @@ export function conditionError(condition: Condition | null | undefined, facts: F
   if (condition.type === "collection_match") return conditionError(condition.where, facts, choices)
   return condition.children.map(child => conditionError(child, facts, choices)).find(Boolean) || ""
 }
+
+export function describeCondition(condition: Condition, facts: FactDefinition[]): string {
+  if (condition.type === "predicate") {
+    const label = facts.find(fact => fact.path === condition.fact)?.label || condition.fact
+    const operator = OPERATOR_LABELS[condition.operator] || condition.operator
+    const value = typeof condition.value === "boolean"
+      ? condition.value ? "Yes" : "No" : valueText(condition.value)
+    return `${label} ${operator}${value ? ` ${value}` : ""}`
+  }
+  if (condition.type === "not") return `Not (${describeCondition(condition.child, facts)})`
+  if (condition.type === "collection_match") {
+    const collection = condition.collection.replaceAll("_", " ")
+    const match = condition.quantifier === "count"
+      ? `Count ${OPERATOR_LABELS[condition.count?.operator || "gte"] || "at least"} ${condition.count?.value ?? 1}`
+      : { any: "At least one", none: "No", all: "Every" }[condition.quantifier]
+    return `${match} ${collection} matching (${describeCondition(condition.where, facts)})`
+  }
+  const conjunction = condition.type === "all" ? " AND " : " OR "
+  return condition.children.map(child => `(${describeCondition(child, facts)})`).join(conjunction)
+}

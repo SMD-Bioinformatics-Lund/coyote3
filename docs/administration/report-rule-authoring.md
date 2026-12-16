@@ -85,13 +85,21 @@ read a hint, and press Escape to close it. Use **Section settings** only when yo
 need a different destination, analysis, evaluation mode, matching policy,
 identifier or conflict group. These settings remain available for advanced rules.
 
-Under **Start with a common scenario**, select paired/unpaired control, reportable
-SNVs present/absent, at least one selected SNV list, or outside accreditation.
-Selecting a scenario replaces the condition and preserves the sentence. Its
-plain-language explanation remains visible; open **Refine condition** to adjust
-the generated checks. Custom conditions remain expanded. In collection checks,
-only items satisfying the inner condition are counted. Changing the collection
-starts a new item condition; a specific count starts at **At least 1**.
+In **Guided**, use **Start with a common scenario** to choose paired or unpaired
+control, the presence or absence of reportable SNVs, at least one selected SNV
+list, or an assay outside accreditation. Selecting a scenario changes the
+condition and preserves the sentence. Use **Advanced** to edit the generated
+checks or combine groups, negation and collection matches.
+
+Switching modes keeps the same rule. Guided shows a plain-language summary of
+custom conditions and hides the preset picker to protect those checks. To
+replace a custom condition with a preset, remove the condition in Advanced
+first. **Match all** and **Match any** keep the current checks when you group
+them or change how they combine. **Exclude when** negates the current condition.
+The editor asks before a type change would discard nested checks.
+A collection count includes only items satisfying its inner condition.
+Changing the collection starts a new item condition. A specific count starts
+at **At least 1**.
 
 Choose **SNV summary: findings / no findings** to create a once-per-report SNV
 section with complementary true/false tiered-SNV conditions and **Exactly one**
@@ -311,7 +319,7 @@ choosing a count condition.
 
 ## Preview and validate
 
-**Complete report summary** combines enabled rules in section and rule order.
+**Complete report text** combines enabled rules in section and rule order.
 Without a selected sample, **Report structure** shows an ordered card for each
 enabled sentence, with its rule name, conditional status and placement (continue,
 new paragraph, new line or list item). Conditional sentences stay separate rather
@@ -323,8 +331,25 @@ unresolved dynamic values; this structure view does not evaluate conditions. Use
 `clinical_rules:test` can choose an authorized **Preview sample** to evaluate all
 conditions and resolve actual values on the server. The preview refreshes after
 valid edits save. Invalid edits and failed autosaves pause it; preview errors
-appear inline instead of generating repeated notifications. **Test rules** provides
-the separate sample-testing and trace workspace. Include paired/unpaired, empty/positive findings, overlapping
+appear inline instead of generating repeated notifications.
+
+Authors with `clinical_rules:draft` can select **Test example** to evaluate a
+saved revision without opening a sample. From a sentence, use **Try an example**
+to jump to that preview and **Return to sentence** to resume editing.
+Choose no findings, a fictional tier II
+SNV or fusion, or the corresponding example with a missing measurement. Toggle
+paired control, accreditation and a fictional gene list to check alternative wording. Other inputs
+use empty or default values. The server runs the declared analyses against these
+prepared facts. No report, sample or embedded test case is created.
+
+Open **Why sentences appeared** to see matches, nonmatches and missing facts
+reported by the evaluator. A skipped rule may have no check. For a draft,
+**Compare with published wording** runs the same inputs against the active
+publication of that rule set and shows changed sections together. These
+examples cannot verify sample preparation or replace clinical acceptance.
+
+**Test rules** provides the separate sample-testing and trace workspace.
+Include paired/unpaired, empty/positive findings, overlapping
 gene lists, missing names and relevant diagnosis scopes in clinical acceptance.
 Then validate, assign the independent clinical reviewer and submit. Section
 starters do not install approved clinical thresholds or publish a rule set.

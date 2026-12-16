@@ -45,7 +45,7 @@ import {
 import { ClinicalRuleStatusBadge } from "./ClinicalRuleStatusBadge"
 import { conditionError } from "./rule-condition-values"
 import { outputPreview } from "./rule-output-preview"
-import { RuleSetPreview } from "./RuleSetPreview"
+import { RuleSetPreview, type RulePreviewHandle } from "./RuleSetPreview"
 import { annotationFindingOptions, type AnnotationFindingKind } from "./clinical-rules-types"
 import { BulkAnnotationEditor, BulkAnnotationPreview } from "./BulkAnnotationEditor"
 import { useRuleWorkspaceLayout } from "@/hooks/useRuleWorkspaceLayout"
@@ -63,6 +63,8 @@ export function ClinicalRulesPage() {
   const [draft, setDraft] = useState<ClinicalRuleSet | null>(null)
   const [selectedBlock, setSelectedBlock] = useState(0)
   const [selectedRule, setSelectedRule] = useState(0)
+  const preview = useRef<RulePreviewHandle>(null)
+  const sentence = useRef<HTMLFieldSetElement>(null)
   const [workspaceTab, setWorkspaceTab] = useState<"report" | "annotation">("report")
   const [selectedFindingKind, setFindingKind] = useState<AnnotationFindingKind>("small_variant")
   const [annotationTier, setAnnotationTier] = useState<1 | 2 | 3>(1)
@@ -107,7 +109,9 @@ export function ClinicalRulesPage() {
   })
   useEffect(() => {
     if (selectedId && versionQuery.data?._id === selectedId && !hasUnsavedEdits.current) {
-      setDraft(orderedRuleSet(versionQuery.data))
+      const latest = versionQuery.data
+      setDraft(current => current?._id === selectedId && current.revision > latest.revision
+        ? current : orderedRuleSet(latest))
       setDirty(false)
       setSelectedBlock(0)
       setSelectedRule(0)
@@ -140,7 +144,16 @@ export function ClinicalRulesPage() {
   const saveMutation = useMutation({
     retry: false,
     mutationFn: ({ document, generation, scope }: { document: ClinicalRuleSet; generation: number; scope?: ClinicalRuleSet["scope"] }) => api.patch<ClinicalRuleSet>(`/admin/clinical-rule-sets/drafts/${document._id}`, { revision: document.revision, ...(scope ? { scope } : {}), name: document.name, analysis_declarations: document.analysis_declarations, terminology: document.terminology, blocks: document.blocks, bulk_annotation_rules: document.bulk_annotation_rules || [], test_cases: document.test_cases, references: document.references, change_summary: document.change_summary }, documentEditor.options()).then((response) => ({ document: response.data, generation })),
-    onSuccess: ({ document, generation }) => { setDraft((current) => generation === editGeneration.current ? orderedRuleSet(document) : current ? { ...current, revision: document.revision } : current); if (generation === editGeneration.current) setDirty(false); queryClient.invalidateQueries({ queryKey: ["clinical-rule-sets"] }); queryClient.invalidateQueries({ queryKey: ["clinical-rule-revisions", document._id] }) },
+    onSuccess: ({ document, generation }) => {
+      const currentEdit = generation === editGeneration.current
+      setDraft(current => {
+        if (current?._id !== document._id || current.revision > document.revision) return current
+        return currentEdit ? orderedRuleSet(document) : { ...current, revision: document.revision }
+      })
+      if (currentEdit) setDirty(false)
+      void queryClient.invalidateQueries({ queryKey: ["clinical-rule-sets"] })
+      void queryClient.invalidateQueries({ queryKey: ["clinical-rule-revisions", document._id] })
+    },
     onError: (_error, variables) => setFailedSaveGeneration(variables.generation),
   })
   const saveDraft = saveMutation.mutate
@@ -205,6 +218,7 @@ export function ClinicalRulesPage() {
   }
 
   const actionMutation = useMutation({ mutationFn: ({ path, body = {} }: { path: string; body?: Record<string, unknown> }) => api.post<ClinicalRuleSet>(path, body, documentEditor.options()).then((response) => response.data), onSuccess: (document) => {
+    queryClient.setQueryData(["clinical-rule-set", document._id], document)
     setSelectedId(document._id); setDraft(orderedRuleSet(document)); setDirty(false); setCreating(false)
     void queryClient.invalidateQueries({ queryKey: ["clinical-rule-sets"] })
     void queryClient.invalidateQueries({ queryKey: ["clinical-rule-revisions", document._id] })
@@ -289,7 +303,7 @@ export function ClinicalRulesPage() {
     </PageShell>
   )
   return (
-    <PageShell eyebrow="Clinical reporting" title="Reporting Rule Sets" description="Author, review, validate, and publish governed report wording." actions={<>{dirty || saveMutation.isPending ? <Badge variant="outline"><icon.save /> {saveMutation.isPending ? "Saving" : "Unsaved"}</Badge> : draft?.status === "draft" ? <Badge variant="outline"><icon.check /> Saved</Badge> : null}{can("clinical_rules:test") && <Button variant="outline" nativeButton={false} render={<Link to="/admin/clinical-rules/testing" />}><icon.beaker /> Test rules</Button>}{can("clinical_rules:draft") && !creating && <Button variant="outline" disabled={!workflowReady} onClick={() => beginCreation()}><icon.plus /> New rule set</Button>}{draft?.status !== "draft" && draft && can("clinical_rules:draft") && <Button onClick={createRevision}><icon.copyPlus /> Create revision</Button>}</>}>
+    <PageShell className="rule-workspace-page" eyebrow="Clinical reporting" title="Reporting Rule Sets" description="Author, review, validate, and publish governed report wording." actions={<>{dirty || saveMutation.isPending ? <Badge variant="outline"><icon.save /> {saveMutation.isPending ? "Saving" : "Unsaved"}</Badge> : draft?.status === "draft" ? <Badge variant="outline"><icon.check /> Saved</Badge> : null}{can("clinical_rules:test") && <Button variant="outline" nativeButton={false} render={<Link to="/admin/clinical-rules/testing" />}><icon.beaker /> Test rules</Button>}{can("clinical_rules:draft") && !creating && <Button variant="outline" disabled={!workflowReady} onClick={() => beginCreation()}><icon.plus /> New rule set</Button>}{draft?.status !== "draft" && draft && can("clinical_rules:draft") && <Button onClick={createRevision}><icon.copyPlus /> Create revision</Button>}</>}>
       {can("clinical_rules:draft") && !creating && workflowReady && <BulkInstall kind="reporting-rules" />}
       <DocumentEditorNotice editor={documentEditor} />
       {dirty && nameProblem && <p role="status" className="mb-3 type-body-sm text-muted-foreground">Autosave is waiting. {nameProblem}</p>}
@@ -301,7 +315,7 @@ export function ClinicalRulesPage() {
           <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Draft creation method">
             {(["blank", "template", "import"] as CreationMode[]).map((mode) => <Button key={mode} type="button" size="sm" variant={creationMode === mode ? "default" : "outline"} onClick={() => setCreationMode(mode)}>{mode === "blank" ? "Build in UI" : mode === "template" ? "Use template" : "Import JSON"}</Button>)}
           </div>
-          <div className="grid gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <label className="type-label">Assay<Input aria-label="Assay" list="clinical-rule-assays" className="mt-1" placeholder="Choose or enter planned assay ID" value={newScope.asp_id} onChange={(event) => { const assay = optionsQuery.data?.assays.find((item) => item.asp_id === event.target.value); setNewScope((current) => ({ ...current, asp_id: event.target.value, analyte: assay?.analyte || current.analyte, diagnosis_id: "base", name: newNameEdited ? current.name : generatedRuleSetName(assay, "base") })) }} /><datalist id="clinical-rule-assays">{(optionsQuery.data?.assays || []).map((assay) => <option key={assay.asp_id} value={assay.asp_id}>{shortResourceName(assay, assay.asp_id)}</option>)}</datalist></label>
             <label className="type-label">Diagnosis<select className="paper-inset mt-1 w-full rounded-lg p-2 text-sm" value={newScope.diagnosis_id} onChange={(event) => { const diagnosisId = event.target.value; const assay = optionsQuery.data?.assays.find((item) => item.asp_id === newScope.asp_id); setNewScope((current) => ({ ...current, diagnosis_id: diagnosisId, name: newNameEdited ? current.name : generatedRuleSetName(assay, diagnosisId) })) }}><option value="base">Base (base)</option>{(optionsQuery.data?.assays.find((item) => item.asp_id === newScope.asp_id)?.diagnoses || []).filter(scope => scope.diagnosis_id !== "base").map((scope) => <option key={scope.diagnosis_id} value={scope.diagnosis_id}>{scope.display_name} ({scope.diagnosis_id})</option>)}{newScope.diagnosis_id !== "base" && !optionsQuery.data?.assays.find(item => item.asp_id === newScope.asp_id)?.diagnoses?.some(item => item.diagnosis_id === newScope.diagnosis_id) && <option value={newScope.diagnosis_id}>{newScope.diagnosis_id} (planned)</option>}</select></label>
             <label className="type-label">Analyte<select className="paper-inset mt-1 w-full rounded-lg p-2 type-body" disabled={!!optionsQuery.data?.assays.some(item => item.asp_id === newScope.asp_id)} value={newScope.analyte} onChange={event => setNewScope({ ...newScope, analyte: event.target.value as "dna" | "rna" })}><option value="dna">DNA</option><option value="rna">RNA</option></select></label>
@@ -314,12 +328,13 @@ export function ClinicalRulesPage() {
           <div className="mt-3 flex justify-end gap-2"><Button variant="ghost" onClick={cancelCreation}>Cancel</Button><Button disabled={!newScope.asp_id.trim() || !newScope.diagnosis_id.trim() || !newScope.name.trim() || actionMutation.isPending || (creationMode === "template" && !templateId) || (creationMode === "import" && !importDocument)} onClick={createRuleSet}><icon.circlePlus /> Create draft</Button></div>
         </Surface>
       )}
-      <div className={cn("clinical-rules-layout clinical-rules-workspace surface-panel overflow-hidden", ruleListCollapsed && "is-rule-list-collapsed")} style={{ "--rule-list-width": `${ruleListWidth}px`, "--preview-width": `${previewWidth}px` } as CSSProperties}>
+      <div className={cn("clinical-rules-layout surface-panel overflow-hidden", draft && "clinical-rules-workspace", ruleListCollapsed && "is-rule-list-collapsed")} style={{ "--rule-list-width": `${ruleListWidth}px`, "--preview-width": `${previewWidth}px` } as CSSProperties}>
         <aside className="flex min-h-0 min-w-0 flex-col border-b border-border xl:border-b-0">
           {ruleListCollapsed ? <button type="button" className="clinical-rules-rail" aria-label="Expand rule-set list" onClick={() => setRuleListCollapsed(false)}><icon.panelLeftOpen /><span>Rule sets</span></button> : <>
           <div className="space-y-2 border-b border-border p-3">
-            <div className="flex items-center gap-1"><SearchInput aria-label="Search clinical rules" placeholder="Search rules" value={search} onChange={(event) => setSearch(event.target.value)} /><Button size="icon-sm" variant="ghost" title="Collapse rule-set list" aria-label="Collapse rule-set list" onClick={() => setRuleListCollapsed(true)}><icon.panelLeftClose /></Button></div>
-            <select aria-label="Filter reporting rules by workflow state" className="paper-inset w-full rounded-lg p-2 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>{Object.entries(CLINICAL_RULE_STATUS_LABELS).filter(([value]) => value !== "retired" || retiredOpen).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            <div className="flex items-end gap-1"><SearchInput className="max-w-none" label="Search clinical rules" placeholder="Search rules" value={search} onChange={(event) => setSearch(event.target.value)} /><Button size="icon" variant="ghost" className="responsive-control-height w-[var(--control-height)]" title="Collapse rule-set list" aria-label="Collapse rule-set list" onClick={() => setRuleListCollapsed(true)}><icon.panelLeftClose /></Button></div>
+            <label className="block type-label" htmlFor="reporting-workflow">Workflow state</label>
+            <select id="reporting-workflow" aria-label="Filter reporting rules by workflow state" className="paper-inset w-full rounded-lg p-2 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>{Object.entries(CLINICAL_RULE_STATUS_LABELS).filter(([value]) => value !== "retired" || retiredOpen).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             <Button variant="outline" size="sm" aria-expanded={retiredOpen} onClick={() => { setRetiredOpen(!retiredOpen); setStatus(retiredOpen ? "published" : "retired") }}><icon.history />{retiredOpen ? "Hide retired versions" : "Browse retired versions"}</Button>
           </div>
           <nav className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="Clinical rule sets">
@@ -393,7 +408,7 @@ export function ClinicalRulesPage() {
               <aside className={cn("min-h-0 border-b border-border bg-muted/15 md:border-b-0", !sectionsCollapsed && "overflow-y-auto p-2")}>
                 {sectionsCollapsed ? <div className="clinical-rules-section-rail"><Button type="button" variant="ghost" size="icon-sm" title="Expand report sections" aria-label="Expand report sections" onClick={() => setSectionsCollapsed(false)}><icon.panelLeftOpen /></Button><nav aria-label="Collapsed report sections">{draft.blocks.map((item, index) => { const tone = clinicalRuleSectionTone(index); return <button key={item.block_id} type="button" title={ruleSectionLabel(item.section)} aria-label={`Select section ${ruleSectionLabel(item.section)}`} className={cn("clinical-rules-section-tab", tone.rail, selectedBlock === index && "is-active")} onClick={() => { setSelectedBlock(index); setSelectedRule(0) }}><span>{ruleSectionLabel(item.section)}</span></button> })}</nav></div> : <>
                 <div className="mb-2 flex items-center justify-between gap-2"><span className="type-label">Sections</span><Button size="icon-sm" variant="ghost" title="Collapse report sections" aria-label="Collapse report sections" onClick={() => setSectionsCollapsed(true)}><icon.panelLeftClose /></Button></div>
-                {draft.blocks.map((item, index) => { const tone = clinicalRuleSectionTone(index); return <div key={item.block_id} className="mb-1 flex items-center gap-1"><button type="button" className={cn("min-w-0 flex-1 rounded-md border p-2 text-left text-sm", selectedBlock === index ? tone.surface : "border-transparent hover:bg-muted")} onClick={() => { setSelectedBlock(index); setSelectedRule(0) }}><span className="block truncate font-medium">{ruleSectionLabel(item.section)}</span><span className="text-xs text-muted-foreground">{item.rules.length} rules · {item.evaluation.mode.replaceAll("_", " ")}</span></button>{editableDraft && <Button type="button" variant="ghost" size="icon-sm" title="Remove section" onClick={() => mutateDraft((document) => { document.blocks.splice(index, 1); setSelectedBlock(Math.max(0, Math.min(selectedBlock - (index < selectedBlock ? 1 : 0), document.blocks.length - 1))); if (index === selectedBlock) setSelectedRule(0) })}><icon.trash2 /></Button>}</div> })}
+                {draft.blocks.map((item, index) => { const tone = clinicalRuleSectionTone(index); return <div key={item.block_id} className="mb-1 flex items-center gap-1"><button type="button" className={cn("min-w-0 flex-1 rounded-md border p-2 text-left text-sm", selectedBlock === index ? tone.surface : "border-transparent hover:bg-muted")} onClick={() => { setSelectedBlock(index); setSelectedRule(0) }}><span className="block truncate font-medium">{ruleSectionLabel(item.section)}</span><span className="text-xs text-muted-foreground">{item.rules.length} {item.rules.length === 1 ? "rule" : "rules"} · {item.evaluation.mode.replaceAll("_", " ")}</span></button>{editableDraft && <Button type="button" variant="ghost" size="icon-sm" title="Remove section" onClick={() => mutateDraft((document) => { document.blocks.splice(index, 1); setSelectedBlock(Math.max(0, Math.min(selectedBlock - (index < selectedBlock ? 1 : 0), document.blocks.length - 1))); if (index === selectedBlock) setSelectedRule(0) })}><icon.trash2 /></Button>}</div> })}
                 {editableDraft && <><label className="type-label mt-3 block">Start a section<select aria-label="Section starter" className="paper-inset mt-1 w-full rounded-lg p-2 text-sm" value="" onChange={event => {
                   const key = event.target.value
                   if (!key) return
@@ -477,7 +492,8 @@ export function ClinicalRulesPage() {
                     <p className="w-full type-meta text-muted-foreground">Rule order controls sentence order and precedence when using First match.</p>
                   </div>}
                 </div>}
-                {rule && block ? <fieldset disabled={!editableDraft}><RuleEditor readOnly={!editableDraft} rule={rule} block={block} facts={facts} controlledValues={controlledValues} terminology={draft.terminology} sentenceTerminology={optionsQuery.data?.sentence_terminology?.[draft.scope.language]} useTierSentences={() => {
+                {rule && block ? <fieldset ref={sentence} tabIndex={-1} disabled={!editableDraft}>
+                  <RuleEditor readOnly={!editableDraft} onExample={() => preview.current?.testExample()} rule={rule} block={block} facts={facts} controlledValues={controlledValues} terminology={draft.terminology} sentenceTerminology={optionsQuery.data?.sentence_terminology?.[draft.scope.language]} useTierSentences={() => {
                   setTextError("")
                   mutateDraft(document => {
                     const terms = optionsQuery.data?.sentence_terminology?.[document.scope.language]?.tier_summary
@@ -492,7 +508,11 @@ export function ClinicalRulesPage() {
         </main>
         <ResizeDivider label="Resize text preview" width={previewWidth} setWidth={setPreviewWidth} min={280} max={720} direction={-1} />
         <aside className="min-h-0 min-w-0 overflow-y-auto bg-muted/10 p-4">
-          {draft ? <><div hidden={workspaceTab !== "report"}><RuleSetPreview key={draft._id} draft={draft} facts={facts} saved={workflowReady} canTest={can("clinical_rules:test")} /></div><div hidden={workspaceTab !== "annotation"}><BulkAnnotationPreview findingKind={findingKind} groups={annotationGroups} key={draft._id} documentId={draft._id} scopeDiagnosis={draft.scope.diagnosis_id} revision={draft.revision} saved={workflowReady} tier={annotationTier} /></div></> : <p className="type-body-sm text-muted-foreground">Select a rule set to preview its complete report wording.</p>}
+          {draft ? <><div hidden={workspaceTab !== "report"}><RuleSetPreview ref={preview} key={draft._id}
+            onReturn={editableDraft && rule ? () => {
+              sentence.current?.focus({ preventScroll: true })
+              sentence.current?.scrollIntoView({ block: "start" })
+            } : undefined} draft={draft} facts={facts} saved={workflowReady} canTest={can("clinical_rules:test")} canDraft={can("clinical_rules:draft")} /></div><div hidden={workspaceTab !== "annotation"}><BulkAnnotationPreview findingKind={findingKind} groups={annotationGroups} key={draft._id} documentId={draft._id} scopeDiagnosis={draft.scope.diagnosis_id} revision={draft.revision} saved={workflowReady} tier={annotationTier} /></div></> : <p className="type-body-sm text-muted-foreground">Select a rule set to preview its complete report wording.</p>}
           {editableDraft && workspaceTab === "report" && <section className="mt-5 border-t border-border pt-4"><h2 className="type-section-title">Report analyses</h2><div className="mt-2 space-y-2">{ANALYSES[draft.scope.analyte].map((analysis) => <label key={analysis} className="flex items-center justify-between gap-3 text-sm"><span>{analysis}</span><select className="paper-inset rounded-lg p-1.5 text-xs" value={draft.analysis_declarations[analysis]?.narrative || "undeclared"} onChange={(event) => mutateDraft((document) => { if (event.target.value === "undeclared") delete document.analysis_declarations[analysis]; else document.analysis_declarations[analysis] = { narrative: event.target.value as "enabled" | "none" } })}><option value="undeclared">Not declared</option><option value="enabled">Generate text</option><option value="none">No narrative</option></select></label>)}</div></section>}
         </aside>
       </div>

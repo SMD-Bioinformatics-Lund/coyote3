@@ -110,6 +110,7 @@ for (const theme of ["light", "dark"] as const) {
         else await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0)
         await page.getByRole("button", { name: initialStatus === "approved" ? "Edit again" : "Recall and edit", exact: true }).click()
         await expect(page.getByLabel("Clinical rule name")).toBeEnabled()
+        await expect(page.getByText("Saved", { exact: true })).toBeVisible()
         await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0)
         await page.getByLabel("Clinical rule name").fill("Changed after recall")
         await expect.poll(() => saved.blocks[0].rules[0].name).toBe("Changed after recall")
@@ -195,6 +196,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByLabel("Condition value")).toHaveValue("root")
       await expect(page.getByLabel("Condition value").getByRole("option", { name: "Root (root)", exact: true })).toHaveAttribute("value", "root")
       await expect.poll(() => saved.bulk_annotation_rules[0].condition.value).toBe("root")
+      await expect(page.getByText("Saved", { exact: true })).toBeVisible()
       const sentence = page.getByLabel("Annotation sentence", { exact: true })
       await sentence.fill("**Reviewed** {{finding.gene}} {{annotation.consequence_text}}")
       await expect.poll(() => JSON.stringify(saved.bulk_annotation_rules)).toContain('"path":"finding.gene"')
@@ -407,6 +409,7 @@ test("clinical rule panes fill the workspace and reflow into selectable rails", 
   await page.getByRole("button", { name: "Add condition", exact: true }).click()
   await page.getByLabel("Condition operator").selectOption("exists")
   await expect.poll(() => savedRuleSet.blocks[0].rules[0].condition).toMatchObject({ operator: "exists", value: true })
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible()
   await page.getByLabel("Report sentence").fill("Panel {{asp.display_name}} covers {{asp.covered_genes_count}} genes.")
   await expect.poll(() => JSON.stringify(savedRuleSet.blocks[0].rules[0].output)).toContain('"type":"number"')
 

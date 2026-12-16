@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { api } from "@/lib/api"
 import { RuleSetPreview } from "./RuleSetPreview"
@@ -20,12 +20,66 @@ const draft: ClinicalRuleSet = {
   analysis_declarations: {}, terminology: {}, test_cases: [], references: [], change_summary: "",
   review: {}, updated_at: "2026-01-01T00:00:00Z", updated_by: "synthetic",
 }
-function mount(saved = true, canTest = false, document = draft) {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RuleSetPreview draft={document} facts={[]} saved={saved} canTest={canTest} /></QueryClientProvider>)
+function mount(saved = true, canTest = false, document = draft, canDraft = false) {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RuleSetPreview draft={document} facts={[]} saved={saved} canTest={canTest} canDraft={canDraft} /></QueryClientProvider>)
 }
 describe("Complete rule-set preview", () => {
+  it("compares the same fictional inputs with the active publication and exposes missing facts without reading samples", async () => {
+    vi.mocked(api.get).mockClear().mockResolvedValue({ data: { items: [
+      { ...draft, _id: "retired", status: "published", active: false },
+      { ...draft, _id: "published", status: "published", active: true },
+    ] }, status: 200 })
+    vi.mocked(api.post).mockClear()
+      .mockResolvedValueOnce({ data: { sections: {} }, status: 200 })
+      .mockResolvedValueOnce({ data: { sections: { closing: ["New wording"] }, trace: [
+        { block_id: block.block_id, rule_id: block.rules[0].rule_id, matched: false, missing_facts: ["item.case_vaf"] },
+      ] }, status: 200 })
+      .mockResolvedValueOnce({ data: { sections: { closing: ["Earlier wording"] } }, status: 200 })
+    mount(true, false, draft, true)
+    fireEvent.click(screen.getByRole("tab", { name: "Test example" }))
+    await screen.findByText(/No sentences were produced/)
+    fireEvent.change(screen.getByLabelText("Example findings"), { target: { value: "missing" } })
+    expect(await screen.findByText("New wording")).toBeVisible()
+    fireEvent.click(screen.getByText(/Why sentences appeared/))
+    expect(screen.getByText(/Missing data · item.case_vaf/)).toBeVisible()
+    fireEvent.click(screen.getByLabelText("Compare with published wording"))
+    expect(await screen.findByText("Earlier wording")).toBeVisible()
+    expect(screen.getByText(/· Changed/)).toBeVisible()
+    expect(api.get).toHaveBeenCalledTimes(1)
+    const [, current, published] = vi.mocked(api.post).mock.calls
+    expect(current[1]).toMatchObject({ facts: { findings: [{ kind: "snv", case_vaf: null }] } })
+    expect(published[0]).toBe("/admin/clinical-rule-sets/drafts/published/preview")
+    expect(published[1]).toEqual(current[1])
+  })
+  it("keeps the fusion list independent of RNA findings and ignores a late result from an earlier example", async () => {
+    const rna = { ...draft, scope: { ...scope, analyte: "rna" as const } }
+    let complete: () => void = () => {}
+    vi.mocked(api.post).mockClear()
+      .mockImplementationOnce(() => new Promise(resolve => {
+        complete = () => resolve({ data: { sections: { closing: ["Earlier result"] } }, status: 200 })
+      }))
+      .mockResolvedValueOnce({ data: { sections: { closing: ["Selected list"] } }, status: 200 })
+    mount(true, false, rna, true)
+    fireEvent.click(screen.getByRole("tab", { name: "Test example" }))
+    fireEvent.click(screen.getByLabelText("One fusion gene list selected"))
+    expect(await screen.findByText("Selected list")).toBeVisible()
+    await act(async () => { complete() })
+    expect(screen.getByText("Selected list")).toBeVisible()
+    expect(screen.queryByText("Earlier result")).not.toBeInTheDocument()
+    expect(vi.mocked(api.post).mock.calls[1][1]).toMatchObject({ facts: {
+      findings: [], applied_gene_lists: [{ selected_for: ["fusion"] }], gene_lists: { fusion: { gene_count: 2 } },
+    } })
+  })
+  it("waits for a saved revision before sending an example", () => {
+    vi.mocked(api.post).mockClear()
+    mount(false, false, draft, true)
+    fireEvent.click(screen.getByRole("tab", { name: "Test example" }))
+    expect(screen.getByRole("status")).toHaveTextContent("Waiting for valid edits")
+    expect(api.post).not.toHaveBeenCalled()
+  })
   it("shows enabled wording for the whole set without pretending to evaluate conditions", () => {
     mount()
+    expect(screen.queryByRole("tab", { name: "Test example" })).not.toBeInTheDocument()
     expect(screen.getByText("Complete closing sentence.")).toBeVisible()
     expect(screen.getByText(/Conditional sentences are shown separately/)).toBeVisible()
   })
